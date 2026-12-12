@@ -216,11 +216,19 @@ Honeypot rules:
    Config moved from YAML to TOML so the sensor needs only the standard
    library. Scope gained `no_probe`: ports found by SYN scan only, with no
    version detection or HTTP, for services a full connection could wake.
-4. Honeypot sensor with canned replies and decoy keys. The scanner must flag
-   it as an exposed, unauthenticated LLM API.
-5. Analyst digests over scanner and honeypot events. Alerts out of the hub.
-6. Later: DNS baseline sensor, agent tripwires, model provenance, the quant
-   safety screen, the public honeypot on a VPS.
+4. Honeypot sensor with canned replies and decoy keys. Done 2026-12-12:
+   `sensors/honeypot/`, `tests/test_honeypot.py`. Live on 10.0.0.13 (LAN only);
+   the scanner flags it on ports 11434, 1234 and 8000, which was the closing
+   test. The unit is hardened and holds no capabilities.
+5. Integrations: PhrourRepograph (observed inventory import, read-only store)
+   and ExploitGraph (reachability from observed versions). Done 2026-12-12,
+   plus the Integrations page. The bridge contract is
+   `docs/integrations/repograph.md`.
+6. Product plan from the December 2026 research: `BLUEPRINT.md`. The next
+   phase, v0.1, is the exposure truth: a Findings page, process and Docker
+   checks, version to CVE, decoy tool-call logging, curated defaults.
+   Later: analyst digests and alerts, DNS baseline sensor, agent tripwires,
+   model provenance, the quant safety screen, the public honeypot on a VPS.
 
 ## Metrics
 

@@ -5,7 +5,7 @@ This file holds no implementation details.
 
 - **hub**: the long-running Photophore app the household opens in a browser. It keeps the database, shows pages, and receives events.
 - **sensor**: a small program on its own host that watches one thing and pushes what it sees to the hub. A sensor never reads from the hub.
-- **event**: one fact a sensor reports, for example "host 10.0.0.5 opened port 9090" or "a client sent a prompt to the decoy". An event has a kind, a severity, a target and a summary.
+- **event**: one fact a sensor reports, for example "host 192.168.1.5 opened port 9090" or "a client sent a prompt to the decoy". An event has a kind, a severity, a target and a summary.
 - **sensor kind**: the job a sensor does: `scanner`, `honeypot`, `dns`, `ai-audit` or `other`. A sensor kind may send only its own event kinds.
 - **site**: one protected network, normally one household. Platform data (hosts, events, scans) belongs to the site, not to a user.
 - **scan ledger**: the record of every probe the scanner sent, with the reason. It is the proof that a scan stayed inside its scope.

@@ -12,7 +12,7 @@ def iso(offset_s=0):
 
 
 def make_sensor(conn, name="scanner-1", kind="scanner"):
-    store.register_sensor(conn, name, kind, "", ["10.0.0.40"], 900)
+    store.register_sensor(conn, name, kind, "", ["192.168.1.40"], 900)
     return store.active_sensor(conn, name)
 
 
@@ -46,13 +46,13 @@ def test_overview_shows_sensor_health(admin_client):
 def test_overview_pillars(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "scan.run", "info", "10.0.0.0/24", "discovery: 3 hosts up", {
-        "target": "10.0.0.0/24", "ports": "top-1000", "check": "discovery",
+    add(conn, scanner, "scan.run", "info", "192.168.1.0/24", "discovery: 3 hosts up", {
+        "target": "192.168.1.0/24", "ports": "top-1000", "check": "discovery",
         "started_at": iso(-60), "ended_at": iso(), "result_count": 3,
     })
-    add(conn, scanner, "scan.diff", "medium", "10.0.0.5:9090", "port opened",
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.5:9090", "port opened",
         {"change": "port-open", "service": "http"})
-    add(conn, scanner, "ai.exposure", "info", "10.0.0.5:11434",
+    add(conn, scanner, "ai.exposure", "info", "192.168.1.5:11434",
         "ollama found, auth none, 0 model(s)", {"service": "ollama", "auth": "none"})
     pot = make_sensor(conn, "pot-1", "honeypot")
     add(conn, pot, "pot.hit", "high", "decoy:11434", "prompt to /api/generate",
@@ -74,19 +74,19 @@ def test_overview_deception_zero_state(admin_client):
 def test_findings_open_sorted_and_resolved(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "ai.exposure", "high", "10.0.0.200:9090", "no auth",
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
         {"service": "llama-swap", "finding": "no-auth"})
-    add(conn, scanner, "scan.diff", "medium", "10.0.0.201:8080", "port opened",
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.201:8080", "port opened",
         {"change": "port-open", "service": "http"})
     page = admin_client.get("/findings").text
     assert "no-auth" in page and "port-open" in page
     assert page.index("no-auth") < page.index("port-open")  # high sorts before medium
 
-    add(conn, scanner, "scan.diff", "info", "10.0.0.200:9090", "resolved: no auth",
+    add(conn, scanner, "scan.diff", "info", "192.168.1.200:9090", "resolved: no auth",
         {"change": "finding-resolved", "finding": "no-auth"})
     findings = store.open_findings(conn)
     codes = {(f["target"], f["code"]) for f in findings}
-    assert codes == {("10.0.0.201:8080", "port-open")}
+    assert codes == {("192.168.1.201:8080", "port-open")}
     page = admin_client.get("/findings").text
     assert "no-auth" not in page and "port-open" in page
 
@@ -94,8 +94,8 @@ def test_findings_open_sorted_and_resolved(admin_client):
 def test_findings_only_medium_and_high_scan_diffs(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "scan.diff", "low", "10.0.0.9", "new host", {"change": "host-new", "ports": []})
-    add(conn, scanner, "ai.exposure", "info", "10.0.0.8:11434", "ollama found",
+    add(conn, scanner, "scan.diff", "low", "192.168.1.9", "new host", {"change": "host-new", "ports": []})
+    add(conn, scanner, "ai.exposure", "info", "192.168.1.8:11434", "ollama found",
         {"service": "ollama", "auth": "required"})
     assert store.open_findings(conn) == []
     assert "No open findings." in admin_client.get("/findings").text
@@ -104,7 +104,7 @@ def test_findings_only_medium_and_high_scan_diffs(admin_client):
 def test_admin_acknowledges_a_finding(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    event_pk = add(conn, scanner, "ai.exposure", "high", "10.0.0.200:9090", "no auth",
+    event_pk = add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
                    {"service": "llama-swap", "finding": "no-auth"})
     csrf = csrf_of(admin_client)
     assert admin_client.post("/findings/ack", data={"csrf": "nope", "event_pk": event_pk}).status_code == 403
@@ -113,7 +113,7 @@ def test_admin_acknowledges_a_finding(admin_client):
                           follow_redirects=False)
     assert r.status_code == 303
     row = conn.execute("SELECT * FROM finding_acks").fetchone()
-    assert row["site_id"] == 1 and row["target"] == "10.0.0.200:9090"
+    assert row["site_id"] == 1 and row["target"] == "192.168.1.200:9090"
     assert row["finding_code"] == "no-auth" and row["acknowledged_by"] == "admin"
     page = admin_client.get("/findings").text
     assert "acknowledged" in page
@@ -123,12 +123,12 @@ def test_admin_acknowledges_a_finding(admin_client):
 def test_acknowledgement_does_not_survive_a_reopen(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    first = add(conn, scanner, "ai.exposure", "high", "10.0.0.200:9090", "no auth",
+    first = add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
                 {"service": "llama-swap", "finding": "no-auth"})
     admin_client.post("/findings/ack", data={"csrf": csrf_of(admin_client), "event_pk": first})
-    add(conn, scanner, "scan.diff", "info", "10.0.0.200:9090", "resolved",
+    add(conn, scanner, "scan.diff", "info", "192.168.1.200:9090", "resolved",
         {"change": "finding-resolved", "finding": "no-auth"})
-    add(conn, scanner, "ai.exposure", "high", "10.0.0.200:9090", "no auth again",
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth again",
         {"service": "llama-swap", "finding": "no-auth"})
     findings = store.open_findings(conn)
     assert len(findings) == 1 and findings[0]["acknowledged"] is False
@@ -171,12 +171,12 @@ def test_prune_removes_old_events_ledger_and_acks(admin_client):
     scanner = make_sensor(conn)
     now = datetime.now(timezone.utc).timestamp()
     old = iso(-200 * 86400)
-    old_run = add(conn, scanner, "scan.run", "info", "10.0.0.0/24", "discovery",
-                  {"target": "10.0.0.0/24", "ports": "top-1000", "check": "discovery",
+    old_run = add(conn, scanner, "scan.run", "info", "192.168.1.0/24", "discovery",
+                  {"target": "192.168.1.0/24", "ports": "top-1000", "check": "discovery",
                    "started_at": old, "ended_at": old, "result_count": 5})
-    old_finding = add(conn, scanner, "ai.exposure", "high", "10.0.0.5:9090", "no auth",
+    old_finding = add(conn, scanner, "ai.exposure", "high", "192.168.1.5:9090", "no auth",
                       {"service": "llama-swap", "finding": "no-auth"})
-    keep = add(conn, scanner, "scan.diff", "medium", "10.0.0.6:8080", "port opened",
+    keep = add(conn, scanner, "scan.diff", "medium", "192.168.1.6:8080", "port opened",
                {"change": "port-open"})
     store.acknowledge_finding(conn, old_finding, "admin")
     for pk in (old_run, old_finding):
@@ -199,12 +199,12 @@ def test_maybe_prune_runs_at_most_once_per_hour(admin_client):
     scanner = make_sensor(conn)
     now = datetime.now(timezone.utc).timestamp()
     for _ in range(2):
-        add(conn, scanner, "scan.diff", "medium", "10.0.0.6:8080", "port opened", {"change": "port-open"})
+        add(conn, scanner, "scan.diff", "medium", "192.168.1.6:8080", "port opened", {"change": "port-open"})
     conn.execute("UPDATE events SET received_at=?",
                  ((datetime.now(timezone.utc) - timedelta(days=200)).strftime("%Y-%m-%dT%H:%M:%SZ"),))
     conn.commit()
     assert store.maybe_prune(conn, now=now) == 2
-    add(conn, scanner, "scan.diff", "medium", "10.0.0.7:8080", "port opened", {"change": "port-open"})
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.7:8080", "port opened", {"change": "port-open"})
     conn.execute("UPDATE events SET received_at=? WHERE id=(SELECT MAX(id) FROM events)",
                  ((datetime.now(timezone.utc) - timedelta(days=200)).strftime("%Y-%m-%dT%H:%M:%SZ"),))
     conn.commit()
