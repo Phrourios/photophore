@@ -45,7 +45,7 @@ def test_email_target_skipped_without_key(admin_client):
 
 
 def test_email_target_finds_breaches(admin_client, monkeypatch):
-    import app.routers.watch as w
+    import app.watchlib as w
 
     admin_client.post(
         "/api/scorecard/hibp-key", json={"key": "k"}, headers=H(admin_client)
@@ -76,7 +76,7 @@ def test_email_target_finds_breaches(admin_client, monkeypatch):
 
 
 def test_email_target_clean_on_404(admin_client, monkeypatch):
-    import app.routers.watch as w
+    import app.watchlib as w
 
     admin_client.post(
         "/api/scorecard/hibp-key", json={"key": "k"}, headers=H(admin_client)
@@ -96,7 +96,7 @@ def test_email_target_clean_on_404(admin_client, monkeypatch):
 
 
 def test_domain_baseline_then_change(admin_client, monkeypatch):
-    import app.routers.watch as w
+    import app.watchlib as w
 
     _add(admin_client, "domain", "example.com")
     state = {"mx": "10 mail.example.com."}
@@ -153,8 +153,28 @@ def test_delete_target_is_owner_only(admin_client):
     assert admin_client.delete(f"/api/watch/targets/{t['id']}", headers=H(admin_client)).status_code == 404
 
 
+def test_run_watch_cli(tmp_path, admin_client, monkeypatch):
+    import json
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    _add(admin_client, "username", "jsmith99")
+    monkeypatch.setenv("NOEYES_DATA", str(tmp_path))
+    root = Path(__file__).resolve().parent.parent
+    env = dict(os.environ)
+    script = str(root / "scripts" / "run_watch.py")
+    r = subprocess.run([sys.executable, script, "admin"], capture_output=True, text=True, env=env, cwd=root)
+    assert r.returncode == 0, r.stderr
+    data = json.loads(r.stdout)
+    assert data["skipped"][0]["why"] == "no source for usernames yet"
+    r = subprocess.run([sys.executable, script, "nobody"], capture_output=True, text=True, env=env, cwd=root)
+    assert r.returncode == 1
+
+
 def test_watch_page_shows_targets_and_events(admin_client, monkeypatch):
-    import app.routers.watch as w
+    import app.watchlib as w
 
     admin_client.post(
         "/api/scorecard/hibp-key", json={"key": "k"}, headers=H(admin_client)
