@@ -169,3 +169,27 @@ def test_events_page_filters_by_target(admin_client):
     page = admin_client.get("/events?target=192.168.1.10:8080").text
     assert "192.168.1.10:8080" in page
     assert "192.168.1.11:8080" not in page
+
+
+def test_a_later_low_hit_does_not_downgrade_an_open_finding(client):
+    from app import db as dbmod
+    from app import findings as fm
+
+    conn = dbmod.get_conn()
+    make_sensor(conn)
+    pot = make_sensor(conn, "pot-1", "honeypot")
+    add(conn, pot, "pot.hit", "high", "192.168.1.50", "decoy tool call",
+        {"route": "/mcp", "tool": "run_shell"})
+    add(conn, pot, "pot.hit", "medium", "192.168.1.50", "model create",
+        {"route": "/api/create"})
+    fm.derive(conn)
+    row = conn.execute("SELECT severity FROM findings WHERE target='192.168.1.50'").fetchone()
+    assert row["severity"] == "high"
+    # a decoy finding resolves by hand, never by a scan; once resolved, a new
+    # low hit opens it at low
+    conn.execute("UPDATE findings SET state='resolved' WHERE target='192.168.1.50'")
+    conn.commit()
+    add(conn, pot, "pot.hit", "low", "192.168.1.50", "enumeration", {"route": "/"})
+    fm.derive(conn)
+    row = conn.execute("SELECT severity, state FROM findings WHERE target='192.168.1.50'").fetchone()
+    assert row["state"] == "open" and row["severity"] == "low"

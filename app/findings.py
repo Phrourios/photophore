@@ -91,6 +91,10 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts) -> Non
     if event_pk not in ids:
         ids.append(event_pk)
     ids = ids[-MAX_EVIDENCE:]
+    # An open finding never loses severity to a later quieter event: five low
+    # hits do not undo one high hit.
+    if row["state"] == STATE_OPEN and RANK.get(severity, 0) < RANK.get(row["severity"], 0):
+        severity = row["severity"]
     state = STATE_SUPPRESSED if row["state"] == STATE_SUPPRESSED else STATE_OPEN
     last_seen = max(row["last_seen"], ts)
     conn.execute(

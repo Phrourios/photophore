@@ -2,129 +2,126 @@
 
 **Safe local operations.**
 
-Local AI widened the edge you defend. A server now listens on a port you
+![Photophore: safe local operations](docs/brand/hero.svg)
+
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab.svg)](pyproject.toml)
+[![Status](https://img.shields.io/badge/status-pre--release-3ce0cf.svg)](CHANGELOG.md)
+[![Telemetry](https://img.shields.io/badge/telemetry-none-3ce0cf.svg)](#privacy-invariants)
+
+Local AI widened the edge you defend. A model server listens on a port you
 did not plan to open. An agent holds a key you forgot it had. A tool acts on
-your behalf, quietly, and a small slip becomes a risk you never see. Most
-home and small-team setups have no one watching for that moment.
+your behalf, quietly, and a small slip becomes a risk you never see.
 
-Photophore is that watch, 24/7, even when you do not know to look. It is a
-self-hosted platform for local networks that run AI: it finds what is
-exposed, records who touches the decoys, and shows what changed since
-yesterday. One instance per household or team, on hardware you control.
-Nothing leaves the machine unless you can see it in a ledger.
+Photophore is that watch. It is a self-hosted platform for the networks that
+run local AI: it finds what is exposed, records who touches the decoys, and
+shows what changed since yesterday. One instance per household or team, on
+hardware you control. Nothing leaves the machine unless you can see it in a
+ledger.
 
-Built for the people filling the gap: local teams, local users, and the
-homelab that runs the models.
+Built for local teams, local users, and the homelab that runs the models.
 
-Photophore is maintained by [Phrourios Security](https://phrourios.com).
-Official contact: [contact@malcap.org](mailto:contact@malcap.org).
+## Why
 
-Status: pre-release, working toward 0.1.0. See [CHANGELOG.md](CHANGELOG.md).
+A full SIEM stack answers almost everything and costs 16 to 24 GB of RAM, a
+mirrored switch port and days of tuning. Most homes and small teams have
+none of those. Photophore starts from the other end: the smallest set of
+signals that catches what actually goes wrong when people run AI locally.
+
+- **Exposure:** an AI server on a LAN interface with no authentication.
+- **Blind change:** a port, model or bind address that moved since yesterday.
+- **Deception:** anything that touches a service nobody should use.
+- **Agent risk:** tools and credentials that act without a person watching.
+
+## What it does
+
+| Pillar | Question | Today |
+|---|---|---|
+| Privacy | What leaks about you? | Scorecard, Sanitize, Drop, Opt-out, Watch |
+| Network | What is exposed, and what changed? | Scanner with AI service checks, drift events, findings |
+| Deception | Who touches what nobody should touch? | Built: decoy LLM API, canaries, decoy keys, MCP tool-call logging |
+| Analyst | What do the events mean? | Planned: local model digests, advisory only |
+
+![How Photophore fits together](docs/brand/architecture.svg)
+
+The hub binds loopback and stores everything in SQLite. Sensors run on their
+own hosts and push HMAC-signed events one way. A sensor holds no hub
+credentials and no user data. The hub is the only place a person signs in.
+
+## Quickstart
+
+Install the hub in about 15 minutes. A single box works; a Pi 5 or an N100
+is enough for the exposure layer.
+
+- Hub: `docker compose up -d`, or the venv path in
+  [docs/QUICKSTART.md](docs/QUICKSTART.md).
+- Ingest: `scripts/run_ingest.py` on one LAN address, reachable by sensors only.
+- Scanner: [sensors/scanner](sensors/scanner/README.md), nightly, scope file enforced in code.
+- Decoy: [sensors/honeypot](sensors/honeypot/README.md), LAN only, replies capped.
+- Host check: [sensors/host](sensors/host/README.md), optional, reads processes, Docker and UFW.
+
+Every outbound call is listed in the ledger. The scanner writes a scan
+ledger entry for every probe it sends.
 
 ## Only scan networks you own or may assess
 
 The scanner sensor sends probes to every address in its scope. Put only
-networks you own, or have written permission to assess, in that scope. A
-scan of someone else's network can be illegal where you live. The scanner
-refuses targets outside its scope file, but the scope file is your
-responsibility.
+networks you own, or have written permission to assess, in that scope. A scan
+of someone else's network can be illegal where you live. The scanner refuses
+targets outside its scope file, but the scope file is your responsibility.
 
-## Pillars
+## Privacy invariants
 
-| Pillar | Question | Status |
+1. The hub binds `127.0.0.1`. Remote access is a tailnet proxy or your own reverse proxy.
+2. Sensors push. The hub never connects to a sensor.
+3. Per-user data stays per user. Network and deception data belongs to the site, and only admins read it.
+4. Every outbound request goes through one module and lands in the ledger before it leaves.
+5. No telemetry, no analytics, no third-party CDN or font.
+6. Sensitive work runs in the browser: sanitizing, breach checks, drop encryption.
+7. Local inference is the default; a cloud model is an opt-in the ledger records.
+8. Deception captures stay local, encrypted at rest, with a 30-day default retention. Export is a per-item action with a warning.
+
+The threat model and the one place these rules bend (attacker text inside a
+decoy) are in [docs/PLATFORM.md](docs/PLATFORM.md).
+
+## Security
+
+- Report a vulnerability privately: see [SECURITY.md](SECURITY.md).
+- Official contact: [contact@malcap.org](mailto:contact@malcap.org).
+- Every sensor event is signed with HMAC-SHA256, has a five-minute replay
+  window and a one-time nonce. Sensor keys are per sensor and shown once.
+- Every auth failure on the ingest app returns the same 401. The admin sees
+  the reason on the Sensors page.
+- The scanner runs as a non-root user with `CAP_NET_RAW` only. The decoy
+  holds no capabilities and cannot start a connection to the internet.
+- Attacker text is stored only in `raw_*` fields, capped, escaped on every
+  page, and never used as a metric label.
+
+## Status
+
+Pre-release, working toward 0.1.0. See [CHANGELOG.md](CHANGELOG.md) and the
+phased plan in [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+
+| Phase | Scope | State |
 |---|---|---|
-| Privacy | What leaks about you? | Built: Scorecard, Sanitize, Drop, Optout, Watch |
-| Network | What is exposed in your home, and what changed? | Built: scanner sensor with AI service checks and drift events |
-| Deception | Who touches what nobody should touch? | Built: decoy LLM API, canaries, decoy keys, MCP tool-call logging |
-| Analyst | What do the events mean? | Planned: local model digests over sensor events |
-
-The privacy modules:
-
-- Scorecard: password breaches, browser fingerprint surface, email exposure
-  and domain posture, in one audit with a fix list.
-- Sanitize: strip photo metadata and redact documents in the browser. Files
-  never upload.
-- Drop: end-to-end encrypted file links. The server stores ciphertext only.
-- Optout: track opt-out requests to people-search brokers, with generated
-  letters.
-- Watch: alerts when your email or domain shows up somewhere new.
-
-The scanner sensor finds hosts and open ports, flags AI services (Ollama,
-llama.cpp, LM Studio, vLLM, Open WebUI, ComfyUI and others) that answer
-without authentication, and reports what changed since the last run. See
-[sensors/scanner/README.md](sensors/scanner/README.md).
-
-## Architecture
-
-```
-Hub app (127.0.0.1:8420)
-  UI, accounts, ledgers, events, scan ledger
-        |  shared SQLite database
-Ingest app (127.0.0.1:8421 by default, or one LAN address)
-  POST /ingest/v1/events, GET /metrics, nothing else
-        ^  HMAC-signed events, one way
-        |
-  +-----+--------+
-  scanner     honeypot (in progress)
-```
-
-- The hub holds user data and binds loopback only.
-- Sensors push signed events to the ingest app. The hub never connects to a
-  sensor.
-- Each sensor has its own key and an allow list of source addresses. A
-  sensor holds no hub credentials and no user data.
-
-The full design is in [docs/PLATFORM.md](docs/PLATFORM.md) (platform) and
-[docs/DESIGN.md](docs/DESIGN.md) (privacy modules and invariants).
-
-## Privacy rules
-
-- Every outbound call the server makes goes through one module and is
-  written to a ledger you can read in the UI.
-- Sanitizing, password breach checks and drop encryption run in the
-  browser.
-- No telemetry, no analytics, no third-party CDNs or fonts.
-- The hub binds 127.0.0.1. Reach it from other devices through a private
-  overlay such as `tailscale serve`, never a public bind or a public
-  reverse proxy.
-
-## Quick start (hub)
-
-Requirements: Python 3.12 or newer. Node.js is only needed to run the
-browser crypto tests.
-
-```sh
-git clone <repository-url> photophore
-cd photophore
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-scripts/run.sh          # serves on 127.0.0.1:8420
-```
-
-Open `http://127.0.0.1:8420` and finish the one-time setup page to create
-the admin account. Until you do, anyone who can reach the page can claim
-it, so do this first.
-
-With a container engine instead (Linux, Podman or Docker):
-
-```sh
-podman compose up -d hub          # or: docker compose up -d hub
-```
-
-`compose.yaml` runs the hub on 127.0.0.1:8420 as a non-root user, with data
-in the `photophore-data` volume. The ingest app is only needed once you have
-a sensor; see [docs/DEPLOY.md](docs/DEPLOY.md) and the comments in
-`compose.yaml`.
+| v0.1 | Exposure truth: findings, AI checks, host checks, decoy logging | In progress |
+| v0.2 | Sigma to SQL over Parquet and DuckDB, case workflow | Planned |
+| v0.3 | osquery pack, model and MCP inventories | Planned |
+| v1.0 | Signed single binary, x86-64 and ARM64 | Planned |
 
 ## Development
 
 ```sh
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as
-described in [SECURITY.md](SECURITY.md), not in a public issue.
+Node 24 runs the browser crypto tests. CI runs both on Python 3.12 and 3.13.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Photophore is maintained by [Phrourios Security](https://phrourios.com).
