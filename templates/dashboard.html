@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}NoEyes home{% endblock %}
+{% block content %}
+<h1>{{ auth.username }}</h1>
+
+<div class="cards">
+  <a class="card module" href="/scorecard">
+    <h2>Scorecard</h2>
+    <p>How visible are you?</p>
+    {% if latest_audit %}<p class="muted">Last audit {{ latest_audit.ts }} &mdash; score {{ latest_audit.score }}/100</p>{% endif %}
+  </a>
+  <a class="card module" href="/sanitize">
+    <h2>Sanitize</h2>
+    <p>Strip metadata, redact documents. Files never upload.</p>
+  </a>
+  <a class="card module" href="/drop">
+    <h2>Drop</h2>
+    <p>Encrypted file links. {{ counts.drops }} on this instance.</p>
+  </a>
+  <a class="card module" href="/optout">
+    <h2>Opt-out</h2>
+    <p>People-search brokers. {{ counts.optouts_todo }} requests to do.</p>
+  </a>
+  <a class="card module" href="/watch">
+    <h2>Watch</h2>
+    <p>Is your exposure growing? {{ counts.watch_targets }} targets.</p>
+  </a>
+  <a class="card module" href="/ledger">
+    <h2>Ledger</h2>
+    <p>Every outbound call. {{ counts.ledger_rows }} recorded.</p>
+  </a>
+</div>
+
+<div class="card">
+  <h2>What leaves this instance</h2>
+  <p class="muted">The server only calls these hosts, and every call is logged:</p>
+  <ul class="plain">
+    {% for host, why in egress_hosts.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
+  </ul>
+  <p class="muted">Your browser calls exactly one service, announced before it happens:</p>
+  <ul class="plain">
+    {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Set up NoEyes{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Set up this instance</h1>
+  <p class="muted">One account, created once. This becomes the admin.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/setup">
+    <label>Username
+      <input type="text" name="username" value="{{ username if username is defined else '' }}" autocomplete="username" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="new-password" required>
+    </label>
+    <label>Repeat password
+      <input type="password" name="confirm" autocomplete="new-password" required>
+    </label>
+    <button type="submit">Create admin account</button>
+  </form>
+</div>
+{% endblock %}

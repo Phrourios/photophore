@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}NoEyes{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><a href="/dashboard">NoEyes</a><span class="tag">self-hosted privacy</span></div>
+  {% if auth is defined and auth and auth.session %}
+  <nav>
+    <a href="/dashboard">Home</a>
+    <a href="/scorecard">Scorecard</a>
+    <a href="/sanitize">Sanitize</a>
+    <a href="/drop">Drop</a>
+    <a href="/optout">Opt-out</a>
+    <a href="/watch">Watch</a>
+    <a href="/ledger">Ledger</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf if csrf is defined else '' }}">
+      <button class="linkbtn" type="submit">Sign out</button>
+    </form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>
+  Your data stays on this instance. Every outbound call is listed in the
+  <a href="/ledger">ledger</a>.
+</footer>
+</body>
+</html>

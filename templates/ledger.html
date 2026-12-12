@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Network ledger{% endblock %}
+{% block content %}
+<h1>Network ledger</h1>
+<p class="muted">Every outbound call this instance made, newest first. A refused call means a module tried to reach a host outside the allowlist.</p>
+{% if rows %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>When (UTC)</th>{% if auth.is_admin %}<th>User</th>{% endif %}<th>Host</th><th>Purpose</th><th>Method</th><th>Out</th><th>In</th><th>Status</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="mono">{{ r.ts }}</td>
+      {% if auth.is_admin %}<td>{{ r.username }}</td>{% endif %}
+      <td class="mono">{{ r.host }}</td>
+      <td>{{ r.purpose }}</td>
+      <td>{{ r.method }}</td>
+      <td class="num">{{ r.bytes_out }}</td>
+      <td class="num">{{ r.bytes_in }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td class="muted">{{ r.note or '' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">Nothing yet. Calls appear here the moment a module makes one.</p>
+{% endif %}
+{% endblock %}

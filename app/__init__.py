@@ -1,0 +1,1 @@
+"""NoEyes: a self-hosted privacy suite."""
