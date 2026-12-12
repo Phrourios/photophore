@@ -165,8 +165,11 @@ def get_conn() -> sqlite3.Connection:
 
 
 def init_schema() -> None:
+    from . import platform_store
+
     get_conn().executescript(SCHEMA)
     get_conn().commit()
+    platform_store.init(get_conn())
 
 
 def setting(conn: sqlite3.Connection, key: str, default=None):

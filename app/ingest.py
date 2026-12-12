@@ -1,0 +1,134 @@
+"""The ingest app: the only way sensor events reach Photophore.
+
+It runs as its own process (scripts/run_ingest.py), apart from the hub UI.
+It shares the database, but no routes, sessions, templates or auth code.
+Two routes exist; every other path is a 404:
+
+- POST /ingest/v1/events: one signed batch from one sensor.
+- GET /metrics: Prometheus text, behind a bearer token.
+
+It never calls out and never connects to a sensor. See docs/PLATFORM.md.
+"""
+import json
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
+
+from . import db as dbmod
+from . import platform_store as store
+from . import signing
+
+
+class TokenBucket:
+    """In-memory rate limit: `rate` tokens per second, up to `burst`."""
+
+    def __init__(self, rate: float, burst: int):
+        self.rate, self.burst = rate, burst
+        self._state: dict[str, tuple[float, float]] = {}
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        tokens, last = self._state.get(key, (float(self.burst), now))
+        tokens = min(self.burst, tokens + (now - last) * self.rate)
+        if tokens < 1:
+            self._state[key] = (tokens, now)
+            return False
+        self._state[key] = (tokens - 1, now)
+        if len(self._state) > 10_000:  # bound memory under a spray of addresses
+            self._state.clear()
+        return True
+
+
+class TooLarge(Exception):
+    pass
+
+
+async def _read_capped(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit() or int(declared) > limit):
+        raise TooLarge
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > limit:
+            raise TooLarge
+    return bytes(buf)
+
+
+def _deny(status: int = 401) -> JSONResponse:
+    # One generic answer: the caller learns nothing about which check failed.
+    # The admin sees the reason on the sensors page.
+    return JSONResponse({"error": "unauthorized" if status == 401 else "rejected"}, status_code=status)
+
+
+def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
+                      sensor_rate: float = 1.0, sensor_burst: int = 60) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        dbmod.init_schema()
+        yield
+
+    app = FastAPI(title="Photophore ingest", lifespan=lifespan,
+                  docs_url=None, redoc_url=None, openapi_url=None)
+    per_source = TokenBucket(source_rate, source_burst)
+    per_sensor = TokenBucket(sensor_rate, sensor_burst)
+
+    @app.post("/ingest/v1/events")
+    async def ingest_events(request: Request):
+        address = request.client.host if request.client else ""
+        if not per_source.allow(address):
+            return JSONResponse({"error": "rate limited"}, status_code=429)
+        try:
+            body = await _read_capped(request, store.MAX_BODY_BYTES)
+        except TooLarge:
+            return JSONResponse({"error": "body too large"}, status_code=413)
+
+        conn = dbmod.get_conn()
+        sensor = store.active_sensor(conn, request.headers.get(signing.HEADER_SENSOR, ""))
+        if sensor is None:
+            return _deny()
+        if not store.source_allowed(sensor, address):
+            store.record_reject(conn, sensor["id"], f"source address {address[:45]} is not on the allow list")
+            return _deny()
+        nonce = request.headers.get(signing.HEADER_NONCE, "")
+        reason = signing.check(
+            sensor["key"], request.headers.get(signing.HEADER_TS, ""), nonce,
+            request.headers.get(signing.HEADER_SIG, ""), body,
+        )
+        if reason:
+            store.record_reject(conn, sensor["id"], reason)
+            return _deny()
+        if not store.use_nonce(conn, sensor["id"], nonce):
+            store.record_reject(conn, sensor["id"], "nonce reused")
+            return _deny()
+        if not per_sensor.allow(sensor["name"]):
+            return JSONResponse({"error": "rate limited"}, status_code=429)
+
+        try:
+            payload = json.loads(body)
+        except (ValueError, UnicodeDecodeError):
+            store.record_reject(conn, sensor["id"], "body is not JSON")
+            return JSONResponse({"error": "body is not JSON"}, status_code=400)
+        events = payload.get("events") if isinstance(payload, dict) else None
+        if not isinstance(events, list):
+            store.record_reject(conn, sensor["id"], "body needs an events list")
+            return JSONResponse({"error": "body needs an events list"}, status_code=400)
+        if len(events) > store.MAX_BATCH:
+            store.record_reject(conn, sensor["id"], f"batch over {store.MAX_BATCH} events")
+            return JSONResponse({"error": f"at most {store.MAX_BATCH} events per batch"}, status_code=413)
+        return store.ingest_batch(conn, sensor, events)
+
+    @app.get("/metrics")
+    def metrics(request: Request):
+        conn = dbmod.get_conn()
+        if not store.metrics_enabled(conn):
+            return Response(status_code=404)
+        header = request.headers.get("authorization", "")
+        token = header[7:] if header.lower().startswith("bearer ") else ""
+        if not store.metrics_token_ok(conn, token):
+            return Response(status_code=401)
+        return PlainTextResponse(store.metrics_text(conn), media_type="text/plain; version=0.0.4")
+
+    return app

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Sensors{% endblock %}
+{% block content %}
+<h1>Sensors</h1>
+<p class="muted">Sensors send signed events to the ingest app. Each one has its own key and a list of source addresses it may send from. The hub never connects to a sensor.</p>
+
+{% if new_key %}
+<div class="card">
+  <h2>Key for {{ new_key.name }}</h2>
+  <p>Copy this key into the sensor's config now. Photophore shows it once and cannot show it again.</p>
+  <p class="mono">{{ new_key.key }}</p>
+</div>
+{% endif %}
+
+{% if new_metrics_token %}
+<div class="card">
+  <h2>Metrics token</h2>
+  <p>Put this in Prometheus as the bearer token for <span class="mono">/metrics</span> on the ingest app. Photophore stores only its hash and shows it once. Any earlier token stops working.</p>
+  <p class="mono">{{ new_metrics_token }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Registered sensors</h2>
+  {% if sensors %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Name</th><th>Kind</th><th>Label</th><th>Sources</th><th>Interval</th><th>Last seen (Unix)</th><th>Accepted</th><th>Rejected</th><th>Last error</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sensors %}
+    <tr>
+      <td class="mono">{{ s.name }}</td>
+      <td>{{ s.kind }}</td>
+      <td>{{ s.label }}</td>
+      <td class="mono">{{ s.sources | join(", ") }}</td>
+      <td class="num">{{ s.interval_s }}s</td>
+      <td class="mono">{{ s.last_seen | int if s.last_seen else "never" }}</td>
+      <td class="num">{{ s.accepted }}</td>
+      <td class="num">{{ s.rejected }}</td>
+      <td class="muted">{% if s.last_error %}{{ s.last_error }} <span class="mono">{{ s.last_error_at }}</span>{% endif %}</td>
+      <td>
+        {% if s.revoked_at %}<span class="badge refused">revoked</span>
+        {% else %}
+        <form method="post" action="/sensors/{{ s.id }}/revoke" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="linkbtn" type="submit">revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No sensors yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Register a sensor</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/sensors">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2">
+      <label>Name <input type="text" name="name" required placeholder="scanner-1" value="{{ form.name if form else '' }}"></label>
+      <label>Kind
+        <select name="kind">
+          {% for k in kinds %}<option value="{{ k }}" {% if form and form.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Label (optional) <input type="text" name="label" maxlength="80" value="{{ form.label if form else '' }}"></label>
+      <label>Source addresses <input type="text" name="sources" value="{{ form.sources if form else '127.0.0.1' }}" placeholder="10.0.0.40, 10.0.0.0/29"></label>
+      <label>Expected interval (seconds) <input type="number" name="interval_s" min="60" max="86400" value="{{ form.interval_s if form else 900 }}"></label>
+    </div>
+    <button type="submit">Register and show key</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Prometheus</h2>
+  <p class="muted">Prometheus scrapes one target: <span class="mono">GET /metrics</span> on the ingest app, with a bearer token. {% if metrics_enabled %}A token is set.{% else %}No token is set, so <span class="mono">/metrics</span> answers 404.{% endif %}</p>
+  <form method="post" action="/sensors/metrics-token">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">{% if metrics_enabled %}Replace the metrics token{% else %}Make a metrics token{% endif %}</button>
+  </form>
+</div>
+{% endblock %}

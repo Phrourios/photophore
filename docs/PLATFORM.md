@@ -1,7 +1,7 @@
-# Photophore platform design (draft)
+# Photophore platform design
 
-Status: draft for review, 2026-12-12. No code exists for anything in this
-note yet. `DESIGN.md` stays the contract for the privacy modules; this note
+Status: approved 2026-12-12. Step 2 of the roadmap (hub tables, ingest app,
+admin pages) is built; the sensors are not. `DESIGN.md` stays the contract for the privacy modules; this note
 adds the network, deception and local AI parts and the rules they follow.
 
 ## Decisions (2026-12-12)
@@ -204,9 +204,12 @@ Honeypot rules:
 
 ## Roadmap
 
-1. This note, reviewed and approved.
+1. This note, reviewed and approved. Done 2026-12-12.
 2. Hub: `sensors`, `sensor_keys`, `events`, `scan_ledger` tables; ingest
-   endpoint; events and ledger pages (admin only); tests.
+   endpoint; events and ledger pages (admin only); tests. Done 2026-12-12:
+   `app/platform_store.py`, `app/signing.py`, `app/ingest.py`,
+   `app/routers/platform.py`, `scripts/run_ingest.py`,
+   `tests/test_ingest.py`, `tests/test_platform_pages.py`.
 3. Scanner sensor with the AI service checks.
 4. Honeypot sensor with canned replies and decoy keys. The scanner must flag
    it as an exposed, unauthenticated LLM API.

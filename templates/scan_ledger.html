@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Scan ledger{% endblock %}
+{% block content %}
+<h1>Scan ledger</h1>
+<p class="muted">Every scan a sensor ran on your network, newest first: what it probed, with which check, and how many results came back.</p>
+{% if rows %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Started (UTC)</th><th>Ended (UTC)</th><th>Sensor</th><th>Target</th><th>Ports</th><th>Check</th><th>Results</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="mono">{{ r.started_at }}</td>
+      <td class="mono">{{ r.ended_at }}</td>
+      <td class="mono">{{ r.sensor_name }}</td>
+      <td class="mono">{{ r.target }}</td>
+      <td class="mono">{{ r.ports }}</td>
+      <td>{{ r.check_name }}</td>
+      <td class="num">{{ r.result_count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No scans yet.</p>
+{% endif %}
+{% endblock %}

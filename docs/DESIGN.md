@@ -29,9 +29,12 @@ here first.
    no telemetry, no analytics, no third-party CDN, no external fonts. All
    assets are served from `/static`.
 4. **Per-user isolation.** Every table carries `user_id`. Queries filter by it.
-   One user can never read another user's rows.
+   One user can never read another user's rows. Exception: platform tables
+   (sensors, events, scan ledger) are household data with `site_id`, admin
+   only. See `docs/PLATFORM.md`.
 5. **Loopback bind, tailnet exposure.** The server binds 127.0.0.1. Access is
-   through `tailscale serve` only. No public bind, ever.
+   through `tailscale serve` only. No public bind, ever. The ingest app is a
+   separate process with its own bind rule, described in `docs/PLATFORM.md`.
 6. **Secrets at rest.** Drop ciphertext sits in `data/drops/` with mode 600.
    Session tokens are stored hashed. Passwords are bcrypt.
 

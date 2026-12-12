@@ -1,0 +1,426 @@
+"""Platform tables: sites, sensors, sensor keys, events and the scan ledger.
+
+This module is the only code that writes these tables. The ingest app
+(app/ingest.py) reaches the database through it and nothing else.
+
+Platform rows belong to the household, not to one user: they carry site_id,
+not user_id, and only admins can read them (docs/PLATFORM.md).
+"""
+import hashlib
+import hmac
+import ipaddress
+import json
+import re
+import secrets
+import sqlite3
+import time
+import uuid
+from datetime import datetime, timezone
+
+SITE_ID = 1  # one site per instance; the column is there for later
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS sites (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  name TEXT UNIQUE NOT NULL,
+  kind TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  allowed_sources TEXT NOT NULL DEFAULT '[]',
+  interval_s INTEGER NOT NULL DEFAULT 900,
+  created_at TEXT NOT NULL,
+  revoked_at TEXT,
+  last_seen REAL,
+  accepted INTEGER NOT NULL DEFAULT 0,
+  rejected INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  last_error_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sensor_keys (
+  sensor_pk INTEGER PRIMARY KEY REFERENCES sensors(id),
+  key TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sensor_nonces (
+  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
+  nonce TEXT NOT NULL,
+  seen_at REAL NOT NULL,
+  PRIMARY KEY (sensor_pk, nonce)
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
+  event_id TEXT NOT NULL,
+  ts TEXT NOT NULL,
+  received_at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  target TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  data TEXT NOT NULL DEFAULT '{}',
+  UNIQUE (sensor_pk, event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_events_site ON events(site_id, id);
+CREATE INDEX IF NOT EXISTS idx_events_kind ON events(kind, severity);
+
+CREATE TABLE IF NOT EXISTS scan_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
+  event_pk INTEGER NOT NULL REFERENCES events(id),
+  target TEXT NOT NULL,
+  ports TEXT NOT NULL,
+  check_name TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  ended_at TEXT NOT NULL,
+  result_count INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_scan_ledger_site ON scan_ledger(site_id, id);
+"""
+
+SENSOR_KINDS = ("scanner", "honeypot", "dns", "ai-audit", "other")
+SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
+EVENT_KINDS = (
+    "scan.run", "scan.host", "scan.diff", "ai.exposure",
+    "pot.hit", "pot.session", "pot.canary", "sensor.health",
+)
+SEVERITIES = ("info", "low", "medium", "high")
+EVENT_KEYS = {"v", "sensor_id", "event_id", "ts", "kind", "severity", "target", "summary", "data"}
+
+MAX_BODY_BYTES = 1024 * 1024
+MAX_BATCH = 500
+MAX_TARGET = 256
+MAX_SUMMARY = 512
+MAX_DATA_BYTES = 64 * 1024
+MAX_RAW_FIELD = 4096
+NONCE_TTL_S = 600
+_CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def init(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
+    conn.execute(
+        "INSERT OR IGNORE INTO sites (id, name, created_at) VALUES (?,?,?)",
+        (SITE_ID, "home", now_iso()),
+    )
+    conn.commit()
+
+
+# ---------------------------------------------------------------- sensors
+
+def parse_sources(text: str) -> list[str]:
+    """Comma or space separated addresses or CIDRs. Raises ValueError."""
+    out = []
+    for part in re.split(r"[,\s]+", text.strip()):
+        if not part:
+            continue
+        net = ipaddress.ip_network(part, strict=False)
+        if net.prefixlen == 0:
+            raise ValueError(f"{part} allows every address")
+        out.append(str(net))
+    if not out:
+        raise ValueError("at least one source address is needed")
+    return out
+
+
+def register_sensor(conn, name: str, kind: str, label: str, sources: list[str], interval_s: int) -> str:
+    """Create a sensor and return its key. The key is shown to the admin once."""
+    if not SENSOR_NAME_RE.match(name):
+        raise ValueError("name: 3 to 32 of a-z, 0-9 and -, starting with a letter or digit")
+    if kind not in SENSOR_KINDS:
+        raise ValueError("unknown sensor kind")
+    if not 60 <= interval_s <= 86400:
+        raise ValueError("interval must be 60 to 86400 seconds")
+    if conn.execute("SELECT 1 FROM sensors WHERE name=?", (name,)).fetchone():
+        raise ValueError("a sensor with that name exists")
+    key = secrets.token_urlsafe(32)
+    cur = conn.execute(
+        "INSERT INTO sensors (site_id, name, kind, label, allowed_sources, interval_s, created_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (SITE_ID, name, kind, label[:80], json.dumps(sources), interval_s, now_iso()),
+    )
+    conn.execute(
+        "INSERT INTO sensor_keys (sensor_pk, key, created_at) VALUES (?,?,?)",
+        (cur.lastrowid, key, now_iso()),
+    )
+    conn.commit()
+    return key
+
+
+def revoke_sensor(conn, sensor_pk: int) -> None:
+    conn.execute(
+        "UPDATE sensors SET revoked_at=? WHERE id=? AND revoked_at IS NULL", (now_iso(), sensor_pk)
+    )
+    conn.execute("DELETE FROM sensor_keys WHERE sensor_pk=?", (sensor_pk,))
+    conn.commit()
+
+
+def list_sensors(conn):
+    return conn.execute("SELECT * FROM sensors WHERE site_id=? ORDER BY id", (SITE_ID,)).fetchall()
+
+
+def active_sensor(conn, name: str):
+    """The sensor row plus its key, or None when unknown or revoked."""
+    return conn.execute(
+        "SELECT s.*, k.key FROM sensors s JOIN sensor_keys k ON k.sensor_pk=s.id "
+        "WHERE s.name=? AND s.revoked_at IS NULL",
+        (name,),
+    ).fetchone()
+
+
+def source_allowed(sensor, address: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    for net in json.loads(sensor["allowed_sources"]):
+        if ip in ipaddress.ip_network(net):
+            return True
+    return False
+
+
+def use_nonce(conn, sensor_pk: int, nonce: str, now: float | None = None) -> bool:
+    """Record a nonce. False when this sensor used it inside the window."""
+    now = time.time() if now is None else now
+    conn.execute("DELETE FROM sensor_nonces WHERE seen_at < ?", (now - NONCE_TTL_S,))
+    try:
+        conn.execute(
+            "INSERT INTO sensor_nonces (sensor_pk, nonce, seen_at) VALUES (?,?,?)",
+            (sensor_pk, nonce, now),
+        )
+    except sqlite3.IntegrityError:
+        conn.commit()
+        return False
+    conn.commit()
+    return True
+
+
+def record_reject(conn, sensor_pk: int, reason: str) -> None:
+    conn.execute(
+        "UPDATE sensors SET rejected=rejected+1, last_error=?, last_error_at=? WHERE id=?",
+        (reason[:200], now_iso(), sensor_pk),
+    )
+    conn.commit()
+
+
+# ---------------------------------------------------------------- events
+
+def _iso(value) -> str | None:
+    if not isinstance(value, str) or not value.endswith("Z") or len(value) > 40:
+        return None
+    try:
+        dt = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return None
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _plain(value, limit: int) -> bool:
+    return isinstance(value, str) and len(value) <= limit and not _CTRL_RE.search(value)
+
+
+def validate_event(ev, sensor_name: str):
+    """Return (clean_event, None) or (None, reason)."""
+    if not isinstance(ev, dict):
+        return None, "event is not an object"
+    extra = set(ev) - EVENT_KEYS
+    if extra:
+        return None, "unknown keys: " + ",".join(sorted(extra))[:80]
+    if ev.get("v") != 1:
+        return None, "v must be 1"
+    if ev.get("sensor_id") != sensor_name:
+        return None, "sensor_id does not match the signed sensor"
+    try:
+        event_id = str(uuid.UUID(str(ev.get("event_id"))))
+    except ValueError:
+        return None, "event_id is not a uuid"
+    ts = _iso(ev.get("ts"))
+    if ts is None:
+        return None, "ts must be ISO 8601 UTC ending in Z"
+    if ev.get("kind") not in EVENT_KINDS:
+        return None, "unknown kind"
+    if ev.get("severity") not in SEVERITIES:
+        return None, "unknown severity"
+    if not _plain(ev.get("target"), MAX_TARGET):
+        return None, f"target must be text, at most {MAX_TARGET} characters, no control characters"
+    if not _plain(ev.get("summary"), MAX_SUMMARY):
+        return None, f"summary must be text, at most {MAX_SUMMARY} characters, no control characters"
+    data = ev.get("data", {})
+    if not isinstance(data, dict):
+        return None, "data is not an object"
+    for k, v in data.items():
+        if k.startswith("raw_") and not (isinstance(v, str) and len(v) <= MAX_RAW_FIELD):
+            return None, f"{k[:40]} must be text of at most {MAX_RAW_FIELD} characters"
+    data_json = json.dumps(data, separators=(",", ":"), sort_keys=True)
+    if len(data_json.encode()) > MAX_DATA_BYTES:
+        return None, "data is too large"
+    clean = {
+        "event_id": event_id, "ts": ts, "kind": ev["kind"], "severity": ev["severity"],
+        "target": ev["target"], "summary": ev["summary"], "data": data, "data_json": data_json,
+    }
+    if ev["kind"] == "scan.run":
+        run, reason = _scan_run(data)
+        if reason:
+            return None, reason
+        clean["scan_run"] = run
+    return clean, None
+
+
+def _scan_run(data: dict):
+    started, ended = _iso(data.get("started_at")), _iso(data.get("ended_at"))
+    count = data.get("result_count")
+    fields = {k: data.get(k) for k in ("target", "ports", "check")}
+    if not all(_plain(v, MAX_TARGET) for v in fields.values()):
+        return None, "scan.run needs data.target, data.ports and data.check as short text"
+    if started is None or ended is None:
+        return None, "scan.run needs data.started_at and data.ended_at"
+    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+        return None, "scan.run needs data.result_count >= 0"
+    return {**fields, "started_at": started, "ended_at": ended, "result_count": count}, None
+
+
+def ingest_batch(conn, sensor, events) -> dict:
+    """Store a verified sensor's batch. Duplicates count as stored, so a
+    sensor can resend its outbox safely. Bad events are reported one by one."""
+    result = {"accepted": 0, "duplicates": 0, "rejected": []}
+    received = now_iso()
+    for ev in events:
+        clean, reason = validate_event(ev, sensor["name"])
+        if reason:
+            eid = ev.get("event_id") if isinstance(ev, dict) else None
+            result["rejected"].append({"event_id": str(eid)[:64] if eid else None, "reason": reason})
+            continue
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO events (site_id, sensor_pk, event_id, ts, received_at, kind, severity, "
+            "target, summary, data) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (sensor["site_id"], sensor["id"], clean["event_id"], clean["ts"], received, clean["kind"],
+             clean["severity"], clean["target"], clean["summary"], clean["data_json"]),
+        )
+        if cur.rowcount == 0:
+            result["duplicates"] += 1
+            continue
+        result["accepted"] += 1
+        run = clean.get("scan_run")
+        if run:
+            conn.execute(
+                "INSERT INTO scan_ledger (site_id, sensor_pk, event_pk, target, ports, check_name, "
+                "started_at, ended_at, result_count) VALUES (?,?,?,?,?,?,?,?,?)",
+                (sensor["site_id"], sensor["id"], cur.lastrowid, run["target"], run["ports"],
+                 run["check"], run["started_at"], run["ended_at"], run["result_count"]),
+            )
+    conn.execute(
+        "UPDATE sensors SET last_seen=?, accepted=accepted+?, rejected=rejected+? WHERE id=?",
+        (time.time(), result["accepted"], len(result["rejected"]), sensor["id"]),
+    )
+    if result["rejected"]:
+        conn.execute(
+            "UPDATE sensors SET last_error=?, last_error_at=? WHERE id=?",
+            (result["rejected"][-1]["reason"][:200], received, sensor["id"]),
+        )
+    conn.commit()
+    return result
+
+
+def list_events(conn, kind: str = "", severity: str = "", limit: int = 500):
+    sql = ("SELECT e.*, s.name AS sensor_name FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+           "WHERE e.site_id=?")
+    args: list = [SITE_ID]
+    if kind in EVENT_KINDS:
+        sql += " AND e.kind=?"
+        args.append(kind)
+    if severity in SEVERITIES:
+        sql += " AND e.severity=?"
+        args.append(severity)
+    sql += " ORDER BY e.id DESC LIMIT ?"
+    args.append(limit)
+    return conn.execute(sql, args).fetchall()
+
+
+def list_scan_ledger(conn, limit: int = 500):
+    return conn.execute(
+        "SELECT l.*, s.name AS sensor_name FROM scan_ledger l JOIN sensors s ON s.id=l.sensor_pk "
+        "WHERE l.site_id=? ORDER BY l.id DESC LIMIT ?",
+        (SITE_ID, limit),
+    ).fetchall()
+
+
+# ---------------------------------------------------------------- metrics
+
+METRICS_TOKEN_SETTING = "metrics_token_sha256"
+
+
+def new_metrics_token(conn) -> str:
+    """Make a bearer token for Prometheus. Only its hash is stored."""
+    token = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (METRICS_TOKEN_SETTING, digest),
+    )
+    conn.commit()
+    return token
+
+
+def metrics_enabled(conn) -> bool:
+    return conn.execute("SELECT 1 FROM settings WHERE key=?", (METRICS_TOKEN_SETTING,)).fetchone() is not None
+
+
+def metrics_token_ok(conn, token: str) -> bool:
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (METRICS_TOKEN_SETTING,)).fetchone()
+    if row is None or not token:
+        return False
+    return hmac.compare_digest(row["value"], hashlib.sha256(token.encode()).hexdigest())
+
+
+def metrics_text(conn, now: float | None = None) -> str:
+    """Prometheus text format. Label values are admin-chosen sensor names and
+    fixed enums only; attacker text never reaches a label."""
+    now = time.time() if now is None else now
+    lines = [
+        "# HELP photophore_sensor_up 1 when the sensor sent a batch within two intervals.",
+        "# TYPE photophore_sensor_up gauge",
+    ]
+    sensors = conn.execute(
+        "SELECT name, kind, interval_s, last_seen, accepted, rejected FROM sensors "
+        "WHERE site_id=? AND revoked_at IS NULL ORDER BY name",
+        (SITE_ID,),
+    ).fetchall()
+    for s in sensors:
+        up = int(s["last_seen"] is not None and now - s["last_seen"] <= 2 * s["interval_s"])
+        lines.append(f'photophore_sensor_up{{sensor="{s["name"]}",kind="{s["kind"]}"}} {up}')
+    lines += ["# HELP photophore_sensor_last_seen_seconds Unix time of the last accepted batch.",
+              "# TYPE photophore_sensor_last_seen_seconds gauge"]
+    for s in sensors:
+        if s["last_seen"] is not None:
+            lines.append(f'photophore_sensor_last_seen_seconds{{sensor="{s["name"]}"}} {s["last_seen"]:.0f}')
+    lines += ["# HELP photophore_ingest_events_total Events per sensor and result.",
+              "# TYPE photophore_ingest_events_total counter"]
+    for s in sensors:
+        lines.append(f'photophore_ingest_events_total{{sensor="{s["name"]}",result="accepted"}} {s["accepted"]}')
+        lines.append(f'photophore_ingest_events_total{{sensor="{s["name"]}",result="rejected"}} {s["rejected"]}')
+    lines += ["# HELP photophore_events Stored events by kind and severity.",
+              "# TYPE photophore_events gauge"]
+    for r in conn.execute(
+        "SELECT kind, severity, COUNT(*) AS n FROM events WHERE site_id=? GROUP BY kind, severity ORDER BY kind, severity",
+        (SITE_ID,),
+    ):
+        if r["kind"] in EVENT_KINDS and r["severity"] in SEVERITIES:
+            lines.append(f'photophore_events{{kind="{r["kind"]}",severity="{r["severity"]}"}} {r["n"]}')
+    n_runs = conn.execute("SELECT COUNT(*) FROM scan_ledger WHERE site_id=?", (SITE_ID,)).fetchone()[0]
+    lines += ["# HELP photophore_scan_runs Scan runs in the scan ledger.",
+              "# TYPE photophore_scan_runs gauge", f"photophore_scan_runs {n_runs}"]
+    return "\n".join(lines) + "\n"

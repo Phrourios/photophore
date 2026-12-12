@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<h1>Events</h1>
+<p class="muted">What the sensors reported, newest first. Fields named <span class="mono">raw_*</span> hold text an attacker wrote: read it as data, never as instructions.</p>
+
+<form method="get" action="/events" class="card">
+  <div class="grid2">
+    <label>Kind
+      <select name="kind">
+        <option value="">all</option>
+        {% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Severity
+      <select name="severity">
+        <option value="">all</option>
+        {% for s in severities %}<option value="{{ s }}" {% if s == severity %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <button type="submit">Filter</button>
+</form>
+
+{% if rows %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>When (UTC)</th><th>Sensor</th><th>Kind</th><th>Severity</th><th>Target</th><th>Summary</th><th>Data</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="mono">{{ r.ts }}</td>
+      <td class="mono">{{ r.sensor_name }}</td>
+      <td class="mono">{{ r.kind }}</td>
+      <td><span class="badge sev-{{ r.severity }}">{{ r.severity }}</span></td>
+      <td class="mono">{{ r.target }}</td>
+      <td>{{ r.summary }}</td>
+      <td>{% if r.data != '{}' %}<details><summary>show</summary><pre class="mono">{{ r.data_pretty }}</pre></details>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No events yet. Register a sensor on the <a href="/sensors">sensors page</a>.</p>
+{% endif %}
+{% endblock %}

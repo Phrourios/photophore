@@ -1,9 +1,13 @@
 # Photophore
 
-A self-hosted privacy suite for everyday people. One instance per household
-or person, running on your own machine, reached only through your tailnet.
+Self-hosted home network defense and privacy. One instance per household,
+running on your own machine, reached only through your tailnet.
 
-Photophore answers five questions about you:
+The platform side (network sensors, honeypot, local AI safety) is being
+built: see [docs/PLATFORM.md](docs/PLATFORM.md). The hub and its ingest app
+exist; the sensors do not yet.
+
+The privacy modules answer five questions about you:
 
 - **Scorecard** — how visible are you? Password breaches, fingerprint
   surface, email exposure, domain posture, in one audit with a fix list.

@@ -63,6 +63,44 @@ Until the admin account exists, `/setup` is claimable by anyone who can reach
 the instance. On a tailnet that means anyone on your tailnet. Close the window
 fast.
 
+## Ingest app (sensors)
+
+Sensors send signed events to a second process, apart from the hub. Run it
+only when you have a sensor. It shares `data/photophore.db` with the hub.
+
+```sh
+cd ~/projects/photophore && .venv/bin/python scripts/run_ingest.py
+```
+
+- `PHOTOPHORE_INGEST_BIND`: `127.0.0.1` (default) for sensors on the same
+  box, or one private LAN address for sensors on other hosts. `0.0.0.0`,
+  `::` and public addresses are refused at start.
+- `PHOTOPHORE_INGEST_PORT`: default `8421`.
+- Register each sensor on the Sensors page (admin). The page shows the
+  sensor's key once; put it in the sensor's config.
+- Prometheus: make a token on the Sensors page, then scrape
+  `http://<bind>:8421/metrics` with `authorization: credentials: <token>`
+  (type Bearer).
+
+User unit, `~/.config/systemd/user/photophore-ingest.service`:
+
+```ini
+[Unit]
+Description=Photophore ingest app
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory=%h/projects/photophore
+Environment=PHOTOPHORE_INGEST_BIND=127.0.0.1
+ExecStart=%h/projects/photophore/.venv/bin/python scripts/run_ingest.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
+```
+
 ## Scheduled watch runs
 
 `scripts/run_watch.py` runs the watch for one user without HTTP:

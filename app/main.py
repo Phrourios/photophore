@@ -26,7 +26,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
     TEMPLATES.env.globals["app_name"] = "Photophore"
 
-    from .routers import drop, ledger, optout, pages, sanitize, scorecard, watch
+    from .routers import drop, ledger, optout, pages, platform, sanitize, scorecard, watch
 
     app.include_router(pages.router)
     app.include_router(ledger.router)
@@ -35,6 +35,7 @@ def create_app() -> FastAPI:
     app.include_router(drop.router)
     app.include_router(optout.router)
     app.include_router(watch.router)
+    app.include_router(platform.router)
     return app
 
 
