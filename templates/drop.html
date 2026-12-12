@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Drop{% endblock %}
+{% block content %}
+<h1>Drop</h1>
+<p class="muted">Encrypted file links. Your browser encrypts the file before it leaves this page; this server stores ciphertext only. Max {{ (max_upload / (1024*1024))|round(0)|int }} MB per file.</p>
+
+<div class="card">
+  <h2>New drop</h2>
+  <label>File
+    <input type="file" id="drop-file">
+  </label>
+  <label>Name (shown to the receiver)
+    <input type="text" id="drop-name" placeholder="file name">
+  </label>
+  <fieldset class="modes">
+    <legend>Link mode</legend>
+    <label class="radio"><input type="radio" name="mode" value="key" checked> Key link &mdash; the key rides in the link fragment. Share the whole link through a channel the receiver trusts. Nothing is stored that can unlock it.</label>
+    <label class="radio"><input type="radio" name="mode" value="password"> Password link &mdash; the receiver needs the password, shared separately. Weak passwords can be guessed offline by whoever holds the ciphertext.</label>
+  </fieldset>
+  <label id="password-label" style="display:none">Password
+    <input type="password" id="drop-password" autocomplete="new-password">
+  </label>
+  <label>Expires
+    <select id="drop-expires">
+      <option value="0">never</option>
+      {% for label, secs in expiry_choices.items() %}<option value="{{ secs }}">{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Download limit (0 = unlimited)
+    <input type="number" id="drop-max" min="0" max="1000" value="0">
+  </label>
+  <button id="drop-upload" type="button">Encrypt and upload</button>
+  <div id="drop-result"></div>
+</div>
+
+<div class="card">
+  <h2>Your drops</h2>
+  {% if rows %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Name</th><th>Size</th><th>Mode</th><th>Created (UTC)</th><th>Expires (UTC)</th><th>Downloads</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td class="num">{{ r.size }}</td>
+      <td>{{ r.mode }}</td>
+      <td class="mono">{{ r.created_at }}</td>
+      <td class="mono">{{ r.expires_at or "never" }}</td>
+      <td class="num">{{ r.downloads }}{% if r.max_downloads %}/{{ r.max_downloads }}{% endif %}</td>
+      <td><button class="linkbtn" data-delete="{{ r.id }}">delete</button></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">Nothing dropped yet.</p>
+  {% endif %}
+</div>
+<script>const CSRF = "{{ csrf }}"; const KDF_ITERS = {{ kdf_iters }};</script>
+<script type="module" src="/static/js/drop.js"></script>
+{% endblock %}

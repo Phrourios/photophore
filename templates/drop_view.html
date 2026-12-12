@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Drop: {{ name }}{% endblock %}
+{% block content %}
+<h1>Incoming drop</h1>
+<div class="card">
+  <p><strong>{{ name }}</strong> &mdash; {{ size }} bytes, encrypted at rest.</p>
+  {% if expires_at %}<p class="muted">This link expires {{ expires_at }}.</p>{% endif %}
+
+  {% if mode == "password" %}
+  <p class="muted">This drop is password-locked. Enter the password you were given. It is used here, in your browser, and never sent.</p>
+  <label>Password
+    <input type="password" id="pw" autocomplete="off">
+  </label>
+  <button id="unlock" type="button">Unlock</button>
+  {% else %}
+  <p class="muted">This drop is key-locked. If your link contained a <code>#</code> fragment, the key is already here. Otherwise paste the key you were given.</p>
+  <label>Key
+    <input type="text" id="key" autocomplete="off" spellcheck="false">
+  </label>
+  <button id="unlock" type="button">Unlock</button>
+  {% endif %}
+
+  <div id="status"></div>
+  <div id="download-area"></div>
+</div>
+<script>
+const TOKEN = "{{ token }}";
+const MODE = "{{ mode }}";
+const KDF_ITERS = {{ kdf_iters }};
+</script>
+<script type="module" src="/static/js/drop_view.js"></script>
+{% endblock %}
