@@ -262,6 +262,27 @@ core must work with no external scanner installed. Nessus `.nessus` files,
 Greenbone results, Nuclei and osquery can be imported by separate adapters
 when those products are already present.
 
+## Rapid exposure watch
+
+The front line is a feed and match pipeline, not a nightly scan. Photophore
+watches exploited-vulnerability and advisory feeds, matches them against the
+local inventory, and alerts in three states: confirmed, needs investigation,
+or not affected. A missing check is never clean.
+
+The first sources are CISA KEV, NVD 2.0 deltas, OSV, GitHub Advisory, CISA
+Vulnrichment and FIRST EPSS. The watcher uses conditional requests, hashes,
+backoff and the egress ledger. It normalises records, matches packages,
+versions, CPEs and fingerprints, and stores the basis for every match.
+
+Emergency scanners such as the Nemesis IIS gist and the PHP2Shell class are
+active tools. They do not run automatically and they do not enter the hub.
+The hub alerts on a passive match, can offer a signed scoped check pack, and
+can import the output of an isolated external run. Each active run needs an
+explicit authorization record.
+
+The detailed design, latency budget and first four-week slice are in
+`research/2026-12-12-rapid-exposure.md`.
+
 ## Expert domain area
 
 Working title: **The LAIOS Reference**. LAIOS means Local AI Operations
@@ -487,6 +508,22 @@ failed migration stops the container.
 
 Gate: 7 days under 50 MB; all six questions answer; no hub egress; no packet
 capture and no TLS interception; existing tests unchanged.
+
+### Stage 1b: rapid exposure watch, weeks 3 to 8
+
+- KEV watcher with conditional requests, a feed hash, backoff and a feed
+  health row.
+- Normalized advisory and match tables. Match scanner, host and agent
+  inventory with the basis shown.
+- Tri-state findings and alerts for confirmed and needs-investigation. Never
+  report a missing check as clean.
+- OSV and EPSS next, then NVD deltas and GitHub Advisory.
+- Active checks stay opt-in. External scanners run in the lab and return
+  evidence; the hub never executes them.
+
+Gate: a seeded KEV record matches a seeded asset in under one minute; every
+alert names the feed date and the local evidence; latency p50 and p95 are
+published.
 
 ### Stage 2: native scanner and Docker production, weeks 6 to 12
 

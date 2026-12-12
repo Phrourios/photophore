@@ -132,6 +132,24 @@ the packaged production path.
 - Seed the lab with known-answer hosts. A release with a false critical or a
   bundled NMAP does not ship.
 
+## Rapid exposure rules
+
+The rapid exposure lane watches public vulnerability feeds and matches them
+against the local inventory. It is not a licence to run exploit scanners.
+
+- Feed fetches go through `app/egress.py` and the ledger. Cache the result,
+  store its hash and show the fetch age.
+- Normalise feed records before use. A malformed or oversized record is
+  rejected; the last good snapshot stays.
+- Findings are tri-state: confirmed, needs investigation, not affected. A
+  check that did not run is never reported as clean.
+- Emergency scanners such as the Nemesis IIS gist or the PHP2Shell class are
+  active tools. They never run automatically, never run in the hub, and never
+  run without a per-target authorization record and a scope check.
+- External scanner output is evidence imported from an isolated run. The hub
+  does not execute the scanner.
+- Do not promise to be first. Publish feed freshness and latency instead.
+
 ## Deployment rules
 
 The supported order is Docker, TrueNAS SCALE, Synology Container Manager,
