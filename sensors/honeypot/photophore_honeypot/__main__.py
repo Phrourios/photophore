@@ -4,6 +4,7 @@
 """
 import argparse
 import asyncio
+import contextlib
 import signal
 import sys
 
@@ -34,7 +35,9 @@ async def serve(cfg) -> None:
             create_app(cfg, recorder, port, persona), host=cfg.bind, port=port,
             log_level="warning", access_log=False, proxy_headers=False, server_header=False,
         ))
-        server.install_signal_handlers = lambda: None  # one handler below for all ports
+        # One handler below stops every port; uvicorn's own would fight over SIGTERM.
+        server.install_signal_handlers = lambda: None  # uvicorn before 0.29
+        server.capture_signals = contextlib.nullcontext  # uvicorn 0.29 and later
         servers.append(server)
     stop = asyncio.Event()
 
