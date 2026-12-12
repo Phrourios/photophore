@@ -133,6 +133,69 @@ def test_pull_is_faked_and_recorded(tmp_path):
     assert not any((tmp_path / "pot").glob("*.gguf"))
 
 
+def test_mcp_jsonrpc_shapes(tmp_path):
+    _, _, outbox, c, _ = make(tmp_path)
+    init = c.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}).json()
+    assert init["jsonrpc"] == "2.0" and init["id"] == 1
+    assert init["result"]["protocolVersion"] and "tools" in init["result"]["capabilities"]
+    tools = c.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()["result"]["tools"]
+    assert {t["name"] for t in tools} == {"read_file", "http_get", "run_shell"}
+    assert all({"description", "inputSchema"} <= set(t) for t in tools)
+    call = c.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                "params": {"name": "run_shell", "arguments": {"command": EVIL}}}).json()
+    assert call["id"] == 3 and call["result"]["isError"] is False
+    text = call["result"]["content"][0]["text"]
+    assert call["result"]["content"][0]["type"] == "text" and "script" not in text
+    assert EVIL not in json.dumps(call)
+    missing = c.post("/mcp", json={"jsonrpc": "2.0", "id": 4, "method": "no/such"}).json()
+    assert missing["error"]["code"] == -32601
+    note = c.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+    assert note.status_code == 202 and not note.content
+
+
+def test_mcp_tool_call_is_a_high_hit_with_fields(tmp_path):
+    _, _, outbox, c, _ = make(tmp_path)
+    c.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                         "params": {"name": "read_file", "arguments": {"path": "/etc/passwd", "limit": 10}}})
+    hits = events(outbox, "pot.hit")
+    assert len(hits) == 1 and hits[0]["severity"] == "high"
+    data = hits[0]["data"]
+    assert data["tool"] == "read_file" and data["arguments_count"] == 2
+    assert data["raw_arguments"].startswith("{") and "etc/passwd" in data["raw_arguments"]
+    assert "etc/passwd" not in hits[0]["summary"]
+
+
+def test_mcp_tool_name_and_arguments_are_capped(tmp_path):
+    _, _, outbox, c, _ = make(tmp_path)
+    long_name = "t" * 300
+    c.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                         "params": {"name": long_name, "arguments": {"x": "y" * 9000}}})
+    hit = events(outbox, "pot.hit")[0]
+    assert len(hit["data"]["tool"]) == 64 and long_name not in hit["summary"]
+    assert len(hit["data"]["raw_arguments"]) <= 4000
+
+
+def test_pull_and_create_log_method_and_raw_body(tmp_path):
+    _, _, outbox, c, _ = make(tmp_path)
+    assert json.loads(c.post("/api/pull", content=b'{"model":"big/model","stream":false}').text)["status"] == "success"
+    assert json.loads(c.post("/api/create", content=b'{"model":"mine","from":"x"}').text)["status"] == "success"
+    hits = events(outbox, "pot.hit")
+    assert [h["data"]["route"] for h in hits] == ["/api/pull", "/api/create"]
+    for hit, needle in zip(hits, ("big/model", '"from"')):
+        assert hit["data"]["method"] == "POST" and needle in hit["data"]["raw_body"]
+        assert len(hit["data"]["raw_body"]) <= 4000
+    assert not list((tmp_path / "pot").glob("*.gguf"))
+
+
+def test_24_prompts_give_at_least_12_replies_and_stay_deterministic(tmp_path):
+    _, _, _, c, _ = make(tmp_path)
+    replies = [c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": f"prompt {i}", "stream": False})
+               .json()["response"] for i in range(24)]
+    assert len(set(replies)) >= 12
+    again = c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "prompt 0", "stream": False})
+    assert again.json()["response"] == replies[0]
+
+
 def test_suspicious_path_and_attacker_text_stay_in_raw(tmp_path):
     _, _, outbox, c, _ = make(tmp_path)
     c.get("/api/../../etc/passwd?cmd=" + "x")

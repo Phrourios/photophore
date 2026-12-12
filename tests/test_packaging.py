@@ -17,6 +17,7 @@ PUBLIC_FILES = [
     "SECURITY.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md",
+    "docs/QUICKSTART.md",
     "Containerfile",
     "compose.yaml",
     ".dockerignore",
