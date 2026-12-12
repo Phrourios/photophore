@@ -236,8 +236,11 @@ def test_ingest_process_does_not_load_httpx(tmp_path):
 
 def test_ingest_app_imports_only_what_it_may():
     """The ingest app must not reach user data: no routers, auth, egress or other table modules.
-    app.findings is allowed: it reads only sensor events and the findings table."""
-    allowed = {"app.db", "app.platform_store", "app.signing", "app.config", "app.findings"}
+    app.findings is allowed: it reads only sensor events and the findings table.
+    app.rollups is allowed: it only folds telemetry events into net_rollups, with no
+    network, credentials or user tables (docs/TELEMETRY.md)."""
+    allowed = {"app.db", "app.platform_store", "app.signing", "app.config", "app.findings",
+               "app.rollups"}
     for path in (ROOT / "app" / "ingest.py", ROOT / "app" / "platform_store.py", ROOT / "app" / "signing.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):

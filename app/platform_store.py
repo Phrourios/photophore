@@ -98,19 +98,55 @@ CREATE TABLE IF NOT EXISTS integration_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_integration_runs ON integration_runs(name, id);
 
+-- Telemetry rollups. One row per (window, kind, dimension); the sensor sends
+-- aggregates, never raw flows or DNS rows (docs/TELEMETRY.md).
+CREATE TABLE IF NOT EXISTS net_rollups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  window_start TEXT NOT NULL,
+  window_seconds INTEGER NOT NULL DEFAULT 3600,
+  kind TEXT NOT NULL,
+  dim_key TEXT NOT NULL,
+  client TEXT NOT NULL DEFAULT '',
+  dest TEXT NOT NULL DEFAULT '',
+  domain TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL DEFAULT '',
+  bucket TEXT NOT NULL DEFAULT 'top',
+  count INTEGER NOT NULL DEFAULT 0,
+  bytes_in INTEGER NOT NULL DEFAULT 0,
+  bytes_out INTEGER NOT NULL DEFAULT 0,
+  first_seen TEXT,
+  last_seen TEXT,
+  sensor_pk INTEGER REFERENCES sensors(id),
+  provenance TEXT NOT NULL DEFAULT '{}',
+  UNIQUE (site_id, window_start, kind, dim_key)
+);
+CREATE INDEX IF NOT EXISTS idx_net_rollups_window ON net_rollups(window_start);
+CREATE INDEX IF NOT EXISTS idx_net_rollups_kind ON net_rollups(kind, window_start);
+
 """
 
-SENSOR_KINDS = ("scanner", "honeypot", "host", "dns", "ai-audit", "ext", "other")
+SENSOR_KINDS = (
+    "scanner", "honeypot", "host", "dns", "ai-audit", "ext", "other",
+    # Telemetry lane (additive): first-class, out-of-process gateway and DNS
+    # sensors. Each owns its device credentials outside the hub.
+    "unifi", "opnsense", "dnswatch",
+)
 # Integrations run inside the hub. Their sensor rows have no key, so nothing
 # can send events as an integration through the ingest app.
 INTEGRATION_SENSOR_KIND = "integration"
 SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
+TELEMETRY_EVENT_KINDS = (
+    "net.flow.rollup", "net.dns.rollup", "web.category.rollup", "net.health",
+    "net.device", "net.client", "net.alert", "ai.egress",
+)
 EVENT_KINDS = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary",
     "host.inventory", "host.exposure", "sensor.health",
     "ext.finding", "ext.clear",
-)
+) + TELEMETRY_EVENT_KINDS
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
@@ -123,6 +159,12 @@ KINDS_BY_SENSOR = {
     # scanner or honeypot key cannot write these kinds.
     "ext": ("ext.finding", "ext.clear", "sensor.health"),
     "other": ("sensor.health",),
+    # Telemetry sensors send aggregates and change-driven inventory only.
+    "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
+              "net.alert", "ai.egress", "sensor.health"),
+    "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+    "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
 }
 # Kinds only an integration may write (never accepted from the ingest app).
 INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
@@ -329,6 +371,7 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     """Store a verified sensor's batch. Duplicates count as stored, so a
     sensor can resend its outbox safely. Bad events are reported one by one."""
     result = {"accepted": 0, "duplicates": 0, "rejected": []}
+    accepted_rollups = []
     received = now_iso()
     allowed = KINDS_BY_SENSOR.get(sensor["kind"])
     if allowed is not None:
@@ -351,6 +394,8 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             result["duplicates"] += 1
             continue
         result["accepted"] += 1
+        if clean["kind"] in TELEMETRY_EVENT_KINDS:
+            accepted_rollups.append(clean)
         run = clean.get("scan_run")
         if run:
             conn.execute(
@@ -359,6 +404,10 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
                 (sensor["site_id"], sensor["id"], cur.lastrowid, run["target"], run["ports"],
                  run["check"], run["started_at"], run["ended_at"], run["result_count"]),
             )
+    if accepted_rollups:
+        from . import rollups  # in-hub fold; no network, no credentials
+
+        rollups.store_events(conn, sensor["site_id"], sensor["id"], accepted_rollups)
     conn.execute(
         "UPDATE sensors SET last_seen=?, accepted=accepted+?, rejected=rejected+? WHERE id=?",
         (time.time(), result["accepted"], len(result["rejected"]), sensor["id"]),
@@ -753,6 +802,9 @@ def maybe_prune(conn, now: float | None = None) -> int:
     if last is not None and 0 <= now - last < PRUNE_MIN_INTERVAL_S:
         return 0
     pruned = prune_events(conn, now=now)
+    from . import rollups  # hourly rollup retention, 90 days by default
+
+    rollups.prune(conn, now=now)
     _put_setting(conn, PRUNE_STATE_SETTING, str(now))
     conn.commit()
     return pruned

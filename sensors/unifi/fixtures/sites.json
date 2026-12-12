@@ -1,0 +1,9 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 1,
+  "totalCount": 1,
+  "data": [
+    {"id": "site-1", "name": "Home", "internalReference": "default"}
+  ]
+}
