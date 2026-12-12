@@ -59,6 +59,16 @@ v0.1 work:
 5. Curated defaults: one config that finds the common home exposures in 15 minutes.
 6. Install doc and a 10-minute quickstart; packaging for Docker Compose; CI green.
 
+## v0.1 status on 2026-12-12
+
+- Findings are live: one tracked list with severity, evidence, fix, resolve and suppress. The ingest app folds events into findings as they arrive.
+- The host sensor runs on a real AI box. It found llama-swap on `:::9090` and no longer flags SSH or rpc binds.
+- The version to advisory path works end to end: an OSV snapshot plus ExploitGraph gave 13 reachable matches against the decoy's advertised Ollama version. The hub labels advisories on its own decoy as information, not vulnerabilities.
+- The decoy answers MCP JSON-RPC, logs tool calls, and runs behind enforced egress rules (internet blocked, hub allowed).
+- Installer and loopback smoke test exist: `scripts/install.sh` and `scripts/smoke.py`. The smoke test finds six of six seeded services and checks the page.
+
+Still open for v0.1: UFW and Docker checks have unit tests but no live host with either; idle RAM and the 7-day soak are not measured; ntfy or Discord alerts are not built.
+
 ## Privacy invariants
 
 Keep every invariant in `DESIGN.md`. The one bend is deception data: an attacker's prompt can hold someone else's personal data. Rules: encrypted at rest, local by default, 30-day retention, no automatic upload, export is a per-item action with a warning. The decoy stores only the fields needed to classify an attempt and never follows a URL from a capture.
