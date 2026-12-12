@@ -1,10 +1,20 @@
 # Photophore
 
-Photophore is a self-hosted platform for home network defense and privacy.
-You run one instance per household, on a machine you control. It shows what
-leaks about the people in the house, what is exposed on the home network,
-and what changed since yesterday. Nothing leaves the instance unless you can
-see it in a ledger.
+**Safe local operations.**
+
+Local AI widened the edge you defend. A server now listens on a port you
+did not plan to open. An agent holds a key you forgot it had. A tool acts on
+your behalf, quietly, and a small slip becomes a risk you never see. Most
+home and small-team setups have no one watching for that moment.
+
+Photophore is that watch, 24/7, even when you do not know to look. It is a
+self-hosted platform for local networks that run AI: it finds what is
+exposed, records who touches the decoys, and shows what changed since
+yesterday. One instance per household or team, on hardware you control.
+Nothing leaves the machine unless you can see it in a ledger.
+
+Built for the people filling the gap: local teams, local users, and the
+homelab that runs the models.
 
 Photophore is maintained by [Phrourios Security](https://phrourios.com).
 Official contact: [contact@malcap.org](mailto:contact@malcap.org).
@@ -25,7 +35,7 @@ responsibility.
 |---|---|---|
 | Privacy | What leaks about you? | Built: Scorecard, Sanitize, Drop, Optout, Watch |
 | Network | What is exposed in your home, and what changed? | Built: scanner sensor with AI service checks and drift events |
-| Deception | Who touches what nobody should touch? | In progress: honeypot sensor |
+| Deception | Who touches what nobody should touch? | Built: decoy LLM API, canaries, decoy keys, MCP tool-call logging |
 | Analyst | What do the events mean? | Planned: local model digests over sensor events |
 
 The privacy modules:
