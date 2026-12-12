@@ -1,0 +1,17 @@
+<section id="swarm" class="section" aria-labelledby="swarm-title">
+  <div class="wrap split">
+    <div class="section-head">
+      <h2 id="swarm-title">Built for agents, not just people</h2>
+      <p class="lead">An agent needs speed, many identities and a place to persist. Photophore watches the parts a local network can see.</p>
+      <p class="limit">It does not see process lineage, credential reads, memory or prompt text. It says so, and it does not claim them.</p>
+    </div>
+    <ul class="points">
+      {{#each swarm}}
+      <li>
+        <h3>{{title}}</h3>
+        <p>{{body}}</p>
+      </li>
+      {{/each}}
+    </ul>
+  </div>
+</section>

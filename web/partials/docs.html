@@ -1,0 +1,16 @@
+<section id="docs" class="section" aria-labelledby="docs-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="docs-title">Read the detail</h2>
+      <p class="lead">The documentation covers the platform, the sensors and the integration contracts.</p>
+    </div>
+    <div class="docs-grid">
+      {{#each docs}}
+      <div class="doc">
+        <a href="{{href}}">{{title}}</a>
+        <p>{{body}}</p>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photophore: safe local operations</title>
+  <meta name="description" content="Photophore is a self-hosted sentinel for home networks that run local AI. It finds exposed AI services, hashes agent configuration, and records decoy touches on hardware you own.">
+  <link rel="canonical" href="https://photophore.dev/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#050d1a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Photophore: safe local operations">
+  <meta property="og:description" content="Self-hosted defense for the networks that run local AI. Exposure truth, agent-swarm signals, MCP drift and a decoy.">
+  <meta property="og:url" content="https://photophore.dev/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Photophore home">
+      <svg viewBox="0 0 36 16" aria-hidden="true" focusable="false">
+        <rect x="0" y="7" width="26" height="2" fill="#d6edf2"></rect>
+        <circle cx="32" cy="8" r="3.5" fill="#d6edf2"></circle>
+      </svg>
+      <span class="wordmark">Photophore</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#sees">What it sees</a>
+      <a href="#swarm">Agents</a>
+      <a href="#integrations">Integrations</a>
+      <a href="#proof">Proof</a>
+      <a href="#install">Install</a>
+      <a href="https://docs.photophore.dev">Docs</a>
+    </nav>
+  </div>
+</header>
+
+  <main id="main">
+    <section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1>See what your local network exposes, and what changed.</h1>
+      <p class="lede">Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.</p>
+      <div class="install-command">
+        <p class="command-caption">From the source checkout</p>
+        <div class="command">
+          <code id="install-cmd">./scripts/install.sh</code>
+          <button class="copy" type="button" data-copy="#install-cmd">Copy</button>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
+        <a href="#install">All install paths</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <svg viewBox="860 40 700 600" role="img" aria-labelledby="lure-title lure-desc" preserveAspectRatio="xMidYMid meet">
+  <title id="lure-title">Signals arriving at the Photophore hub</title>
+  <desc id="lure-desc">Three quiet sensor lines carry a travelling point into a central light. Rings pulse outward from the hub.</desc>
+  <defs>
+    <radialGradient id="lure-glow">
+      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.55"></stop>
+      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.12"></stop>
+      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"></stop>
+    </radialGradient>
+    <filter id="lure-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+    </filter>
+    <path id="lure-p1" d="M 900 180 C 1010 180, 1050 270, 1150 300"></path>
+    <path id="lure-p2" d="M 940 470 C 1030 470, 1060 380, 1150 340"></path>
+    <path id="lure-p3" d="M 1380 470 C 1310 470, 1260 400, 1210 350"></path>
+  </defs>
+
+  <g>
+    <circle cx="1180" cy="320" r="252" fill="none" stroke="#1b3346" stroke-width="1"></circle>
+    <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"></circle>
+    <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"></circle>
+
+    <g fill="none" stroke="#3ce0cf">
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"></animate>
+      </circle>
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" begin="2s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="2s" repeatCount="indefinite"></animate>
+      </circle>
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" begin="4s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="4s" repeatCount="indefinite"></animate>
+      </circle>
+    </g>
+
+    <circle cx="1180" cy="320" r="70" fill="url(#lure-glow)">
+      <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="1180" cy="320" r="10" fill="#3ce0cf">
+      <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="1180" cy="320" r="10" fill="#3ce0cf" filter="url(#lure-soft)" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+
+    <g stroke="#27475f" stroke-width="1" fill="none">
+      <use href="#lure-p1"></use>
+      <use href="#lure-p2"></use>
+      <use href="#lure-p3"></use>
+    </g>
+    <g fill="#3ce0cf">
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#lure-p1"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"></animate>
+      </circle>
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="1.8s"><mpath href="#lure-p2"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="1.8s"></animate>
+      </circle>
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="3.1s"><mpath href="#lure-p3"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="3.1s"></animate>
+      </circle>
+    </g>
+    <g fill="#5d7686">
+      <circle cx="900" cy="180" r="2.5"></circle>
+      <circle cx="940" cy="470" r="2.5"></circle>
+      <circle cx="1380" cy="470" r="2.5"></circle>
+    </g>
+  </g>
+</svg>
+
+    </div>
+  </div>
+</section>
+
+    <section id="sees" class="section" aria-labelledby="sees-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="sees-title">What it sees</h2>
+      <p class="lead">Four signals, collected read-only. Each one is a fact with a source.</p>
+    </div>
+    <table class="ledger-table signals-table">
+      <caption class="sr-only">Signals Photophore collects</caption>
+      <colgroup>
+        <col style="width: 24%">
+        <col style="width: 14%">
+        <col style="width: 62%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Signal</th>
+          <th scope="col">Source</th>
+          <th scope="col">What it proves</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <th scope="row">AI service exposure</th>
+          <td class="meta">scanner</td>
+          <td>A model, agent console or MCP endpoint answers on this network, and whether it requires authentication.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">MCP tool list</th>
+          <td class="meta">scanner</td>
+          <td>The tools an endpoint advertises, hashed per tool, read without calling any tool.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">Agent config hash</th>
+          <td class="meta">host sensor</td>
+          <td>An instruction, config or skill file was added, changed or removed. Contents are never sent.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">Decoy tool calls</th>
+          <td class="meta">decoy</td>
+          <td>An agent called a fake MCP tool or used a decoy key.</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    <p class="limit">The scanner reads <code>initialize</code> and <code>tools/list</code> once. It never calls <code>tools/call</code>, so it cannot execute a tool while checking one.</p>
+  </div>
+</section>
+
+    <section id="swarm" class="section" aria-labelledby="swarm-title">
+  <div class="wrap split">
+    <div class="section-head">
+      <h2 id="swarm-title">Built for agents, not just people</h2>
+      <p class="lead">An agent needs speed, many identities and a place to persist. Photophore watches the parts a local network can see.</p>
+      <p class="limit">It does not see process lineage, credential reads, memory or prompt text. It says so, and it does not claim them.</p>
+    </div>
+    <ul class="points">
+      
+      <li>
+        <h3>Compressed time</h3>
+        <p>Recon, a first action and cleanup arrive close together. A human scan leaves hours between steps. An agent leaves seconds.</p>
+      </li>
+      
+      <li>
+        <h3>Many identities</h3>
+        <p>Parallel workers use many sessions, user agents and source ports. A count per address hides the pattern.</p>
+      </li>
+      
+      <li>
+        <h3>Persistence in instructions</h3>
+        <p>An agent obeys files such as AGENTS.md, CLAUDE.md and MCP configuration. A small edit changes later behaviour.</p>
+      </li>
+      
+      <li>
+        <h3>Tool drift</h3>
+        <p>An MCP server can add or change a tool after it was approved. The next session inherits the new capability.</p>
+      </li>
+      
+    </ul>
+  </div>
+</section>
+
+    <section id="integrations" class="section" aria-labelledby="integrations-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="integrations-title">Three tools, three jobs</h2>
+      <p class="lead">Photophore is complete on its own. Repograph and ExploitGraph are optional, and neither one needs the other.</p>
+    </div>
+    <table class="ledger-table matrix">
+      <caption class="sr-only">What each tool does and what it leaves out</caption>
+      <colgroup>
+        <col style="width: 22%">
+        <col style="width: 46%">
+        <col style="width: 32%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Tool</th>
+          <th scope="col">Its own job</th>
+          <th scope="col">Without the others</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <th scope="row">Photophore</th>
+          <td>Finds exposed AI services, agent configuration drift and MCP tool drift on the network.</td>
+          <td class="meta">Full scanner, host sensor, decoy and console.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">PhrourRepograph</th>
+          <td>Builds a code and infrastructure graph, maps changes to tests and records observations.</td>
+          <td class="meta">Full code graph and reach document.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">ExploitGraph</th>
+          <td>Answers, per advisory, whether a vulnerable package is installed or reachable.</td>
+          <td class="meta">Full assess run from an SBOM, OSV file and optional services file.</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    <table class="ledger-table pairs-table">
+      <caption class="sr-only">What each pair adds</caption>
+      <colgroup>
+        <col style="width: 30%">
+        <col style="width: 70%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Pair</th>
+          <th scope="col">What it adds</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <th scope="row">Photophore + Repograph</th>
+          <td>Photophore writes observed-inventory.json and Repograph imports it. The Repograph graph and ping map feed host and advisory events.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">Photophore + ExploitGraph</th>
+          <td>Photophore writes packages, services and OSV inputs. ExploitGraph returns matches and a SEF record.</td>
+        </tr>
+        
+        <tr>
+          <th scope="row">Repograph + ExploitGraph</th>
+          <td>Repograph writes a reach document and ExploitGraph adds code evidence. No hub is needed.</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    <p class="limit">Photophore never imports Repograph or ExploitGraph code. It reads files and runs ExploitGraph as a fixed subprocess with no shell.</p>
+  </div>
+</section>
+
+    <section id="proof" class="section proof" aria-labelledby="proof-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="proof-title">Measured, not promised</h2>
+      <p class="lead">Numbers come from this repository and the runs recorded there.</p>
+    </div>
+    <div class="stats">
+      
+      <div class="stat">
+        <p class="value">41 MB</p>
+        <p class="label">hub idle memory</p>
+      </div>
+      
+      <div class="stat">
+        <p class="value">6 of 6</p>
+        <p class="label">seeded exposures found</p>
+      </div>
+      
+      <div class="stat">
+        <p class="value">502</p>
+        <p class="label">tests in the suite</p>
+      </div>
+      
+      <div class="stat">
+        <p class="value">none</p>
+        <p class="label">telemetry</p>
+      </div>
+      
+    </div>
+    <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. Disk is a 4 GB target, not a measurement.</p>
+    <p class="proof-note">The full suite is <strong>502 tests</strong>. Breaking the scope deny list or the event signature check makes tests fail.</p>
+  </div>
+</section>
+
+    <section id="install" class="section" aria-labelledby="install-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="install-title">Install on hardware you own</h2>
+      <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
+    </div>
+    <div class="install-grid">
+      <div>
+        <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
+      </div>
+      <ul class="options">
+        
+        <li>
+          <h3>Docker Compose</h3>
+          <p>Hub and ingest with host networking, health checks and a data volume.</p>
+          <pre class="option-command">podman compose up -d</pre>
+          <a class="option-link" href=""></a>
+        </li>
+        
+        <li>
+          <h3>Manual</h3>
+          <p>Install and run the hub in about 15 minutes.</p>
+          <pre class="option-command"></pre>
+          <a class="option-link" href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
+        </li>
+        
+        <li>
+          <h3>Debian and Raspberry Pi 5</h3>
+          <p>A user install with scripts/install.sh, or the appliance path in the deployment plan.</p>
+          <pre class="option-command"></pre>
+          <a class="option-link" href="https://docs.photophore.dev/DEPLOYMENT/">Read the deployment plan</a>
+        </li>
+        
+      </ul>
+    </div>
+  </div>
+</section>
+
+    <section id="docs" class="section" aria-labelledby="docs-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="docs-title">Read the detail</h2>
+      <p class="lead">The documentation covers the platform, the sensors and the integration contracts.</p>
+    </div>
+    <div class="docs-grid">
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/QUICKSTART/">Quickstart</a>
+        <p>Install and run the hub in about 15 minutes.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/PLATFORM/">Platform</a>
+        <p>Architecture, trust boundaries and sensor rules.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/AGENT-SWARM/">Agent and swarm defense</a>
+        <p>The four patterns that change with agents, and what Photophore cannot see.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/integrations/">Integrations</a>
+        <p>The file contracts for Repograph and ExploitGraph.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/SECURITY/">Security policy</a>
+        <p>How to report a vulnerability.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/WHY/">Why not Security Onion</a>
+        <p>What Photophore is, and what it is not.</p>
+      </div>
+      
+    </div>
+  </div>
+</section>
+
+  </main>
+  <footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <span class="wordmark">Photophore</span>
+        <p>Safe local operations. Self-hosted defense for the networks that run local AI.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://docs.photophore.dev">Docs</a>
+        <a href="https://docs.photophore.dev/QUICKSTART/">Quickstart</a>
+        <a href="https://docs.photophore.dev/SECURITY/">Security</a>
+        <a href="mailto:contact@phrourios.com">contact@phrourios.com</a>
+      </nav>
+    </div>
+    <p class="legal">Apache-2.0. An independent open-source project offered by Phrourios Security. No telemetry, no analytics, no third-party CDN or font.</p>
+  </div>
+</footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

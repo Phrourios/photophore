@@ -1,0 +1,18 @@
+<section id="proof" class="section proof" aria-labelledby="proof-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="proof-title">Measured, not promised</h2>
+      <p class="lead">Numbers come from this repository and the runs recorded there.</p>
+    </div>
+    <div class="stats">
+      {{#each proof}}
+      <div class="stat">
+        <p class="value">{{value}}</p>
+        <p class="label">{{label}}</p>
+      </div>
+      {{/each}}
+    </div>
+    <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. Disk is a {{metrics.disk_target}}, not a measurement.</p>
+    <p class="proof-note">The full suite is <strong>{{metrics.tests}} tests</strong>. Breaking the scope deny list or the event signature check makes tests fail.</p>
+  </div>
+</section>

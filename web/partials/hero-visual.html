@@ -1,0 +1,73 @@
+<svg viewBox="860 40 700 600" role="img" aria-labelledby="lure-title lure-desc" preserveAspectRatio="xMidYMid meet">
+  <title id="lure-title">Signals arriving at the Photophore hub</title>
+  <desc id="lure-desc">Three quiet sensor lines carry a travelling point into a central light. Rings pulse outward from the hub.</desc>
+  <defs>
+    <radialGradient id="lure-glow">
+      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.55"></stop>
+      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.12"></stop>
+      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"></stop>
+    </radialGradient>
+    <filter id="lure-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+    </filter>
+    <path id="lure-p1" d="M 900 180 C 1010 180, 1050 270, 1150 300"></path>
+    <path id="lure-p2" d="M 940 470 C 1030 470, 1060 380, 1150 340"></path>
+    <path id="lure-p3" d="M 1380 470 C 1310 470, 1260 400, 1210 350"></path>
+  </defs>
+
+  <g>
+    <circle cx="1180" cy="320" r="252" fill="none" stroke="#1b3346" stroke-width="1"></circle>
+    <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"></circle>
+    <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"></circle>
+
+    <g fill="none" stroke="#3ce0cf">
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"></animate>
+      </circle>
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" begin="2s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="2s" repeatCount="indefinite"></animate>
+      </circle>
+      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
+        <animate attributeName="r" values="40;60;252" dur="6s" begin="4s" repeatCount="indefinite"></animate>
+        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="4s" repeatCount="indefinite"></animate>
+      </circle>
+    </g>
+
+    <circle cx="1180" cy="320" r="70" fill="url(#lure-glow)">
+      <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="1180" cy="320" r="10" fill="#3ce0cf">
+      <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+    <circle cx="1180" cy="320" r="10" fill="#3ce0cf" filter="url(#lure-soft)" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"></animate>
+    </circle>
+
+    <g stroke="#27475f" stroke-width="1" fill="none">
+      <use href="#lure-p1"></use>
+      <use href="#lure-p2"></use>
+      <use href="#lure-p3"></use>
+    </g>
+    <g fill="#3ce0cf">
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#lure-p1"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"></animate>
+      </circle>
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="1.8s"><mpath href="#lure-p2"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="1.8s"></animate>
+      </circle>
+      <circle r="3.5" opacity="0">
+        <animateMotion dur="4s" repeatCount="indefinite" begin="3.1s"><mpath href="#lure-p3"></mpath></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="3.1s"></animate>
+      </circle>
+    </g>
+    <g fill="#5d7686">
+      <circle cx="900" cy="180" r="2.5"></circle>
+      <circle cx="940" cy="470" r="2.5"></circle>
+      <circle cx="1380" cy="470" r="2.5"></circle>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <h1>{{hero.headline}}</h1>
+      <p class="lede">{{hero.sentence}}</p>
+      <div class="install-command">
+        <p class="command-caption">From the source checkout</p>
+        <div class="command">
+          <code id="install-cmd">{{hero.install}}</code>
+          <button class="copy" type="button" data-copy="#install-cmd">Copy</button>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
+        <a href="#install">All install paths</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      {{> hero-visual}}
+    </div>
+  </div>
+</section>
