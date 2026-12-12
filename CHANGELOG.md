@@ -36,9 +36,25 @@ First public release. Nothing below is released yet.
   public address.
 - Scanner sensor (`sensors/scanner/`): scoped nmap discovery with a deny
   list and `no_probe` ports, read-only AI service checks (llama-swap,
-  llama.cpp server, Ollama, LM Studio, vLLM, Open WebUI, ComfyUI and a
-  generic OpenAI-compatible check), snapshot diffs, a local outbox and
-  signed push to the ingest app, and a systemd service and timer.
+  llama.cpp server, Ollama, LM Studio, vLLM, Open WebUI, ComfyUI, KoboldCpp,
+  LocalAI, text-generation-webui, MCP HTTP endpoints and a generic
+  OpenAI-compatible check), snapshot diffs, a local outbox and signed push
+  to the ingest app, and a systemd service and timer.
+- Host sensor (`sensors/host/`): listening sockets with owners, AI
+  processes, secret variable names only (values never leave, and secret
+  argv values are redacted), Docker published ports and UFW rules. Runs as
+  root with three capabilities, read-only.
+- Honeypot sensor (`sensors/honeypot/`): decoy Ollama, OpenAI-style and LM
+  Studio APIs, an MCP JSON-RPC endpoint with decoy tools, canaries, decoy
+  keys, capped bodies, rate limits and a local outbox.
+- Findings: one tracked list with severity, evidence links, a plain fix,
+  resolve, suppress and reopen; derived from scan diffs, AI exposures, host
+  exposures, vuln matches and decoy hits, with a watermark and no severity
+  downgrade.
+- Integrations: ExploitGraph (offline OSV snapshot, reachability matches)
+  and PhrourRepograph (observed inventory import), each with its page,
+  sync, settings and run log.
+- Blueprint, roadmap and the Security Onion comparison in `docs/`.
 
 ### Packaging and project
 
