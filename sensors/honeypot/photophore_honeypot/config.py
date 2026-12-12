@@ -25,6 +25,7 @@ class Config:
     models: list = field(default_factory=lambda: [dict(m) for m in DEFAULT_MODELS])
     ollama_version: str = "0.12.6"
     decoy_keys: dict = field(default_factory=dict)  # sha256 hex -> label
+    known_sources: dict = field(default_factory=dict)  # ip -> label, e.g. your own scanner
     session_window_s: int = 1800
     rate: float = 5.0
     burst: int = 30
@@ -58,6 +59,9 @@ def load(path: str | Path) -> Config:
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise ValueError("decoy_keys: sha256 must be 64 hex characters")
         decoys[digest] = str(item.get("label", "decoy"))[:40]
+    known = {}
+    for item in pot.get("known_sources", []):
+        known[str(ipaddress.ip_address(item["address"]))] = str(item.get("label", "known"))[:40]
     cfg = Config(
         sensor_name=sensor["name"],
         hub_url=sensor["hub_url"].rstrip("/"),
@@ -66,6 +70,7 @@ def load(path: str | Path) -> Config:
         bind=check_bind(pot.get("bind", "127.0.0.1")),
         ports=ports,
         decoy_keys=decoys,
+        known_sources=known,
     )
     for name in ("ollama_version", "session_window_s", "rate", "burst", "max_body",
                  "session_raw_cap", "session_hit_cap", "push_interval_s"):

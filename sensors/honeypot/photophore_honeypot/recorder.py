@@ -118,6 +118,9 @@ class Recorder:
         self.sessions.pop(s.source, None)
         what = "prompts" if s.prompts else ("pulls" if s.pulls else "enumeration only")
         severity = "high" if s.decoy_hits else ("medium" if (s.prompts or s.pulls) else "low")
+        known = self.cfg.known_sources.get(s.source)
+        if known and not s.decoy_hits:
+            severity, what = "info", f"{what}, from known source {known}"
         self._event("pot.session", severity, s.source,
                     f"session closed: {s.requests} requests, {what}",
                     {"session": s.session_id, "canary": s.canary, "requests": s.requests,
@@ -135,6 +138,9 @@ class Recorder:
     def hit(self, s: Session, severity: str, summary: str, data: dict) -> None:
         """One pot.hit event, unless the session is over its hit cap."""
         with self.lock:
+            if s.source in self.cfg.known_sources and severity != "high":
+                s.suppressed += 1  # your own tools: counted in the session, no event each
+                return
             if s.hits_sent >= self.cfg.session_hit_cap:
                 s.suppressed += 1
                 return

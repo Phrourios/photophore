@@ -19,6 +19,13 @@ session_raw_cap = 262144   # attacker text stored per session, in bytes
 session_hit_cap = 100      # pot.hit events per session; more are counted only
 push_interval_s = 60
 
+# Your own tools that will touch the honeypot (the Photophore scanner, an
+# uptime checker). Their sessions are reported as info with no hit events,
+# unless they present a decoy key.
+# [[honeypot.known_sources]]
+# address = "192.168.1.15"
+# label = "scanner-1"
+
 # Decoy keys: plant the key somewhere an intruder looks (an old .env file, a
 # script), with its base URL pointing at this honeypot. Store only the
 # SHA-256 here:  printf %s 'sk-proj-...' | sha256sum
