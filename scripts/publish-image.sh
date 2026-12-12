@@ -130,6 +130,7 @@ fi
 build_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 cmd=("${docker_cmd[@]}" buildx build
+    --file "$ROOT/Containerfile"
     --platform linux/amd64,linux/arm64
     --build-arg "VERSION=$version"
     --build-arg "VCS_REF=$git_ref"
