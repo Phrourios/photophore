@@ -1,75 +1,97 @@
 {% extends "base.html" %}
-{% block title %}Photophore home{% endblock %}
+{% block title %}Overview{% endblock %}
 {% block content %}
-<h1>{{ auth.username }}</h1>
-
-{% if auth.is_admin and overview %}
-<div class="card">
-  <h2>Admin overview</h2>
-  <p class="muted">Platform health first. Times are UTC with a relative age.</p>
-  <h3 class="sect">Sensors</h3>
-  {% if overview.sensors %}
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>Sensor</th><th>Kind</th><th>Health</th><th>Last seen (UTC)</th></tr></thead>
-    <tbody>
-    {% for s in overview.sensors %}
-      <tr>
-        <td class="mono">{{ s.name }}</td>
-        <td>{{ s.kind }}</td>
-        <td>{% if s.up %}<span class="badge ok">up</span>{% elif s.last_seen %}<span class="badge warn">stale</span>{% else %}<span class="badge error">never</span>{% endif %}</td>
-        <td class="mono">{% if s.last_seen_iso %}{{ s.last_seen_iso }} <span class="muted">{{ s.last_seen | age }}</span>{% else %}never{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="pagehead">
+  <div>
+    <h1>Overview</h1>
+    <p class="sub">What is exposed, what changed, and who touched the decoys. Times are UTC.</p>
   </div>
-  {% else %}
-  <p class="muted">No sensors registered yet. <a href="/sensors">Register one</a>.</p>
-  {% endif %}
 </div>
 
-<div class="cards">
-  <a class="card module" href="/scan-ledger">
-    <h2>Network</h2>
-    {% if overview.network.hosts is not none %}
-    <p>{{ overview.network.hosts }} hosts up in the latest discovery <span class="muted">{{ overview.network.ts | age }}</span></p>
-    {% else %}
-    <p class="muted">No discovery run yet.</p>
-    {% endif %}
-    <p class="muted">{{ overview.network.diffs24 }} scan changes in 24 h{% if overview.network.diffs24_by_severity.high %} ({{ overview.network.diffs24_by_severity.high }} high){% endif %}</p>
+{% if auth.is_admin and overview %}
+<div class="cards kpis">
+  <a class="card module" href="/findings">
+    <h2>Open findings</h2>
+    <div class="value {% if finding_sev.high %}hot{% elif finding_sev.medium %}warm{% endif %}">{{ findings | length }}</div>
+    <p>{% if finding_sev.high or finding_sev.medium %}{{ finding_sev.high }} high, {{ finding_sev.medium }} medium{% else %}Nothing needs attention{% endif %}</p>
   </a>
   <a class="card module" href="/events?kind=ai.exposure">
-    <h2>Local AI</h2>
-    <p>{{ overview.ai.services }} AI services found</p>
-    <p class="muted">{{ overview.ai.no_auth }} answer without auth</p>
+    <h2>AI services</h2>
+    <div class="value">{{ overview.ai.services }}</div>
+    <p>{% if overview.ai.no_auth %}{{ overview.ai.no_auth }} answer without auth{% else %}All answer with auth or stay local{% endif %}</p>
   </a>
   <a class="card module" href="/events?kind=pot.hit">
-    <h2>Deception</h2>
-    {% if overview.deception.hits7d %}
-    <p>{{ overview.deception.hits24 }} in 24 h, {{ overview.deception.hits7d }} in 7 d</p>
-    {% else %}
-    <p>No honeypot hits.</p>
-    <p class="muted">Counts start when a honeypot sensor exists.</p>
-    {% endif %}
+    <h2>Decoy hits, 24 h</h2>
+    <div class="value {% if overview.deception.hits24 %}cool{% endif %}">{{ overview.deception.hits24 }}</div>
+    <p>{{ overview.deception.hits7d }} in 7 days</p>
   </a>
-  <a class="card module" href="/findings">
-    <h2>Findings</h2>
-    <p>{{ findings | length }} open</p>
-    {% if finding_sev.high or finding_sev.medium %}<p class="muted">{{ finding_sev.high }} high, {{ finding_sev.medium }} medium</p>{% endif %}
+  <a class="card module" href="/sensors">
+    <h2>Sensors up</h2>
+    <div class="value">{{ overview.sensors | selectattr("up") | list | length }}<span class="faint" style="font-size:16px;font-weight:500"> / {{ overview.sensors | length }}</span></div>
+    <p>{% if overview.sensors and overview.sensors | selectattr("up") | list | length == overview.sensors | length %}All reporting{% else %}Check the Sensors page{% endif %}</p>
   </a>
+</div>
+
+<div class="section-title">
+  <h2>Sensors</h2>
+  <a class="faint" href="/sensors">Manage</a>
+</div>
+{% if overview.sensors %}
+<div class="tablewrap">
+<table class="tight">
+  <thead><tr><th>Sensor</th><th>Kind</th><th>Health</th><th>Last seen</th></tr></thead>
+  <tbody>
+  {% for s in overview.sensors %}
+    <tr>
+      <td class="mono">{{ s.name }}</td>
+      <td class="muted">{{ s.kind }}</td>
+      <td>{% if s.up %}<span class="badge ok">up</span>{% elif s.last_seen %}<span class="badge warn">stale</span>{% else %}<span class="badge error">never</span>{% endif %}</td>
+      <td class="mono nowrap">{% if s.last_seen_iso %}{{ s.last_seen_iso }} <span class="muted">{{ s.last_seen | age }}</span>{% else %}never{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">No sensors registered yet. <a href="/sensors">Register one</a>.</div>
+{% endif %}
+{% endif %}
+
+{% if findings %}
+<div class="section-title">
+  <h2>Latest findings</h2>
+  <a class="faint" href="/findings">All findings</a>
+</div>
+<div class="tablewrap">
+<table class="tight">
+  <thead><tr><th>Severity</th><th>Target</th><th>Finding</th><th>Last seen</th></tr></thead>
+  <tbody>
+  {% for f in findings[:5] %}
+    <tr>
+      <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
+      <td class="mono">{{ f.target }}</td>
+      <td><span class="cell-title">{{ f.title }}</span> <span class="cell-note mono" style="margin-left:8px">{{ f.kind }}</span></td>
+      <td class="mono nowrap">{{ f.last_seen | age }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
 </div>
 {% endif %}
 
-<div class="cards">
+<div class="section-title">
+  <h2>Privacy modules</h2>
+  <span class="faint">Local only</span>
+</div>
+<div class="cards modules">
   <a class="card module" href="/scorecard">
     <h2>Scorecard</h2>
     <p>How visible are you?</p>
-    {% if latest_audit %}<p class="muted">Last audit {{ latest_audit.ts }} &mdash; score {{ latest_audit.score }}/100</p>{% endif %}
+    {% if latest_audit %}<p>{{ latest_audit.score }}/100, last audit {{ latest_audit.ts | age }}</p>{% endif %}
   </a>
   <a class="card module" href="/sanitize">
     <h2>Sanitize</h2>
-    <p>Strip metadata, redact documents. Files never upload.</p>
+    <p>Strip metadata and redact. Files never upload.</p>
   </a>
   <a class="card module" href="/drop">
     <h2>Drop</h2>
@@ -89,26 +111,39 @@
   </a>
 </div>
 
-<div class="card">
-  <h2>Change password</h2>
-  <div class="grid2">
-    <label>Current password <input type="password" id="pw-current" autocomplete="current-password"></label>
-    <label>New password <input type="password" id="pw-new" autocomplete="new-password"></label>
-  </div>
-  <button id="pw-save" type="button">Change password</button>
-  <span id="pw-status" class="muted"></span>
+<div class="section-title">
+  <h2>This instance</h2>
 </div>
-
-<div class="card">
-  <h2>What leaves this instance</h2>
-  <p class="muted">The server only calls these hosts, and every call is logged:</p>
-  <ul class="plain">
-    {% for host, why in egress_hosts.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
-  </ul>
-  <p class="muted">Your browser calls exactly one service, announced before it happens:</p>
-  <ul class="plain">
-    {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
-  </ul>
+<div class="cards">
+  <div class="card module">
+    <h2>Network</h2>
+    {% if overview and overview.network.hosts is not none %}
+    <p>{{ overview.network.hosts }} hosts up in the latest discovery <span class="muted">{{ overview.network.ts | age }}</span></p>
+    {% else %}
+    <p class="muted">No discovery run yet.</p>
+    {% endif %}
+    {% if overview %}<p class="muted">{{ overview.network.diffs24 }} scan changes in 24 h{% if overview.network.diffs24_by_severity.high %} ({{ overview.network.diffs24_by_severity.high }} high){% endif %}</p>{% endif %}
+  </div>
+  <div class="card module">
+    <h2>Change password</h2>
+    <div class="grid2">
+      <label>Current password <input type="password" id="pw-current" autocomplete="current-password"></label>
+      <label>New password <input type="password" id="pw-new" autocomplete="new-password"></label>
+    </div>
+    <button id="pw-save" type="button">Change password</button>
+    <span id="pw-status" class="muted"></span>
+  </div>
+  <div class="card module">
+    <h2>What leaves this instance</h2>
+    <p class="muted">The server only calls these hosts, and every call is logged:</p>
+    <ul class="plain">
+      {% for host, why in egress_hosts.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
+    </ul>
+    <p class="muted" style="margin-top:10px">Your browser calls one service, announced before it happens:</p>
+    <ul class="plain">
+      {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
+    </ul>
+  </div>
 </div>
 <script>
 document.getElementById("pw-save").addEventListener("click", async () => {

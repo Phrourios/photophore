@@ -307,8 +307,10 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
-    sql += " ORDER BY id DESC LIMIT 500"
+    sql += " LIMIT 500"
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
+    rows.sort(key=lambda r: r["last_seen"], reverse=True)
+    rows.sort(key=lambda r: RANK.get(r["severity"], 0), reverse=True)
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])
     rows.sort(key=lambda r: (RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)

@@ -35,7 +35,7 @@ def test_overview_shows_sensor_health(admin_client):
     make_sensor(conn, "pot-1", "honeypot")
     add(conn, scanner, "sensor.health", "info", "scanner-1", "run finished", {})
     page = admin_client.get("/dashboard").text
-    assert "Admin overview" in page
+    assert "Overview" in page
     assert "scanner-1" in page and "pot-1" in page
     assert "up" in page and "never" in page  # pot-1 has not sent yet
     # a sensor that stopped sending goes stale
@@ -62,15 +62,19 @@ def test_overview_pillars(admin_client):
     page = admin_client.get("/dashboard").text
     assert "3 hosts up in the latest discovery" in page
     assert "1 scan changes in 24 h" in page
-    assert "1 AI services found" in page
+    assert "AI services" in page
     assert "1 answer without auth" in page
-    assert "1 in 24 h, 1 in 7 d" in page
+    # a compact no-auth finding without an auth key still counts as exposed
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.5:9090", "llama-swap answers without authentication",
+        {"service": "llama-swap", "finding": "no-auth"})
+    assert {s["target"]: s["auth"] for s in store.ai_services(conn)}["192.168.1.5:9090"] == "none"
+    assert "Decoy hits, 24 h" in page and "1 in 7 days" in page
 
 
 def test_overview_deception_zero_state(admin_client):
     page = admin_client.get("/dashboard").text
-    assert "No honeypot hits." in page
-    assert "Counts start when a honeypot sensor exists." in page
+    assert "Decoy hits, 24 h" in page
+    assert "0 in 7 days" in page
 
 
 def test_findings_open_sorted_and_resolved(admin_client):

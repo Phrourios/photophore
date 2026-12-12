@@ -7,37 +7,62 @@
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
-<header>
-  <div class="brand"><a href="/dashboard">Photophore</a><span class="tag">home network defense and privacy</span></div>
+{% set path = request.url.path if request is defined else '' %}
+<aside class="sidebar">
+  <div class="brand">
+    <span class="logo-dot" aria-hidden="true"></span>
+    <a href="/dashboard">Photophore</a>
+  </div>
   {% if auth is defined and auth and auth.session %}
-  <nav>
-    <a href="/dashboard">Home</a>
-    <a href="/scorecard">Scorecard</a>
-    <a href="/sanitize">Sanitize</a>
-    <a href="/drop">Drop</a>
-    <a href="/optout">Opt-out</a>
-    <a href="/watch">Watch</a>
-    <a href="/ledger">Ledger</a>
-    {% if auth.is_admin %}
-    <a href="/findings">Findings</a>
-    <a href="/events">Events</a>
-    <a href="/sensors">Sensors</a>
-    <a href="/scan-ledger">Scan ledger</a>
-    <a href="/integrations">Integrations</a>
-    {% endif %}
-    <form method="post" action="/logout" class="inline">
-      <input type="hidden" name="csrf" value="{{ csrf if csrf is defined else '' }}">
-      <button class="linkbtn" type="submit">Sign out</button>
-    </form>
+  <nav aria-label="Main">
+    <div class="navgroup">
+      <span class="label">Console</span>
+      <a href="/dashboard" {% if path == '/dashboard' %}class="active"{% endif %}>Overview</a>
+      {% if auth.is_admin %}
+      <a href="/findings" {% if path.startswith('/findings') %}class="active"{% endif %}>Findings</a>
+      <a href="/events" {% if path.startswith('/events') %}class="active"{% endif %}>Events</a>
+      <a href="/sensors" {% if path.startswith('/sensors') %}class="active"{% endif %}>Sensors</a>
+      <a href="/scan-ledger" {% if path.startswith('/scan-ledger') %}class="active"{% endif %}>Scan ledger</a>
+      <a href="/integrations" {% if path.startswith('/integrations') %}class="active"{% endif %}>Integrations</a>
+      {% endif %}
+    </div>
+    <div class="navgroup">
+      <span class="label">Privacy</span>
+      <a href="/scorecard" {% if path.startswith('/scorecard') %}class="active"{% endif %}>Scorecard</a>
+      <a href="/sanitize" {% if path.startswith('/sanitize') %}class="active"{% endif %}>Sanitize</a>
+      <a href="/drop" {% if path.startswith('/drop') %}class="active"{% endif %}>Drop</a>
+      <a href="/optout" {% if path.startswith('/optout') %}class="active"{% endif %}>Opt-out</a>
+      <a href="/watch" {% if path.startswith('/watch') %}class="active"{% endif %}>Watch</a>
+      <a href="/ledger" {% if path.startswith('/ledger') %}class="active"{% endif %}>Ledger</a>
+    </div>
   </nav>
+  <div class="sidefoot">
+    <span class="watch"><span class="logo-dot" aria-hidden="true"></span>watching</span>
+    <span class="ver">0.1</span>
+  </div>
   {% endif %}
-</header>
-<main>
-{% block content %}{% endblock %}
-</main>
-<footer>
-  Your data stays on this instance. Every outbound call is listed in the
-  <a href="/ledger">ledger</a>.
-</footer>
+</aside>
+
+<div class="shell">
+  {% if auth is defined and auth and auth.session %}
+  <header class="topbar">
+    <span class="tag">Safe local operations</span>
+    <div class="who">
+      <span class="user">{{ auth.username }}</span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf if csrf is defined else '' }}">
+        <button class="linkbtn" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+  <main>
+  {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Your data stays on this instance. Every outbound call is listed in the
+    <a href="/ledger">ledger</a>.
+  </footer>
+</div>
 </body>
 </html>

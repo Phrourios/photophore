@@ -622,10 +622,13 @@ def ai_services(conn) -> list[dict]:
             if not data.get("service"):
                 continue
             prev = services.get(r["target"], {})
+            # A no-auth finding is direct evidence; the compact event may
+            # carry no auth key at all.
+            auth = data.get("auth") or ("none" if data.get("finding") == "no-auth" else prev.get("auth", "unknown"))
             services[r["target"]] = {
                 "target": r["target"],
                 "service": data.get("service") or prev.get("service", ""),
-                "auth": data.get("auth", prev.get("auth", "unknown")),
+                "auth": auth,
                 "ts": r["ts"],
             }
         elif data.get("change") == "ai-gone":
