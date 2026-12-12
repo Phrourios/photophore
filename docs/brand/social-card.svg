@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">Photophore social card</title>
+  <desc id="d">Wordmark and tagline on the left, a clear frame for a product screenshot on the right.</desc>
+  <defs>
+    <radialGradient id="abyss" cx="30%" cy="50%" r="100%">
+      <stop offset="0" stop-color="#0b1a2a"/>
+      <stop offset="0.6" stop-color="#071526"/>
+      <stop offset="1" stop-color="#050d1a"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#abyss)"/>
+
+  <g stroke="#0f3346" fill="none" stroke-width="1.5">
+    <circle cx="1240" cy="320" r="270" stroke-opacity="0.3"/>
+    <circle cx="1240" cy="320" r="190" stroke-opacity="0.5"/>
+    <circle cx="1240" cy="320" r="110" stroke-opacity="0.8"/>
+  </g>
+  <circle cx="1240" cy="320" r="96" fill="url(#halo)"/>
+  <circle cx="1240" cy="320" r="4.5" fill="#3ce0cf"/>
+
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <line x1="88" y1="206" x2="140" y2="206" stroke="#3ce0cf" stroke-width="2"/>
+    <circle cx="153" cy="206" r="3.5" fill="#3ce0cf"/>
+    <text x="86" y="292" font-size="52" font-weight="600" letter-spacing="11" fill="#d6edf2">PHOTOPHORE</text>
+    <text x="88" y="348" font-size="28" fill="#d6edf2">Safe local operations</text>
+    <text x="88" y="384" font-size="17" fill="#7f97a6">Self-hosted defense for the networks that run local AI</text>
+
+    <rect x="700" y="110" width="480" height="420" rx="14" fill="#0b1a2a" fill-opacity="0.55" stroke="#7f97a6" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="7 7"/>
+    <text x="940" y="314" font-size="15" text-anchor="middle" fill="#7f97a6">product screenshot</text>
+    <text x="940" y="342" font-size="13" text-anchor="middle" fill="#7f97a6">480 x 420</text>
+  </g>
+</svg>
