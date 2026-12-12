@@ -119,7 +119,13 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
         if len(events) > store.MAX_BATCH:
             store.record_reject(conn, sensor["id"], f"batch over {store.MAX_BATCH} events")
             return JSONResponse({"error": f"at most {store.MAX_BATCH} events per batch"}, status_code=413)
-        return store.ingest_batch(conn, sensor, events)
+        result = store.ingest_batch(conn, sensor, events)
+        if result["accepted"]:
+            # Fold new events into findings now, so the board is current even
+            # when nobody has the page open. derive() is watermark-based.
+            from . import findings
+            findings.derive(conn)
+        return result
 
     @app.get("/metrics")
     def metrics(request: Request):

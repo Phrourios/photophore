@@ -218,8 +218,9 @@ def test_sensor_up_goes_stale(ingest):
 
 
 def test_ingest_app_imports_only_what_it_may():
-    """The ingest app must not reach user data: no routers, auth, egress or other table modules."""
-    allowed = {"app.db", "app.platform_store", "app.signing", "app.config"}
+    """The ingest app must not reach user data: no routers, auth, egress or other table modules.
+    app.findings is allowed: it reads only sensor events and the findings table."""
+    allowed = {"app.db", "app.platform_store", "app.signing", "app.config", "app.findings"}
     for path in (ROOT / "app" / "ingest.py", ROOT / "app" / "platform_store.py", ROOT / "app" / "signing.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
