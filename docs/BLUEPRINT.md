@@ -66,8 +66,9 @@ v0.1 work:
 - The version to advisory path works end to end: an OSV snapshot plus ExploitGraph gave 13 reachable matches against the decoy's advertised Ollama version. The hub labels advisories on its own decoy as information, not vulnerabilities.
 - The decoy answers MCP JSON-RPC, logs tool calls, and runs behind enforced egress rules (internet blocked, hub allowed).
 - Installer and loopback smoke test exist: `scripts/install.sh` and `scripts/smoke.py`. The smoke test finds six of six seeded services and checks the page.
+- Alerts are live: a local inbox for new medium and high findings, an optional operator webhook sent through the egress ledger, a two-minute appliance timer, and retry for failed copies. Rules versioning stops the fold after a derivation change until an admin rebuilds.
 
-Still open for v0.1: UFW and Docker checks have unit tests but no live host with either; the 7-day soak is not run; ntfy or Discord alerts are not built. Hub idle memory is measured at 41 MB in a 512 MB LXC, and the full-stack Pi number is still open.
+Still open for v0.1: UFW and Docker checks have unit tests but no live host with either; the 7-day soak is not run. Hub idle memory is measured at 41 MB in a 512 MB LXC, and the full-stack Pi number is still open.
 
 ## Privacy invariants
 
