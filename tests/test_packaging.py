@@ -72,7 +72,7 @@ def test_readme_has_scope_rule_status_and_license():
     assert "sensors/scanner/README.md" in text
     assert "Apache-2.0" in text
     # honest status for each pillar
-    assert "In progress: honeypot" in text
+    assert "Built: decoy LLM API" in text
     assert "Planned:" in text
 
 
