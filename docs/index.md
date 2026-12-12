@@ -14,6 +14,11 @@ yesterday. One instance per household or team, on hardware you control.
 [Design](DESIGN.md){ .md-button }
 </div>
 
+<div class="ph-license" markdown>
+Free and open source under Apache-2.0. The project home is
+[photophore.dev](https://photophore.dev/).
+</div>
+
 ## Status
 
 Pre-release, working toward 0.1.0. The v0.1 scope is exposure truth:

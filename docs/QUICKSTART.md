@@ -12,7 +12,8 @@ What you need:
   1 GB.
 - Your home network range, for example `192.168.1.0/24`.
 
-Only scan networks you own or may assess.
+!!! warning "Scope"
+    Only scan networks you own or may assess.
 
 ## 1. Hub (5 minutes)
 

@@ -4,30 +4,15 @@
       <h2 id="sees-title">What it sees</h2>
       <p class="lead">Four signals, collected read-only. Each one is a fact with a source.</p>
     </div>
-    <table class="ledger-table signals-table">
-      <caption class="sr-only">Signals Photophore collects</caption>
-      <colgroup>
-        <col style="width: 24%">
-        <col style="width: 14%">
-        <col style="width: 62%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Signal</th>
-          <th scope="col">Source</th>
-          <th scope="col">What it proves</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{#each signals}}
-        <tr>
-          <th scope="row">{{title}}</th>
-          <td class="meta">{{source}}</td>
-          <td>{{proves}}</td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
+    <ul class="signal-grid">
+      {{#each signals}}
+      <li class="signal-card">
+        <p class="card-kicker">{{source}}</p>
+        <h3>{{title}}</h3>
+        <p>{{proves}}</p>
+      </li>
+      {{/each}}
+    </ul>
     <p class="limit">The scanner reads <code>initialize</code> and <code>tools/list</code> once. It never calls <code>tools/call</code>, so it cannot execute a tool while checking one.</p>
   </div>
 </section>

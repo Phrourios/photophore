@@ -5,6 +5,7 @@
   /* Colour: docs/brand/BRAND.md, measured on base. */
   --base: #050d1a;
   --surface: #0b1a2a;
+  --surface-raised: #0d2032;
   --deep-teal: #0f3346;
   --lure: #3ce0cf;
   --ice: #d6edf2;
@@ -41,6 +42,7 @@
   --section-pad: clamp(4.5rem, 8vw, 7.5rem);
   --header-pad: var(--space-5);
   --container: 1120px;
+  --rail-space: 11rem;
   --gutter: clamp(1.25rem, 5vw, 3.5rem);
   --gap-cols: clamp(2rem, 5vw, 4rem);
   --radius: 6px;

@@ -1,5 +1,6 @@
 site_name: Photophore
 site_description: Safe local operations.
+site_url: https://docs.photophore.dev/
 copyright: Phrourios Security
 
 docs_dir: docs
@@ -11,23 +12,33 @@ theme:
   font: false
   logo: brand/favicon.svg
   favicon: brand/favicon.svg
+  custom_dir: overrides
   palette:
     scheme: slate
     primary: custom
     accent: custom
   features:
     - navigation.sections
+    - navigation.path
     - navigation.top
+    - navigation.tracking
+    - navigation.footer
     - navigation.instant
+    - toc.follow
     - content.code.copy
     - search.highlight
+    - search.suggest
 
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/table-wrap.js
+
 extra:
   # Brand palette from docs/brand/BRAND.md. extra.css maps these to the
   # Material variables. No analytics, no remote assets.
+  homepage: https://photophore.dev/
   brand:
     base: "#050d1a"
     surface: "#0b1a2a"
@@ -39,36 +50,39 @@ extra:
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
   - tables
   - toc:
       permalink: true
+      title: On this page
 
 nav:
-  - Home: index.md
-  - Quickstart: QUICKSTART.md
-  - Deployment:
+  - Start:
+      - Home: index.md
+      - Quickstart: QUICKSTART.md
+      - Platform: PLATFORM.md
+      - Why not Security Onion: WHY.md
+  - Operate:
       - Deployment plan: DEPLOYMENT.md
       - Install and run: DEPLOY.md
       - Release checklist: RELEASE.md
-  - Storage: STORAGE.md
-  - Integration SDK: SDK.md
-  - Integrations:
-      - Overview: integrations/index.md
-      - PhrourRepograph: integrations/repograph.md
-      - ExploitGraph: integrations/exploitgraph.md
-  - Roadmap: ROADMAP.md
-  - Agent and swarm defense: AGENT-SWARM.md
-  - Why not Security Onion: WHY.md
-  - Blueprint: BLUEPRINT.md
-  - Platform: PLATFORM.md
-  - Design: DESIGN.md
-  - Security:
+      - Storage: STORAGE.md
+      - Roadmap: ROADMAP.md
+      - Agent and swarm defense: AGENT-SWARM.md
       - Security policy: SECURITY.md
       - Onion service: ONION.md
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
       - Honeypot: sensors/honeypot.md
-  - Brand: brand/BRAND.md
-  - Documentation index: INDEX.md
-  - Building this site: README-SITE.md
+  - Integrations:
+      - Overview: integrations/index.md
+      - PhrourRepograph: integrations/repograph.md
+      - ExploitGraph: integrations/exploitgraph.md
+      - Integration SDK: SDK.md
+  - Reference:
+      - Blueprint: BLUEPRINT.md
+      - Design: DESIGN.md
+      - Brand: brand/BRAND.md
+      - Documentation index: INDEX.md
+      - Building this site: README-SITE.md
