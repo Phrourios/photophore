@@ -4,20 +4,17 @@
       <h2 id="install-title">Install on hardware you own</h2>
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
-    <div class="install-grid">
-      <div>
-        <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
-      </div>
-      <ul class="options">
-        {{#each install.options}}
-        <li>
-          <h3>{{name}}</h3>
-          <p>{{body}}</p>
-          <pre class="option-command">{{command}}</pre>
-          <a class="option-link" href="{{link}}">{{link_text}}</a>
-        </li>
-        {{/each}}
-      </ul>
-    </div>
+    <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
+    <p class="install-license">{{license.short}}. Self-hosted, with no hosted service and no vendor account.</p>
+    <ul class="options">
+      {{#each install.options}}
+      <li class="option-card">
+        <h3>{{name}}</h3>
+        <p>{{body}}</p>
+        <pre class="option-command">{{command}}</pre>
+        <a class="option-link" href="{{link}}">{{link_text}}</a>
+      </li>
+      {{/each}}
+    </ul>
   </div>
 </section>

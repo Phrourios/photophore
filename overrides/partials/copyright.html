@@ -1,0 +1,19 @@
+<div class="md-copyright">
+  {% if config.copyright %}
+    <div class="md-copyright__highlight">
+      {{ config.copyright }}. Free and open source, Apache-2.0.
+    </div>
+  {% endif %}
+  <div class="ph-footer-links">
+    <a href="{{ config.extra.homepage }}">photophore.dev</a>
+    <a href="{{ config.extra.homepage }}">Source and install</a>
+  </div>
+  {% if not config.extra.generator == false %}
+    <div class="ph-footer-made">
+      Built with
+      <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+        Material for MkDocs
+      </a>
+    </div>
+  {% endif %}
+</div>

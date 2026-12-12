@@ -75,7 +75,7 @@ and [host check](sensors/host/README.md).
   200, ingest on one LAN address only, 41 MB hub memory.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy
   still answering.
-- The full suite is 502 tests. Breaking the scope deny list or the event
+- The full suite is 506 tests. Breaking the scope deny list or the event
   signature check makes tests fail.
 
 ## Only scan networks you own or may assess

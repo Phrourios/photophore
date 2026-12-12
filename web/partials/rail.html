@@ -1,0 +1,27 @@
+<nav class="rail" aria-label="Page sections" data-rail>
+  <p class="rail-title">Sections</p>
+  <ol class="rail-list">
+    {{#each sections}}
+    <li>
+      <a href="#{{id}}" data-section="{{id}}">
+        <span class="rail-num">{{num}}</span>
+        <span class="rail-label">{{label}}</span>
+      </a>
+    </li>
+    {{/each}}
+  </ol>
+  <div class="rail-track" aria-hidden="true"><span class="rail-fill" data-rail-fill></span></div>
+</nav>
+<nav class="section-index" aria-label="Page sections" aria-describedby="section-index-note">
+  <p class="sr-only" id="section-index-note">Jump to a section</p>
+  <ol>
+    {{#each sections}}
+    <li>
+      <a href="#{{id}}" data-section="{{id}}">
+        <span class="index-num">{{num}}</span>
+        <span>{{label}}</span>
+      </a>
+    </li>
+    {{/each}}
+  </ol>
+</nav>

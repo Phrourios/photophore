@@ -5,6 +5,8 @@ tailnet, by anyone who learns the .onion address. That crosses the
 "tailnet-only" line the rest of this deployment lives on. It is allowed, but
 it is the operator's call, made in writing, not a default.
 
+## Steps
+
 If the operator decides yes:
 
 1. Install tor (`pacman -S tor` on Arch, `apt install tor` on Debian).
@@ -22,7 +24,7 @@ If the operator decides yes:
    flag stays off because the app itself speaks plain HTTP behind both
    tailscale serve and tor.
 
-Notes:
+## Notes
 
 - The .onion address is stable as long as the HiddenServiceDir key exists.
   Back it up with the rest of `data/` custody.

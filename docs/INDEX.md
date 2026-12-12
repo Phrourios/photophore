@@ -33,9 +33,9 @@ read DESIGN and PLATFORM before you change code.
 
 | Doc | What it covers |
 |---|---|
-| [sensors/scanner/README.md](../sensors/scanner/README.md) | Scoped nmap discovery, AI service checks and signed events. |
-| [sensors/host/README.md](../sensors/host/README.md) | Local sockets, AI processes, Docker publishes and UFW rules. |
-| [sensors/honeypot/README.md](../sensors/honeypot/README.md) | Decoy LLM APIs, canaries and decoy keys. |
+| [sensors/scanner.md](sensors/scanner.md) | Scoped nmap discovery, AI service checks and signed events. |
+| [sensors/host.md](sensors/host.md) | Local sockets, AI processes, Docker publishes and UFW rules. |
+| [sensors/honeypot.md](sensors/honeypot.md) | Decoy LLM APIs, canaries and decoy keys. |
 
 ## Repository root
 

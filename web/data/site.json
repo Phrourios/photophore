@@ -1,0 +1,205 @@
+{
+  "name": "Photophore",
+  "wordmark": "PHOTOPHORE",
+  "positioning": "Safe local operations",
+  "description": "Self-hosted defense for the networks that run local AI.",
+  "canonical": "https://photophore.dev/",
+  "docs_base": "https://docs.photophore.dev",
+  "year": 2026,
+  "contact": "contact@phrourios.com",
+  "metrics": {
+    "hub_memory": "41 MB",
+    "seeded": "6 of 6",
+    "tests": "506",
+    "telemetry": "none",
+    "disk_target": "4 GB target"
+  },
+  "hero": {
+    "headline": "See what your local network exposes, and what changed.",
+    "sentence": "Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.",
+    "install": "./scripts/install.sh",
+    "install_note": "Run from the source checkout. The installer never uses sudo and never downloads."
+  },
+  "signals": [
+    {
+      "title": "AI service exposure",
+      "source": "scanner",
+      "proves": "A model, agent console or MCP endpoint answers on this network, and whether it requires authentication."
+    },
+    {
+      "title": "MCP tool list",
+      "source": "scanner",
+      "proves": "The tools an endpoint advertises, hashed per tool, read without calling any tool."
+    },
+    {
+      "title": "Agent config hash",
+      "source": "host sensor",
+      "proves": "An instruction, config or skill file was added, changed or removed. Contents are never sent."
+    },
+    {
+      "title": "Decoy tool calls",
+      "source": "decoy",
+      "proves": "An agent called a fake MCP tool or used a decoy key."
+    }
+  ],
+  "swarm": [
+    {
+      "title": "Compressed time",
+      "body": "Recon, a first action and cleanup arrive close together. A human scan leaves hours between steps. An agent leaves seconds."
+    },
+    {
+      "title": "Many identities",
+      "body": "Parallel workers use many sessions, user agents and source ports. A count per address hides the pattern."
+    },
+    {
+      "title": "Persistence in instructions",
+      "body": "An agent obeys files such as AGENTS.md, CLAUDE.md and MCP configuration. A small edit changes later behaviour."
+    },
+    {
+      "title": "Tool drift",
+      "body": "An MCP server can add or change a tool after it was approved. The next session inherits the new capability."
+    }
+  ],
+  "integrations": {
+    "jobs": [
+      {
+        "tool": "Photophore",
+        "job": "Finds exposed AI services, agent configuration drift and MCP tool drift on the network.",
+        "alone": "Full scanner, host sensor, decoy and console."
+      },
+      {
+        "tool": "PhrourRepograph",
+        "job": "Builds a code and infrastructure graph, maps changes to tests and records observations.",
+        "alone": "Full code graph and reach document."
+      },
+      {
+        "tool": "ExploitGraph",
+        "job": "Answers, per advisory, whether a vulnerable package is installed or reachable.",
+        "alone": "Full assess run from an SBOM, OSV file and optional services file."
+      }
+    ],
+    "pairs": [
+      {
+        "pair": "Photophore + Repograph",
+        "adds": "Photophore writes observed-inventory.json and Repograph imports it. The Repograph graph and ping map feed host and advisory events."
+      },
+      {
+        "pair": "Photophore + ExploitGraph",
+        "adds": "Photophore writes packages, services and OSV inputs. ExploitGraph returns matches and a SEF record."
+      },
+      {
+        "pair": "Repograph + ExploitGraph",
+        "adds": "Repograph writes a reach document and ExploitGraph adds code evidence. No hub is needed."
+      }
+    ]
+  },
+  "proof": [
+    {
+      "value": "41 MB",
+      "label": "hub idle memory"
+    },
+    {
+      "value": "6 of 6",
+      "label": "seeded exposures found"
+    },
+    {
+      "value": "506",
+      "label": "tests in the suite"
+    },
+    {
+      "value": "none",
+      "label": "telemetry"
+    }
+  ],
+  "install": {
+    "primary": "./scripts/install.sh",
+    "status": "Pre-release. The Proxmox VE helper script is planned for beta testers this month and is not available yet.",
+    "options": [
+      {
+        "name": "Docker Compose",
+        "body": "Hub and ingest with host networking, health checks and a data volume.",
+        "command": "podman compose up -d"
+      },
+      {
+        "name": "Manual",
+        "body": "Install and run the hub in about 15 minutes.",
+        "link": "https://docs.photophore.dev/QUICKSTART/",
+        "link_text": "Read the quickstart"
+      },
+      {
+        "name": "Debian and Raspberry Pi 5",
+        "body": "A user install with scripts/install.sh, or the appliance path in the deployment plan.",
+        "link": "https://docs.photophore.dev/DEPLOYMENT/",
+        "link_text": "Read the deployment plan"
+      }
+    ]
+  },
+  "docs": [
+    {
+      "title": "Quickstart",
+      "href": "https://docs.photophore.dev/QUICKSTART/",
+      "body": "Install and run the hub in about 15 minutes."
+    },
+    {
+      "title": "Platform",
+      "href": "https://docs.photophore.dev/PLATFORM/",
+      "body": "Architecture, trust boundaries and sensor rules."
+    },
+    {
+      "title": "Agent and swarm defense",
+      "href": "https://docs.photophore.dev/AGENT-SWARM/",
+      "body": "The four patterns that change with agents, and what Photophore cannot see."
+    },
+    {
+      "title": "Integrations",
+      "href": "https://docs.photophore.dev/integrations/",
+      "body": "The file contracts for Repograph and ExploitGraph."
+    },
+    {
+      "title": "Security policy",
+      "href": "https://docs.photophore.dev/SECURITY/",
+      "body": "How to report a vulnerability."
+    },
+    {
+      "title": "Why not Security Onion",
+      "href": "https://docs.photophore.dev/WHY/",
+      "body": "What Photophore is, and what it is not."
+    }
+  ],
+  "license": {
+    "text": "Free and open source, Apache-2.0. No telemetry.",
+    "short": "Free and open source, Apache-2.0"
+  },
+  "sections": [
+    {
+      "num": "01",
+      "id": "sees",
+      "label": "What it sees"
+    },
+    {
+      "num": "02",
+      "id": "swarm",
+      "label": "Agents"
+    },
+    {
+      "num": "03",
+      "id": "integrations",
+      "label": "Integrations"
+    },
+    {
+      "num": "04",
+      "id": "proof",
+      "label": "Proof"
+    },
+    {
+      "num": "05",
+      "id": "install",
+      "label": "Install"
+    },
+    {
+      "num": "06",
+      "id": "docs",
+      "label": "Docs"
+    }
+  ]
+}

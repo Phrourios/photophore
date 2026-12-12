@@ -4,51 +4,57 @@
       <h2 id="integrations-title">Three tools, three jobs</h2>
       <p class="lead">Photophore is complete on its own. Repograph and ExploitGraph are optional, and neither one needs the other.</p>
     </div>
-    <table class="ledger-table matrix">
-      <caption class="sr-only">What each tool does and what it leaves out</caption>
-      <colgroup>
-        <col style="width: 22%">
-        <col style="width: 46%">
-        <col style="width: 32%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Tool</th>
-          <th scope="col">Its own job</th>
-          <th scope="col">Without the others</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{#each integrations.jobs}}
-        <tr>
-          <th scope="row">{{tool}}</th>
-          <td>{{job}}</td>
-          <td class="meta">{{alone}}</td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
-    <table class="ledger-table pairs-table">
-      <caption class="sr-only">What each pair adds</caption>
-      <colgroup>
-        <col style="width: 30%">
-        <col style="width: 70%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Pair</th>
-          <th scope="col">What it adds</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{#each integrations.pairs}}
-        <tr>
-          <th scope="row">{{pair}}</th>
-          <td>{{adds}}</td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
+    <div class="matrix-block">
+      <h3 class="block-title">Each tool alone</h3>
+      <table class="ledger-table matrix">
+        <caption class="sr-only">What each tool does and what it leaves out</caption>
+        <colgroup>
+          <col style="width: 22%">
+          <col style="width: 46%">
+          <col style="width: 32%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Tool</th>
+            <th scope="col">Its own job</th>
+            <th scope="col">Without the others</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each integrations.jobs}}
+          <tr>
+            <th scope="row">{{tool}}</th>
+            <td>{{job}}</td>
+            <td class="meta">{{alone}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">What each pair adds</h3>
+      <table class="ledger-table pairs-table">
+        <caption class="sr-only">What each pair adds</caption>
+        <colgroup>
+          <col style="width: 30%">
+          <col style="width: 70%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Pair</th>
+            <th scope="col">What it adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each integrations.pairs}}
+          <tr>
+            <th scope="row">{{pair}}</th>
+            <td>{{adds}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
     <p class="limit">Photophore never imports Repograph or ExploitGraph code. It reads files and runs ExploitGraph as a fixed subprocess with no shell.</p>
   </div>
 </section>
