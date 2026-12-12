@@ -189,7 +189,7 @@ may be refused; it is not a promise.
 ## Current state, 2026-12-12
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
-  first-party integrations are built. The suite is 608 tests; the smoke test
+  first-party integrations are built. The suite is 618 tests; the smoke test
   finds six of six seeded exposures.
 - Connector manifest and offline verifier merged on 2026-12-12. The SDK is
   0.2.0.

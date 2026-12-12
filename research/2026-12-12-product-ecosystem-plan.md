@@ -82,7 +82,7 @@ file or SDK bridge, because MalCap is still a Phase 1 scanner.
 ## What is already true
 
 - The hub, ingest, scanner, host sensor, honeypot, findings, ledger and the
-  two integrations are built and tested. The suite is 608 tests and
+  two integrations are built and tested. The suite is 618 tests and
   `scripts/smoke.py` finds six of six seeded exposures.
 - The connector manifest and offline verifier merged on 2026-12-12. The SDK
   is installable as `photophore-sdk` 0.2.0. Existing event kinds and signing
