@@ -77,3 +77,20 @@ Run it on its own container, with its own address, and nothing else on it.
 Keep it off the internet unless you mean to run a public honeypot. If you
 do, read the hosting provider's policy first, and use a host that is not
 your home or a client address.
+
+
+## Block new outbound connections (rule H3)
+
+The decoy needs to answer clients and reach the hub, nothing else. Edit
+`deploy/honeypot-egress.nft` with your hub address and port, copy it to
+`/etc/photophore-honeypot/egress.nft`, and enable the unit:
+
+```sh
+install -m 0644 deploy/honeypot-egress.nft /etc/photophore-honeypot/egress.nft
+install -m 0644 deploy/photophore-honeypot-egress.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now photophore-honeypot-egress.service
+```
+
+Check both directions: a connection to the internet must fail, and the hub
+port must connect.

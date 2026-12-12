@@ -1,0 +1,15 @@
+[Unit]
+Description=Photophore honeypot egress rules (rule H3)
+DefaultDependencies=no
+# Load the rules before the decoy starts. The nftables file sets the hub
+# address and port; edit it first.
+Before=photophore-honeypot.service
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/sbin/nft -f /etc/photophore-honeypot/egress.nft
+
+[Install]
+WantedBy=multi-user.target
