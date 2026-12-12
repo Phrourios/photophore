@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Scorecard{% endblock %}
+{% block content %}
+<h1>Scorecard</h1>
+<p class="muted">One audit: how visible are you? The answer lands on this page and in your history, never on a server elsewhere.</p>
+
+<div class="card">
+  <h2>Before you run: what this page calls</h2>
+  <p class="muted">The password breach check runs in this browser and calls exactly one service. Your passwords are hashed here; only a 5-character SHA-1 prefix leaves your device. The server never sees a password.</p>
+  <ul class="plain">
+    {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
+  </ul>
+  <p class="muted">Email and domain checks call the servers listed on your <a href="/ledger">home page</a>, ledgered, only when you fill those fields in.</p>
+</div>
+
+<div class="card">
+  <h2>Run an audit</h2>
+  <label>Passwords to check for breaches (one per line, up to 10)
+    <textarea id="passwords" rows="4" placeholder="leave empty to skip"></textarea>
+  </label>
+  <label>Email (optional, needs a HIBP API key below)
+    <input type="email" id="email" placeholder="you@example.com" autocomplete="off">
+  </label>
+  <label>Domain (optional, checks SPF and DMARC)
+    <input type="text" id="domain" placeholder="example.com" autocomplete="off">
+  </label>
+  <button id="run" type="button">Run audit</button>
+  <div id="results"></div>
+</div>
+
+<div class="card">
+  <h2>HIBP API key <span class="muted">({{ "set" if has_key else "not set" }})</span></h2>
+  <p class="muted">Optional. Your key is stored in this instance's database and used only for your email breach checks. Get one at haveibeenpwned.com/api.</p>
+  <label>Key
+    <input type="password" id="hibp-key" autocomplete="off" placeholder="{{ "stored, enter a new one to replace" if has_key else "paste your key" }}">
+  </label>
+  <button id="save-key" type="button">Save key</button>
+  <button id="clear-key" type="button" class="secondary">Remove key</button>
+  <span id="key-status"></span>
+</div>
+
+{% if history %}
+<div class="card">
+  <h2>History</h2>
+  <table>
+    <thead><tr><th>When (UTC)</th><th>Score</th></tr></thead>
+    <tbody>
+    {% for a in history %}<tr><td class="mono">{{ a.ts }}</td><td>{{ a.score }}/100</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<script>const CSRF = "{{ csrf }}";</script>
+<script src="/static/js/scorecard.js"></script>
+{% endblock %}

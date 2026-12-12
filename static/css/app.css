@@ -50,6 +50,7 @@ button, .linkbtn {
 }
 .linkbtn { background: none; color: var(--muted); font-weight: 400; padding: 0; }
 .linkbtn:hover { color: var(--text); }
+button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); margin-left: 8px; }
 .inline { display: inline; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 0.9em; }

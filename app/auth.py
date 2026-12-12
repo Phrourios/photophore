@@ -104,6 +104,13 @@ def check_csrf(conn, session_id: int, token: str) -> bool:
     return hmac.compare_digest(csrf_token(conn, session_id), token or "")
 
 
+def csrf_ok(auth, request) -> bool:
+    """CSRF for JSON endpoints: token arrives in the X-CSRF-Token header."""
+    if auth.session is None:
+        return False
+    return check_csrf(auth.conn, auth.session["session_id"], request.headers.get("x-csrf-token", ""))
+
+
 class Auth:
     """What every route needs: the connection, the session row (or None)."""
 
