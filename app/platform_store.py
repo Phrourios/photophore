@@ -111,20 +111,22 @@ CREATE TABLE IF NOT EXISTS finding_acks (
 CREATE INDEX IF NOT EXISTS idx_finding_acks_site ON finding_acks(site_id);
 """
 
-SENSOR_KINDS = ("scanner", "honeypot", "dns", "ai-audit", "other")
+SENSOR_KINDS = ("scanner", "honeypot", "host", "dns", "ai-audit", "other")
 # Integrations run inside the hub. Their sensor rows have no key, so nothing
 # can send events as an integration through the ingest app.
 INTEGRATION_SENSOR_KIND = "integration"
 SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
 EVENT_KINDS = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
-    "pot.hit", "pot.session", "pot.canary", "sensor.health",
+    "pot.hit", "pot.session", "pot.canary",
+    "host.inventory", "host.exposure", "sensor.health",
 )
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
     "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
+    "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),
     "ai-audit": ("ai.exposure", "sensor.health"),
     "other": ("sensor.health",),
