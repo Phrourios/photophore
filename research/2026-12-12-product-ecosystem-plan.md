@@ -479,8 +479,8 @@ docs, review and merge order.
 
 | Agent | Branch and worktree | Owns | Does not touch |
 |---|---|---|---|
-| Telemetry core | `feat/telemetry-mvp` in `Photophore-wt/telemetry` | `net_rollups`, aggregator, `unifi`, `opnsense`, `dnswatch`, telemetry page, `docs/TELEMETRY.md`; proposes the event-kind gate patch to the main agent | scanner, packaging, built-in integrations, shared gate files |
-| Scanner and production | `feat/scanner-prod` in `Photophore-wt/scanner` | native scanner, check packs, Docker image, TrueNAS and Synology files, migration and backup tests | event kinds, telemetry sensors, hub UI outside scanner pages |
+| Telemetry core | `feat/telemetry-mvp` in its own worktree | `net_rollups`, aggregator, `unifi`, `opnsense`, `dnswatch`, telemetry page, `docs/TELEMETRY.md`; proposes the event-kind gate patch to the main agent | scanner, packaging, built-in integrations, shared gate files |
+| Scanner and production | `feat/scanner-prod` in its own worktree | native scanner, check packs, Docker image, TrueNAS and Synology files, migration and backup tests | event kinds, telemetry sensors, hub UI outside scanner pages |
 
 The main agent owns `app/platform_store.py`, `sdk/photophore_sdk/contract.py`,
 `AGENTS.md`, `CHANGELOG.md`, the PR queue and cross-repo contracts. A subagent

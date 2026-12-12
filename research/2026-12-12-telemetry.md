@@ -1,7 +1,7 @@
 # Photophore telemetry: native sensors for network, web protection and stats
 
 Status: research and design note, not committed. Date: 2026-12-12. Author: telemetry architect (subagent).
-Repository read only: `/home/tcrypt/Work/phrourios/security/Photophore`, no file changed.
+Repository read only: Photophore, no file changed.
 Prototype: `/tmp/photophore-research/prototype-telemetry/` (17 offline tests pass, see section 13).
 
 Labels used below: **(fact)** measured or read from a source this session; **(estimate)** a reasoned

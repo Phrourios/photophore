@@ -1,7 +1,7 @@
 # Photophore modular connections, SDK and expert domain
 
 Status: staff architecture note. Date: 2026-12-12. Read only: no repository file was changed.
-Repository: `/home/tcrypt/Work/phrourios/security/Photophore` at `3bb2836`.
+Repository: Photophore at `3bb2836`.
 
 Operator constraints applied (2026-12-12 14:24): Repograph and ExploitGraph stay first class and keep
 working as they do now. The generic path is for other tools. Nothing that exists may break: `ext`
