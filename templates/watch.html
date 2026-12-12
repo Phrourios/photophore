@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Watch{% endblock %}
+{% block content %}
+<h1>Watch</h1>
+<p class="muted">Mark what matters to you. A run checks your emails against known breaches and watches your domain's DNS for changes. Every call is ledgered. Username targets have no source yet and are skipped.</p>
+
+<div class="card">
+  <h2>Add a target</h2>
+  <div class="grid2">
+    <label>Kind
+      <select id="w-kind">
+        <option value="email">email</option>
+        <option value="domain">domain</option>
+        <option value="username">username (no source yet)</option>
+      </select>
+    </label>
+    <label>Value <input type="text" id="w-value" placeholder="you@example.com or example.com"></label>
+    <label>Label (optional) <input type="text" id="w-label" placeholder="personal email"></label>
+  </div>
+  <button id="w-add" type="button">Add target</button>
+  <span id="w-add-status" class="muted"></span>
+</div>
+
+<div class="card">
+  <h2>Targets</h2>
+  {% if targets %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Kind</th><th>Value</th><th>Label</th><th>Added (UTC)</th><th></th></tr></thead>
+    <tbody>
+    {% for t in targets %}
+    <tr>
+      <td>{{ t.kind }}</td>
+      <td class="mono">{{ t.value }}</td>
+      <td>{{ t.label }}</td>
+      <td class="mono">{{ t.created_at }}</td>
+      <td><button class="linkbtn" data-del="{{ t.id }}">delete</button></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">Nothing watched yet.</p>
+  {% endif %}
+  <p>
+    <button id="w-run" type="button">Run watch now</button>
+    <span id="w-run-status" class="muted"></span>
+  </p>
+  <p class="muted">Email checks need a HIBP API key ({{ "set" if has_key else "not set" }}). Set it on the <a href="/scorecard">scorecard</a> page. To schedule runs, see docs/DEPLOY.md.</p>
+</div>
+
+{% if events %}
+<div class="card">
+  <h2>Events</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>When (UTC)</th><th>Target</th><th>Source</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+    <tr><td class="mono">{{ e.ts }}</td><td>{{ e.target_value }}</td><td>{{ e.source }}</td><td>{{ e.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+{% if runs %}
+<div class="card">
+  <h2>Recent runs</h2>
+  <table>
+    <thead><tr><th>When (UTC)</th><th>Source</th><th>Findings</th></tr></thead>
+    <tbody>
+    {% for r in runs %}<tr><td class="mono">{{ r.ts }}</td><td>{{ r.source }}</td><td class="num">{{ r.found }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+<script>const CSRF = "{{ csrf }}";</script>
+<script src="/static/js/watch.js"></script>
+{% endblock %}
