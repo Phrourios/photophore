@@ -299,12 +299,21 @@ restore tests pass.
 
 ### Docker
 
-- Pinned image digest, multi-arch build, SBOM and a signed image.
-- Health checks, restart policy, a data volume and a documented backup and
+The first production target is Docker Hub as `docker.io/phrourios/photophore`.
+One image carries the hub and the ingest app; two commands run them. Sensors
+remain separate.
+
+- Versioned tags plus `latest`, multi-arch linux/amd64 and linux/arm64, SBOM
+  and a signed image. A version tag never moves.
+- Host networking is required: the hub must bind the host loopback and the
+  ingest app must see each sensor's real source address. Do not publish an
+  ingest port to the internet.
+- Health checks, restart policy, a `/data` volume and a documented backup and
   restore. Use SQLite `VACUUM INTO` or the online backup path while WAL is on.
 - A schema version table and forward-only migrations. A failed migration
   stops the container; it never serves half a schema.
 - Upgrade and rollback test from the previous minor release.
+- The operator runs `docker login`; the repository never stores a token.
 - Compose remains the reference deployment.
 
 ### TrueNAS SCALE
