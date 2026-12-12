@@ -51,4 +51,4 @@ tailscale serve --bg 8420 tcp
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

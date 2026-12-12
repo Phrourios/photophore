@@ -1,0 +1,239 @@
+# NoEyes platform design (draft)
+
+Status: draft for review, 2026-12-12. No code exists for anything in this
+note yet. `DESIGN.md` stays the contract for the privacy modules; this note
+adds the network, deception and local AI parts and the rules they follow.
+
+## Decisions (2026-12-12)
+
+- NoEyes becomes the platform, owned by Phrourios Security next to MalCap.
+- Primary user: a prosumer or homelabber. Raw detail is visible; a simple
+  view comes later.
+- Shape: one NoEyes hub plus separate sensors. Sensors push events one way.
+- Code: this repo, sensors under `sensors/`. Each sensor ships as its own
+  container.
+- Sensor auth: a per-sensor key, HMAC-signed events.
+- Honeypot replies: canned at first. A capped model comes with the public
+  honeypot.
+- Visibility: private until v0.1 (platform note, scanner and honeypot
+  working).
+- Ingest: a separate ingest-only listener, not the tailnet (was O1).
+- Sites: one site per instance; the schema keeps `site_id` (was O2).
+- License: Apache-2.0, matching MalCap (was O3).
+- Metrics: Prometheus scrapes the hub only (was O4).
+
+## Pillars
+
+| Pillar | Question | Parts |
+|---|---|---|
+| Privacy | What leaks about you? | Scorecard, Sanitize, Drop, Optout, Watch (exist) |
+| Network | What is exposed in your home, and what changed? | Scanner, drift, DNS baseline |
+| Deception | Who touches what nobody should touch? | Honeypot, decoy keys, agent tripwires |
+| Local AI safety | Are your AI services and models safe to run? | AI service audit, model provenance, quant safety screen |
+
+The local model works as the analyst across all four. It reads sanitized
+events and returns a fixed verdict.
+
+## Architecture
+
+```
+NoEyes hub app (127.0.0.1, tailnet via tailscale serve)
+  UI, auth, ledgers, events, alerts, reports, analyst
+        |  shared database
+NoEyes ingest app (127.0.0.1 by default, or one LAN address)
+  POST /ingest/v1/events, GET /metrics, nothing else
+        ^  signed events, one way (sensor -> ingest)
+        |
+  +-----+-----------+--------------+---------------+
+  scanner        honeypot       dns-watch        ai-audit
+  (own CT)       (own CT,       (reads Pi-hole   (part of the
+                 LAN bind)       logs)            scanner at v0.1)
+```
+
+Trust boundaries:
+
+- The hub holds user data (drops, watchlists, secrets). It keeps invariants
+  1 to 6 of `DESIGN.md`.
+- A sensor holds its own config, its signing key and a local outbox. It
+  holds no hub credentials and no user data.
+- The honeypot is the least trusted part. It reads attacker input by design.
+  A compromised honeypot can send false events with its key and nothing more.
+  The hub can revoke that key.
+- The hub never connects to a sensor to pull data or run commands. Config
+  reaches a sensor by its own deploy, not through the hub.
+
+## Invariant changes
+
+Invariant 4 (per-user isolation) stays for personal data. Network,
+deception and AI-audit data belongs to the household, not to one user:
+
+- New platform tables carry `site_id` instead of `user_id`.
+- Only admin accounts can read them. A non-admin user sees nothing from the
+  platform pillars.
+
+The platform has one site per instance. Every platform row has
+`site_id = 1` today, so a later multi-site version needs no table rewrite.
+A homelab has one home; an MSP that needs many sites runs one instance per
+site until multi-site is designed.
+
+Invariant 5 (loopback bind) stays for the hub app. The ingest app is the
+one documented exception, described below. Sensors are separate processes
+with their own rules. The honeypot's LAN bind does not change the hub's
+bind.
+
+## Ingest app
+
+Sensors reach the hub through a second, small app. It shares the database
+with the hub but shares no routes, sessions or templates.
+
+- Default bind is 127.0.0.1, which covers sensors on the same box (one
+  compose file). For sensors on other hosts the operator sets
+  `NOEYES_INGEST_BIND` to one LAN address. It never binds 0.0.0.0, and it
+  is never published to the internet.
+- Routes: `POST /ingest/v1/events` and `GET /metrics`. Every other path
+  returns 404.
+- `POST /ingest/v1/events` requires a valid sensor signature (see the event
+  contract) and a source address on that sensor's allow list. Body cap 1 MiB,
+  at most 500 events per batch, a rate limit per sensor.
+- `GET /metrics` requires a bearer token set at install. Prometheus sends
+  it with `authorization` in its scrape config.
+- It writes only to `events`, `scan_ledger` and `sensors.last_seen`,
+  through one module. A tree test fails if the ingest app imports any other
+  table module, router or auth code.
+- It never calls out and never connects to a sensor.
+
+Why not the tailnet: the honeypot would join the tailnet, which puts the
+least trusted container next to every tailnet service, and the product
+would need Tailscale on every sensor. A user wants sensors that work on a
+plain LAN and a honeypot that is cut off from the rest.
+
+## Sensor rules
+
+- S1. Scope file. A sensor acts only on targets in its `scope.yaml`. A
+  target outside the file is refused, in code, before any packet leaves.
+- S2. Deny list. `scope.yaml` has a `deny` list that wins over every
+  include. The default config ships with an empty deny list; each site adds
+  its own.
+- S3. Scan ledger. Every probe run is logged (target, ports, check,
+  start, end, result count) and pushed to the hub, the same way `egress.py`
+  logs outbound calls. The ledger is shown in the UI.
+- S4. One way. A sensor only sends. It exposes no API to the hub and no
+  metrics port; its health reaches Prometheus through the hub.
+- S5. Least privilege. Runs as a non-root user. The scanner gets
+  `cap_net_raw` and nothing else; the honeypot gets no extra capabilities.
+- S6. Outbox. Events wait in a local SQLite outbox until the hub accepts
+  them, so a hub restart loses nothing.
+
+## Event contract
+
+One JSON object per event, sent in batches:
+
+```json
+{
+  "v": 1,
+  "sensor_id": "scanner-1",
+  "event_id": "uuid4",
+  "ts": "2026-12-12T15:04:05Z",
+  "kind": "scan.diff",
+  "severity": "info|low|medium|high",
+  "target": "10.0.0.200:9090",
+  "summary": "short text written by the sensor, not by the attacker",
+  "data": {}
+}
+```
+
+- `kind` values at v0.1: `scan.run`, `scan.host`, `scan.diff`,
+  `ai.exposure`, `pot.hit`, `pot.session`, `pot.canary`, `sensor.health`.
+- Attacker-controlled text only goes in `data`, in fields named `raw_*`.
+  `summary` never contains it.
+- Signing: `X-NoEyes-Sensor`, `X-NoEyes-Ts`, `X-NoEyes-Nonce`,
+  `X-NoEyes-Sig` = HMAC-SHA256(key, ts + "\n" + nonce + "\n" + body).
+  The hub refuses a timestamp older than 300 seconds or a reused nonce.
+- The hub cannot store the key hashed, because HMAC needs the key itself.
+  Keys sit in `sensor_keys` in the instance database, like `user_secrets`,
+  and this is documented.
+
+## Scanner sensor (v0.1)
+
+- Discovery and service detection with nmap, parsed from XML.
+- `checks/*.yaml`: one file per service fingerprint. Each check names the
+  probe (HTTP path, expected fields), what it records and the severity.
+- AI service checks at v0.1: llama-swap, llama.cpp server, Ollama,
+  LM Studio server, vLLM, Open WebUI, ComfyUI. Each one records bind
+  address, auth required or not, version, known CVEs from a local table,
+  and the served model list.
+- Snapshots in the sensor's SQLite after each run. The diff raises events
+  for: new host, host gone, new port, closed port, auth lost, version
+  change, new model, removed model.
+- Runs on a schedule (systemd timer) and on demand from the CLI.
+
+## Honeypot sensor (v0.1)
+
+- One FastAPI app that copies Ollama `/api/*`, the OpenAI-style `/v1/*`
+  (models, chat completions, responses) and LM Studio's server endpoints.
+- Enumeration and scans get canned answers from templates. Prompts get a
+  canned reply at v0.1.
+- Each session gets a unique canary string in its replies. A `pot.canary`
+  event links the string to the session.
+- Decoy keys: fake `OPENAI_API_KEY` and base URL pairs that point at the
+  honeypot. A request with a decoy key raises a `high` event with the
+  source address.
+
+Honeypot rules:
+
+- H1. Never run, eval, fetch or store anything an attacker sends, except as
+  logged text in `raw_*` fields with a length cap.
+- H2. Model pulls are faked. The pot records the name and any digest it is
+  given. It never downloads or hosts a model.
+- H3. No outbound connections, except the event push to the hub.
+- H4. Rate limit per source address, and a cap on stored bytes per session.
+- H5. When a model backend comes (public pot), it gets a hard token cap per
+  reply, per session and per day.
+
+## Analyst
+
+- Runs in the hub. Calls a model through the OpenAI SDK with a configurable
+  base URL (llama-swap by default). One analyst job at a time.
+- Input sanitizer: attacker text is quoted, length-capped and marked as
+  data. The prompt says the quoted text is untrusted.
+- Output: a fixed JSON verdict (`severity`, `category`, `one_line`,
+  `confidence`). Anything outside the schema is dropped.
+- Never blocks, deletes or changes anything on its own. It writes digests
+  and suggestions; a person acts.
+- Analyst calls to a remote model go through `egress.py` and the ledger.
+
+## Roadmap
+
+1. This note, reviewed and approved.
+2. Hub: `sensors`, `sensor_keys`, `events`, `scan_ledger` tables; ingest
+   endpoint; events and ledger pages (admin only); tests.
+3. Scanner sensor with the AI service checks.
+4. Honeypot sensor with canned replies and decoy keys. The scanner must flag
+   it as an exposed, unauthenticated LLM API.
+5. Analyst digests over scanner and honeypot events. Alerts out of the hub.
+6. Later: DNS baseline sensor, agent tripwires, model provenance, the quant
+   safety screen from Blackweave, the public honeypot on a VPS.
+
+## Metrics
+
+Prometheus scrapes one target: the ingest app's `GET /metrics`. A user
+adds one scrape job, not one per sensor, and sensors keep no open port.
+
+- Per sensor: `noeyes_sensor_last_seen_seconds`, `noeyes_sensor_up`
+  (seen within two run intervals), events accepted and rejected.
+- Per pillar: open findings by severity, honeypot hits and sessions, scan
+  ledger runs.
+- Labels never carry attacker text. Source addresses of honeypot hits stay
+  in the events table, not in metric labels.
+
+## License
+
+Apache-2.0, the same as MalCap: an explicit patent grant and one license
+across Phrourios projects. Copyright line: Soteria Solutions LLC and NoEyes
+contributors, as in MalCap's `NOTICE`. The relicense from MIT was clean:
+every commit up to 2026-12-12 has one author.
+
+## Open questions
+
+- The product name. "NoEyes" clashes with NoEyesVPN, Ymsniper/NoEyes and
+  others (checked 2026-12-12). NoEyes stays the code name until a rename.
