@@ -1,0 +1,94 @@
+# Photophore hub and ingest app from the published Docker Hub image.
+# No build section: this file runs docker.io/phrourios/photophore only.
+#
+#   docker compose -f deploy/docker/compose.published.yaml up -d
+#
+# Both services use host networking. The reason: the hub must bind the
+# host's 127.0.0.1, and the ingest app checks each sensor's real source
+# address against an allow list. A published port on a bridge network can
+# rewrite that source address, and it would need a wildcard bind inside the
+# container, which the ingest app refuses. With host networking each app
+# binds exactly one host address and nothing else.
+#
+# Hub:    127.0.0.1:8420 only. Reach it from other devices through a
+#         private overlay such as `tailscale serve`, never a public bind.
+# Ingest: 127.0.0.1:8421 by default, enough for sensors on this host.
+#         For sensors on other hosts, set one private LAN address of this
+#         host in a `.env` file next to this file:
+#
+#           PHOTOPHORE_INGEST_BIND=192.168.1.10
+#
+#         A wildcard (0.0.0.0, ::) or a public address is refused at start.
+#         Never forward this port from the internet.
+#
+# Pin the version: PHOTOPHORE_TAG=0.1.0 in `.env` or the environment.
+# `latest` exists but a fixed version makes rollback and support possible.
+#
+# Sensors run natively, not in this compose file. The scanner needs raw
+# sockets, the decoy needs real LAN source addresses and an egress rule, and
+# the host sensor reads the host's /proc. Install them with their systemd
+# units (see sensors/*/README.md) on the host or on their own boxes.
+#
+# Data:   the named volume `photophore-data` at /data, shared by both
+#         services (one SQLite database). Back it up: it holds accounts,
+#         API keys, sensor keys and drop ciphertext.
+#
+# Known limit: Docker Desktop and bridge networking rewrite source
+# addresses, so the ingest allow list cannot work there. Use host networking
+# on Linux.
+
+name: photophore
+
+x-common: &common
+  image: docker.io/phrourios/photophore:${PHOTOPHORE_TAG:-0.1.0}
+  network_mode: host
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - photophore-data:/data
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  hub:
+    <<: *common
+    environment:
+      PHOTOPHORE_DATA: /data
+      PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8420", "--no-server-header"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8420/login', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  ingest:
+    <<: *common
+    depends_on:
+      - hub
+    environment:
+      PHOTOPHORE_DATA: /data
+      PHOTOPHORE_INGEST_BIND: ${PHOTOPHORE_INGEST_BIND:-127.0.0.1}
+      PHOTOPHORE_INGEST_PORT: ${PHOTOPHORE_INGEST_PORT:-8421}
+      PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
+    command: ["python", "scripts/run_ingest.py"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex(('127.0.0.1', int(__import__('os').environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  photophore-data:

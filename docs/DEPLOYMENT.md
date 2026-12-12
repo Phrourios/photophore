@@ -107,9 +107,12 @@ One compose file for the hub and the ingest app. Sensors stay native.
 | `hub` | Host networking so it binds the host's `127.0.0.1:8420`. Read-only root, data volume, non-root uid 10001 |
 | `ingest` | Host networking so sensors' real source addresses reach the allow list. Binds one private LAN address from `PHOTOPHORE_INGEST_BIND` |
 
-Build locally with `docker compose build`, or pull
-`ghcr.io/phrourios/photophore` by tag. Health checks cover the login page and
-the ingest port.
+Build locally with `docker compose build`, or pull the published image
+`docker.io/phrourios/photophore` by tag. The published-image file is
+`deploy/docker/compose.published.yaml`; it has no build section and defaults
+to tag `0.1.0`. Host networking, ports, backup and rollback are documented in
+`deploy/docker/README.md`. Health checks cover the login page and the ingest
+port.
 
 Sensors do not run in this compose file. Scanner raw sockets, decoy LAN
 source addresses with an egress rule, and the host sensor's host `/proc` are
@@ -121,6 +124,10 @@ one address.
 Known limit: Docker Desktop and bridge networking rewrite source addresses,
 so the ingest app cannot enforce per-sensor allow lists in that setup. Use
 host networking on Linux. On a Mac or Windows host, only the UI is supported.
+
+Registry decision, 2026-12-12: the operator chose Docker Hub under
+`docker.io/phrourios/photophore`. That replaces the GHCR option in D4 below.
+The first image is not pushed yet.
 
 ## C. Debian and Raspberry Pi
 

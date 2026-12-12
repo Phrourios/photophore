@@ -3,6 +3,9 @@
 #   podman compose up -d hub            # the hub alone
 #   podman compose up -d                # hub and ingest app
 #
+# This file builds from the checkout. To run the published image instead,
+# use deploy/docker/compose.published.yaml.
+#
 # Both services use host networking. The reason: the hub must bind the
 # host's 127.0.0.1, and the ingest app checks each sensor's real source
 # address against an allow list. A published port on a bridge network can
@@ -36,7 +39,7 @@ x-common: &common
   build:
     context: .
     dockerfile: Containerfile
-  image: ghcr.io/phrourios/photophore:${PHOTOPHORE_TAG:-dev}
+  image: docker.io/phrourios/photophore:${PHOTOPHORE_TAG:-dev}
   network_mode: host
   user: "10001:10001"
   read_only: true
