@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a change or a new check.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read docs/DESIGN.md and docs/PLATFORM.md first. A change that breaks a
+        privacy invariant or a sensor rule needs a design note before code.
+  - type: dropdown
+    id: pillar
+    attributes:
+      label: Pillar
+      options:
+        - Privacy
+        - Network (scanner)
+        - Deception (honeypot)
+        - Analyst
+        - Packaging or docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What do you want to know or do that Photophore does not support?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Photophore do? For a scanner check, give the read-only HTTP path and the fields it records.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy and safety impact
+      description: Does it add an outbound call, store new data, or send a new kind of probe?

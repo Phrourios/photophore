@@ -1,0 +1,66 @@
+# Photophore hub and ingest app, for Linux with Podman or Docker.
+#
+#   podman compose up -d hub            # the hub alone
+#   podman compose up -d                # hub and ingest app
+#
+# Both services use host networking. The reason: the hub must bind the
+# host's 127.0.0.1, and the ingest app checks each sensor's real source
+# address against an allow list. A published port on a bridge network can
+# rewrite that source address, and it would need a wildcard bind inside the
+# container, which the ingest app refuses. With host networking each app
+# binds exactly one host address and nothing else.
+#
+# Hub:    127.0.0.1:8420 only. Reach it from other devices through a
+#         private overlay such as `tailscale serve`, never a public bind.
+# Ingest: 127.0.0.1:8421 by default, enough for sensors on this host.
+#         For sensors on other hosts, set one private LAN address of this
+#         host, in a `.env` file next to this file or in the environment:
+#
+#           PHOTOPHORE_INGEST_BIND=192.168.1.10 podman compose up -d ingest
+#
+#         A wildcard (0.0.0.0, ::) or a public address is refused at start.
+#         Never forward this port from the internet.
+#
+# Data:   the named volume `photophore-data` at /data, shared by both
+#         services (one SQLite database). Back it up: it holds accounts,
+#         API keys, sensor keys and drop ciphertext.
+
+name: photophore
+
+x-common: &common
+  build:
+    context: .
+    dockerfile: Containerfile
+  image: localhost/photophore:latest
+  network_mode: host
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - photophore-data:/data
+  restart: unless-stopped
+
+services:
+  hub:
+    <<: *common
+    environment:
+      PHOTOPHORE_DATA: /data
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8420", "--no-server-header"]
+
+  ingest:
+    <<: *common
+    depends_on:
+      - hub
+    environment:
+      PHOTOPHORE_DATA: /data
+      PHOTOPHORE_INGEST_BIND: ${PHOTOPHORE_INGEST_BIND:-127.0.0.1}
+      PHOTOPHORE_INGEST_PORT: ${PHOTOPHORE_INGEST_PORT:-8421}
+    command: ["python", "scripts/run_ingest.py"]
+
+volumes:
+  photophore-data:
