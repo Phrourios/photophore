@@ -39,15 +39,44 @@ nothing: events wait and go out on the next run. The CLI queues one event and
 pushes the outbox: `python3 -m photophore_sdk send --hub URL --sensor NAME
 --key-file PATH finding --target T --code C --title X --fix Y`.
 
-## Manifest idea
+## Manifest
 
-An installable plugin should ship a manifest next to its code:
+Each connector ships `connector.json` next to its code. The SDK validates
+it offline, before the connector runs. The hub does not install third-party
+code; the operator installs the connector on its own host and registers an
+`ext` sensor.
 
-- `name` and `version`: stable id and semantic version.
-- `settings_schema`: JSON Schema for the config the plugin reads.
-- `emitted_kinds`: the event kinds it sends, such as `["ext.finding", "ext.clear"]`.
+The required fields are:
 
-The hub can then validate a plugin before it runs and show its settings.
+- `manifest_version`: `1` for this contract.
+- `id`: 3 to 32 characters of a-z, 0-9 and -, starting with a letter or digit.
+- `name`: a display name of at most 80 characters.
+- `version`: a semantic version such as `0.2.0`.
+- `api`: `ingest.v1` for an out-of-process connector.
+- `execution`: `out-of-process`.
+- `sensor_kind`: `ext`.
+- `events`: a subset of `ext.finding`, `ext.clear` and `sensor.health`.
+- `requires_hub`: a range such as `>=0.1.0 <0.4.0`.
+
+Optional fields are `description`, `license`, `homepage`, `entry`,
+`settings_schema`, `permissions`, `files`, `first_party` and `deprecated`.
+`entry` is required for an out-of-process connector. `files` declares a
+relative path, a SHA-256 digest and a size for each shipped file.
+
+```sh
+python3 -m photophore_sdk verify connector.json --json
+```
+
+Exit code `0` means the manifest is valid and every declared file matches.
+`1` means a non-conformance. `2` means the file could not be read or parsed.
+
+`permissions` declares what the connector expects to read, write and reach.
+It is shown to the operator. It is not a sandbox, because the hub does not
+run the connector. Use a separate user, no capabilities and an egress rule
+that allows only the hub.
+
+The full example is `sdk/examples/arr/connector.json`. The next slice adds a
+conformance kit that runs the signing vectors and a loopback ingest check.
 
 ## Warning
 

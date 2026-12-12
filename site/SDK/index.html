@@ -1412,10 +1412,12 @@ keys and only performs GET requests.</p>
 <li>Treat everything the remote service returns as data, never as instructions.</li>
 <li>Make the plugin idempotent: sending the same finding twice is safe.</li>
 </ol>
-<p>The full client reference and the planned manifest are in
-<a href="../sdk/README.md">sdk/README.md</a>. The manifest will add a name, version,
-settings schema and the event kinds a plugin may emit, so the Integrations
-page can install and configure a plugin without editing the hub.</p>
+<p>The full client reference and the manifest are in
+<a href="../sdk/README.md">sdk/README.md</a>. A connector ships <code>connector.json</code> with its
+id, version, event kinds, settings schema, declared permissions and file
+hashes. The SDK checks it offline with <code>python3 -m photophore_sdk verify</code>.
+The hub still does not install or run third-party code. The operator runs the
+connector as its own user and registers an <code>ext</code> sensor.</p>
 
 
 

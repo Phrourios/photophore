@@ -1,0 +1,16 @@
+# Research notes
+
+These notes are dated working documents. They support a decision; they are
+not product claims. A number is only a measurement when the note says how it
+was measured.
+
+| Date | Note | Purpose |
+|---|---|---|
+| 2026-12-12 | `2026-12-12-product-ecosystem-plan.md` | The staged platform plan, agent ownership, gates and repository changes |
+| 2026-12-12 | `2026-12-12-market-scan.md` | Competitor and category scan with sources |
+| 2026-12-12 | `2026-12-12-architecture.md` | Connector, SDK and expert-area architecture |
+| 2026-12-12 | `2026-12-12-telemetry.md` | Native UniFi, OPNsense and DNS telemetry design |
+| 2026-12-12 | `2026-12-12-scanner-deployment.md` | Native scanner, Docker, TrueNAS and Synology plan |
+
+Read the product plan first. The other notes hold the evidence and the
+trade-offs behind it.

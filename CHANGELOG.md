@@ -57,6 +57,11 @@ First public release. Nothing below is released yet.
   PhrourRepograph reach document (`PHOTOPHORE_EXPLOITGRAPH_REACH_PATH`):
   findings and `vuln.match` events carry the code evidence level.
   Contract: `docs/integrations/exploitgraph.md`.
+- Connector SDK: versioned `connector.json` manifest, offline validator and
+  file-hash check (`python3 -m photophore_sdk verify`), contract constants,
+  a reference manifest for the arr-guard example, and manifest chips on the
+  Integrations page. Existing event kinds, HMAC signing and the two built-in
+  integrations are unchanged.
 - Blueprint, roadmap and the Security Onion comparison in `docs/`.
 
 ### Packaging and project

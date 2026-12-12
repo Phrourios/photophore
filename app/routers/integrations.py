@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 
 from .. import integrations as integ
 from .. import platform_store as store
+from ..integrations import manifest as integ_manifest
 from ..auth import check_csrf
 from ..main import TEMPLATES
 from .platform import _admin
@@ -32,6 +33,7 @@ def _page(request, auth, **extra):
             status = {"available": False, "reason": f"{type(exc).__name__}: {exc}"[:300]}
         files = [f for f, path in FILES.get(name, {}).items() if Path(path(cfg)).is_file()]
         cards.append({"name": name, "title": mod.TITLE, "description": mod.DESCRIPTION, "status": status,
+                      "manifest": integ_manifest.describe(name),
                       "settings": [(k, cfg[k], d, h) for k, (d, h) in mod.SETTINGS.items()],
                       "host_settings": [(integ.env_key(name, k), cfg[k], h)
                                         for k, (d, h) in getattr(mod, "HOST_SETTINGS", {}).items()],
