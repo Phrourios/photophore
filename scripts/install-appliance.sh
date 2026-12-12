@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Install Photophore as a system appliance: venv, user, config and two
+# systemd services. For a Proxmox LXC, a Raspberry Pi or a plain Debian box.
+#
+#   sudo ./scripts/install-appliance.sh --ingest-bind 192.168.1.10
+#
+# Options:
+#   --ingest-bind ADDR  LAN address sensors reach (required on first run)
+#   --ingest-port PORT  default 8421
+#   --port PORT         hub UI port on loopback, default 8420
+#   --data DIR          default /var/lib/photophore
+#   --source DIR        source tree to install, default the parent of this script
+#   --offline WHEELS    install Python packages only from this wheel directory
+#
+# Re-running upgrades the code and keeps the data and the env file.
+set -euo pipefail
+
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+say() { printf '== %s\n' "$*"; }
+
+[ "$(id -u)" -eq 0 ] || die "run as root: sudo $0 --ingest-bind <address>"
+
+INGEST_BIND=""
+INGEST_PORT=8421
+PORT=8420
+DATA_DIR=/var/lib/photophore
+SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WHEELS=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ingest-bind) INGEST_BIND=${2:?}; shift 2 ;;
+    --ingest-port) INGEST_PORT=${2:?}; shift 2 ;;
+    --port) PORT=${2:?}; shift 2 ;;
+    --data) DATA_DIR=${2:?}; shift 2 ;;
+    --source) SOURCE=${2:?}; shift 2 ;;
+    --offline) WHEELS=${2:?}; shift 2 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) die "unknown option: $1" ;;
+  esac
+done
+
+[ -f "$SOURCE/requirements.txt" ] || die "$SOURCE does not look like the Photophore source"
+command -v python3 >/dev/null || die "python3 is missing"
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' \
+  || die "Python 3.12 or newer is required"
+
+# The ingest app refuses wildcard and public binds. Fail early with a clear
+# message instead of a service that exits on start.
+validate_bind() {
+  python3 - "$1" <<'PY'
+import ipaddress, sys
+try:
+    addr = ipaddress.ip_address(sys.argv[1])
+except ValueError:
+    sys.exit("not an IP address")
+if not addr.is_private or addr.is_loopback:
+    sys.exit("must be a private LAN address")
+PY
+}
+
+if [ -z "$INGEST_BIND" ] && [ -f /etc/photophore/photophore.env ]; then
+  # Keep the address from the first install.
+  # shellcheck disable=SC1091
+  . /etc/photophore/photophore.env
+  INGEST_BIND=${PHOTOPHORE_INGEST_BIND:-}
+fi
+[ -n "$INGEST_BIND" ] || die "first run needs --ingest-bind <LAN address>"
+validate_bind "$INGEST_BIND" || die "--ingest-bind is not a private LAN address: $INGEST_BIND"
+case "$INGEST_PORT" in *[!0-9]*) die "--ingest-port must be a number" ;; esac
+case "$PORT" in *[!0-9]*) die "--port must be a number" ;; esac
+case "$DATA_DIR" in /*) ;; *) die "--data must be an absolute path" ;; esac
+
+say "packages"
+if command -v apt-get >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends python3-venv ca-certificates
+else
+  say "apt-get not found; make sure python3-venv is installed"
+fi
+
+say "user and directories"
+id photophore >/dev/null 2>&1 || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin photophore
+install -d -m 0750 -o photophore -g photophore "$DATA_DIR"
+install -d -m 0755 /opt/photophore
+install -d -m 0750 /etc/photophore
+
+say "source into /opt/photophore"
+tar -C "$SOURCE" \
+  --exclude=.git --exclude=.venv --exclude=data --exclude=__pycache__ \
+  --exclude='*.pyc' --exclude=wheelhouse --exclude=research_notes \
+  -cf - . | tar -C /opt/photophore -xf -
+chown -R root:root /opt/photophore
+
+say "virtualenv"
+[ -x /opt/photophore/.venv/bin/python ] || python3 -m venv /opt/photophore/.venv
+if [ -n "$WHEELS" ]; then
+  /opt/photophore/.venv/bin/pip install --disable-pip-version-check -q \
+    --no-index --find-links "$WHEELS" -r /opt/photophore/requirements.txt
+else
+  /opt/photophore/.venv/bin/pip install --disable-pip-version-check -q -r /opt/photophore/requirements.txt
+fi
+
+say "configuration"
+umask 027
+cat > /etc/photophore/photophore.env <<EOF
+# Written by install-appliance.sh. Edit, then restart the services.
+PHOTOPHORE_DATA=$DATA_DIR
+PHOTOPHORE_PORT=$PORT
+PHOTOPHORE_INGEST_BIND=$INGEST_BIND
+PHOTOPHORE_INGEST_PORT=$INGEST_PORT
+EOF
+chown root:photophore /etc/photophore/photophore.env
+chmod 0640 /etc/photophore/photophore.env
+
+say "services"
+install -m 0644 /opt/photophore/deploy/appliance/photophore.service /etc/systemd/system/
+install -m 0644 /opt/photophore/deploy/appliance/photophore-ingest.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now photophore.service photophore-ingest.service >/dev/null
+sleep 2
+systemctl is-active --quiet photophore.service || die "photophore.service did not start; see journalctl -u photophore"
+systemctl is-active --quiet photophore-ingest.service || die "photophore-ingest.service did not start; see journalctl -u photophore-ingest"
+
+cat <<EOF
+
+Photophore is running.
+  setup:   http://127.0.0.1:$PORT/setup
+  ingest:  http://$INGEST_BIND:$INGEST_PORT  (sensors only)
+  data:    $DATA_DIR
+  config:  /etc/photophore/photophore.env
+
+Open the setup page through one of these, never a public bind:
+  ssh -N -L $PORT:127.0.0.1:$PORT <user>@<this-box>
+  tailscale serve --bg http://127.0.0.1:$PORT
+
+Next: register a sensor on the Sensors page, then install it on its own host.
+EOF

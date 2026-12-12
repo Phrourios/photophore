@@ -25,7 +25,8 @@ clean 7-day soak.
 
 Target: 2027-03-31.
 
-- Flow and DNS context, without a mirrored port.
+- Flow and DNS context, without a mirrored port: hourly rollups, not raw
+  logs, with top-N per device and a 90-day budget under 400 MB.
 - Parquet files per hour, queried with DuckDB beside SQLite.
 - Sigma to SQL compiler, with a rule sync screen and a version per rule set.
 - Optional Suricata pack for users who have a mirror port.

@@ -1,0 +1,39 @@
+[Unit]
+Description=Photophore hub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=photophore
+Group=photophore
+WorkingDirectory=/opt/photophore
+EnvironmentFile=/etc/photophore/photophore.env
+ExecStart=/opt/photophore/.venv/bin/python scripts/run_hub.py
+Restart=on-failure
+RestartSec=5
+# Hardening: no privilege, read-only system, one writable data directory.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+UMask=0077
+ReadWritePaths=/var/lib/photophore
+MemoryMax=512M
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
