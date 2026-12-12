@@ -195,7 +195,7 @@ def derive(conn: sqlite3.Connection) -> dict:
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -272,6 +272,21 @@ def derive(conn: sqlite3.Connection) -> dict:
         if kind == "pot.hit":
             _upsert(conn, "pot.hit", target, "pot-hit", sev,
                     "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts)
+            continue
+
+        if kind == "ext.finding":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = _clean(data.get("title")) or row["summary"] or "External finding"
+            fix = _clean(data.get("fix")) or GENERIC_FIX
+            _upsert(conn, "ext", target, code, sev, title, fix, pk, ts)
+            continue
+
+        if kind == "ext.clear":
+            code = _clean(data.get("code"))
+            if code:
+                _resolve(conn, target, code, pk, ts, kinds=("ext",))
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
