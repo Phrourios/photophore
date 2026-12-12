@@ -1485,13 +1485,15 @@ outbound except 8421, which its nftables file enforces.</p>
 <h2 id="alerting">Alerting<a class="headerlink" href="#alerting" title="Permanent link">&para;</a></h2>
 <p>Every new medium or high finding raises one alert in the console inbox. The
 inbox works with no configuration. To send a copy, set one operator variable
-in <code>/etc/photophore/photophore.env</code> and restart nothing:</p>
+in <code>/etc/photophore/photophore.env</code> and restart the hub and ingest services
+(the value is read at process start):</p>
 <pre><code class="language-sh">PHOTOPHORE_ALERT_WEBHOOK=https://ntfy.sh/your-private-topic
 </code></pre>
 <ul>
-<li>Only <code>https</code> is accepted. The host is added to the egress allow list, and
-  every send writes a ledger row. The webhook path, which usually holds the
-  token, is kept out of the ledger.</li>
+<li>Only <code>https</code> is accepted, with an optional port and no userinfo. The host
+  is added to the egress allow list, and every send writes a ledger row. The
+  webhook path, which usually holds the token, is kept out of the ledger. An
+  invalid value is disabled, not queued.</li>
 <li>Discord webhooks get <code>{"content": ...}</code>. An <code>ntfy</code> host gets plain text
   with a title. Any other host gets a JSON body with <code>text</code>, <code>severity</code>,
   <code>title</code> and <code>target</code>.</li>

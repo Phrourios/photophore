@@ -31,15 +31,41 @@ EGRESS_ALLOWLIST = {
     "api.osv.dev": "OSV advisories for the package versions the scanner saw (ExploitGraph integration)",
 }
 
+def webhook_parts(value: str):
+    """(host[:port], path with query) for a valid https webhook, else None.
+
+    Userinfo is refused, so a URL cannot smuggle credentials past the
+    allowlist. The port is kept: https://host:8443 is a different host to the
+    egress check than https://host.
+    """
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        return None
+    host = parts.hostname
+    if ":" in host:
+        host = f"[{host}]"
+    if port:
+        host = f"{host}:{port}"
+    path = parts.path or "/"
+    if parts.query:
+        path += "?" + parts.query
+    return host, path
+
+
 # Optional alert webhook. The operator sets it, never the UI, so an admin
-# session cannot turn the hub into a request proxy. Only https is accepted.
-ALERT_WEBHOOK = os.environ.get("PHOTOPHORE_ALERT_WEBHOOK", "").strip()
+# session cannot turn the hub into a request proxy. Only https is accepted;
+# an invalid value is disabled rather than queued forever.
+_raw_webhook = os.environ.get("PHOTOPHORE_ALERT_WEBHOOK", "").strip()
+ALERT_WEBHOOK = _raw_webhook if _raw_webhook and webhook_parts(_raw_webhook) else ""
 if ALERT_WEBHOOK:
-    _parts = urlsplit(ALERT_WEBHOOK)
-    if _parts.scheme == "https" and _parts.hostname:
-        EGRESS_ALLOWLIST.setdefault(
-            _parts.hostname, "alert webhook (PHOTOPHORE_ALERT_WEBHOOK)"
-        )
+    EGRESS_ALLOWLIST.setdefault(
+        webhook_parts(ALERT_WEBHOOK)[0],
+        "alert webhook (PHOTOPHORE_ALERT_WEBHOOK)",
+    )
 
 # Browser egress the UI must announce before making (host, purpose).
 BROWSER_EGRESS = {

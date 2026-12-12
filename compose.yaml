@@ -55,6 +55,7 @@ services:
     <<: *common
     environment:
       PHOTOPHORE_DATA: /data
+      PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8420", "--no-server-header"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8420/login', timeout=3).status == 200 else 1)"]
@@ -71,6 +72,7 @@ services:
       PHOTOPHORE_DATA: /data
       PHOTOPHORE_INGEST_BIND: ${PHOTOPHORE_INGEST_BIND:-127.0.0.1}
       PHOTOPHORE_INGEST_PORT: ${PHOTOPHORE_INGEST_PORT:-8421}
+      PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
     command: ["python", "scripts/run_ingest.py"]
     healthcheck:
       test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex(('127.0.0.1', int(__import__('os').environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]

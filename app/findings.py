@@ -349,11 +349,19 @@ def rebuild(conn) -> dict:
     Suppressed findings stay suppressed. Manual resolutions are not kept:
     a finding whose event is still in the log opens again. No alerts are
     sent for the replay."""
-    conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
-    _set_watermark(conn, 0)
-    _set_rules(conn)
-    conn.commit()
-    return derive(conn, notify=False, force=True)
+    # One write transaction: the ingest app must not replay events between
+    # the delete and the rebuild, or it would raise alerts for old findings.
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
+        _set_watermark(conn, 0)
+        _set_rules(conn)
+        result = derive(conn, notify=False, force=True)
+        conn.commit()
+        return result
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dict]:

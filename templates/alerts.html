@@ -71,6 +71,6 @@
 {% endif %}
 
 <div class="card">
-  <p class="sub">{% if webhook %}A webhook is configured. The alert drain sends queued rows through the ledger.{% else %}No webhook is configured. Alerts stay in this inbox. Set <code>PHOTOPHORE_ALERT_WEBHOOK</code> and run <code>scripts/run_alerts.py</code> to send copies.{% endif %}</p>
+  <p class="sub">{% if webhook %}A webhook is configured. The alert drain sends queued rows through the ledger.{% else %}No webhook is configured. Alerts stay in this inbox. Set <code>PHOTOPHORE_ALERT_WEBHOOK</code>, restart the services, then let the timer run <code>scripts/run_alerts.py</code>. An invalid value is disabled, not queued.{% endif %}</p>
 </div>
 {% endblock %}

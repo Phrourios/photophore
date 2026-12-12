@@ -219,6 +219,21 @@ def test_sensor_up_goes_stale(ingest):
     assert "scanner-1" not in store.metrics_text(conn(), now=1000)
 
 
+def test_ingest_process_does_not_load_httpx(tmp_path):
+    """The sensor-facing process must not gain an HTTP client through alerts."""
+    import os
+    import subprocess
+    import sys
+
+    env = dict(os.environ, PHOTOPHORE_DATA=str(tmp_path))
+    out = subprocess.run(
+        [sys.executable, "-c", "import app.ingest, sys; print('httpx' in sys.modules)"],
+        capture_output=True, text=True, env=env, cwd=str(ROOT), timeout=30,
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "False"
+
+
 def test_ingest_app_imports_only_what_it_may():
     """The ingest app must not reach user data: no routers, auth, egress or other table modules.
     app.findings is allowed: it reads only sensor events and the findings table."""

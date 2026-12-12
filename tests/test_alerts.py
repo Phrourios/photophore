@@ -164,3 +164,45 @@ def test_a_failed_send_can_be_retried(admin_client, monkeypatch):
     result = alerts.deliver_pending(conn, admin_id, client_factory=_Client)
     assert result["sent"] == 1
     assert alerts.failed_count(conn) == 0
+
+
+class _BrokenClient(_Client):
+    def request(self, method, url, **kwargs):
+        raise RuntimeError(f"connect failed for {url}")
+
+
+def test_a_failed_send_keeps_the_webhook_token_out_of_notes(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    admin_id = conn.execute("SELECT id FROM users WHERE is_admin=1").fetchone()[0]
+    monkeypatch.setattr(config, "ALERT_WEBHOOK", "https://hooks.example.test/x?token=verysecret")
+    monkeypatch.setitem(config.EGRESS_ALLOWLIST, "hooks.example.test", "test")
+    _found(conn)
+    findings.derive(conn)
+    alerts.deliver_pending(conn, admin_id, client_factory=_BrokenClient)
+    row = conn.execute("SELECT delivery_note FROM alerts").fetchone()
+    ledger = conn.execute("SELECT note, url FROM ledger").fetchone()
+    assert "verysecret" not in (row[0] or "")
+    assert "verysecret" not in (ledger["note"] or "") and "verysecret" not in ledger["url"]
+
+
+def test_the_webhook_accepts_https_with_a_port_and_refuses_userinfo():
+    assert config.webhook_parts("https://ntfy.example.test/topic") == (
+        "ntfy.example.test", "/topic")
+    assert config.webhook_parts("https://ntfy.example.test:8443/a?b=1") == (
+        "ntfy.example.test:8443", "/a?b=1")
+    assert config.webhook_parts("http://ntfy.example.test/topic") is None
+    assert config.webhook_parts("https://user:pass@ntfy.example.test/topic") is None
+    assert config.webhook_parts("not a url") is None
+
+
+def test_a_webhook_on_a_port_is_sent_to_that_port(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    admin_id = conn.execute("SELECT id FROM users WHERE is_admin=1").fetchone()[0]
+    monkeypatch.setattr(config, "ALERT_WEBHOOK", "https://hooks.example.test:8443/x")
+    monkeypatch.setitem(config.EGRESS_ALLOWLIST, "hooks.example.test:8443", "test")
+    _found(conn)
+    findings.derive(conn)
+    _Client.calls.clear()
+    assert alerts.deliver_pending(conn, admin_id, client_factory=_Client)["sent"] == 1
+    assert _Client.calls[0][1] == "https://hooks.example.test:8443/x"
+

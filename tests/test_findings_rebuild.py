@@ -1,4 +1,6 @@
 """Rules versioning: stale rules stop the fold; rebuild replays safely."""
+import pytest
+
 from app import alerts, db as dbmod, findings, platform_store as store
 from tests.conftest import csrf_of
 from tests.test_platform_admin import add, make_sensor
@@ -67,3 +69,28 @@ def test_rebuild_reopens_a_hand_resolution(admin_client):
 
     findings.rebuild(conn)
     assert conn.execute("SELECT state FROM findings").fetchone()[0] == "open"
+
+
+def test_a_failed_rebuild_rolls_back_and_keeps_the_stale_banner(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    _event(conn)
+    findings.derive(conn)
+    watermark = conn.execute(
+        "SELECT value FROM settings WHERE key=?", (findings.WATERMARK,)
+    ).fetchone()[0]
+    alerts_before = len(alerts.list_alerts(conn))
+    _old_rules(conn)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(findings, "_upsert", boom)
+    with pytest.raises(RuntimeError):
+        findings.rebuild(conn)
+
+    assert conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0] == 1
+    assert len(alerts.list_alerts(conn)) == alerts_before
+    assert conn.execute(
+        "SELECT value FROM settings WHERE key=?", (findings.WATERMARK,)
+    ).fetchone()[0] == watermark
+    assert findings.rules_stale(conn) is True

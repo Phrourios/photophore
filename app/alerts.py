@@ -11,9 +11,9 @@ Delivery goes through `app/egress.py`, so the host must be on the allowlist
 webhook path is never written to the ledger.
 """
 import json
-from urllib.parse import urlsplit
+import re
 
-from . import config, egress
+from . import config
 from .auth import now_iso
 
 MIN_SEVERITY = ("medium", "high")
@@ -28,7 +28,10 @@ def unread_count(conn) -> int:
 
 
 def record(conn, finding: dict) -> int | None:
-    """Insert one alert for a new or reopened finding. Never raises."""
+    """Insert one alert for a new or reopened finding.
+
+    Severity is filtered here; any database error propagates to the caller.
+    """
     if finding.get("severity") not in MIN_SEVERITY:
         return None
     delivery = "pending" if config.ALERT_WEBHOOK else "local"
@@ -83,14 +86,10 @@ def mark_all_read(conn) -> int:
     return cur.rowcount
 
 
-def _payload(webhook: str) -> tuple[str, str]:
+def _payload(webhook: str) -> tuple[str, str] | tuple[None, None]:
     """Split the webhook into (host, path with query)."""
-    parts = urlsplit(webhook)
-    host = parts.hostname or ""
-    path = parts.path or "/"
-    if parts.query:
-        path += "?" + parts.query
-    return host, path
+    parts = config.webhook_parts(webhook)
+    return parts if parts else (None, None)
 
 
 def _message(alert: dict) -> str:
@@ -105,7 +104,8 @@ def _request_for(host: str, alert: dict) -> tuple[dict, bytes]:
         body = json.dumps({"content": text}).encode("utf-8")
         return {"Content-Type": "application/json"}, body
     if name == "ntfy.sh" or name.startswith("ntfy."):
-        title = alert["title"].encode("ascii", "replace").decode("ascii")[:120]
+        title = re.sub(r"[\r\n]+", " ", alert["title"])
+        title = title.encode("ascii", "replace").decode("ascii")[:120]
         headers = {
             "Content-Type": "text/plain; charset=utf-8",
             "Title": title,
@@ -133,6 +133,7 @@ def deliver_pending(conn, user_id: int, client_factory=None) -> dict:
     result = {"pending": 0, "sent": 0, "failed": 0}
     if not config.ALERT_WEBHOOK:
         return result
+    from . import egress  # kept out of the ingest process import path
     rows = conn.execute(
         "SELECT * FROM alerts WHERE delivery='pending' ORDER BY id LIMIT ?", (BATCH,)
     ).fetchall()
@@ -154,6 +155,7 @@ def deliver_pending(conn, user_id: int, client_factory=None) -> dict:
                 conn, user_id, host, "alert webhook", method="POST", path=path,
                 headers=headers, content=body, timeout=8,
                 client_factory=client_factory, ledger_url=ledger_url,
+                redact_error_note=True,
             )
             if 200 <= resp.status_code < 300:
                 _finish(conn, row["id"], "sent", f"http {resp.status_code}", sent=True)
@@ -161,8 +163,8 @@ def deliver_pending(conn, user_id: int, client_factory=None) -> dict:
             else:
                 _finish(conn, row["id"], "failed", f"http {resp.status_code}")
                 result["failed"] += 1
-        except Exception as exc:  # egress errors carry the reason already
-            _finish(conn, row["id"], "failed", f"{type(exc).__name__}: {exc}"[:200])
+        except Exception as exc:  # the token must not reach the note
+            _finish(conn, row["id"], "failed", type(exc).__name__[:200])
             result["failed"] += 1
     return result
 

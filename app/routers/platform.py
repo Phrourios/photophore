@@ -189,7 +189,8 @@ def findings_page(request: Request, severity: str = "", state: str = findings_mo
     auth, deny = _admin(request)
     if deny:
         return deny
-    store.maybe_prune(auth.conn)
+    if not findings_mod.rules_stale(auth.conn):
+        store.maybe_prune(auth.conn)
     findings_mod.derive(auth.conn)
     return _findings_page(request, auth, severity=severity, state=state)
 

@@ -22,7 +22,7 @@ class EgressError(RuntimeError):
 
 def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
           headers=None, content=None, timeout=20.0, client_factory=None,
-          ledger_url=None):
+          ledger_url=None, redact_error_note=False):
     url = f"https://{host}{path}"
     stored_url = ledger_url or url
     bytes_out = len(content) if content else 0
@@ -59,5 +59,6 @@ def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
         finish("ok", f"http {resp.status_code}", len(resp.content))
         return resp
     except Exception as exc:
-        finish("error", f"{type(exc).__name__}: {exc}")
+        note = type(exc).__name__ if redact_error_note else f"{type(exc).__name__}: {exc}"
+        finish("error", note)
         raise EgressError(str(exc)) from exc
