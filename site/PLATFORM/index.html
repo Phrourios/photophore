@@ -1,0 +1,1736 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Safe local operations.">
+      
+      
+      
+      
+        <link rel="prev" href="../BLUEPRINT/">
+      
+      
+        <link rel="next" href="../DESIGN/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Platform - Photophore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#photophore-platform-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Photophore" class="md-header__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Photophore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Platform
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Photophore" class="md-nav__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    Photophore
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QUICKSTART/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STORAGE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WHY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why not Security Onion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLUEPRINT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decisions-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-12)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pillars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pillars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#invariant-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Invariant changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ingest-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ingest app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensor-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensor rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scanner-sensor-v01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanner sensor (v0.1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#honeypot-sensor-v01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Honeypot sensor (v0.1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analyst" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analyst
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roadmap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Name
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DESIGN/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDK
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SDK
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/repograph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensors
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sensors
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/scanner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/honeypot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../brand/BRAND/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../README-SITE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building this site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decisions-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions (2026-12-12)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pillars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pillars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#invariant-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Invariant changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ingest-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ingest app
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sensor-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensor rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scanner-sensor-v01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scanner sensor (v0.1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#honeypot-sensor-v01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Honeypot sensor (v0.1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analyst" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analyst
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Roadmap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#license" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Name
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="photophore-platform-design">Photophore platform design<a class="headerlink" href="#photophore-platform-design" title="Permanent link">&para;</a></h1>
+<p>Status: approved 2026-12-12. Roadmap steps 2 (hub, ingest app) and 3 (scanner
+sensor) are built; the honeypot is next. <code>DESIGN.md</code> stays the contract for the privacy modules; this note
+adds the network, deception and local AI parts and the rules they follow.</p>
+<h2 id="decisions-2026-12-12">Decisions (2026-12-12)<a class="headerlink" href="#decisions-2026-12-12" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Photophore becomes the platform, owned by Phrourios Security next to MalCap.</li>
+<li>Primary user: a prosumer or homelabber. Raw detail is visible; a simple
+  view comes later.</li>
+<li>Shape: one Photophore hub plus separate sensors. Sensors push events one way.</li>
+<li>Code: this repo, sensors under <code>sensors/</code>. Each sensor ships as its own
+  container.</li>
+<li>Sensor auth: a per-sensor key, HMAC-signed events.</li>
+<li>Honeypot replies: canned at first. A capped model comes with the public
+  honeypot.</li>
+<li>Visibility: private until v0.1 (platform note, scanner and honeypot
+  working).</li>
+<li>Ingest: a separate ingest-only listener, not the tailnet (was O1).</li>
+<li>Sites: one site per instance; the schema keeps <code>site_id</code> (was O2).</li>
+<li>License: Apache-2.0, matching MalCap (was O3).</li>
+<li>Metrics: Prometheus scrapes the hub only (was O4).</li>
+</ul>
+<h2 id="pillars">Pillars<a class="headerlink" href="#pillars" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Question</th>
+<th>Parts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Privacy</td>
+<td>What leaks about you?</td>
+<td>Scorecard, Sanitize, Drop, Optout, Watch (exist)</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>What is exposed in your home, and what changed?</td>
+<td>Scanner, drift, DNS baseline</td>
+</tr>
+<tr>
+<td>Deception</td>
+<td>Who touches what nobody should touch?</td>
+<td>Honeypot, decoy keys, agent tripwires</td>
+</tr>
+<tr>
+<td>Local AI safety</td>
+<td>Are your AI services and models safe to run?</td>
+<td>AI service audit, model provenance, quant safety screen</td>
+</tr>
+</tbody>
+</table>
+<p>The local model works as the analyst across all four. It reads sanitized
+events and returns a fixed verdict.</p>
+<h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<pre><code>Photophore hub app (127.0.0.1, tailnet via tailscale serve)
+  UI, auth, ledgers, events, alerts, reports, analyst
+        |  shared database
+Photophore ingest app (127.0.0.1 by default, or one LAN address)
+  POST /ingest/v1/events, GET /metrics, nothing else
+        ^  signed events, one way (sensor -&gt; ingest)
+        |
+  +-----+-----------+--------------+---------------+
+  scanner        honeypot       dns-watch        ai-audit
+  (own CT)       (own CT,       (reads Pi-hole   (part of the
+                 LAN bind)       logs)            scanner at v0.1)
+</code></pre>
+<p>Trust boundaries:</p>
+<ul>
+<li>The hub holds user data (drops, watchlists, secrets). It keeps invariants
+  1 to 6 of <code>DESIGN.md</code>.</li>
+<li>A sensor holds its own config, its signing key and a local outbox. It
+  holds no hub credentials and no user data.</li>
+<li>The honeypot is the least trusted part. It reads attacker input by design.
+  A compromised honeypot can send false events with its key and nothing more.
+  The hub can revoke that key.</li>
+<li>The hub never connects to a sensor to pull data or run commands. Config
+  reaches a sensor by its own deploy, not through the hub.</li>
+</ul>
+<h2 id="invariant-changes">Invariant changes<a class="headerlink" href="#invariant-changes" title="Permanent link">&para;</a></h2>
+<p>Invariant 4 (per-user isolation) stays for personal data. Network,
+deception and AI-audit data belongs to the household, not to one user:</p>
+<ul>
+<li>New platform tables carry <code>site_id</code> instead of <code>user_id</code>.</li>
+<li>Only admin accounts can read them. A non-admin user sees nothing from the
+  platform pillars.</li>
+</ul>
+<p>The platform has one site per instance. Every platform row has
+<code>site_id = 1</code> today, so a later multi-site version needs no table rewrite.
+A homelab has one home; an MSP that needs many sites runs one instance per
+site until multi-site is designed.</p>
+<p>Invariant 5 (loopback bind) stays for the hub app. The ingest app is the
+one documented exception, described below. Sensors are separate processes
+with their own rules. The honeypot's LAN bind does not change the hub's
+bind.</p>
+<h2 id="ingest-app">Ingest app<a class="headerlink" href="#ingest-app" title="Permanent link">&para;</a></h2>
+<p>Sensors reach the hub through a second, small app. It shares the database
+with the hub but shares no routes, sessions or templates.</p>
+<ul>
+<li>Default bind is 127.0.0.1, which covers sensors on the same box (one
+  compose file). For sensors on other hosts the operator sets
+  <code>PHOTOPHORE_INGEST_BIND</code> to one LAN address. It never binds 0.0.0.0, and it
+  is never published to the internet.</li>
+<li>Routes: <code>POST /ingest/v1/events</code> and <code>GET /metrics</code>. Every other path
+  returns 404.</li>
+<li><code>POST /ingest/v1/events</code> requires a valid sensor signature (see the event
+  contract) and a source address on that sensor's allow list. Body cap 1 MiB,
+  at most 500 events per batch, a rate limit per sensor.</li>
+<li><code>GET /metrics</code> requires a bearer token set at install. Prometheus sends
+  it with <code>authorization</code> in its scrape config.</li>
+<li>It writes only to <code>events</code>, <code>scan_ledger</code> and <code>sensors.last_seen</code>,
+  through one module. A tree test fails if the ingest app imports any other
+  table module, router or auth code.</li>
+<li>It never calls out and never connects to a sensor.</li>
+</ul>
+<p>Why not the tailnet: the honeypot would join the tailnet, which puts the
+least trusted container next to every tailnet service, and the product
+would need Tailscale on every sensor. A user wants sensors that work on a
+plain LAN and a honeypot that is cut off from the rest.</p>
+<h2 id="sensor-rules">Sensor rules<a class="headerlink" href="#sensor-rules" title="Permanent link">&para;</a></h2>
+<ul>
+<li>S1. Scope file. A sensor acts only on targets in its <code>scanner.toml</code> <code>[scope]</code>. A
+  target outside the file is refused, in code, before any packet leaves.</li>
+<li>S2. Deny list. <code>scanner.toml</code> <code>[scope]</code> has a <code>deny</code> list that wins over every
+  include. The default config ships with an empty deny list; each site adds
+  its own.</li>
+<li>S3. Scan ledger. Every probe run is logged (target, ports, check,
+  start, end, result count) and pushed to the hub, the same way <code>egress.py</code>
+  logs outbound calls. The ledger is shown in the UI.</li>
+<li>S4. One way. A sensor only sends. It exposes no API to the hub and no
+  metrics port; its health reaches Prometheus through the hub.</li>
+<li>S5. Least privilege. Runs as a non-root user. The scanner gets
+  <code>cap_net_raw</code> and nothing else; the honeypot gets no extra capabilities.</li>
+<li>S6. Outbox. Events wait in a local SQLite outbox until the hub accepts
+  them, so a hub restart loses nothing.</li>
+</ul>
+<h2 id="event-contract">Event contract<a class="headerlink" href="#event-contract" title="Permanent link">&para;</a></h2>
+<p>One JSON object per event, sent in batches:</p>
+<pre><code class="language-json">{
+  &quot;v&quot;: 1,
+  &quot;sensor_id&quot;: &quot;scanner-1&quot;,
+  &quot;event_id&quot;: &quot;uuid4&quot;,
+  &quot;ts&quot;: &quot;2026-12-12T15:04:05Z&quot;,
+  &quot;kind&quot;: &quot;scan.diff&quot;,
+  &quot;severity&quot;: &quot;info|low|medium|high&quot;,
+  &quot;target&quot;: &quot;192.168.1.20:9090&quot;,
+  &quot;summary&quot;: &quot;short text written by the sensor, not by the attacker&quot;,
+  &quot;data&quot;: {}
+}
+</code></pre>
+<ul>
+<li><code>kind</code> values at v0.1: <code>scan.run</code>, <code>scan.host</code>, <code>scan.diff</code>,
+  <code>ai.exposure</code>, <code>pot.hit</code>, <code>pot.session</code>, <code>pot.canary</code>, <code>sensor.health</code>.</li>
+<li>Attacker-controlled text only goes in <code>data</code>, in fields named <code>raw_*</code>.
+  <code>summary</code> never contains it.</li>
+<li>Signing: <code>X-Photophore-Sensor</code>, <code>X-Photophore-Ts</code>, <code>X-Photophore-Nonce</code>,
+  <code>X-Photophore-Sig</code> = HMAC-SHA256(key, ts + "\n" + nonce + "\n" + body).
+  The hub refuses a timestamp older than 300 seconds or a reused nonce.</li>
+<li>The hub cannot store the key hashed, because HMAC needs the key itself.
+  Keys sit in <code>sensor_keys</code> in the instance database, like <code>user_secrets</code>,
+  and this is documented.</li>
+</ul>
+<h2 id="scanner-sensor-v01">Scanner sensor (v0.1)<a class="headerlink" href="#scanner-sensor-v01" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Discovery and service detection with nmap, parsed from XML.</li>
+<li><code>checks/*.toml</code>: one file per service fingerprint. Each check names the
+  probe (HTTP path, expected fields), what it records and the severity.</li>
+<li>AI service checks at v0.1: llama-swap, llama.cpp server, Ollama,
+  LM Studio server, vLLM, Open WebUI, ComfyUI. Each one records bind
+  address, auth required or not, version, known CVEs from a local table,
+  and the served model list.</li>
+<li>Snapshots in the sensor's SQLite after each run. The diff raises events
+  for: new host, host gone, new port, closed port, auth lost, version
+  change, new model, removed model.</li>
+<li>Runs on a schedule (systemd timer) and on demand from the CLI.</li>
+</ul>
+<h2 id="honeypot-sensor-v01">Honeypot sensor (v0.1)<a class="headerlink" href="#honeypot-sensor-v01" title="Permanent link">&para;</a></h2>
+<ul>
+<li>One FastAPI app that copies Ollama <code>/api/*</code>, the OpenAI-style <code>/v1/*</code>
+  (models, chat completions, responses) and LM Studio's server endpoints.</li>
+<li>Enumeration and scans get canned answers from templates. Prompts get a
+  canned reply at v0.1.</li>
+<li>Each session gets a unique canary string in its replies. A <code>pot.canary</code>
+  event links the string to the session.</li>
+<li>Decoy keys: fake <code>OPENAI_API_KEY</code> and base URL pairs that point at the
+  honeypot. A request with a decoy key raises a <code>high</code> event with the
+  source address.</li>
+</ul>
+<p>Honeypot rules:</p>
+<ul>
+<li>H1. Never run, eval, fetch or store anything an attacker sends, except as
+  logged text in <code>raw_*</code> fields with a length cap.</li>
+<li>H2. Model pulls are faked. The pot records the name and any digest it is
+  given. It never downloads or hosts a model.</li>
+<li>H3. No outbound connections, except the event push to the hub.</li>
+<li>H4. Rate limit per source address, and a cap on stored bytes per session.</li>
+<li>H5. When a model backend comes (public pot), it gets a hard token cap per
+  reply, per session and per day.</li>
+</ul>
+<h2 id="analyst">Analyst<a class="headerlink" href="#analyst" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Runs in the hub. Calls a model through the OpenAI SDK with a configurable
+  base URL (llama-swap by default). One analyst job at a time.</li>
+<li>Input sanitizer: attacker text is quoted, length-capped and marked as
+  data. The prompt says the quoted text is untrusted.</li>
+<li>Output: a fixed JSON verdict (<code>severity</code>, <code>category</code>, <code>one_line</code>,
+  <code>confidence</code>). Anything outside the schema is dropped.</li>
+<li>Never blocks, deletes or changes anything on its own. It writes digests
+  and suggestions; a person acts.</li>
+<li>Analyst calls to a remote model go through <code>egress.py</code> and the ledger.</li>
+</ul>
+<h2 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h2>
+<ol>
+<li>This note, reviewed and approved. Done 2026-12-12.</li>
+<li>Hub: <code>sensors</code>, <code>sensor_keys</code>, <code>events</code>, <code>scan_ledger</code> tables; ingest
+   endpoint; events and ledger pages (admin only); tests. Done 2026-12-12:
+   <code>app/platform_store.py</code>, <code>app/signing.py</code>, <code>app/ingest.py</code>,
+   <code>app/routers/platform.py</code>, <code>scripts/run_ingest.py</code>,
+   <code>tests/test_ingest.py</code>, <code>tests/test_platform_pages.py</code>.</li>
+<li>Scanner sensor with the AI service checks. Done 2026-12-12:
+   <code>sensors/scanner/</code> (stdlib plus nmap), <code>tests/test_scanner.py</code>. Runs in a
+   small LXC container, nightly at 03:17 local time.
+   Config moved from YAML to TOML so the sensor needs only the standard
+   library. Scope gained <code>no_probe</code>: ports found by SYN scan only, with no
+   version detection or HTTP, for services a full connection could wake.</li>
+<li>Honeypot sensor with canned replies and decoy keys. Done 2026-12-12:
+   <code>sensors/honeypot/</code>, <code>tests/test_honeypot.py</code>. Live on its own LAN address (LAN only);
+   the scanner flags it on ports 11434, 1234 and 8000, which was the closing
+   test. The unit is hardened and holds no capabilities.</li>
+<li>Integrations: PhrourRepograph (observed inventory import, read-only store)
+   and ExploitGraph (reachability from observed versions). Done 2026-12-12,
+   plus the Integrations page. The bridge contract is
+   <code>docs/integrations/repograph.md</code>.</li>
+<li>Product plan from the December 2026 research: <code>BLUEPRINT.md</code>. The next
+   phase, v0.1, is the exposure truth: a Findings page, process and Docker
+   checks, version to CVE, decoy tool-call logging, curated defaults.
+   Later: analyst digests and alerts, DNS baseline sensor, agent tripwires,
+   model provenance, the quant safety screen, the public honeypot on a VPS.</li>
+</ol>
+<h2 id="metrics">Metrics<a class="headerlink" href="#metrics" title="Permanent link">&para;</a></h2>
+<p>Prometheus scrapes one target: the ingest app's <code>GET /metrics</code>. A user
+adds one scrape job, not one per sensor, and sensors keep no open port.</p>
+<ul>
+<li>Per sensor: <code>photophore_sensor_last_seen_seconds</code>, <code>photophore_sensor_up</code>
+  (seen within two run intervals), events accepted and rejected.</li>
+<li>Per pillar: open findings by severity, honeypot hits and sessions, scan
+  ledger runs.</li>
+<li>Labels never carry attacker text. Source addresses of honeypot hits stay
+  in the events table, not in metric labels.</li>
+</ul>
+<h2 id="license">License<a class="headerlink" href="#license" title="Permanent link">&para;</a></h2>
+<p>Apache-2.0, the same as MalCap: an explicit patent grant and one license
+across Phrourios projects. Copyright line: Soteria Solutions LLC and Photophore
+contributors, as in MalCap's <code>NOTICE</code>. The relicense from MIT was clean:
+every commit up to 2026-12-12 has one author.</p>
+<h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>None open. New questions go here.</li>
+</ul>
+<h2 id="name">Name<a class="headerlink" href="#name" title="Permanent link">&para;</a></h2>
+<p>The project was called NoEyes until 2026-12-12. That name clashed with
+NoEyesVPN, Ymsniper/NoEyes (a 147-star E2E chat tool), noeyes.org and
+NoEyes.Detector. Photophore was checked the same day across GitHub, PyPI,
+npm, domains and web search: the only product using it is an iOS synth app.
+A trademark search (USPTO, EUIPO) is still needed before launch. A
+photophore is the light organ deep-sea fish use to see in the dark and to
+lure prey.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Phrourios Security
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

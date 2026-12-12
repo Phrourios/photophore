@@ -1,0 +1,1687 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Safe local operations.">
+      
+      
+      
+      
+        <link rel="prev" href="../PLATFORM/">
+      
+      
+        <link rel="next" href="../SECURITY/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Design - Photophore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#photophore-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Photophore" class="md-header__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Photophore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Photophore" class="md-nav__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    Photophore
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QUICKSTART/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STORAGE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WHY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why not Security Onion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLUEPRINT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PLATFORM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy invariants
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-photophore-does-not-protect-against" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What Photophore does not protect against
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#egress-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Egress policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#module-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Module contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Module contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scorecard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sanitize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sanitize
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDK
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SDK
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/repograph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration bridge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_12" id="__nav_12_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensors
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sensors
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/scanner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/honeypot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../brand/BRAND/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../README-SITE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building this site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy invariants
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-photophore-does-not-protect-against" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What Photophore does not protect against
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auth
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#egress-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Egress policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#module-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Module contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Module contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scorecard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scorecard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sanitize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sanitize
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#drop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Drop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Watch
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="photophore-design">Photophore design<a class="headerlink" href="#photophore-design" title="Permanent link">&para;</a></h1>
+<p>Photophore is a self-hosted privacy suite for everyday people. One instance per
+household or person. It answers five questions about you:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Question</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scorecard</td>
+<td>How visible are you?</td>
+<td>browser + server</td>
+</tr>
+<tr>
+<td>Sanitize</td>
+<td>What are you about to leak?</td>
+<td>browser only</td>
+</tr>
+<tr>
+<td>Drop</td>
+<td>How do you share without being watched?</td>
+<td>browser + server</td>
+</tr>
+<tr>
+<td>Optout</td>
+<td>How do you get your data back?</td>
+<td>browser + tracking</td>
+</tr>
+<tr>
+<td>Watch</td>
+<td>Is your exposure growing?</td>
+<td>server</td>
+</tr>
+</tbody>
+</table>
+<h2 id="privacy-invariants">Privacy invariants<a class="headerlink" href="#privacy-invariants" title="Permanent link">&para;</a></h2>
+<p>These are rules, not features. A change that breaks one needs a design note
+here first.</p>
+<ol>
+<li><strong>Your data stays in the instance.</strong> The only outbound network calls the
+   server makes go through <code>app/egress.py</code>, which logs every call to the
+   network ledger before it leaves. The ledger is shown to the user in the UI.</li>
+<li><strong>Client-side wherever possible.</strong> Sanitization runs in the browser: files
+   never upload. Drop encryption keys never reach the server. The password
+   breach check hashes in the browser and sends only a 5-character SHA-1
+   prefix (HIBP k-anonymity), so no server ever sees a password.</li>
+<li><strong>Browser egress is enumerated, not hidden.</strong> Where a check must call an
+   outside service from the browser, the page lists the destination and the
+   purpose before the call happens. There are no other browser calls; there is
+   no telemetry, no analytics, no third-party CDN, no external fonts. All
+   assets are served from <code>/static</code>.</li>
+<li><strong>Per-user isolation.</strong> Every table carries <code>user_id</code>. Queries filter by it.
+   One user can never read another user's rows. Exception: platform tables
+   (sensors, events, scan ledger) are household data with <code>site_id</code>, admin
+   only. See <code>docs/PLATFORM.md</code>.</li>
+<li><strong>Loopback bind, tailnet exposure.</strong> The server binds 127.0.0.1. Access is
+   through <code>tailscale serve</code> only. No public bind, ever. The ingest app is a
+   separate process with its own bind rule, described in <code>docs/PLATFORM.md</code>.</li>
+<li><strong>Secrets at rest.</strong> Drop ciphertext sits in <code>data/drops/</code> with mode 600.
+   Session tokens are stored hashed. Passwords are bcrypt.</li>
+</ol>
+<h2 id="what-photophore-does-not-protect-against">What Photophore does not protect against<a class="headerlink" href="#what-photophore-does-not-protect-against" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A compromised machine or a compromised instance host.</li>
+<li>Traffic metadata: who you are and when you connect is visible to the network
+  path to the instance.</li>
+<li>Data brokers' own claims. Opt-out status is what the user records; the app
+  does not silently re-verify unless listing checks are enabled (ledgered).</li>
+<li>HIBP learns that an instance (or browser) asked about a hash prefix. Only
+  the prefix leaves; the k-anonymity design means the suffix is never sent.</li>
+</ul>
+<h2 id="stack">Stack<a class="headerlink" href="#stack" title="Permanent link">&para;</a></h2>
+<ul>
+<li>FastAPI + Jinja2 templates + vanilla JavaScript. No build step, no npm
+  dependencies at runtime.</li>
+<li>SQLite (stdlib <code>sqlite3</code>, WAL mode) at <code>data/photophore.db</code>.</li>
+<li>Drop blobs on disk at <code>data/drops/&lt;uuid&gt;.bin</code>, never in the database.</li>
+<li>Python 3.12+, project venv at <code>.venv</code>.</li>
+<li>Libraries: fastapi, uvicorn, jinja2, httpx, bcrypt, cryptography,
+  python-multipart.</li>
+</ul>
+<h2 id="data-model">Data model<a class="headerlink" href="#data-model" title="Permanent link">&para;</a></h2>
+<p>All tables except <code>settings</code> carry <code>user_id</code>.</p>
+<ul>
+<li><code>users(id, username, pw_hash, is_admin, created_at)</code></li>
+<li><code>sessions(id, user_id, token_hash, created_at, expires_at, ua)</code></li>
+<li><code>ledger(id, user_id, ts, host, purpose, method, url, bytes_out, bytes_in, status, note)</code></li>
+<li><code>audits(id, user_id, ts, score)</code></li>
+<li><code>audit_checks(id, audit_id, name, status, detail)</code>. Status: pass, warn, fail, skipped</li>
+<li><code>drops(id, user_id, name, mime, size, blob_uuid, mode, kdf_salt, kdf_iters, created_at, expires_at, max_downloads, downloads)</code>.
+  Mode is <code>key</code> or <code>password</code>. There is no stored key and no password
+  verifier: for key links the key travels in the URL fragment and never
+  reaches the server; for password links the AES-GCM auth tag is the
+  verifier, so a wrong password simply fails decryption.</li>
+<li><code>drop_blobs(id, drop_id)</code> maps to <code>data/drops/&lt;uuid&gt;.bin</code>; the file name is
+  the uuid, stored here</li>
+<li><code>drop_links(id, drop_id, token_hash, expires_at, max_uses, uses)</code></li>
+<li><code>optouts(id, user_id, broker_key, status, letter, created_at, updated_at)</code>.
+  Status: todo, sent, confirmed, declined</li>
+<li><code>watch_targets(id, user_id, kind, value, label, created_at)</code>. Kind: email,
+  username, domain. <code>value</code> is stored in the clear because the watch run needs
+  it to query breach services; the table lives in the instance database.</li>
+<li><code>watch_runs(id, user_id, ts, source, found)</code></li>
+<li><code>watch_events(id, target_id, run_id, ts, source, detail)</code></li>
+<li><code>settings(key, value)</code>. Instance-level: <code>hibp_api_key</code> (optional, per user
+  it is stored in <code>user_secrets</code>), <code>allow_register</code>, <code>first_run_done</code></li>
+<li><code>user_secrets(user_id, name, value)</code>. Holds per-user API keys (HIBP). Mode of
+  storage is the instance database; documented, not hidden.</li>
+</ul>
+<h2 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h2>
+<ul>
+<li>bcrypt password hashes (cost 12).</li>
+<li>Session: 32 random bytes in an HttpOnly, SameSite=Lax cookie; only the
+  SHA-256 hash is stored. 30-day expiry, renewed on use.</li>
+<li>CSRF: every state-changing POST carries a per-session token checked by the
+  server. SameSite=Lax is the first layer, the token the second.</li>
+<li>Registration is off by default (<code>allow_register=false</code>). First run creates
+  the admin account through a one-time setup page.</li>
+</ul>
+<h2 id="egress-policy">Egress policy<a class="headerlink" href="#egress-policy" title="Permanent link">&para;</a></h2>
+<p><code>app/egress.py</code> exposes one function, <code>fetch(user_id, host, purpose, ...)</code>:</p>
+<ul>
+<li>refuses any host not on the allowlist in <code>config.py</code>;</li>
+<li>forces https;</li>
+<li>writes a ledger row before the request and updates it after (status, bytes,
+  note);</li>
+<li>20-second timeout, no redirects beyond the same host.</li>
+</ul>
+<p>Modules must not import httpx directly. A test greps the tree for <code>httpx</code>
+imports outside <code>egress.py</code> and fails the build if any appear.</p>
+<p>Browser egress is allowed only for:</p>
+<ul>
+<li><code>api.pwnedpasswords.com</code>: the 5-char prefix range check (scorecard).
+  The page announces this call before making it.</li>
+</ul>
+<h2 id="module-contracts">Module contracts<a class="headerlink" href="#module-contracts" title="Permanent link">&para;</a></h2>
+<h3 id="scorecard">Scorecard<a class="headerlink" href="#scorecard" title="Permanent link">&para;</a></h3>
+<p>Checks, in order of cost:</p>
+<ol>
+<li>Password breach (browser): user types passwords; the browser SHA-1s each,
+   sends the first 5 chars to HIBP, compares suffixes. Result: count of
+   breaches per password, masked.</li>
+<li>Password strength (browser, local): length, classes, repetition. Not
+   zxcvbn; a small estimator, documented as such.</li>
+<li>WebRTC local-IP exposure (browser, local): enumerate ICE candidates, warn
+   if local addresses are exposed to the page context.</li>
+<li>Fingerprint surface (browser, local): canvas hash, screen, UA, plugin list,
+   font probe. Report entropy class, not a number nobody can verify.</li>
+<li>Email breach (server, ledgered, needs the user's HIBP API key): skipped
+   with a clear "skipped" status when no key is set.</li>
+<li>Domain posture (server, ledgered DNS): if the user added a domain, check
+   SPF and DMARC records. Missing DMARC is a warn.</li>
+</ol>
+<p>Score: each check contributes; skipped checks lower the ceiling, they are not
+pass. The dashboard stores the latest audit and its per-check detail.</p>
+<h3 id="sanitize">Sanitize<a class="headerlink" href="#sanitize" title="Permanent link">&para;</a></h3>
+<p>Browser only, no upload, ever.</p>
+<ul>
+<li>JPEG: parse markers, drop APP1/EXIF, APP13, XMP and IPTC segments, keep
+  everything else byte-identical.</li>
+<li>PNG: drop <code>eXIf</code>, <code>tEXt</code>, <code>zTXt</code>, <code>iTXt</code> chunks; keep IDAT intact.</li>
+<li>Other formats: canvas re-encode fallback, labelled as lossy.</li>
+<li>Redaction: canvas overlay, drag rectangles, fill solid, export PNG.</li>
+<li>Output is always a new file; the original is never modified.</li>
+</ul>
+<h3 id="drop">Drop<a class="headerlink" href="#drop" title="Permanent link">&para;</a></h3>
+<p>Zero-knowledge file sharing.</p>
+<ul>
+<li>Upload: browser encrypts the file with AES-256-GCM under a random 256-bit
+  key. Two link modes:</li>
+<li><strong>Key link</strong> (default): the key travels in the URL fragment
+    (<code>/drop/&lt;token&gt;#&lt;key&gt;</code>), which browsers never send to a server. The
+    server stores ciphertext only and never sees the key.</li>
+<li><strong>Password link</strong>: PBKDF2-SHA256 (200k iterations, random salt stored
+    with the drop) derives the key from the password on both ends. No
+    verifier is stored: the AES-GCM auth tag proves the password, so weak
+    passwords are guessable offline only by whoever holds the ciphertext,
+    which is the same exposure any encrypted archive has. Strong passwords
+    recommended.</li>
+<li>Server stores ciphertext at <code>data/drops/&lt;uuid&gt;.bin</code>, mode 600.</li>
+<li>Link: 256-bit random token, stored hashed; optional expiry and download cap.</li>
+<li>Download: any holder of the link URL fetches ciphertext; the browser
+  decrypts and offers the file. The server never serves plaintext.</li>
+</ul>
+<h3 id="optout">Optout<a class="headerlink" href="#optout" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A broker table in code (<code>optout_brokers.py</code>): key, name, opt-out URL,
+  method notes. Start with the common US people-search brokers.</li>
+<li>Per broker: status (todo, sent, confirmed, declined), generated letter with
+  the user's opt-out details, last-updated timestamp, reminder list.</li>
+<li>No automated requests to brokers in v1. Verification fetches (does my name
+  still appear on the broker site?) are a later option and would be ledgered.</li>
+</ul>
+<h3 id="watch">Watch<a class="headerlink" href="#watch" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Targets: emails, usernames, domains the user marks.</li>
+<li>Run: manual button in v1, documented cron for scheduling.</li>
+<li>Sources:</li>
+<li>HIBP breached-account API for emails, using the user's own API key
+    (ledgered). Skipped when no key is set.</li>
+<li>DNS diff for domains: MX and TXT changes between runs (ledgered DNS).</li>
+<li>Events are stored and shown on the watch page.</li>
+</ul>
+<h2 id="deployment">Deployment<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>scripts/run.sh</code>: activates the venv, runs uvicorn on 127.0.0.1:8420.</li>
+<li>Tailnet access: <code>tailscale serve</code> proxying the loopback port (tailnet only).</li>
+<li>Containers: <code>Containerfile</code> and <code>compose.yaml</code> run the hub and the ingest
+  app as a non-root user with host networking, so the hub keeps its
+  127.0.0.1 bind and the ingest app sees real sensor addresses (its source
+  allow list depends on them). Data lives in the <code>photophore-data</code> volume.</li>
+<li>Optional Tor onion service: documented in <code>docs/ONION.md</code>, not enabled
+  without operator sign-off.</li>
+<li>Data directory <code>data/</code> is gitignored. Back it up with the operator's own
+  restic/age setup; Photophore adds no backup service of its own.</li>
+</ul>
+<h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
+<ul>
+<li>pytest suite in <code>tests/</code>: auth flow, isolation between users, ledger rows
+  for every egress call, drop encrypt/decrypt round trip against the API
+  shape, optout status transitions, watch run with a stubbed source.</li>
+<li>A tree test fails if any module imports httpx outside <code>egress.py</code>.</li>
+<li>Browser-side crypto (WebCrypto) is covered by a node script in <code>tests/js/</code>
+  that mirrors the algorithm constants, not by pretending pytest runs a
+  browser.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Phrourios Security
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.instant", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

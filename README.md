@@ -75,8 +75,8 @@ ledger entry for every probe it sends.
 
 ## Documentation
 
-Start at [docs/INDEX.md](docs/INDEX.md) for every guide, design note and
-sensor README.
+Read the built site at [site/index.html](site/index.html) or start at
+[docs/INDEX.md](docs/INDEX.md) for every guide, design note and sensor README.
 
 ## Only scan networks you own or may assess
 
