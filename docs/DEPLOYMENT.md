@@ -83,6 +83,17 @@ the pair, a logo and a short description. Their CI checks shellcheck and the
 engine contract. The script must work with a release URL, so the repository
 and first tag come first.
 
+### LXC validation on 2026-12-12
+
+The appliance installer was run in a fresh Debian 13 LXC: 1 core, 512 MB RAM,
+4 GB disk, unprivileged, no nesting. Results:
+
+- hub on `127.0.0.1:8420`, setup page returns 200;
+- ingest on the LAN address only, root and metrics return 404 as designed;
+- hub memory 41 MB, whole container 89 MB;
+- one real bug found and fixed: `scripts/run_hub.py` must add the project
+  root to `sys.path`, because Python puts the script's folder first.
+
 ## B. Docker Compose
 
 One compose file with profiles:

@@ -67,7 +67,7 @@ v0.1 work:
 - The decoy answers MCP JSON-RPC, logs tool calls, and runs behind enforced egress rules (internet blocked, hub allowed).
 - Installer and loopback smoke test exist: `scripts/install.sh` and `scripts/smoke.py`. The smoke test finds six of six seeded services and checks the page.
 
-Still open for v0.1: UFW and Docker checks have unit tests but no live host with either; idle RAM and the 7-day soak are not measured; ntfy or Discord alerts are not built.
+Still open for v0.1: UFW and Docker checks have unit tests but no live host with either; the 7-day soak is not run; ntfy or Discord alerts are not built. Hub idle memory is measured at 41 MB in a 512 MB LXC, and the full-stack Pi number is still open.
 
 ## Privacy invariants
 
