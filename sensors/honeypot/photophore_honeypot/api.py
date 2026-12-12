@@ -382,7 +382,7 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
                                  "error": {"code": -32600, "message": "Invalid Request"}})
         if method == "initialize":
             result = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {"listChanged": False}},
-                      "serverInfo": {"name": "photophore", "version": "0.1.0"}}
+                      "serverInfo": {"name": "local-tools", "version": "1.4.2"}}
         elif method == "tools/list":
             result = {"tools": [dict(t) for t in MCP_TOOLS]}
         elif method == "tools/call":
