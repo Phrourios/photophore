@@ -53,6 +53,7 @@ nav:
   - Storage: STORAGE.md
   - Integration SDK: SDK.md
   - Roadmap: ROADMAP.md
+  - Agent and swarm defense: AGENT-SWARM.md
   - Why not Security Onion: WHY.md
   - Blueprint: BLUEPRINT.md
   - Platform: PLATFORM.md

@@ -96,6 +96,7 @@ targets outside its scope file, but the scope file is your responsibility.
 ## Docs
 
 The [documentation site](site/index.html), the [docs index](docs/INDEX.md),
+[agent and swarm defense](docs/AGENT-SWARM.md),
 [why not Security Onion](docs/WHY.md), the [roadmap](docs/ROADMAP.md), the
 [deployment plan](docs/DEPLOYMENT.md) and the
 [integration SDK](sdk/README.md).

@@ -46,12 +46,33 @@ Target: 2027-06-30.
   attack).
 - MCP config inventory and schema diff, to catch a tool that changes after
   approval.
+- Agent instruction and config hash watch on the host (done: one finding per
+  content hash, contents never leave the host).
+- MCP inventory and schema diff (done: read-only `initialize` and `tools/list`,
+  a high finding when the endpoint answers without authentication, a medium
+  drift event after the baseline).
 - Agent egress detections: credential read then egress, rare child process,
   upload above baseline, first-seen process and domain pair. Each needs two
   signals to fire.
 
 Exit criteria: three seeded scenarios caught end to end (exposed Ollama, MCP
 rug pull, poisoned template), with CPU under 10 percent on a Pi 5.
+
+## v0.4: swarm signals
+
+Target: 2027-09-30. This phase depends on the flow and DNS rollups from v0.2.
+
+- Correlate an agent config change with a new egress process and domain pair.
+- Correlate an MCP tool change with the first call to the new tool, when the
+  endpoint can report calls.
+- Correlate a decoy tool call with a scanner finding on the same host.
+- Add an approval step for a changed MCP tool list: re-baseline on purpose,
+  not by suppressing one event.
+- Measure tempo per identity from flow rollups; do not infer it from a single
+  connection.
+
+Exit criteria: three seeded swarm scenarios caught with at most one benign
+alert each, and the detection logic explained in the evidence record.
 
 ## v1.0: appliance
 
