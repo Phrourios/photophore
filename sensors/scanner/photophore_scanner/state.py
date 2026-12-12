@@ -90,11 +90,8 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
     counts and check names. Text a remote host controls (banners, versions,
     model names) goes in data fields named raw_*.
     """
-    out: list[tuple] = []
+    out: list[tuple] = inventory(cur, baseline=prev is None)
     if prev is None:
-        for ip, h in sorted(cur["hosts"].items()):
-            out.append(("scan.host", "info", ip, f"baseline: host up with {len(h['ports'])} open TCP ports",
-                        {"mac": h["mac"], "vendor": h["vendor"], "ports": sorted(int(p) for p in h["ports"])}))
         for key, s in sorted(cur["ai"].items()):
             out.extend(_ai_new(key, s, baseline=True))
         return out
@@ -150,6 +147,28 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         if a["version"] != b["version"]:
             out.append(("scan.diff", "info", key, f"{name} version changed",
                         {"change": "ai-version", "raw_before": a["version"], "raw_after": b["version"]}))
+    return out
+
+
+def inventory(cur: dict, baseline: bool) -> list[tuple]:
+    """One scan.host event per host on every run: the hub keeps the current
+    inventory from these. Banners are remote text, so they go in raw_services,
+    one line per port: port, service, product, version, separated by tabs.
+    AI services found by the checks add their check name and version."""
+    out = []
+    label = "baseline: " if baseline else ""
+    for ip, h in sorted(cur["hosts"].items()):
+        lines = []
+        for port in sorted(h["ports"], key=int):
+            p = h["ports"][port]
+            ai = cur["ai"].get(f"{ip}:{port}")
+            product, version = (ai["service"], ai["version"]) if ai else (p["product"], p["version"])
+            clean = [str(x).replace("\t", " ").replace("\n", " ")[:120] for x in (port, p["service"], product, version)]
+            lines.append("\t".join(clean))
+        ai_ports = sorted(int(k.rsplit(":", 1)[1]) for k in cur["ai"] if k.rsplit(":", 1)[0] == ip)
+        out.append(("scan.host", "info", ip, f"{label}host up with {len(h['ports'])} open TCP ports",
+                    {"mac": h["mac"], "vendor": h["vendor"], "ports": sorted(int(p) for p in h["ports"]),
+                     "ai_ports": ai_ports, "raw_services": "\n".join(lines)[:4000]}))
     return out
 
 

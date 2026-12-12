@@ -239,9 +239,19 @@ def test_diff_events_and_attacker_text_stays_in_raw_fields():
                 assert k.startswith("raw_"), k
 
 
-def test_no_change_no_events():
+def test_no_change_only_inventory():
     s = snap({"192.168.1.5": {"mac": "m", "vendor": "v", "ports": {}}})
-    assert changes(s, s) == []
+    assert [k for k, *_ in changes(s, s)] == ["scan.host"]
+
+
+def test_inventory_lines_carry_banners_and_ai_names():
+    cur = snap({"192.168.1.20": {"mac": "m", "vendor": "v", "ports": {
+        "22": {"service": "ssh", "product": "OpenSSH", "version": "9.6p1"},
+        "9090": {"service": "http", "product": "Golang\tnet/http", "version": ""}}}},
+        {"192.168.1.20:9090": {"service": "llama-swap", "version": "v257", "auth": "none", "models": [], "findings": {}}})
+    (kind, _, target, summary, data), = [c for c in changes(cur, cur) if c[0] == "scan.host"]
+    assert data["raw_services"].split("\n") == ["22\tssh\tOpenSSH\t9.6p1", "9090\thttp\tllama-swap\tv257"]
+    assert data["ai_ports"] == [9090] and "OpenSSH" not in summary
 
 
 # ------------------------------------------------------------------ outbox and push
@@ -349,8 +359,8 @@ def test_full_run_lands_in_the_hub(tmp_path, ingest):
     assert conn.execute("SELECT COUNT(*) FROM scan_ledger").fetchone()[0] == 3
     assert "192.168.1.66" not in json.dumps([dict(r) for r in conn.execute("SELECT target, data FROM events WHERE kind!='scan.run'")])
 
-    # second run, nothing changed: only scan.run rows and health, no diff noise
+    # second run, nothing changed: inventory, scan.run rows and health, no diff noise
     before = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
     run(cfg, run_nmap=fake_nmap, prober=Prober(cfg.scope, opener=net), sender=sender, log=lambda *_: None)
     new_kinds = [r[0] for r in conn.execute("SELECT kind FROM events WHERE id > ?", (before,))]
-    assert sorted(set(new_kinds)) == ["scan.run", "sensor.health"]
+    assert sorted(set(new_kinds)) == ["scan.host", "scan.run", "sensor.health"]
