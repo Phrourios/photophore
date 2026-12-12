@@ -39,7 +39,7 @@ x-common: &common
   build:
     context: .
     dockerfile: Containerfile
-  image: docker.io/trevintindall/photophore:${PHOTOPHORE_TAG:-dev}
+  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-dev}
   network_mode: host
   user: "10001:10001"
   read_only: true

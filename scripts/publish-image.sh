@@ -12,13 +12,13 @@
 #
 # Environment:
 #   DOCKER             docker command, default "docker"
-#   PHOTOPHORE_IMAGE   image name, default "docker.io/trevintindall/photophore"
+#   PHOTOPHORE_IMAGE   image name, default "docker.io/ttindall/photophore"
 #   DOCKER_CONFIG      Docker client config directory, as the docker CLI reads it
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="${PHOTOPHORE_IMAGE:-docker.io/trevintindall/photophore}"
+IMAGE="${PHOTOPHORE_IMAGE:-docker.io/ttindall/photophore}"
 DOCKER="${DOCKER:-docker}"
 REGISTRY_KEYS="docker.io https://index.docker.io/v1/ registry-1.docker.io https://registry-1.docker.io"
 

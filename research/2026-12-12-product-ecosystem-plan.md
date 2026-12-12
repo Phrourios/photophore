@@ -343,7 +343,7 @@ restore tests pass.
 
 ### Docker
 
-The first production target is Docker Hub as `docker.io/trevintindall/photophore`.
+The first production target is Docker Hub as `docker.io/ttindall/photophore`.
 One image carries the hub and the ingest app; two commands run them. Sensors
 remain separate.
 

@@ -1,7 +1,7 @@
 # Photophore on Docker
 
 This page covers the published Docker image and the Docker Compose path. The
-image is `docker.io/trevintindall/photophore`. It holds the hub and the ingest
+image is `docker.io/ttindall/photophore`. It holds the hub and the ingest
 app. Sensors are separate.
 
 Status 2026-12-12: the image has not been pushed to Docker Hub yet. The local
@@ -38,7 +38,7 @@ this path. Use Linux with Docker Engine.
 ## Pull
 
 ```sh
-docker pull docker.io/trevintindall/photophore:0.1.0
+docker pull docker.io/ttindall/photophore:0.1.0
 ```
 
 Pin a version. `latest` also exists, but a fixed version makes upgrade,
@@ -72,7 +72,7 @@ docker run -d --name photophore-hub \
   --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges:true \
   --restart unless-stopped \
-  docker.io/trevintindall/photophore:0.1.0
+  docker.io/ttindall/photophore:0.1.0
 ```
 
 The ingest app, on loopback for sensors on this host:
@@ -86,7 +86,7 @@ docker run -d --name photophore-ingest \
   -e PHOTOPHORE_INGEST_BIND=127.0.0.1 \
   -e PHOTOPHORE_INGEST_PORT=8421 \
   --restart unless-stopped \
-  docker.io/trevintindall/photophore:0.1.0 \
+  docker.io/ttindall/photophore:0.1.0 \
   python scripts/run_ingest.py
 ```
 
@@ -160,7 +160,7 @@ Measured on 2026-12-12 on Linux x86_64, Docker Engine 29.9.2:
 | Hub starts, `/login` returns 200 | Tested |
 | Ingest process starts and listens | Tested |
 | Runs as uid 10001, no `.git`, no `tests/` | Tested |
-| Published `docker.io/trevintindall/photophore` image | Not pushed; pull does not work yet |
+| Published `docker.io/ttindall/photophore` image | Not pushed; pull does not work yet |
 | Multi-arch `linux/amd64` and `linux/arm64` build | Not tested in this slice |
 | Backup and restore drill | Not run |
 | Upgrade and rollback from a previous tag | Not run |
@@ -180,7 +180,7 @@ the signal. See `sensors/*/README.md`.
 Build locally:
 
 ```sh
-sudo docker build -t docker.io/trevintindall/photophore:0.1.0 .
+sudo docker build -t docker.io/ttindall/photophore:0.1.0 .
 ```
 
 Push both architectures from a logged-in Docker client:
