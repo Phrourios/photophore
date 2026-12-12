@@ -51,8 +51,10 @@ credentials and no user data.
 
 ## Install
 
-- **Proxmox VE helper script (beta).** One command creates a Debian 13 LXC
-  with the hub and ingest. See
+- **Proxmox VE helper script (beta planned this month).** The pair creates a
+  Debian 13 LXC with the hub and ingest. It is not in the community-scripts
+  catalog yet, so the one-command path is not public until the beta opens.
+  The scripts are in
   [deploy/community-scripts/README.md](deploy/community-scripts/README.md).
 - **Docker Compose.** Hub and ingest with host networking, health checks and
   a data volume. See [compose.yaml](compose.yaml).
