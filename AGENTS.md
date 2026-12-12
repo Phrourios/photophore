@@ -191,9 +191,16 @@ may be refused; it is not a promise.
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
   first-party integrations are built. The suite is 608 tests; the smoke test
   finds six of six seeded exposures.
-- Connector manifest and offline verifier are in PR 2. The SDK is 0.2.0.
+- Connector manifest and offline verifier merged on 2026-12-12. The SDK is
+  0.2.0.
 - The telemetry schema, rollup store, UniFi sensor and native scanner slice
-  are in PR 2. OPNsense, dnswatch, the telemetry page and NAS packaging are
-  not shipped. The plan is `research/2026-12-12-product-ecosystem-plan.md`.
+  merged on 2026-12-12. OPNsense, dnswatch, the telemetry page and NAS
+  packaging are not shipped. The plan is
+  `research/2026-12-12-product-ecosystem-plan.md`.
+- The Docker image is public as `docker.io/ttindall/photophore:0.1.0` and
+  `:latest`, multi-arch, with SBOM and provenance. Cosign signing and the
+  backup and restore drills are still pending.
+- The public source repository is `Phrourios/photophore` on GitHub. Forgejo
+  remains the source of truth.
 - The Proxmox helper, Synology package and TrueNAS app are not supported
   targets yet.
