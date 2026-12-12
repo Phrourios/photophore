@@ -53,7 +53,10 @@ First public release. Nothing below is released yet.
   downgrade.
 - Integrations: ExploitGraph (offline OSV snapshot, reachability matches)
   and PhrourRepograph (observed inventory import), each with its page,
-  sync, settings and run log.
+  sync, settings and run log. ExploitGraph accepts an optional
+  PhrourRepograph reach document (`PHOTOPHORE_EXPLOITGRAPH_REACH_PATH`):
+  findings and `vuln.match` events carry the code evidence level.
+  Contract: `docs/integrations/exploitgraph.md`.
 - Blueprint, roadmap and the Security Onion comparison in `docs/`.
 
 ### Packaging and project

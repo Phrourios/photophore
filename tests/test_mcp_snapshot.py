@@ -91,6 +91,7 @@ def test_mcp_tools_are_read_once_and_hashed():
         assert svc is not None and svc.service == "mcp-http"
         assert set(svc.mcp_tools) == {"read_file", "http_get"}
         assert all(len(v) == 16 for v in svc.mcp_tools.values())
+        assert any(f.code == "mcp-no-auth" and f.severity == "high" for f in svc.findings)
         assert "tools/call" not in _Handler.methods
         assert _Handler.methods.count("initialize") == 1
         assert _Handler.methods.count("tools/list") == 1

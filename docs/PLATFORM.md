@@ -224,8 +224,11 @@ Honeypot rules:
    test. The unit is hardened and holds no capabilities.
 5. Integrations: PhrourRepograph (observed inventory import, read-only store)
    and ExploitGraph (reachability from observed versions). Done 2026-12-12,
-   plus the Integrations page. The bridge contract is
-   `docs/integrations/repograph.md`.
+   plus the Integrations page. The bridge contracts are
+   `docs/integrations/repograph.md` and
+   `docs/integrations/exploitgraph.md`. The ExploitGraph sync now accepts an
+   optional PhrourRepograph reach document and stores the code evidence
+   level on each `vuln.match` (2026-12-12).
 6. Product plan from the December 2026 research: `BLUEPRINT.md`. The next
    phase, v0.1, is the exposure truth: a Findings page, process and Docker
    checks, version to CVE, decoy tool-call logging, curated defaults.

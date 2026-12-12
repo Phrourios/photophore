@@ -211,6 +211,45 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     assert eg.sync(conn, cfg, runner=runner)["events"] == 0  # same match is not raised twice
 
 
+def test_reach_document_adds_code_evidence(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    reach = tmp_path / "reach.json"
+    reach.write_text(json.dumps({
+        "schema": "phrour-repograph.reach", "schema_version": "1.0",
+        "coverage": {"ecosystems": ["Go"]}, "packages": [], "starts": [],
+    }))
+    cfg = {"osv_path": str(osv), "command": "exploit-graph", "reach_path": str(reach)}
+    seen = {}
+
+    def runner(args, **kw):
+        seen["args"] = args
+        result = {"counts": {"reachable": 1, "code_evidence": {"called-from-endpoint": 1}},
+                  "findings": [{"classification": "reachable", "severity": "high",
+                                "vuln_id": "GHSA-ollama-1", "package": "github.com/ollama/ollama",
+                                "installed_version": "0.12.6",
+                                "entry_points": ["http://192.168.1.20:11434"],
+                                "code_evidence": {"level": "called-from-endpoint"}}]}
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    out = eg.sync(conn, cfg, runner=runner)
+    assert "--repograph" in seen["args"] and str(reach) in seen["args"]
+    assert out["reach"] is True
+    assert out["counts"]["code_evidence"]["called-from-endpoint"] == 1
+    row = conn.execute("SELECT data FROM events WHERE kind='vuln.match' ORDER BY id DESC LIMIT 1").fetchone()
+    assert json.loads(row[0])["code_evidence"] == "called-from-endpoint"
+
+
+def test_status_reports_the_reach_document(tmp_path):
+    reach = tmp_path / "reach.json"
+    reach.write_text("{}")
+    status = eg.status(None, {"reach_path": str(reach)})
+    assert status["reach_present"] is True and status["reach_path"] == str(reach)
+    assert eg.status(None, {})["reach_present"] is False
+
+
 @pytest.mark.skipif(not (EG_SRC / "src" / "exploitgraph").is_dir(), reason="ExploitGraph source not present")
 def test_real_exploitgraph_run(client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()

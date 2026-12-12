@@ -207,4 +207,9 @@ class Checker:
                 svc.findings.append(Finding(flag["severity"], flag["summary"], f"flag:{flag['json_path']}"))
         if check["name"] == "mcp-http" and svc.auth != "required":
             svc.mcp_tools = mcp_tools(self.prober, scheme, ip, port)
+            if svc.mcp_tools:
+                svc.findings.append(Finding(
+                    "high",
+                    f"{check['name']} answered initialize and tools/list without authentication",
+                    "mcp-no-auth"))
         return svc

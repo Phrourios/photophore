@@ -28,6 +28,7 @@ MAX_TITLE = 200
 # code, the scan change, or a short label this module makes for the kind.
 FIXES = {
     ("ai.exposure", "no-auth"): "Set the service's API key and keep the port on localhost.",
+    ("ai.exposure", "mcp-no-auth"): "Require authentication on the MCP endpoint, or block the port outside the host.",
     ("scan.diff", "no-auth"): "Set the service's API key and keep the port on localhost.",
     ("scan.diff", "auth-lost"): "Set the service's API key again and check who can reach the port.",
     ("scan.diff", "port-open"): "Close the port or block it with the host firewall if nothing needs it.",
