@@ -5,7 +5,10 @@
 # that loads a model, starts a job or changes state.
 #
 # identify: path plus one of json_keys (all must exist at the top level)
-#           or json_equals (dotted path = value).
+#           or json_equals (dotted path = value). Optional confirm: a second
+#           path that must also match (json_keys, or an HTTP status in
+#           statuses), for paths like /version that many servers answer.
+#           Prometheus answers /version too (seen 2026-12-12).
 # version:  path plus json_path (dotted).
 # models:   path, list (dotted path to a list), field (key in each item).
 # auth:     path; HTTP 200 means no authentication, 401 or 403 means auth.
@@ -37,7 +40,7 @@ flags = [
 
 [[check]]
 name = "ollama"
-identify = { path = "/api/version", json_keys = ["version"] }
+identify = { path = "/api/version", json_keys = ["version"], confirm = { path = "/api/tags", json_keys = ["models"], statuses = [401, 403] } }
 version = { path = "/api/version", json_path = "version" }
 models = { path = "/api/tags", list = "models", field = "name" }
 auth = { path = "/api/tags" }
@@ -62,7 +65,7 @@ auth = { path = "/v1/models" }
 
 [[check]]
 name = "vllm"
-identify = { path = "/version", json_keys = ["version"] }
+identify = { path = "/version", json_keys = ["version"], confirm = { path = "/v1/models", json_keys = ["data"], statuses = [401, 403] } }
 version = { path = "/version", json_path = "version" }
 models = { path = "/v1/models", list = "data", field = "id" }
 auth = { path = "/v1/models" }

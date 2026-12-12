@@ -172,6 +172,17 @@ def test_auth_required_service_hides_models():
     assert svc.service == "ollama" and svc.auth == "required" and svc.models == [] and svc.findings == []
 
 
+def test_prometheus_version_is_not_vllm():
+    # Seen live 2026-12-12: Prometheus answers /version with a version key.
+    prom = {"/": (302, b""), "/version": (200, {"version": "3.6.0", "revision": "4917"})}
+    ck, _ = checker_for({("10.0.0.38", 9090): prom})
+    assert ck.inspect("10.0.0.38", 9090) is None
+    vllm = {"/": (404, b""), "/version": (200, {"version": "0.9.0"}),
+            "/v1/models": (200, {"object": "list", "data": [{"id": "m"}]})}
+    ck, _ = checker_for({("10.0.0.9", 8000): vllm})
+    assert ck.inspect("10.0.0.9", 8000).service == "vllm"
+
+
 def test_unknown_service_and_no_probe():
     ck, net = checker_for({("10.0.0.5", 80): {"/": (200, b"<html>")}})
     assert ck.inspect("10.0.0.5", 80) is None

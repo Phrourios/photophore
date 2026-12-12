@@ -81,8 +81,21 @@ class Checker:
             ident = check["identify"]
             if not _identified(ident, self._get(scheme, ip, port, ident["path"])):
                 continue
+            confirm = ident.get("confirm")
+            if confirm and not self._confirmed(confirm, scheme, ip, port):
+                continue
             return self._describe(check, scheme, ip, port)
         return None
+
+    def _confirmed(self, rule: dict, scheme: str, ip: str, port: int) -> bool:
+        """A second endpoint that must also match, so a common path such as
+        /version cannot name the service alone."""
+        r = self._get(scheme, ip, port, rule["path"])
+        if r is None:
+            return False
+        if r.status in rule.get("statuses", []):
+            return True
+        return _identified(rule, r)
 
     def _describe(self, check: dict, scheme: str, ip: str, port: int) -> AIService:
         svc = AIService(ip=ip, port=port, scheme=scheme, service=check["name"])
