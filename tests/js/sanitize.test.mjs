@@ -7,44 +7,24 @@ function seg(marker, payload) {
   return [0xff, marker, (len >> 8) & 0xff, len & 0xff, ...payload];
 }
 
-function markersOf(u8) {
-  const found = [];
-  let i = 0;
-  while (i < u8.length - 1) {
-    if (u8[i] !== 0xff) {
-      i++;
-      continue;
-    }
-    const m = u8[i + 1];
-    if (m === 0x00 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) {
-      i += 2;
-      continue;
-    }
-    if (m === 0x00) break;
-    found.push(m);
-    if (m === 0xd9) break;
-    if (m === 0xda) {
-      // skip scan data
-      const len = (u8[i + 2] << 8) | u8[i + 3];
-      i += len + 2;
-      while (i + 1 < u8.length && !(u8[i] === 0xff && u8[i + 1] !== 0x00 && !(u8[i + 1] >= 0xd0 && u8[i + 1] <= 0xd7))) i++;
-      continue;
-    }
-    const len = (u8[i + 2] << 8) | u8[i + 3];
-    i += len + 2;
+function hasSeq(u8, seq) {
+  outer: for (let i = 0; i + seq.length <= u8.length; i++) {
+    for (let k = 0; k < seq.length; k++) if (u8[i + k] !== seq[k]) continue outer;
+    return true;
   }
-  return found;
+  return false;
 }
 
 // --- JPEG ---
 const exif = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x4d, 0x4d, 0x00, 0x2a, 1, 2, 3, 4, 5];
 const jfif = [0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00];
+const com = [0x48, 0x69, 0x20, 0x74, 0x68, 0x65, 0x72, 0x65]; // "Hi there"
 const jpeg = [
   0xff, 0xd8,
   ...seg(0xe0, jfif), // APP0 JFIF: keep
   ...seg(0xe1, exif), // APP1 EXIF: drop
   ...seg(0xed, [1, 2, 3]), // APP13 IPTC: drop
-  ...seg(0xfe, [0x48, 0x69, 0x20, 0x74, 0x68, 0x65, 0x72, 0x65]), // COM: drop
+  ...seg(0xfe, com), // COM: drop
   ...seg(0xdb, new Array(64).fill(8)), // DQT: keep
   ...seg(0xc4, [0x00]), // DHT: keep
   ...seg(0xc0, [8, 0x00, 0x10, 0x00, 0x10, 1, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1]), // SOF0: keep
@@ -54,24 +34,22 @@ const jpeg = [
 ];
 const stripped = stripJpeg(new Uint8Array(jpeg));
 assert.ok(stripped, "stripJpeg returned null");
-const found = markersOf(stripped);
-assert.ok(found.includes(0xe0), "APP0 kept");
-assert.ok(!found.includes(0xe1), "APP1 EXIF dropped");
-assert.ok(!found.includes(0xed), "APP13 dropped");
-assert.ok(!found.includes(0xfe), "COM dropped");
-assert.ok(found.includes(0xdb), "DQT kept");
-assert.ok(found.includes(0xc4), "DHT kept");
-assert.ok(found.includes(0xc0), "SOF kept");
-assert.ok(found.includes(0xda), "SOS kept");
-assert.ok(found.includes(0xd9), "EOI present");
-// scan payload preserved byte-for-byte
-const asText = String.fromCharCode(...stripped);
-assert.ok(asText.includes(String.fromCharCode(0x12, 0x34)), "scan data kept");
-assert.ok(asText.includes(String.fromCharCode(0x56, 0x78)), "scan data tail kept");
-// no EXIF bytes anywhere in the output
-assert.ok(!asText.includes("Exif"), "no EXIF string remains");
+assert.strictEqual(stripped[0], 0xff);
+assert.strictEqual(stripped[1], 0xd8, "SOI first");
+assert.ok(hasSeq(stripped, jfif), "APP0 JFIF payload kept");
+assert.ok(!hasSeq(stripped, exif), "EXIF payload dropped");
+assert.ok(!hasSeq(stripped, com), "COM payload dropped");
+assert.ok(!hasSeq(stripped, [0xff, 0xe1]), "no APP1 marker");
+assert.ok(!hasSeq(stripped, [0xff, 0xed]), "no APP13 marker");
+assert.ok(!hasSeq(stripped, [0xff, 0xfe]), "no COM marker");
+assert.ok(hasSeq(stripped, [0xff, 0xdb]), "DQT kept");
+assert.ok(hasSeq(stripped, [0xff, 0xc4]), "DHT kept");
+assert.ok(hasSeq(stripped, [0xff, 0xc0]), "SOF kept");
+assert.ok(hasSeq(stripped, [0xff, 0xda]), "SOS kept");
+assert.strictEqual(stripped[stripped.length - 1], 0xd9, "ends with EOI");
+assert.ok(hasSeq(stripped, [0x12, 0x34, 0xff, 0x00, 0x56, 0x78]), "scan data kept byte-for-byte");
 
-// progressive JPEG: two scans
+// progressive JPEG: two scans, both kept
 const prog = [
   0xff, 0xd8,
   ...seg(0xdb, [1]),
@@ -84,9 +62,8 @@ const prog = [
 ];
 const progOut = stripJpeg(new Uint8Array(prog));
 assert.ok(progOut, "progressive strip returned null");
-const progText = String.fromCharCode(...progOut);
-assert.ok(progText.includes(String.fromCharCode(0xaa, 0xbb)), "first scan kept");
-assert.ok(progText.includes(String.fromCharCode(0xcc, 0xdd)), "second scan kept");
+assert.ok(hasSeq(progOut, [0xaa, 0xbb]), "first scan kept");
+assert.ok(hasSeq(progOut, [0xcc, 0xdd]), "second scan kept");
 
 // not a jpeg
 assert.strictEqual(stripJpeg(new Uint8Array([1, 2, 3, 4])), null);
@@ -110,10 +87,11 @@ const png = [
 ];
 const pngOut = stripPng(new Uint8Array(png));
 assert.ok(pngOut, "stripPng returned null");
-const pngText = String.fromCharCode(...pngOut);
-assert.ok(!pngText.includes("Software"), "tEXt dropped");
-assert.ok(pngOut.length === 8 + (12 + 9) + (12 + 8) + 12, "IHDR, IDAT, IEND kept, metadata dropped");
-assert.strictEqual(String.fromCharCode(...pngOut.slice(8, 12)), "IHDR");
+assert.ok(!hasSeq(pngOut, [0x53, 0x6f, 0x66, 0x74, 0x77, 0x61, 0x72, 0x65]), "tEXt Software dropped");
+assert.ok(hasSeq(pngOut, [0x49, 0x44, 0x41, 0x54]), "IDAT kept");
+assert.ok(hasSeq(pngOut, [0x49, 0x45, 0x4e, 0x44]), "IEND kept");
+// size: sig 8 + IHDR 21 + IDAT 20 + IEND 12 (each chunk is 12 + data)
+assert.strictEqual(pngOut.length, 8 + 21 + 20 + 12, "only metadata chunks dropped");
 
 // not a png
 assert.strictEqual(stripPng(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9])), null);

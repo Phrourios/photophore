@@ -26,11 +26,12 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
     TEMPLATES.env.globals["app_name"] = "NoEyes"
 
-    from .routers import ledger, pages, scorecard
+    from .routers import ledger, pages, sanitize, scorecard
 
     app.include_router(pages.router)
     app.include_router(ledger.router)
     app.include_router(scorecard.router)
+    app.include_router(sanitize.router)
     return app
 
 

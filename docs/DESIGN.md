@@ -64,7 +64,11 @@ All tables except `settings` carry `user_id`.
 - `ledger(id, user_id, ts, host, purpose, method, url, bytes_out, bytes_in, status, note)`
 - `audits(id, user_id, ts, score)`
 - `audit_checks(id, audit_id, name, status, detail)` — status: pass, warn, fail, skipped
-- `drops(id, user_id, name, mime, size, wrapped_key, kdf_salt, kdf_iters, pw_verifier, created_at, expires_at, max_downloads, downloads)`
+- `drops(id, user_id, name, mime, size, blob_uuid, mode, kdf_salt, kdf_iters, created_at, expires_at, max_downloads, downloads)` —
+  mode is `key` or `password`. There is no stored key and no password
+  verifier: for key links the key travels in the URL fragment and never
+  reaches the server; for password links the AES-GCM auth tag is the
+  verifier, so a wrong password simply fails decryption.
 - `drop_blobs(id, drop_id)` maps to `data/drops/<uuid>.bin`; the file name is
   the uuid, stored here
 - `drop_links(id, drop_id, token_hash, expires_at, max_uses, uses)`
@@ -148,12 +152,15 @@ Zero-knowledge file sharing.
 
 - Upload: browser encrypts the file with AES-256-GCM under a random 256-bit
   key. Two link modes:
-  - **Key link** (default): the key is shown once, copy button, share it
-    out-of-band. The server never sees the key.
-  - **Password link**: PBKDF2-SHA256 (200k iterations, random salt) derives
-    the unwrap key from the password. The server stores the wrapped key, the
-    salt and a verifier hash. Trade-off, documented: the verifier allows
-    offline guessing of weak passwords. Strong passwords recommended.
+  - **Key link** (default): the key travels in the URL fragment
+    (`/drop/<token>#<key>`), which browsers never send to a server. The
+    server stores ciphertext only and never sees the key.
+  - **Password link**: PBKDF2-SHA256 (200k iterations, random salt stored
+    with the drop) derives the key from the password on both ends. No
+    verifier is stored: the AES-GCM auth tag proves the password, so weak
+    passwords are guessable offline only by whoever holds the ciphertext,
+    which is the same exposure any encrypted archive has. Strong passwords
+    recommended.
 - Server stores ciphertext at `data/drops/<uuid>.bin`, mode 600.
 - Link: 256-bit random token, stored hashed; optional expiry and download cap.
 - Download: any holder of the link URL fetches ciphertext; the browser

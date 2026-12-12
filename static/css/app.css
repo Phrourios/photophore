@@ -51,6 +51,9 @@ button, .linkbtn {
 .linkbtn { background: none; color: var(--muted); font-weight: 400; padding: 0; }
 .linkbtn:hover { color: var(--text); }
 button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); margin-left: 8px; }
+.filerow { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.filerow:last-child { border-bottom: 0; }
+.button { display: inline-block; background: var(--accent); color: #0b1220; text-decoration: none; border-radius: 6px; padding: 5px 12px; font-weight: 600; font-size: 0.9em; }
 .inline { display: inline; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 0.9em; }

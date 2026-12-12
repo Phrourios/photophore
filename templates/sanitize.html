@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sanitize{% endblock %}
+{% block content %}
+<h1>Sanitize</h1>
+<p class="muted">Photos carry GPS coordinates, camera bodies, timestamps and software tags. Documents carry author names. This page strips them. Files never leave this device: there is no upload, and the network ledger stays empty while you work.</p>
+
+<div class="card">
+  <h2>Strip metadata</h2>
+  <p class="muted">JPEG and PNG are stripped natively: image data stays byte-identical. Other formats are re-encoded in the browser (lossy, animation is lost), and labelled as such.</p>
+  <label>Choose photos
+    <input type="file" id="files" accept="image/*" multiple>
+  </label>
+  <div id="filelist"></div>
+</div>
+
+<div class="card">
+  <h2>Redact</h2>
+  <p class="muted">Drag over what must not be seen. The redaction is filled solid and exported as a new PNG. The original is never modified.</p>
+  <label>Choose an image
+    <input type="file" id="redact-file" accept="image/*">
+  </label>
+  <div id="redact-area" style="display:none">
+    <canvas id="redact-canvas" style="max-width:100%; border:1px solid var(--border); border-radius:6px; touch-action:none;"></canvas>
+    <p class="muted"><span id="rect-count">0</span> region(s) marked</p>
+    <button id="redact-apply" type="button">Redact and download</button>
+    <button id="redact-clear" type="button" class="secondary">Clear regions</button>
+  </div>
+</div>
+<script type="module" src="/static/js/sanitize.js"></script>
+{% endblock %}
