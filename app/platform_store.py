@@ -98,17 +98,6 @@ CREATE TABLE IF NOT EXISTS integration_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_integration_runs ON integration_runs(name, id);
 
-CREATE TABLE IF NOT EXISTS finding_acks (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  event_pk INTEGER NOT NULL REFERENCES events(id),
-  target TEXT NOT NULL,
-  finding_code TEXT NOT NULL,
-  acknowledged_at TEXT NOT NULL,
-  acknowledged_by TEXT NOT NULL DEFAULT '',
-  UNIQUE (site_id, event_pk)
-);
-CREATE INDEX IF NOT EXISTS idx_finding_acks_site ON finding_acks(site_id);
 """
 
 SENSOR_KINDS = ("scanner", "honeypot", "host", "dns", "ai-audit", "other")
@@ -675,111 +664,13 @@ def overview(conn, now: float | None = None) -> dict:
     }
 
 
-# ---------------------------------------------------------------- findings
+# ---------------------------------------------------------------- settings
 
-SCAN_FINDING_SEVERITIES = ("medium", "high")
-
-
-def _finding_code(row, data: dict) -> str | None:
-    code = data.get("finding")
-    if isinstance(code, str) and code.strip():
-        return code.strip()[:120]
-    if row["kind"] == "scan.diff":
-        change = data.get("change")
-        if isinstance(change, str) and change.strip():
-            return change.strip()[:120]
-    return None
-
-
-def open_findings(conn) -> list[dict]:
-    """Open findings rebuilt from events, newest first within severity.
-
-    A finding opens on an ai.exposure event with a finding code, or on a
-    medium or high scan.diff. It closes on a later scan.diff whose change is
-    finding-resolved for the same target and code.
-    """
-    rows = conn.execute(
-        "SELECT e.*, s.name AS sensor_name FROM events e JOIN sensors s ON s.id=e.sensor_pk "
-        "WHERE e.site_id=? AND e.kind IN ('ai.exposure','scan.diff') ORDER BY e.id",
-        (SITE_ID,),
-    ).fetchall()
-    open_rows: dict[tuple[str, str], object] = {}
-    for r in rows:
-        data = _row_data(r)
-        if r["kind"] == "scan.diff" and data.get("change") == "finding-resolved":
-            code = data.get("finding")
-            if isinstance(code, str) and code.strip():
-                open_rows.pop((r["target"], code.strip()[:120]), None)
-            continue
-        if r["kind"] == "ai.exposure":
-            if not data.get("finding"):
-                continue
-        elif r["severity"] not in SCAN_FINDING_SEVERITIES:
-            continue
-        code = _finding_code(r, data)
-        if not code:
-            continue
-        open_rows[(r["target"], code)] = r
-    acks = {
-        row["event_pk"]: row
-        for row in conn.execute("SELECT * FROM finding_acks WHERE site_id=?", (SITE_ID,)).fetchall()
-    }
-    rank = {sev: i for i, sev in enumerate(SEVERITIES)}
-    out = []
-    for (target, code), r in open_rows.items():
-        ack = acks.get(r["id"])
-        out.append({
-            "event_pk": r["id"],
-            "target": target,
-            "code": code,
-            "severity": r["severity"] if r["severity"] in rank else "info",
-            "ts": r["ts"],
-            "summary": r["summary"],
-            "sensor_name": r["sensor_name"],
-            "acknowledged": ack is not None,
-            "acknowledged_at": ack["acknowledged_at"] if ack else None,
-            "acknowledged_by": ack["acknowledged_by"] if ack else "",
-        })
-    out.sort(key=lambda f: (rank.get(f["severity"], 0), f["ts"]), reverse=True)
-    return out
-
-
-def acknowledge_finding(conn, event_pk: int, by: str = "") -> dict:
-    """Record an admin acknowledgement for the event that opened a finding."""
-    row = conn.execute(
-        "SELECT e.* FROM events e WHERE e.id=? AND e.site_id=?", (event_pk, SITE_ID)
-    ).fetchone()
-    if row is None:
-        raise ValueError("no such finding")
-    data = _row_data(row)
-    if row["kind"] == "ai.exposure":
-        if not data.get("finding"):
-            raise ValueError("that event is not a finding")
-    elif row["kind"] == "scan.diff":
-        if data.get("change") == "finding-resolved" or row["severity"] not in SCAN_FINDING_SEVERITIES:
-            raise ValueError("that event is not a finding")
-    else:
-        raise ValueError("that event is not a finding")
-    code = _finding_code(row, data)
-    if not code:
-        raise ValueError("that event is not a finding")
-    conn.execute(
-        "INSERT INTO finding_acks (site_id, event_pk, target, finding_code, acknowledged_at, "
-        "acknowledged_by) VALUES (?,?,?,?,?,?) ON CONFLICT(site_id, event_pk) DO UPDATE SET "
-        "acknowledged_at=excluded.acknowledged_at, acknowledged_by=excluded.acknowledged_by",
-        (SITE_ID, event_pk, row["target"], code, now_iso(), by[:80]),
-    )
-    conn.commit()
-    return {"event_pk": event_pk, "target": row["target"], "code": code}
-
-
-# ---------------------------------------------------------------- retention
-
-RETENTION_SETTING = "event_retention_days"
 DEFAULT_RETENTION_DAYS = 180
 MIN_RETENTION_DAYS = 1
 MAX_RETENTION_DAYS = 3650
-PRUNE_STATE_SETTING = "event_prune_last"
+RETENTION_SETTING = "events.retention_days"
+PRUNE_STATE_SETTING = "events.pruned_at"
 PRUNE_MIN_INTERVAL_S = 3600
 
 
@@ -818,7 +709,7 @@ def set_retention_days(conn, days) -> int:
 
 def prune_events(conn, days: int | None = None, now: float | None = None) -> int:
     """Delete events older than the retention window, and rows that reference
-    them (scan ledger entries, finding acks). Returns the number deleted."""
+    them (scan ledger entries). Returns the number deleted."""
     now = time.time() if now is None else now
     days = retention_days(conn) if days is None else int(days)
     cutoff = _cutoff_iso(now, days)
@@ -834,7 +725,6 @@ def prune_events(conn, days: int | None = None, now: float | None = None) -> int
         chunk = ids[start:start + 500]
         marks = ",".join("?" * len(chunk))
         conn.execute(f"DELETE FROM scan_ledger WHERE event_pk IN ({marks})", chunk)
-        conn.execute(f"DELETE FROM finding_acks WHERE event_pk IN ({marks})", chunk)
         conn.execute(f"DELETE FROM events WHERE id IN ({marks})", chunk)
     conn.commit()
     return len(ids)

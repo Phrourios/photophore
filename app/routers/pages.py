@@ -4,6 +4,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import config, db as dbmod
 from .. import platform_store as store
+from .. import findings as findings_mod
 from ..auth import (Auth, change_password, check_csrf, create_session, create_user,
                     csrf_ok, delete_session, valid_username)
 from ..main import TEMPLATES
@@ -162,7 +163,8 @@ def dashboard(request: Request):
     if auth.is_admin:
         store.maybe_prune(conn)  # at most once per hour, see platform_store
         overview = store.overview(conn)
-        findings = store.open_findings(conn)
+        findings_mod.derive(conn)
+        findings = findings_mod.list_findings(conn, state=findings_mod.STATE_OPEN)
         for f in findings:
             finding_sev[f["severity"]] = finding_sev.get(f["severity"], 0) + 1
     return TEMPLATES.TemplateResponse(

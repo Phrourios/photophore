@@ -124,14 +124,37 @@ def _severity(value: str) -> str:
     return value if value in SEVERITIES else "info"
 
 
+WATERMARK = "findings.last_event_id"
+
+
+def _watermark(conn) -> int:
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (WATERMARK,)).fetchone()
+    try:
+        return int(row["value"]) if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _set_watermark(conn, event_id: int) -> None:
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (WATERMARK, str(event_id)),
+    )
+
+
 def derive(conn: sqlite3.Connection) -> dict:
-    """Upsert findings from the event log. Returns counts by state."""
+    """Upsert findings from the events not seen yet. Returns counts by state.
+
+    The watermark keeps the work small on a long-lived instance: each event is
+    folded in once, and the page load stays flat as the log grows."""
+    last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit') "
         "ORDER BY id",
-        (store.SITE_ID,),
+        (store.SITE_ID, last),
     ).fetchall()
+    newest = max((r["id"] for r in rows), default=0)
     for row in rows:
         data = _data(row)
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
@@ -169,7 +192,7 @@ def derive(conn: sqlite3.Connection) -> dict:
             if not code:
                 continue
             service = _clean(data.get("service"))
-            title = f"{service} answers without authentication" if service else row["summary"]
+            title = row["summary"] or f"{service} needs attention"
             _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
                     fix_for("ai.exposure", code, service), pk, ts)
             continue
@@ -189,6 +212,8 @@ def derive(conn: sqlite3.Connection) -> dict:
         if kind == "pot.hit":
             _upsert(conn, "pot.hit", target, "pot-hit", sev,
                     "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts)
+    if newest:
+        _set_watermark(conn, newest)
     conn.commit()
 
     counts = {state: 0 for state in STATES}

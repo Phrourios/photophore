@@ -3,8 +3,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from app import db as dbmod
+from app import findings as findings_mod
 from app import platform_store as store
 from tests.conftest import csrf_of
+from tests.helpers import make_user
 
 
 def iso(offset_s=0):
@@ -74,64 +76,41 @@ def test_overview_deception_zero_state(admin_client):
 def test_findings_open_sorted_and_resolved(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "llama-swap answers without authentication",
         {"service": "llama-swap", "finding": "no-auth"})
     add(conn, scanner, "scan.diff", "medium", "192.168.1.201:8080", "port opened",
         {"change": "port-open", "service": "http"})
     page = admin_client.get("/findings").text
-    assert "no-auth" in page and "port-open" in page
-    assert page.index("no-auth") < page.index("port-open")  # high sorts before medium
+    assert "answers without authentication" in page and "port opened" in page
+    assert page.index("answers without authentication") < page.index("port opened")
+    rows = {r["target"]: r for r in findings_mod.list_findings(conn)}
+    assert rows["192.168.1.200:9090"]["severity"] == "high"
 
     add(conn, scanner, "scan.diff", "info", "192.168.1.200:9090", "resolved: no auth",
         {"change": "finding-resolved", "finding": "no-auth"})
-    findings = store.open_findings(conn)
-    codes = {(f["target"], f["code"]) for f in findings}
-    assert codes == {("192.168.1.201:8080", "port-open")}
     page = admin_client.get("/findings").text
-    assert "no-auth" not in page and "port-open" in page
+    assert "answers without authentication" not in page
+    states = {r["target"]: r["state"] for r in findings_mod.list_findings(conn, state="resolved")}
+    assert states["192.168.1.200:9090"] == "resolved"
 
 
-def test_findings_only_medium_and_high_scan_diffs(admin_client):
+def test_findings_skip_low_noise(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
     add(conn, scanner, "scan.diff", "low", "192.168.1.9", "new host", {"change": "host-new", "ports": []})
     add(conn, scanner, "ai.exposure", "info", "192.168.1.8:11434", "ollama found",
         {"service": "ollama", "auth": "required"})
-    assert store.open_findings(conn) == []
-    assert "No open findings." in admin_client.get("/findings").text
+    assert findings_mod.list_findings(conn) == []
+    assert "No findings in this view." in admin_client.get("/findings").text
 
 
-def test_admin_acknowledges_a_finding(admin_client):
+def test_findings_page_cannot_be_reached_by_a_member(admin_client):
     conn = dbmod.get_conn()
-    scanner = make_sensor(conn)
-    event_pk = add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
-                   {"service": "llama-swap", "finding": "no-auth"})
-    csrf = csrf_of(admin_client)
-    assert admin_client.post("/findings/ack", data={"csrf": "nope", "event_pk": event_pk}).status_code == 403
-    assert admin_client.post("/findings/ack", data={"csrf": csrf, "event_pk": 999999}).status_code == 404
-    r = admin_client.post("/findings/ack", data={"csrf": csrf, "event_pk": event_pk},
-                          follow_redirects=False)
-    assert r.status_code == 303
-    row = conn.execute("SELECT * FROM finding_acks").fetchone()
-    assert row["site_id"] == 1 and row["target"] == "192.168.1.200:9090"
-    assert row["finding_code"] == "no-auth" and row["acknowledged_by"] == "admin"
-    page = admin_client.get("/findings").text
-    assert "acknowledged" in page
-    assert admin_client.post("/findings/ack", data={"csrf": csrf, "event_pk": event_pk}).status_code in (200, 303)
-
-
-def test_acknowledgement_does_not_survive_a_reopen(admin_client):
-    conn = dbmod.get_conn()
-    scanner = make_sensor(conn)
-    first = add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth",
-                {"service": "llama-swap", "finding": "no-auth"})
-    admin_client.post("/findings/ack", data={"csrf": csrf_of(admin_client), "event_pk": first})
-    add(conn, scanner, "scan.diff", "info", "192.168.1.200:9090", "resolved",
-        {"change": "finding-resolved", "finding": "no-auth"})
-    add(conn, scanner, "ai.exposure", "high", "192.168.1.200:9090", "no auth again",
-        {"service": "llama-swap", "finding": "no-auth"})
-    findings = store.open_findings(conn)
-    assert len(findings) == 1 and findings[0]["acknowledged"] is False
+    make_user(conn, "member", "member password 1")
+    admin_client.cookies.clear()
+    admin_client.post("/login", data={"username": "member", "password": "member password 1"})
+    assert admin_client.get("/findings").status_code == 404
+    assert admin_client.post("/findings/suppress", data={"csrf": "x", "finding_pk": 1}).status_code == 404
 
 
 def test_attacker_text_is_escaped_on_findings(admin_client):
@@ -166,7 +145,7 @@ def test_retention_default_set_and_validated(admin_client):
     assert admin_client.post("/findings/retention", data={"csrf": csrf, "days": "0"}).status_code == 400
 
 
-def test_prune_removes_old_events_ledger_and_acks(admin_client):
+def test_prune_removes_old_events_and_ledger(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
     now = datetime.now(timezone.utc).timestamp()
@@ -178,20 +157,17 @@ def test_prune_removes_old_events_ledger_and_acks(admin_client):
                       {"service": "llama-swap", "finding": "no-auth"})
     keep = add(conn, scanner, "scan.diff", "medium", "192.168.1.6:8080", "port opened",
                {"change": "port-open"})
-    store.acknowledge_finding(conn, old_finding, "admin")
     for pk in (old_run, old_finding):
         conn.execute("UPDATE events SET received_at=? WHERE id=?",
                      ((datetime.now(timezone.utc) - timedelta(days=200)).strftime("%Y-%m-%dT%H:%M:%SZ"), pk))
     conn.commit()
     assert conn.execute("SELECT COUNT(*) FROM scan_ledger").fetchone()[0] == 1
-    assert conn.execute("SELECT COUNT(*) FROM finding_acks").fetchone()[0] == 1
 
     pruned = store.prune_events(conn, days=30, now=now)
     assert pruned == 2
     ids = {r[0] for r in conn.execute("SELECT id FROM events")}
     assert ids == {keep}
     assert conn.execute("SELECT COUNT(*) FROM scan_ledger").fetchone()[0] == 0
-    assert conn.execute("SELECT COUNT(*) FROM finding_acks").fetchone()[0] == 0
 
 
 def test_maybe_prune_runs_at_most_once_per_hour(admin_client):

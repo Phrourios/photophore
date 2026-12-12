@@ -121,7 +121,6 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
     st = state if state in findings_mod.STATES else findings_mod.STATE_OPEN
     ctx = {
         "auth": auth, "csrf": auth.csrf(),
-        "findings": store.open_findings(auth.conn),
         "items": findings_mod.list_findings(auth.conn, sev, st),
         "retention_days": store.retention_days(auth.conn),
         "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
@@ -167,20 +166,6 @@ def findings_unsuppress(request: Request, finding_pk: int = Form(...), csrf: str
     except ValueError:
         return Response(status_code=404)
     return RedirectResponse("/findings?state=open", status_code=303)
-
-
-@router.post("/findings/ack")
-def finding_acknowledge(request: Request, event_pk: int = Form(...), csrf: str = Form("")):
-    auth, deny = _admin(request)
-    if deny:
-        return deny
-    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
-        return Response("CSRF check failed.", status_code=403)
-    try:
-        store.acknowledge_finding(auth.conn, event_pk, auth.username)
-    except ValueError:
-        return Response(status_code=404)
-    return RedirectResponse("/findings", status_code=303)
 
 
 @router.post("/findings/retention", response_class=HTMLResponse)

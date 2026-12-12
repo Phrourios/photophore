@@ -84,7 +84,8 @@ def test_derive_reads_vuln_and_pot_events(admin_client):
 def test_suppress_wins_over_new_sightings(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090", "no auth",
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090",
+        "llama-swap answers without authentication",
         {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
     findings.derive(conn)
     pk = conn.execute("SELECT id FROM findings").fetchone()[0]
@@ -122,7 +123,8 @@ def test_signed_out_findings_goes_to_login(client):
 def test_page_shows_finding_and_suppress_needs_csrf(admin_client):
     conn = dbmod.get_conn()
     scanner = make_sensor(conn)
-    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090", "no auth",
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090",
+        "llama-swap answers without authentication",
         {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
     page = admin_client.get("/findings").text
     assert "llama-swap answers without authentication" in page
