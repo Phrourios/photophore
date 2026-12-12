@@ -17,7 +17,7 @@ FILES = {
     "repograph": {"observed-inventory.json": lambda cfg: integ.repograph.export_path(cfg)},
     "exploitgraph": {
         name: (lambda cfg, n=name: integ.exploitgraph.out_dir(cfg) / n)
-        for name in ("packages.json", "services.json", "assess.json", "assess.sef.json")
+        for name in ("packages.json", "services.json", "osv.json", "assess.json", "assess.sef.json")
     },
 }
 
@@ -33,6 +33,8 @@ def _page(request, auth, **extra):
         files = [f for f, path in FILES.get(name, {}).items() if Path(path(cfg)).is_file()]
         cards.append({"name": name, "title": mod.TITLE, "description": mod.DESCRIPTION, "status": status,
                       "settings": [(k, cfg[k], d, h) for k, (d, h) in mod.SETTINGS.items()],
+                      "host_settings": [(integ.env_key(name, k), cfg[k], h)
+                                        for k, (d, h) in getattr(mod, "HOST_SETTINGS", {}).items()],
                       "last": store.last_integration_run(auth.conn, name), "files": files})
     ctx = {"auth": auth, "csrf": auth.csrf(), "cards": cards}
     ctx.update(extra)
@@ -57,7 +59,12 @@ async def integrations_settings(request: Request, name: str):
     form = await request.form()
     if not check_csrf(auth.conn, auth.session["session_id"], str(form.get("csrf", ""))):
         return Response("CSRF check failed.", status_code=403)
-    integ.save_settings(auth.conn, name, {k: str(form.get(k, "")) for k in integ.REGISTRY[name].SETTINGS})
+    try:
+        integ.save_settings(auth.conn, name, {k: str(form.get(k, "")) for k in integ.REGISTRY[name].SETTINGS})
+    except ValueError as exc:
+        resp = _page(request, auth, settings_error=str(exc))
+        resp.status_code = 400
+        return resp
     return RedirectResponse("/integrations", status_code=303)
 
 
@@ -73,6 +80,22 @@ async def integrations_sync(request: Request, name: str):
         return Response("CSRF check failed.", status_code=403)
     result = integ.run(auth.conn, name)
     return _page(request, auth, ran={"name": name, "status": result.get("status")})
+
+
+@router.post("/integrations/exploitgraph/osv", response_class=HTMLResponse)
+async def integrations_osv(request: Request):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    form = await request.form()
+    if not check_csrf(auth.conn, auth.session["session_id"], str(form.get("csrf", ""))):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        result = integ.exploitgraph.update_osv(auth.conn, integ.settings_for(auth.conn, "exploitgraph"), auth.user_id)
+        note = f"OSV snapshot: {result['vulns']} advisories for {result['queried']} package versions."
+    except Exception as exc:
+        note = f"OSV update failed: {type(exc).__name__}: {exc}"[:300]
+    return _page(request, auth, osv_note=note)
 
 
 @router.get("/integrations/{name}/files/{filename}")

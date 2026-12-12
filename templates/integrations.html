@@ -4,6 +4,8 @@
 <h1>Integrations</h1>
 <p class="muted">Other tools that plug into Photophore. Each one runs inside the hub, reads its tool's data from local files, and writes only through the hub's own store. Events from an integration appear under the sensor <span class="mono">integ-&lt;name&gt;</span>.</p>
 
+{% if settings_error %}<p class="card error">{{ settings_error }}</p>{% endif %}
+{% if osv_note %}<p class="card">{{ osv_note }}</p>{% endif %}
 {% if ran %}<p class="card">Sync of <span class="mono">{{ ran.name }}</span> finished: <span class="badge {{ 'ok' if ran.status == 'ok' else 'pending' if ran.status in ('inputs-only', 'unavailable') else 'error' }}">{{ ran.status }}</span></p>{% endif %}
 
 {% for c in cards %}
@@ -42,6 +44,20 @@
     <button type="submit">Sync now</button>
   </form>
 
+  {% if c.name == 'exploitgraph' %}
+  <form method="post" action="/integrations/exploitgraph/osv" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" title="Sends only package names and versions to api.osv.dev; every call is in the ledger">Update OSV snapshot</button>
+  </form>
+  {% endif %}
+
+  {% if c.host_settings %}
+  <details>
+    <summary>Host settings (set in the hub's environment, not here)</summary>
+    <ul>{% for env, value, help in c.host_settings %}<li><span class="mono">{{ env }}</span> = <span class="mono">{{ value or '(default)' }}</span>. <span class="muted">{{ help }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if c.settings %}
   <details>
     <summary>Settings</summary>
     <form method="post" action="/integrations/{{ c.name }}/settings">
@@ -54,6 +70,7 @@
       <button type="submit">Save settings</button>
     </form>
   </details>
+  {% endif %}
 </div>
 {% endfor %}
 {% endblock %}

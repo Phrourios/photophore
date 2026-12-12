@@ -17,17 +17,22 @@ NAME = "repograph"
 TITLE = "PhrourRepograph"
 DESCRIPTION = ("Code and infrastructure graph. Photophore reads its graph and ping-map observations, "
                "and writes an observed inventory it can import.")
+# Editable on the web page: nothing that names a file or a command.
 SETTINGS = {
+    "ui_url": ("", "Link to the Repograph UI (optional, http or https)"),
+}
+# Host settings: only from the environment (PHOTOPHORE_REPOGRAPH_<KEY>), so a
+# web session can never point the hub at another file.
+HOST_SETTINGS = {
     "store_dir": ("~/.local/share/phrour-repograph/store", "Folder that holds graph.db and observations.db"),
-    "ui_url": ("", "Link to the Repograph UI (optional)"),
-    "export_path": ("", "Where to write observed-inventory.json (default: data/integrations/)"),
 }
 INVENTORY_SCHEMA = "photophore.observed-inventory"
 INVENTORY_VERSION = "1.0"
 
 
 def _ro(path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    # as_uri() percent-encodes the path, so '#' or '?' in it cannot change the URI.
+    conn = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -38,7 +43,7 @@ def _paths(cfg: dict) -> tuple[Path, Path]:
 
 
 def export_path(cfg: dict) -> Path:
-    return Path(cfg["export_path"]) if cfg.get("export_path") else config.DATA_DIR / "integrations" / "observed-inventory.json"
+    return config.DATA_DIR / "integrations" / "observed-inventory.json"
 
 
 def graph_stats(graph_db: Path) -> dict:

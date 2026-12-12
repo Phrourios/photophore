@@ -99,13 +99,13 @@ def test_inventory_follows_the_latest_run(client):
 
 # ------------------------------------------------------------------ repograph
 
-def test_repograph_status_and_sync(client, tmp_path):
+def test_repograph_status_and_sync(client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(22, "ssh", "OpenSSH", "9.6p1")], "192.168.1.99": [(80, "http", "nginx", "1.24.0")]})
     d = repograph_store(tmp_path, {"192.168.1.20": ("workstation", "open"), "192.168.1.30": ("nas", "filtered")},
                         vulns=[("vulnerability:osv:GHSA-xxxx", "<b>bad</b> advisory")])
     graph_hash = hashlib.sha256((d / "graph.db").read_bytes()).hexdigest()
-    integ.save_settings(conn, "repograph", {"store_dir": str(d), "ui_url": "", "export_path": str(tmp_path / "inv.json")})
+    monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(d))
 
     st = rg.status(conn, integ.settings_for(conn, "repograph"))
     assert st["available"] and st["graph"]["advisories"] == 1 and st["observations"] == {
@@ -119,14 +119,15 @@ def test_repograph_status_and_sync(client, tmp_path):
         ("vuln.match", "medium", "vulnerability:osv:GHSA-xxxx")]
     assert hashlib.sha256((d / "graph.db").read_bytes()).hexdigest() == graph_hash  # read only
 
-    inv = json.loads((tmp_path / "inv.json").read_text())
+    inv_path = rg.export_path({})
+    inv = json.loads(inv_path.read_text())
     assert inv["schema"] == "photophore.observed-inventory" and inv["schema_version"] == "1.0"
     assert [h["address"] for h in inv["hosts"]] == ["192.168.1.20", "192.168.1.99"]
-    first = (tmp_path / "inv.json").read_bytes()
+    first = inv_path.read_bytes()
 
     # second sync: nothing new, same bytes
     assert integ.run(conn, "repograph")["events"] == 0
-    assert (tmp_path / "inv.json").read_bytes() == first
+    assert inv_path.read_bytes() == first
 
     # the NAS comes back
     repograph_store(tmp_path, {"192.168.1.20": ("workstation", "open"), "192.168.1.30": ("nas", "closed")},
@@ -135,9 +136,9 @@ def test_repograph_status_and_sync(client, tmp_path):
     assert kinds(conn, "integ-repograph")[-1] == ("asset.down", "info", "192.168.1.30")
 
 
-def test_repograph_missing_store_is_reported_not_raised(client, tmp_path):
+def test_repograph_missing_store_is_reported_not_raised(client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()
-    integ.save_settings(conn, "repograph", {"store_dir": str(tmp_path / "nope")})
+    monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(tmp_path / "nope"))
     assert integ.run(conn, "repograph")["status"] == "unavailable"
 
 
@@ -180,9 +181,8 @@ def test_inputs_only_without_tool_or_feed(client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
     monkeypatch.setattr(eg, "command", lambda cfg: None)
-    integ.save_settings(conn, "exploitgraph", {"out_dir": str(tmp_path / "eg")})
     out = integ.run(conn, "exploitgraph")
-    assert out["status"] == "inputs-only" and (tmp_path / "eg" / "services.json").is_file()
+    assert out["status"] == "inputs-only" and (eg.out_dir({}) / "services.json").is_file()
 
 
 def test_fake_runner_matches_become_events(client, tmp_path):
@@ -190,7 +190,7 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
     osv = tmp_path / "osv.json"
     osv.write_text('{"vulns": []}')
-    cfg = {"osv_path": str(osv), "command": "exploit-graph", "out_dir": str(tmp_path / "eg")}
+    cfg = {"osv_path": str(osv), "command": "exploit-graph"}
     seen = {}
 
     def runner(args, **kw):
@@ -212,7 +212,7 @@ def test_fake_runner_matches_become_events(client, tmp_path):
 
 
 @pytest.mark.skipif(not (EG_SRC / "src" / "exploitgraph").is_dir(), reason="ExploitGraph source not present")
-def test_real_exploitgraph_run(client, tmp_path):
+def test_real_exploitgraph_run(client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
     osv = tmp_path / "osv.json"
@@ -221,20 +221,21 @@ def test_real_exploitgraph_run(client, tmp_path):
         "affected": [{"package": {"ecosystem": "Go", "name": "github.com/ollama/ollama"},
                       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "0.13.0"}]}]}]}]}))
     cmd = f"env PYTHONPATH={EG_SRC / 'src'} {sys.executable} -m exploitgraph"
-    integ.save_settings(conn, "exploitgraph", {"osv_path": str(osv), "command": cmd, "out_dir": str(tmp_path / "eg")})
+    monkeypatch.setenv("PHOTOPHORE_EXPLOITGRAPH_OSV_PATH", str(osv))
+    monkeypatch.setenv("PHOTOPHORE_EXPLOITGRAPH_COMMAND", cmd)
     out = integ.run(conn, "exploitgraph")
     assert out["status"] == "ok", out
     assert out["counts"]["reachable"] == 1
     assert kinds(conn, "integ-exploitgraph")[0][0] == "vuln.match"
-    record = json.loads((tmp_path / "eg" / "assess.sef.json").read_text())
+    record = json.loads((eg.out_dir({}) / "assess.sef.json").read_text())
     assert record  # SEF 1.0 record written
 
 
 # ------------------------------------------------------------------ page
 
-def test_page_is_admin_only_and_files_are_whitelisted(admin_client, tmp_path):
+def test_page_is_admin_only_and_files_are_whitelisted(admin_client, tmp_path, monkeypatch):
     conn = dbmod.get_conn()
-    integ.save_settings(conn, "repograph", {"store_dir": str(tmp_path / "none"), "export_path": str(tmp_path / "inv.json")})
+    monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(tmp_path / "none"))
     page = admin_client.get("/integrations")
     assert page.status_code == 200 and "PhrourRepograph" in page.text and "ExploitGraph" in page.text
     csrf = csrf_of(admin_client)
@@ -250,3 +251,54 @@ def test_page_is_admin_only_and_files_are_whitelisted(admin_client, tmp_path):
     admin_client.post("/login", data={"username": "member", "password": "member password 1"})
     assert admin_client.get("/integrations").status_code == 404
     assert admin_client.post("/integrations/repograph/sync", data={"csrf": csrf}).status_code == 404
+
+
+def test_update_osv_goes_through_the_ledger(client, tmp_path):
+    import httpx
+
+    conn = dbmod.get_conn()
+    admin = make_user(conn, "boss", "boss password 12", is_admin=1)
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6"), (22, "ssh", "OpenSSH", "9.6p1")]})
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"vulns": [{"id": "GO-2026-0001", "affected": []}]})
+
+    def factory(**kw):
+        return httpx.Client(transport=httpx.MockTransport(handler), **kw)
+
+    cfg = {"osv_path": "", "command": ""}
+    out = eg.update_osv(conn, cfg, admin["id"], client_factory=factory)
+    assert out["queried"] == 1 and out["vulns"] == 1 and out["skipped"] == ["openssh"]
+    assert sent == [{"version": "0.12.6", "package": {"name": "github.com/ollama/ollama", "ecosystem": "Go"}}]
+    assert "192.168.1" not in json.dumps(sent)  # no addresses leave
+    row = conn.execute("SELECT host, method, status FROM ledger ORDER BY id DESC LIMIT 1").fetchone()
+    assert tuple(row) == ("api.osv.dev", "POST", "ok")
+    assert json.loads(Path(out["path"]).read_text())["vulns"][0]["id"] == "GO-2026-0001"
+    assert out["path"] == str(eg.osv_default({}))
+
+
+
+def test_web_settings_cannot_name_files_or_commands(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    csrf = csrf_of(admin_client)
+    admin_client.post("/integrations/exploitgraph/settings", data={"csrf": csrf, "command": "touch /tmp/pwned"})
+    admin_client.post("/integrations/repograph/settings",
+                      data={"csrf": csrf, "store_dir": "/etc", "export_path": "/home/x/data/photophore.db"})
+    assert integ.settings_for(conn, "exploitgraph")["command"] == ""
+    assert integ.settings_for(conn, "repograph")["store_dir"].endswith("phrour-repograph/store")
+    assert conn.execute("SELECT COUNT(*) FROM settings WHERE key LIKE 'integ.%.command' OR key LIKE 'integ.%.store_dir'").fetchone()[0] == 0
+    r = admin_client.post("/integrations/repograph/settings", data={"csrf": csrf, "ui_url": "javascript:alert(1)"})
+    assert r.status_code == 400
+    assert admin_client.post("/integrations/repograph/settings", data={"csrf": csrf, "ui_url": "https://graph.example"}, follow_redirects=False).status_code == 303
+
+
+def test_sqlite_uri_cannot_be_bent(tmp_path):
+    odd = tmp_path / "st#x?mode=rw"
+    odd.mkdir()
+    sqlite3.connect(odd / "graph.db").execute("CREATE TABLE t (x)").connection.commit()
+    with rg._ro(odd / "graph.db") as c:
+        assert c.execute("SELECT name FROM sqlite_master").fetchone()[0] == "t"
+        with pytest.raises(sqlite3.OperationalError):
+            c.execute("CREATE TABLE y (x)")  # opened read only

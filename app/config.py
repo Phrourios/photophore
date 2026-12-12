@@ -27,6 +27,7 @@ EXPIRY_CHOICES = {"1h": 3600, "24h": 86400, "7d": 7 * 86400}
 EGRESS_ALLOWLIST = {
     "haveibeenpwned.com": "HIBP breach API (scorecard email check, watch)",
     "dns.google": "DNS-over-HTTPS resolver (domain posture checks)",
+    "api.osv.dev": "OSV advisories for the package versions the scanner saw (ExploitGraph integration)",
 }
 
 # Browser egress the UI must announce before making (host, purpose).
