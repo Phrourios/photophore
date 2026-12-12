@@ -51,7 +51,7 @@ Space for Photophore: publish a connector profile that any runtime can implement
 - Check Point announced an agreement to acquire Lakera (Check Point press release). A review site reports completion and ~$300M; price and completion are **not verified** here.
 - Prompt Security now brands as "Prompt Security from SentinelOne" (site header, 2026-12-12).
 - F5 completed the CalypsoAI acquisition and ships F5 AI Guardrails and AI Red Team (F5 blog title, 2026-12-12; completion date September 2025 per secondary sources).
-- Cisco Robust Intelligence: **not verified in this pass**. Treat the Cisco AI Defence positioning as unconfirmed.
+- Cisco AI Defense: **not verified in this pass**. Treat the Cisco AI Defence positioning as unconfirmed.
 - Snyk now owns the MCP scanner formerly at `invariantlabs-ai/mcp-scan`; the GitHub API redirects `invariantlabs-ai/mcp-scan` to `snyk/agent-scan` (3,337 stars, Apache-2.0, pushed 2026-12-11).
 - Remaining independents with clear agentic positioning: HiddenLayer, Noma, WitnessAI, Operant, Pillar. Pillar offers SaaS or self-hosted in the customer VPC, priced per agent or application (Gartner Peer Insights listing, **secondary**).
 
@@ -230,10 +230,10 @@ Explicitly not in the plan: new detectors, new pillars, a hosted service, a mark
 | Confident AI $0 / $200 / $2,000 / custom, on-prem on Enterprise | https://confident-ai.com/pricing | 2026-12-12 | FACT |
 | Galileo pricing | https://galileo.ai/pricing | 2026-12-12 | BLOCKED by antibot, not verified |
 | Arize Phoenix 12,635 stars | GitHub API | 2026-12-12 | FACT |
-| Cisco Robust Intelligence acquisition detail | not fetched | 2026-12-12 | NOT VERIFIED |
+| Cisco AI Defense acquisition detail | not fetched | 2026-12-12 | NOT VERIFIED |
 | MCP signing draft spec | secondary blogs only (callsphere.ai, useloadout.com) | 2026-12-12 | STALE-RISK, not confirmed in the spec or registry repo |
 
-Stale or unavailable, stated plainly: the Censys MCP post and the Galileo pricing page could not be fetched; the Cisco Robust Intelligence position was not re-checked; the MCP signing draft rests on secondary sources; the Security Onion Community versus Pro tick marks did not render, so the exact AI feature split is an estimate.
+Stale or unavailable, stated plainly: the Censys MCP post and the Galileo pricing page could not be fetched; the Cisco AI Defense position was not re-checked; the MCP signing draft rests on secondary sources; the Security Onion Community versus Pro tick marks did not render, so the exact AI feature split is an estimate.
 
 ## 11. What would change this note
 

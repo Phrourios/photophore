@@ -26,8 +26,17 @@ deny = []
 
 [scan]
 top_ports = 1000        # most common TCP ports, plus extra_ports
+                        # (nmap engine; the native engine has its own list)
 extra_ports = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 11434]
 timing = 3              # nmap -T, 1 to 4
 max_rate = 300          # packets per second, 10 to 2000
 http_timeout = 4.0
 privileged = true       # SYN scan with cap_net_raw; false = connect scan
+
+# Native engine. Off by default; set true to scan without the nmap binary.
+# A connect scan completes a connection, so no_probe ports are skipped
+# entirely in this mode. See README.md for the limits.
+native = false
+native_timeout = 0.5    # seconds per connect or greeting, 0.1 to 10
+native_workers = 64     # parallel connect attempts, 1 to 256
+native_max_hosts = 4096 # refuse a scope larger than this, 1 to 65536

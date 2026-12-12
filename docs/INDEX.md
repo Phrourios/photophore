@@ -36,6 +36,7 @@ read DESIGN and PLATFORM before you change code.
 | [sensors/scanner.md](sensors/scanner.md) | Scoped nmap discovery, AI service checks and signed events. |
 | [sensors/host.md](sensors/host.md) | Local sockets, AI processes, Docker publishes and UFW rules. |
 | [sensors/honeypot.md](sensors/honeypot.md) | Decoy LLM APIs, canaries and decoy keys. |
+| [TELEMETRY.md](TELEMETRY.md) | UniFi, OPNsense and DNS rollups: schema, privacy and limits. |
 
 ## Repository root
 

@@ -75,6 +75,7 @@ nav:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
       - Honeypot: sensors/honeypot.md
+      - Telemetry: TELEMETRY.md
   - Integrations:
       - Overview: integrations/index.md
       - PhrourRepograph: integrations/repograph.md

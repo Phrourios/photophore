@@ -68,7 +68,9 @@ def snapshot(hosts: dict, ai: dict) -> dict:
         "hosts": {
             ip: {
                 "mac": h.mac, "vendor": h.vendor,
-                "ports": {str(p.port): {"service": p.service, "product": p.product, "version": p.version}
+                "ports": {str(p.port): {"service": p.service, "product": p.product, "version": p.version,
+                                         "confidence": getattr(p, "confidence", 0.0),
+                                         "basis": getattr(p, "basis", "")}
                           for p in h.ports.values()},
             }
             for ip, h in hosts.items()
@@ -169,9 +171,10 @@ def inventory(cur: dict, baseline: bool) -> list[tuple]:
     """One scan.host event per host on every run: the hub keeps the current
     inventory from these. Banners are remote text, so they go in raw_services,
     one line per port: port, service, product, version, separated by tabs.
-    AI services found by the checks add their check name and version."""
+    Native fingerprint evidence goes in raw_native as capped JSON."""
     out = []
     label = "baseline: " if baseline else ""
+    native = cur.get("native", {})
     for ip, h in sorted(cur["hosts"].items()):
         lines = []
         for port in sorted(h["ports"], key=int):
@@ -181,9 +184,11 @@ def inventory(cur: dict, baseline: bool) -> list[tuple]:
             clean = [str(x).replace("\t", " ").replace("\n", " ")[:120] for x in (port, p["service"], product, version)]
             lines.append("\t".join(clean))
         ai_ports = sorted(int(k.rsplit(":", 1)[1]) for k in cur["ai"] if k.rsplit(":", 1)[0] == ip)
-        out.append(("scan.host", "info", ip, f"{label}host up with {len(h['ports'])} open TCP ports",
-                    {"mac": h["mac"], "vendor": h["vendor"], "ports": sorted(int(p) for p in h["ports"]),
-                     "ai_ports": ai_ports, "raw_services": "\n".join(lines)[:4000]}))
+        data = {"mac": h["mac"], "vendor": h["vendor"], "ports": sorted(int(p) for p in h["ports"]),
+                "ai_ports": ai_ports, "raw_services": "\n".join(lines)[:4000]}
+        if ip in native:
+            data["raw_native"] = json.dumps(native[ip], sort_keys=True)[:4000]
+        out.append(("scan.host", "info", ip, f"{label}host up with {len(h['ports'])} open TCP ports", data))
     return out
 
 

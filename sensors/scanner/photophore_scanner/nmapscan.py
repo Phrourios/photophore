@@ -27,6 +27,8 @@ class Port:
     product: str = ""
     version: str = ""
     tunnel: str = ""
+    confidence: float = 0.0  # native fingerprints only; nmap leaves 0
+    basis: str = ""
 
 
 @dataclass

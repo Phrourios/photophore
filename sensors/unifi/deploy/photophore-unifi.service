@@ -1,0 +1,23 @@
+[Unit]
+Description=Photophore UniFi telemetry sensor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=photophore-unifi
+Group=photophore-unifi
+ExecStart=/usr/bin/python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml loop
+WorkingDirectory=/opt/photophore/sensors/unifi
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/photophore-unifi
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

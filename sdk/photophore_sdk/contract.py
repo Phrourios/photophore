@@ -17,6 +17,22 @@ EXT_EVENTS = ("ext.finding", "ext.clear", "sensor.health")
 # First-party integrations run inside the hub and may send these kinds.
 INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
 
+# Telemetry lane (additive). Out-of-process first-class sensors send
+# pre-aggregated rollups and change-driven inventory. The hub gate is
+# TELEMETRY_EVENT_KINDS / KINDS_BY_SENSOR in app/platform_store.py.
+TELEMETRY_EVENTS = (
+    "net.flow.rollup", "net.dns.rollup", "web.category.rollup", "net.health",
+    "net.device", "net.client", "net.alert", "ai.egress",
+)
+TELEMETRY_KINDS_BY_SENSOR = {
+    "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
+              "net.alert", "ai.egress", "sensor.health"),
+    "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+    "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
+}
+TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
+
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024
 MAX_BATCH = 500

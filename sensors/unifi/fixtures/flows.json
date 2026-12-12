@@ -1,0 +1,11 @@
+{
+  "source": "unifi-traffic-flows",
+  "exported_at": "2026-12-12T15:00:00Z",
+  "data": [
+    {"client": "192.168.1.20", "dest": "api.openai.com", "count": 2, "bytes_in": 13000, "bytes_out": 2000, "first_seen": "2026-12-12T14:36:40Z", "last_seen": "2026-12-12T14:57:20Z"},
+    {"client": "192.168.1.20", "dest": "api.openai.com", "count": 1, "bytes_in": 500, "bytes_out": 120, "first_seen": "2026-12-12T14:58:00Z", "last_seen": "2026-12-12T14:58:00Z"},
+    {"client": "192.168.1.20", "dest": "example.org", "count": 4, "bytes_in": 8000, "bytes_out": 900, "first_seen": "2026-12-12T14:40:00Z", "last_seen": "2026-12-12T14:55:00Z"},
+    {"client": "192.168.1.21", "dest": "api.anthropic.com", "count": 1, "bytes_in": 900, "bytes_out": 300, "first_seen": "2026-12-12T14:45:00Z", "last_seen": "2026-12-12T14:45:00Z"},
+    {"client": "192.168.1.21", "dest": "203.0.113.9", "count": 1, "bytes_in": 100, "bytes_out": 50, "first_seen": "2026-12-12T14:50:00Z", "last_seen": "2026-12-12T14:50:00Z"}
+  ]
+}

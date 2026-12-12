@@ -11,6 +11,7 @@ was measured.
 | 2026-12-12 | `2026-12-12-architecture.md` | Connector, SDK and expert-area architecture |
 | 2026-12-12 | `2026-12-12-telemetry.md` | Native UniFi, OPNsense and DNS telemetry design |
 | 2026-12-12 | `2026-12-12-scanner-deployment.md` | Native scanner, Docker, TrueNAS and Synology plan |
+| 2026-12-12 | `2026-12-12-malcap-tiein.md` | MalCap endpoint tie-in contract and work order |
 
 Read the product plan first. The other notes hold the evidence and the
 trade-offs behind it.
