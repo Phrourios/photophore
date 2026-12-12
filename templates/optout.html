@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Opt-out{% endblock %}
+{% block content %}
+<h1>Opt-out</h1>
+<p class="muted">People-search brokers sell your name, address and relatives. This page generates removal letters and tracks what you sent. NoEyes makes no requests to brokers itself: you send, it remembers.</p>
+
+<div class="card">
+  <h2>Your profile</h2>
+  <p class="muted">Used to fill the letters. Stored only in this instance.</p>
+  <div class="grid2">
+    <label>Full name <input type="text" id="p-full_name" value="{{ profile.full_name }}"></label>
+    <label>Street address <input type="text" id="p-address" value="{{ profile.address }}"></label>
+    <label>City <input type="text" id="p-city" value="{{ profile.city }}"></label>
+    <label>State <input type="text" id="p-state" value="{{ profile.state }}" maxlength="20"></label>
+    <label>ZIP <input type="text" id="p-zip" value="{{ profile.zip }}" maxlength="12"></label>
+    <label>Email (for removal confirmation) <input type="email" id="p-email" value="{{ profile.email }}"></label>
+    <label>Phone <input type="text" id="p-phone" value="{{ profile.phone }}"></label>
+    <label>Other identifiers to list <input type="text" id="p-notes" value="{{ profile.notes }}" placeholder="old addresses, aliases, relatives' names"></label>
+  </div>
+  <button id="save-profile" type="button">Save profile</button>
+  <span id="profile-status" class="muted"></span>
+</div>
+
+<div class="card">
+  <h2>Brokers</h2>
+  <p class="muted">Opt-out URLs change. These shipped with NoEyes and have not been re-verified here. If a link is dead, search "&lt;broker&gt; opt out" and tell the operator to fix the entry.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Broker</th><th>How</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for b in brokers %}
+    <tr data-broker="{{ b.key }}">
+      <td><strong>{{ b.name }}</strong><br><a href="{{ b.url }}" rel="noopener">{{ b.url }}</a>{% if b.note %}<br><span class="muted">{{ b.note }}</span>{% endif %}</td>
+      <td>{{ b.method }}</td>
+      <td><span class="badge {{ b.status }}" id="st-{{ b.key }}">{{ b.status }}</span></td>
+      <td>
+        <button class="small" data-letter="{{ b.key }}">Letter</button>
+        {% for s in statuses %}
+        <button class="small" data-status="{{ b.key }}" data-value="{{ s }}">{{ s }}</button>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div id="letter-area" style="display:none">
+    <h2>Letter</h2>
+    <p class="muted">Review, then send it the way the broker asks (web form, email or mail). Update the status when you do.</p>
+    <textarea id="letter-text" rows="18" readonly></textarea>
+    <button id="copy-letter" type="button">Copy letter</button>
+  </div>
+</div>
+<script>const CSRF = "{{ csrf }}";</script>
+<script src="/static/js/optout.js"></script>
+{% endblock %}

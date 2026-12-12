@@ -90,6 +90,19 @@ CREATE TABLE IF NOT EXISTS optouts (
   UNIQUE(user_id, broker_key)
 );
 
+CREATE TABLE IF NOT EXISTS optout_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id),
+  full_name TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL DEFAULT '',
+  zip TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS watch_targets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -114,6 +127,14 @@ CREATE TABLE IF NOT EXISTS watch_events (
   ts TEXT NOT NULL,
   source TEXT NOT NULL,
   detail TEXT
+);
+
+CREATE TABLE IF NOT EXISTS dns_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  target_id INTEGER NOT NULL REFERENCES watch_targets(id),
+  ts TEXT NOT NULL,
+  mx TEXT NOT NULL DEFAULT '[]',
+  txt TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS settings (
