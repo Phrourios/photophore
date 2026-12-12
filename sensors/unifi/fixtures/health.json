@@ -1,0 +1,8 @@
+{
+  "device": "UDM Pro",
+  "wan": {
+    "latency_ms": 12.4,
+    "loss_pct": 0.2,
+    "uptime_pct": 99.98
+  }
+}

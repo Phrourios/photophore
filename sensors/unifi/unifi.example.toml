@@ -1,0 +1,26 @@
+# Photophore UniFi sensor config. Copy to /etc/photophore-unifi/unifi.toml.
+
+[sensor]
+name = "unifi-1"                                # as registered on the hub's Sensors page (kind unifi)
+hub_url = "http://192.168.1.10:8421"            # the ingest app, not the hub UI
+key_file = "/etc/photophore-unifi/key"          # hub sensor key from the Sensors page; mode 600
+state_dir = "/var/lib/photophore-unifi"
+max_outbox = 20000                              # events kept while the hub is away
+
+[unifi]
+base_url = "https://192.168.1.1"                # the local console. Never api.ui.com
+api_key_file = "/etc/photophore-unifi/api-key"  # local read-only Network API key; mode 600
+site = ""                                        # empty means the first site the key can see
+interval_s = 900                                 # one pass every 15 minutes
+verify_tls = true                                # keep true; a self-signed console needs ca_file
+# ca_file = "/etc/photophore-unifi/console-ca.pem"
+top_n = 20                                       # destinations kept per client per window
+timeout_s = 15.0
+
+[exports]
+# Optional local JSON exports. Off when absent. The Network API route in this
+# slice reads sites, devices and clients only; flows, threats and health come
+# from files the operator exports, until a verified API route exists.
+# flows_file = "/var/lib/photophore-unifi/flows.json"
+# threats_file = "/var/lib/photophore-unifi/threats.json"
+# health_file = "/var/lib/photophore-unifi/health.json"
