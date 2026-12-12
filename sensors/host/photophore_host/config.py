@@ -1,0 +1,66 @@
+"""Host sensor config: one TOML file. See host.example.toml."""
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# Ports that commonly serve a local AI stack. A listener or UFW allow rule on
+# one of these gets the higher severity.
+DEFAULT_AI_PORTS = (
+    11434,  # Ollama
+    1234,   # LM Studio server
+    8000,   # OpenAI-style servers
+    8080,   # generic web UI
+    5000,   # Open WebUI default in some builds
+    7860,   # Gradio, often ComfyUI or a notebook
+    8188,   # ComfyUI
+    8888,   # Jupyter
+    9090,   # llama-swap and other proxies
+    3000,   # web UIs
+)
+
+
+@dataclass
+class Config:
+    sensor_name: str
+    hub_url: str
+    key: str
+    state_dir: Path
+    interval_s: int = 900
+    docker: bool = True
+    docker_socket: Path = Path("/var/run/docker.sock")
+    ufw: bool = True
+    ai_ports: frozenset = field(default_factory=lambda: frozenset(DEFAULT_AI_PORTS))
+    max_outbox: int = 20_000
+    proc_root: Path = Path("/proc")
+    timeout_s: float = 5.0
+
+
+def load(path: str | Path) -> Config:
+    data = tomllib.loads(Path(path).read_text())
+    sensor, host = data.get("sensor", {}), data.get("host", {})
+    key = Path(sensor["key_file"]).read_text().strip()
+    if not key:
+        raise ValueError(f"{sensor['key_file']} is empty")
+    interval = int(host.get("interval_s", 900))
+    if not 60 <= interval <= 86400:
+        raise ValueError("interval_s must be 60 to 86400 seconds")
+    socket_path = Path(host.get("docker_socket", "/var/run/docker.sock"))
+    if not socket_path.is_absolute():
+        raise ValueError("docker_socket must be an absolute path")
+    ports = frozenset(int(p) for p in host.get("ai_ports", DEFAULT_AI_PORTS))
+    if not ports or any(p < 1 or p > 65535 for p in ports):
+        raise ValueError("ai_ports must be port numbers")
+    return Config(
+        sensor_name=sensor["name"],
+        hub_url=sensor["hub_url"].rstrip("/"),
+        key=key,
+        state_dir=Path(sensor.get("state_dir", "/var/lib/photophore-host-sensor")),
+        interval_s=interval,
+        docker=bool(host.get("docker", True)),
+        docker_socket=socket_path,
+        ufw=bool(host.get("ufw", True)),
+        ai_ports=ports,
+        max_outbox=int(host.get("max_outbox", 20_000)),
+        proc_root=Path(host.get("proc_root", "/proc")),
+        timeout_s=float(host.get("timeout_s", 5.0)),
+    )

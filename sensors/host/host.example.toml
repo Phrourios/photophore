@@ -1,0 +1,17 @@
+# Photophore host sensor config. Copy to /etc/photophore-host-sensor/host.toml.
+
+[sensor]
+name = "host-1"                                  # as registered on the hub's Sensors page (kind host)
+hub_url = "http://192.168.1.10:8421"             # the ingest app, not the hub UI
+key_file = "/etc/photophore-host-sensor/key"     # the key the Sensors page showed once; mode 600
+state_dir = "/var/lib/photophore-host-sensor"
+
+[host]
+interval_s = 900                  # one pass every 15 minutes
+docker = true                     # read running containers over the unix socket
+docker_socket = "/var/run/docker.sock"
+ufw = true                        # no-op unless the sensor runs as root
+max_outbox = 20000                # events kept while the hub is away
+# Ports that count as AI service ports. A wildcard listener or a UFW allow on
+# one of these gets severity high instead of medium.
+ai_ports = [11434, 1234, 8000, 8080, 5000, 7860, 8188, 8888, 9090, 3000]

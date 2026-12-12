@@ -1,0 +1,48 @@
+[Unit]
+Description=Photophore host sensor (local AI exposure)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+# Root is deliberate: /proc/<pid>/environ of another user and `ufw status`
+# both need it. See README.md, "Why it runs as root".
+User=root
+Group=root
+WorkingDirectory=/opt/photophore-host-sensor
+ExecStart=/usr/bin/python3 -m photophore_host --config /etc/photophore-host-sensor/host.toml loop
+Restart=on-failure
+RestartSec=30
+Nice=10
+CPUQuota=25%
+MemoryMax=128M
+TasksMax=64
+# No capabilities, no privilege escalation.
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+# Read-only system, read-only home, private temp, one writable path.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+ReadWritePaths=/var/lib/photophore-host-sensor
+
+[Install]
+WantedBy=multi-user.target

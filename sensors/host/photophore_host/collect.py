@@ -1,0 +1,175 @@
+"""Build the host.inventory and host.exposure events from local state."""
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import docker, net, procs, ufw
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def make_event(sensor: str, kind: str, severity: str, target: str, summary: str, data: dict) -> dict:
+    return {
+        "v": 1,
+        "sensor_id": sensor,
+        "event_id": str(uuid.uuid4()),
+        "ts": now_iso(),
+        "kind": kind,
+        "severity": severity,
+        "target": target[:256],
+        "summary": summary[:512],
+        "data": data,
+    }
+
+
+def _raw_lines(lines: list[str], limit: int = 4096) -> str:
+    text = "\n".join(lines)
+    return text[:limit]
+
+
+def _listen_map(listeners, ai_pids: set[int]) -> dict[int, list[int]]:
+    mapping: dict[int, list[int]] = {}
+    for item in listeners:
+        if item.pid is not None and item.pid in ai_pids:
+            mapping.setdefault(item.pid, []).append(item.port)
+    return mapping
+
+
+def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
+            docker_list: list[dict] | None = None, ufw_runner=None) -> list[dict]:
+    """One read-only pass. Return events, inventory first, then findings."""
+    proc_root = Path(proc_root) if proc_root is not None else Path(cfg.proc_root)
+    listeners = net.listeners(proc_root)
+    ai_procs = procs.processes(proc_root)
+    ai_pids = {p.pid for p in ai_procs}
+    listen_by_pid = _listen_map(listeners, ai_pids)
+    ai_ports = set(cfg.ai_ports)
+
+    # ---- Docker
+    docker_checked = False
+    docker_error = ""
+    ports: list[dict] = []
+    if not cfg.docker:
+        docker_error = "disabled"
+    elif docker_list is not None:
+        ports = docker.published(docker_list)
+        docker_checked = True
+    elif docker.socket_usable(Path(cfg.docker_socket)):
+        try:
+            ports = docker.published(docker.containers(Path(cfg.docker_socket), cfg.timeout_s))
+            docker_checked = True
+        except (OSError, ValueError) as exc:
+            docker_error = str(exc)[:120]
+    else:
+        docker_error = "socket not readable"
+
+    # ---- UFW
+    if cfg.ufw:
+        ufw_result = ufw.status(ai_ports, runner=ufw_runner, euid=euid, timeout=cfg.timeout_s + 5)
+    else:
+        ufw_result = {"state": "disabled", "reason": "disabled", "allows": [], "ai_allows": []}
+
+    # ---- secret variable names, never values
+    names = [name[:64] for name in procs.harvest_secret_names(proc_root)[:100]]
+
+    # ---- inventory
+    raw_listeners = _raw_lines([
+        f"{l.protocol} {l.address}:{l.port} pid={l.pid if l.pid is not None else '-'} {l.process}"
+        for l in listeners
+    ])
+    raw_processes = _raw_lines([
+        f"{p.pid} uid={p.uid} {p.pattern} listen={','.join(str(x) for x in listen_by_pid.get(p.pid, [])) or '-'} "
+        f"{' '.join(p.argv)[:240]}"
+        for p in ai_procs
+    ])
+    inventory = make_event(
+        cfg.sensor_name, "host.inventory", "info", cfg.sensor_name,
+        f"host inventory: {len(listeners)} listeners, {len(ai_procs)} AI processes",
+        {
+            "listeners": len(listeners),
+            "ai_processes": len(ai_procs),
+            "listening_ports": sorted({l.port for l in listeners})[:200],
+            "secret_env_names": names,
+            "docker_checked": docker_checked,
+            "docker_error": docker_error,
+            "docker_published": len(ports),
+            "ufw": ufw_result["state"],
+            "raw_listeners": raw_listeners,
+            "raw_processes": raw_processes,
+        },
+    )
+    events = [inventory]
+
+    # ---- exposure: a listener on every interface
+    for item in listeners:
+        if not item.wildcard():
+            continue
+        owned_by_ai = item.pid is not None and item.pid in ai_pids
+        high = item.port in ai_ports or owned_by_ai
+        name = item.process or "unknown process"
+        events.append(make_event(
+            cfg.sensor_name, "host.exposure", "high" if high else "medium",
+            f"{item.address}:{item.port}",
+            f"{item.protocol} port {item.port} listens on every interface ({name})",
+            {
+                "code": "wildcard-bind",
+                "protocol": item.protocol,
+                "address": item.address,
+                "port": item.port,
+                "pid": item.pid or 0,
+                "process": name[:80],
+                "fix": "Bind the service to 127.0.0.1, or to the one LAN address it needs. "
+                       "A wildcard bind answers every interface, including one you did not plan for.",
+            },
+        ))
+
+    # ---- exposure: Docker published on every interface
+    for port in ports:
+        if not port["wildcard"]:
+            continue
+        high = port["public_port"] in ai_ports or port["private_port"] in ai_ports
+        events.append(make_event(
+            cfg.sensor_name, "host.exposure", "high" if high else "medium",
+            f"{port['address'] or '0.0.0.0'}:{port['public_port']}",
+            f"container {port['container']} publishes port {port['public_port']} on every interface",
+            {
+                "code": "docker-wildcard-publish",
+                "container": port["container"],
+                "image": port["image"],
+                "address": port["address"],
+                "public_port": port["public_port"],
+                "private_port": port["private_port"],
+                "protocol": port["protocol"],
+                "fix": "Change the compose port mapping to 127.0.0.1:PORT:PORT, or drop the publish "
+                       "and reach the service through the host network.",
+            },
+        ))
+
+    # ---- exposure: UFW allows an AI port
+    for rule in ufw_result.get("ai_allows", []):
+        events.append(make_event(
+            cfg.sensor_name, "host.exposure", "medium",
+            f"ufw/{rule['ports']}",
+            f"UFW allows {rule['ports']}/{rule['protocol']} from {rule['source']}",
+            {
+                "code": "ufw-ai-allow",
+                "ports": rule["ports"],
+                "protocol": rule["protocol"],
+                "source": rule["source"],
+                "fix": "Remove the rule with ufw delete allow, or restrict it to one trusted source "
+                       "address. Keep the AI port on loopback when only local tools use it.",
+            },
+        ))
+    return events
+
+
+def run(cfg, outbox, sender=None, log=print, **overrides) -> dict:
+    """Collect, queue and push one inventory."""
+    events = collect(cfg, **overrides)
+    for event in events:
+        outbox.enqueue(event)
+    from .outbox import push
+    pushed = push(cfg, outbox, sender=sender, log=log)
+    return {"events": len(events), "pushed": pushed, "outbox": outbox.size()}
