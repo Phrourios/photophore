@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes watch page logic.
+// Photophore watch page logic.
 
 document.getElementById("w-add").addEventListener("click", async () => {
   const body = {

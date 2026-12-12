@@ -3,14 +3,14 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("NOEYES_DATA", str(BASE_DIR / "data")))
-DB_PATH = DATA_DIR / "noeyes.db"
+DATA_DIR = Path(os.environ.get("PHOTOPHORE_DATA", str(BASE_DIR / "data")))
+DB_PATH = DATA_DIR / "photophore.db"
 DROPS_DIR = DATA_DIR / "drops"
 
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("NOEYES_PORT", "8420"))
+PORT = int(os.environ.get("PHOTOPHORE_PORT", "8420"))
 
-SESSION_COOKIE = "noeyes_session"
+SESSION_COOKIE = "photophore_session"
 SESSION_DAYS = 30
 BCRYPT_ROUNDS = 12
 

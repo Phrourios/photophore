@@ -1,1 +1,1 @@
-"""NoEyes: a self-hosted privacy suite."""
+"""Photophore: a self-hosted privacy suite."""

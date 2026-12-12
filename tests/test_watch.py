@@ -161,7 +161,7 @@ def test_run_watch_cli(tmp_path, admin_client, monkeypatch):
     from pathlib import Path
 
     _add(admin_client, "username", "jsmith99")
-    monkeypatch.setenv("NOEYES_DATA", str(tmp_path))
+    monkeypatch.setenv("PHOTOPHORE_DATA", str(tmp_path))
     root = Path(__file__).resolve().parent.parent
     env = dict(os.environ)
     script = str(root / "scripts" / "run_watch.py")

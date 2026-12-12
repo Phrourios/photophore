@@ -1,4 +1,4 @@
-// NoEyes sanitize core: pure metadata stripping, no DOM, no network.
+// Photophore sanitize core: pure metadata stripping, no DOM, no network.
 // Tested in node: tests/js/sanitize.test.mjs
 //
 // JPEG rule: keep SOI, APP0 (JFIF), all length-marked tables and frames

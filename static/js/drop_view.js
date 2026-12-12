@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes drop, receiver side. Decryption happens here, in this browser.
+// Photophore drop, receiver side. Decryption happens here, in this browser.
 
 function fromB64url(s) {
   s = s.replace(/-/g, "+").replace(/_/g, "/");

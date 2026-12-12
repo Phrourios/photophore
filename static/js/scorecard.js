@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes scorecard, browser side.
+// Photophore scorecard, browser side.
 // Passwords are hashed here. Only a 5-char SHA-1 prefix goes to HIBP.
 
 async function sha1Hex(text) {
@@ -83,7 +83,7 @@ async function canvasHash() {
     ctx.textBaseline = "top";
     ctx.font = "14px Arial";
     ctx.fillStyle = "#069";
-    ctx.fillText("NoEyes probe, 0123456789", 2, 2);
+    ctx.fillText("Photophore probe, 0123456789", 2, 2);
     ctx.strokeStyle = "#f23";
     ctx.strokeRect(4, 18, 80, 12);
     const url = c.toDataURL();

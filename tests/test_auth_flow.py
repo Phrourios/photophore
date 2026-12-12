@@ -19,7 +19,7 @@ def test_first_run_redirects_to_setup(client):
 
 def test_setup_creates_admin_and_signs_in(client):
     _setup(client)
-    assert client.cookies.get("noeyes_session")
+    assert client.cookies.get("photophore_session")
     r = client.get("/dashboard")
     assert r.status_code == 200
     assert "admin" in r.text

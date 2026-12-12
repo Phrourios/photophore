@@ -1,9 +1,9 @@
-# NoEyes
+# Photophore
 
 A self-hosted privacy suite for everyday people. One instance per household
 or person, running on your own machine, reached only through your tailnet.
 
-NoEyes answers five questions about you:
+Photophore answers five questions about you:
 
 - **Scorecard** — how visible are you? Password breaches, fingerprint
   surface, email exposure, domain posture, in one audit with a fix list.

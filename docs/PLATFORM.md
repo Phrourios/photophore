@@ -1,4 +1,4 @@
-# NoEyes platform design (draft)
+# Photophore platform design (draft)
 
 Status: draft for review, 2026-12-12. No code exists for anything in this
 note yet. `DESIGN.md` stays the contract for the privacy modules; this note
@@ -6,10 +6,10 @@ adds the network, deception and local AI parts and the rules they follow.
 
 ## Decisions (2026-12-12)
 
-- NoEyes becomes the platform, owned by Phrourios Security next to MalCap.
+- Photophore becomes the platform, owned by Phrourios Security next to MalCap.
 - Primary user: a prosumer or homelabber. Raw detail is visible; a simple
   view comes later.
-- Shape: one NoEyes hub plus separate sensors. Sensors push events one way.
+- Shape: one Photophore hub plus separate sensors. Sensors push events one way.
 - Code: this repo, sensors under `sensors/`. Each sensor ships as its own
   container.
 - Sensor auth: a per-sensor key, HMAC-signed events.
@@ -37,10 +37,10 @@ events and returns a fixed verdict.
 ## Architecture
 
 ```
-NoEyes hub app (127.0.0.1, tailnet via tailscale serve)
+Photophore hub app (127.0.0.1, tailnet via tailscale serve)
   UI, auth, ledgers, events, alerts, reports, analyst
         |  shared database
-NoEyes ingest app (127.0.0.1 by default, or one LAN address)
+Photophore ingest app (127.0.0.1 by default, or one LAN address)
   POST /ingest/v1/events, GET /metrics, nothing else
         ^  signed events, one way (sensor -> ingest)
         |
@@ -88,7 +88,7 @@ with the hub but shares no routes, sessions or templates.
 
 - Default bind is 127.0.0.1, which covers sensors on the same box (one
   compose file). For sensors on other hosts the operator sets
-  `NOEYES_INGEST_BIND` to one LAN address. It never binds 0.0.0.0, and it
+  `PHOTOPHORE_INGEST_BIND` to one LAN address. It never binds 0.0.0.0, and it
   is never published to the internet.
 - Routes: `POST /ingest/v1/events` and `GET /metrics`. Every other path
   returns 404.
@@ -146,8 +146,8 @@ One JSON object per event, sent in batches:
   `ai.exposure`, `pot.hit`, `pot.session`, `pot.canary`, `sensor.health`.
 - Attacker-controlled text only goes in `data`, in fields named `raw_*`.
   `summary` never contains it.
-- Signing: `X-NoEyes-Sensor`, `X-NoEyes-Ts`, `X-NoEyes-Nonce`,
-  `X-NoEyes-Sig` = HMAC-SHA256(key, ts + "\n" + nonce + "\n" + body).
+- Signing: `X-Photophore-Sensor`, `X-Photophore-Ts`, `X-Photophore-Nonce`,
+  `X-Photophore-Sig` = HMAC-SHA256(key, ts + "\n" + nonce + "\n" + body).
   The hub refuses a timestamp older than 300 seconds or a reused nonce.
 - The hub cannot store the key hashed, because HMAC needs the key itself.
   Keys sit in `sensor_keys` in the instance database, like `user_secrets`,
@@ -219,7 +219,7 @@ Honeypot rules:
 Prometheus scrapes one target: the ingest app's `GET /metrics`. A user
 adds one scrape job, not one per sensor, and sensors keep no open port.
 
-- Per sensor: `noeyes_sensor_last_seen_seconds`, `noeyes_sensor_up`
+- Per sensor: `photophore_sensor_last_seen_seconds`, `photophore_sensor_up`
   (seen within two run intervals), events accepted and rejected.
 - Per pillar: open findings by severity, honeypot hits and sessions, scan
   ledger runs.
@@ -229,11 +229,20 @@ adds one scrape job, not one per sensor, and sensors keep no open port.
 ## License
 
 Apache-2.0, the same as MalCap: an explicit patent grant and one license
-across Phrourios projects. Copyright line: Soteria Solutions LLC and NoEyes
+across Phrourios projects. Copyright line: Soteria Solutions LLC and Photophore
 contributors, as in MalCap's `NOTICE`. The relicense from MIT was clean:
 every commit up to 2026-12-12 has one author.
 
 ## Open questions
 
-- The product name. "NoEyes" clashes with NoEyesVPN, Ymsniper/NoEyes and
-  others (checked 2026-12-12). NoEyes stays the code name until a rename.
+- None open. New questions go here.
+
+## Name
+
+The project was called NoEyes until 2026-12-12. That name clashed with
+NoEyesVPN, Ymsniper/NoEyes (a 147-star E2E chat tool), noeyes.org and
+NoEyes.Detector. Photophore was checked the same day across GitHub, PyPI,
+npm, domains and web search: the only product using it is an iOS synth app.
+A trademark search (USPTO, EUIPO) is still needed before launch. A
+photophore is the light organ deep-sea fish use to see in the dark and to
+lure prey.

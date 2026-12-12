@@ -31,7 +31,7 @@ def run_email(conn, user_id, target):
             conn, user_id, "haveibeenpwned.com", f"watch: breach check for {target['value']}",
             path=f"/api/v3/breachedaccount/{target['value']}",
             params={"truncateResponse": "true"},
-            headers={"hibp-api-key": key, "User-Agent": "NoEyes/1.0"},
+            headers={"hibp-api-key": key, "User-Agent": "Photophore/1.0"},
         )
     except (EgressRefused, EgressError) as exc:
         return None, f"HIBP call failed: {exc}"

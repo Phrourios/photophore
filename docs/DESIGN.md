@@ -1,6 +1,6 @@
-# NoEyes design
+# Photophore design
 
-NoEyes is a self-hosted privacy suite for everyday people. One instance per
+Photophore is a self-hosted privacy suite for everyday people. One instance per
 household or person. It answers five questions about you:
 
 | Module | Question | Where it runs |
@@ -35,7 +35,7 @@ here first.
 6. **Secrets at rest.** Drop ciphertext sits in `data/drops/` with mode 600.
    Session tokens are stored hashed. Passwords are bcrypt.
 
-## What NoEyes does not protect against
+## What Photophore does not protect against
 
 - A compromised machine or a compromised instance host.
 - Traffic metadata: who you are and when you connect is visible to the network
@@ -49,7 +49,7 @@ here first.
 
 - FastAPI + Jinja2 templates + vanilla JavaScript. No build step, no npm
   dependencies at runtime.
-- SQLite (stdlib `sqlite3`, WAL mode) at `data/noeyes.db`.
+- SQLite (stdlib `sqlite3`, WAL mode) at `data/photophore.db`.
 - Drop blobs on disk at `data/drops/<uuid>.bin`, never in the database.
 - Python 3.12+, project venv at `.venv`.
 - Libraries: fastapi, uvicorn, jinja2, httpx, bcrypt, cryptography,
@@ -192,7 +192,7 @@ Zero-knowledge file sharing.
 - Optional Tor onion service: documented in `docs/ONION.md`, not enabled
   without operator sign-off.
 - Data directory `data/` is gitignored. Back it up with the operator's own
-  restic/age setup; NoEyes adds no backup service of its own.
+  restic/age setup; Photophore adds no backup service of its own.
 
 ## Testing
 

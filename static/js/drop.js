@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes drop, uploader side. Encryption happens here, in this browser.
+// Photophore drop, uploader side. Encryption happens here, in this browser.
 
 function b64url(bytes) {
   let s = "";

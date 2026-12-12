@@ -4,7 +4,7 @@ import os
 import tempfile
 import threading
 
-os.environ["NOEYES_DATA"] = tempfile.mkdtemp(prefix="noeyes-test-")
+os.environ["PHOTOPHORE_DATA"] = tempfile.mkdtemp(prefix="photophore-test-")
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +15,7 @@ def client(tmp_path, monkeypatch):
     from app import config, db as dbmod
 
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(config, "DB_PATH", tmp_path / "noeyes.db")
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "photophore.db")
     monkeypatch.setattr(config, "DROPS_DIR", tmp_path / "drops")
     dbmod._local = threading.local()  # drop cached per-thread connections
     from app.main import create_app

@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes sanitize page logic. Everything here runs on this device.
+// Photophore sanitize page logic. Everything here runs on this device.
 import { stripJpeg, stripPng, sniff } from "/static/js/sanitize-core.js";
 
 function fmtSize(n) {

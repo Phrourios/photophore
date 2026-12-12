@@ -51,7 +51,7 @@ def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
         with factory(timeout=timeout, follow_redirects=False) as client:
             resp = client.request(
                 method.upper(), url, params=params,
-                headers=headers or {"User-Agent": "NoEyes/1.0 (self-hosted)"},
+                headers=headers or {"User-Agent": "Photophore/1.0 (self-hosted)"},
                 content=content,
             )
         finish("ok", f"http {resp.status_code}", len(resp.content))

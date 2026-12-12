@@ -1,4 +1,4 @@
-"""NoEyes app factory."""
+"""Photophore app factory."""
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,9 +22,9 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="NoEyes", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Photophore", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
-    TEMPLATES.env.globals["app_name"] = "NoEyes"
+    TEMPLATES.env.globals["app_name"] = "Photophore"
 
     from .routers import drop, ledger, optout, pages, sanitize, scorecard, watch
 

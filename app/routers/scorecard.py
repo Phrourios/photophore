@@ -88,7 +88,7 @@ def check_email(conn, user_id, email):
             conn, user_id, "haveibeenpwned.com", "scorecard: email breach check",
             path=f"/api/v3/breachedaccount/{email}",
             params={"truncateResponse": "true"},
-            headers={"hibp-api-key": key, "User-Agent": "NoEyes/1.0"},
+            headers={"hibp-api-key": key, "User-Agent": "Photophore/1.0"},
         )
     except (EgressRefused, EgressError) as exc:
         return _check("Email breaches", "skipped", f"Check could not run: {exc}", 0)

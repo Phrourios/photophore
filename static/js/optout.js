@@ -1,5 +1,5 @@
 "use strict";
-// NoEyes opt-out page logic.
+// Photophore opt-out page logic.
 
 const FIELDS = ["full_name", "address", "city", "state", "zip", "email", "phone", "notes"];
 

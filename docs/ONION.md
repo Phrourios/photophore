@@ -1,6 +1,6 @@
 # Tor onion service (optional, operator decision)
 
-Putting NoEyes on the Tor onion network makes it reachable without the
+Putting Photophore on the Tor onion network makes it reachable without the
 tailnet, by anyone who learns the .onion address. That crosses the
 "tailnet-only" line the rest of this deployment lives on. It is allowed, but
 it is the operator's call, made in writing, not a default.
@@ -11,13 +11,13 @@ If the operator decides yes:
 2. In `/etc/tor/torrc`:
 
    ```
-   HiddenServiceDir /var/lib/tor/noeyes/
+   HiddenServiceDir /var/lib/tor/photophore/
    HiddenServiceVersion 3
    HiddenServicePort 8420 127.0.0.1:8420
    ```
 
 3. `systemctl restart tor` and read the hostname:
-   `cat /var/lib/tor/noeyes/hostname`.
+   `cat /var/lib/tor/photophore/hostname`.
 4. The app binds loopback already; no app change needed. The `Secure` cookie
    flag stays off because the app itself speaks plain HTTP behind both
    tailscale serve and tor.

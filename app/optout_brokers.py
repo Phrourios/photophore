@@ -1,6 +1,6 @@
 """People-search brokers to opt out of, with the removal route for each.
 
-Honesty note: opt-out URLs change. These shipped with NoEyes and have not
+Honesty note: opt-out URLs change. These shipped with Photophore and have not
 been re-verified by this instance. The page says so. If a link is dead,
 search "<broker name> opt out" and fix the entry here.
 
