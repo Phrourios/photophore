@@ -53,6 +53,7 @@ name = "ollama"
 identify = { path = "/api/version", json_keys = ["version"], confirm = { path = "/api/tags", json_keys = ["models"], statuses = [401, 403] } }
 version = { path = "/api/version", json_path = "version" }
 models = { path = "/api/tags", list = "models", field = "name" }
+digests = { path = "/api/tags", list = "models", name = "name", digest = "digest" }
 auth = { path = "/api/tags" }
 
 [[check]]

@@ -76,7 +76,7 @@ def snapshot(hosts: dict, ai: dict) -> dict:
         "ai": {
             key: {
                 "service": s.service, "version": s.version, "auth": s.auth, "models": s.models,
-                "mcp_tools": s.mcp_tools,
+                "model_digests": getattr(s, "model_digests", {}), "mcp_tools": s.mcp_tools,
                 "findings": {f.code: {"severity": f.severity, "summary": f.summary} for f in s.findings},
             }
             for key, s in ai.items()
@@ -140,6 +140,12 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         for code in sorted(set(a["findings"]) - set(b["findings"])):
             out.append(("scan.diff", "info", key, f"resolved: {a['findings'][code]['summary']}",
                         {"change": "finding-resolved", "finding": code}))
+        if "model_digests" in a and a["model_digests"] != b.get("model_digests") and b.get("model_digests"):
+            before, after = a["model_digests"], b["model_digests"]
+            changed = sorted(name for name in after if name in before and before[name] != after[name])
+            if changed:
+                out.append(("scan.diff", "medium", key, f"{name} model digest changed",
+                            {"change": "model-digest-changed", "raw_models": "\n".join(changed)[:4096]}))
         if "mcp_tools" in a and a["mcp_tools"] != b.get("mcp_tools") and b.get("mcp_tools"):
             names = sorted(set(b["mcp_tools"]) - set(a["mcp_tools"]))
             out.append(("scan.diff", "medium", key, f"{name} MCP tool list changed",

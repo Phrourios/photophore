@@ -28,8 +28,8 @@ what was probed, when, and how many results came back.
 |---|---|
 | `scan.run` | Each phase of each run (feeds the scan ledger) |
 | `scan.host` | First run: one per host |
-| `scan.diff` | Host new or gone, port opened or closed, service changed, auth lost, models added or removed, AI version changed, finding resolved |
-| `ai.exposure` | AI service found, and each finding (no auth, open signup, info leak) |
+| `scan.diff` | Host new or gone, port opened or closed, service changed, auth lost, models added or removed, a model digest moved, the MCP tool list changed, AI version changed, finding resolved |
+| `ai.exposure` | AI service found, and each finding (no auth, unauthenticated MCP tools, open signup, info leak) |
 | `sensor.health` | End of each run |
 
 Text a remote host controls (banners, versions, model names) goes only in
@@ -84,5 +84,11 @@ MCP over HTTP (`mcp-http`) and a last generic OpenAI-compatible match.
 `mcp-http` has three shapes: a 405 with `Allow: POST` on `/mcp` (the
 streamable transport refuses GET), a 200 `text/event-stream` on `/sse`,
 and a 401 or 403 on `/sse`, which names the server but raises no finding.
+For an endpoint that is not pinned to authentication, the scanner sends one
+`initialize` and one `tools/list`, stores a hash per tool, and never calls a
+tool. If it gets a tool list, it raises a high finding: an unauthenticated MCP
+endpoint can execute tools. A change after the first list is one medium
+event. Ollama model names carry their digest, so a moved tag is a medium
+event even when the name stays the same.
 Jan is not a separate check: its local API is the OpenAI and llama.cpp
 shape, so the last two checks cover it.

@@ -34,6 +34,7 @@ class AIService:
     version: str = ""
     auth: str = "unknown"  # none, required, unknown
     models: list = field(default_factory=list)
+    model_digests: dict = field(default_factory=dict)
     mcp_tools: dict = field(default_factory=dict)
     findings: list = field(default_factory=list)
 
@@ -197,6 +198,20 @@ class Checker:
             if isinstance(items, list):
                 names = [str(i.get(m["field"]))[:128] for i in items if isinstance(i, dict) and m["field"] in i]
                 svc.models = sorted(set(names))[:500]
+        if "digests" in check and svc.auth != "required":
+            d = check["digests"]
+            r = self._get(scheme, ip, port, d["path"])
+            items = json_get(r.json(), d["list"]) if r is not None and r.status == 200 else _MISSING
+            if isinstance(items, list):
+                found = {}
+                for item in items[:500]:
+                    if not isinstance(item, dict):
+                        continue
+                    name = str(item.get(d["name"], ""))[:128]
+                    digest = str(item.get(d["digest"], ""))[:128]
+                    if name and digest:
+                        found[name] = digest
+                svc.model_digests = dict(sorted(found.items()))
         for flag in check.get("flags", []):
             r = self._get(scheme, ip, port, flag["path"])
             if r is None or r.status != 200:
