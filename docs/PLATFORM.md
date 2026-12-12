@@ -217,7 +217,7 @@ Honeypot rules:
    library. Scope gained `no_probe`: ports found by SYN scan only, with no
    version detection or HTTP, for services a full connection could wake.
 4. Honeypot sensor with canned replies and decoy keys. Done 2026-12-12:
-   `sensors/honeypot/`, `tests/test_honeypot.py`. Live on 10.0.0.13 (LAN only);
+   `sensors/honeypot/`, `tests/test_honeypot.py`. Live on its own LAN address (LAN only);
    the scanner flags it on ports 11434, 1234 and 8000, which was the closing
    test. The unit is hardened and holds no capabilities.
 5. Integrations: PhrourRepograph (observed inventory import, read-only store)

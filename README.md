@@ -21,6 +21,14 @@ ledger.
 
 Built for local teams, local users, and the homelab that runs the models.
 
+## Why, and why not Security Onion
+
+The short answer: Security Onion is built for a mirrored port, 24 GB of RAM
+and an analyst. Photophore is built for the home and small team that have
+none of those, and for the AI layer no packet tool sees. Read
+[docs/WHY.md](docs/WHY.md) for the honest comparison, including when to
+choose Security Onion instead.
+
 ## Why
 
 A full SIEM stack answers almost everything and costs 16 to 24 GB of RAM, a
@@ -79,7 +87,7 @@ targets outside its scope file, but the scope file is your responsibility.
 5. No telemetry, no analytics, no third-party CDN or font.
 6. Sensitive work runs in the browser: sanitizing, breach checks, drop encryption.
 7. Local inference is the default; a cloud model is an opt-in the ledger records.
-8. Deception captures stay local, encrypted at rest, with a 30-day default retention. Export is a per-item action with a warning.
+8. Deception captures stay local, with a 30-day default retention. Export is a per-item action with a warning. Encryption at rest for captures is planned.
 
 The threat model and the one place these rules bend (attacker text inside a
 decoy) are in [docs/PLATFORM.md](docs/PLATFORM.md).
@@ -93,14 +101,16 @@ decoy) are in [docs/PLATFORM.md](docs/PLATFORM.md).
 - Every auth failure on the ingest app returns the same 401. The admin sees
   the reason on the Sensors page.
 - The scanner runs as a non-root user with `CAP_NET_RAW` only. The decoy
-  holds no capabilities and cannot start a connection to the internet.
+  holds no capabilities, and the example unit and nftables file block new
+  outbound connections. Load the nftables file to enforce the block.
 - Attacker text is stored only in `raw_*` fields, capped, escaped on every
   page, and never used as a metric label.
 
 ## Status
 
-Pre-release, working toward 0.1.0. See [CHANGELOG.md](CHANGELOG.md) and the
-phased plan in [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+Pre-release, working toward 0.1.0. See [CHANGELOG.md](CHANGELOG.md), the
+public [docs/ROADMAP.md](docs/ROADMAP.md), and the detailed plan in
+[docs/BLUEPRINT.md](docs/BLUEPRINT.md).
 
 | Phase | Scope | State |
 |---|---|---|

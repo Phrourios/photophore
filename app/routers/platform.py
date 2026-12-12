@@ -154,6 +154,28 @@ def findings_suppress(request: Request, finding_pk: int = Form(...), csrf: str =
     return RedirectResponse("/findings?state=suppressed", status_code=303)
 
 
+@router.post("/findings/resolve")
+def findings_resolve(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_RESOLVED)
+    return RedirectResponse("/findings", status_code=303)
+
+
+@router.post("/findings/reopen")
+def findings_reopen(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_OPEN)
+    return RedirectResponse("/findings", status_code=303)
+
+
 @router.post("/findings/unsuppress")
 def findings_unsuppress(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
     auth, deny = _admin(request)

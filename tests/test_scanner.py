@@ -402,3 +402,12 @@ def test_probe_ignores_proxy_env_and_slow_bodies(monkeypatch):
     t0 = _t.monotonic()
     r = p.get("http", "127.0.0.1", port, "/")
     assert _t.monotonic() - t0 < 3 and r is not None and r.status == 200
+
+
+def test_auth_back_is_reported():
+    prev = snap({}, {"192.168.1.7:11434": {"service": "ollama", "version": "1", "auth": "none",
+                                           "models": [], "findings": {}}})
+    cur = snap({}, {"192.168.1.7:11434": {"service": "ollama", "version": "1", "auth": "required",
+                                          "models": [], "findings": {}}})
+    out = [d for k, s, t, summ, d in changes(prev, cur)]
+    assert {"change": "auth-back"} in out

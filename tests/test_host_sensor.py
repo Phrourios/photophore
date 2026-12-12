@@ -345,3 +345,16 @@ def test_host_events_land_in_the_hub(tmp_path, ingest):
     stored = conn.execute("SELECT data FROM events").fetchall()
     blob = "".join(r[0] for r in stored)
     assert SECRET_VALUE not in blob and OTHER_SECRET not in blob
+
+
+def test_secret_values_in_argv_are_redacted(tmp_path):
+    proc = build_proc(tmp_path / "proc")
+    (proc / "4242" / "cmdline").write_bytes(
+        b"vllm\0serve\0--api-key\0sk-live-SECRET123\0--port\0" b"8000\0")
+    events = collectmod.collect(make_cfg(tmp_path, proc))
+    blob = json.dumps(events)
+    assert "sk-live-SECRET123" not in blob
+    inv = [e for e in events if e["kind"] == "host.inventory"][0]
+    assert "--api-key [redacted]" in inv["data"]["raw_processes"]
+    assert procs.redact_argv(["--api-key=abc", "--port", "1"]) == ("--api-key=[redacted]", "--port", "1")
+    assert procs.redact_argv(["serve", "https://user:pw@host/x"])[1] == "https://[redacted]@host/x"

@@ -80,13 +80,19 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts) -> Non
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     if row is None:
-        conn.execute(
-            "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
-            "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (key, kind, severity, target, title, fix, json.dumps([event_pk]),
-             STATE_OPEN, ts, ts),
-        )
-        return
+        try:
+            conn.execute(
+                "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
+                "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (key, kind, severity, target, title, fix, json.dumps([event_pk]),
+                 STATE_OPEN, ts, ts),
+            )
+            return
+        except sqlite3.IntegrityError:
+            # Another page load inserted the same key between SELECT and INSERT.
+            row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+            if row is None:
+                raise
     ids = _evidence(row["evidence_event_ids"])
     if event_pk not in ids:
         ids.append(event_pk)
@@ -154,7 +160,7 @@ def derive(conn: sqlite3.Connection) -> dict:
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -176,6 +182,9 @@ def derive(conn: sqlite3.Connection) -> dict:
                     (target, STATE_OPEN),
                 ).fetchall()
                 _resolve_rows(conn, open_rows, pk, ts)
+                continue
+            if change == "auth-back":
+                _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",))
                 continue
             if change == "port-closed":
                 _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",))
@@ -199,6 +208,13 @@ def derive(conn: sqlite3.Connection) -> dict:
             title = row["summary"] or f"{service} needs attention"
             _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
                     fix_for("ai.exposure", code, service), pk, ts)
+            continue
+
+        if kind == "host.exposure":
+            code = _clean(data.get("code")) or "host-exposure"
+            title = row["summary"] or "Host exposure"
+            fix = _clean(data.get("fix")) or GENERIC_FIX
+            _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts)
             continue
 
         if kind == "vuln.match":
@@ -236,6 +252,7 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
+    sql += " ORDER BY id DESC LIMIT 500"
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])

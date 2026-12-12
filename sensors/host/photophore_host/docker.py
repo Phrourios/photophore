@@ -33,6 +33,9 @@ def socket_usable(path: Path) -> bool:
     return stat.S_ISSOCK(mode) and os.access(path, os.R_OK)
 
 
+MAX_DOCKER_BYTES = 4 * 1024 * 1024
+
+
 def containers(socket_path: Path, timeout: float = 5.0) -> list[dict]:
     """Running containers from GET /containers/json. Raises OSError or
     ValueError on a bad or unreadable answer."""
@@ -40,7 +43,7 @@ def containers(socket_path: Path, timeout: float = 5.0) -> list[dict]:
     try:
         conn.request("GET", "/containers/json?all=0", headers={"Host": "docker"})
         response = conn.getresponse()
-        body = response.read()
+        body = response.read(MAX_DOCKER_BYTES)
         if response.status != 200:
             raise ValueError(f"docker answered {response.status}")
         data = json.loads(body or b"[]")

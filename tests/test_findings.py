@@ -193,3 +193,52 @@ def test_a_later_low_hit_does_not_downgrade_an_open_finding(client):
     fm.derive(conn)
     row = conn.execute("SELECT severity, state FROM findings WHERE target='192.168.1.50'").fetchone()
     assert row["state"] == "open" and row["severity"] == "low"
+
+
+def test_host_exposure_becomes_a_finding(client):
+    from app import db as dbmod
+    from app import findings as fm
+
+    conn = dbmod.get_conn()
+    make_sensor(conn, "host-1", "host")
+    host = store.active_sensor(conn, "host-1")
+    add(conn, host, "host.exposure", "high", "0.0.0.0:11434", "ollama listens on every interface",
+        {"code": "wildcard-bind", "fix": "Bind Ollama to 127.0.0.1 or a LAN address.", "port": 11434})
+    fm.derive(conn)
+    row = fm.list_findings(conn)[0]
+    assert row["kind"] == "host.exposure" and row["severity"] == "high"
+    assert row["fix"].startswith("Bind Ollama")
+
+
+def test_auth_back_resolves_the_lost_auth_finding(admin_client):
+    from app import db as dbmod
+    from app import findings as fm
+
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.30:9090", "no auth",
+        {"service": "llama-swap", "finding": "no-auth"})
+    add(conn, scanner, "scan.diff", "high", "192.168.1.30:9090", "auth lost", {"change": "auth-lost"})
+    fm.derive(conn)
+    open_before = {r["key"]: r for r in fm.list_findings(conn)}
+    assert any(r["state"] == "open" for r in open_before.values())
+    add(conn, scanner, "scan.diff", "info", "192.168.1.30:9090", "auth back", {"change": "auth-back"})
+    fm.derive(conn)
+    resolved = [r for r in fm.list_findings(conn, state="resolved") if r["target"] == "192.168.1.30:9090"]
+    assert any(r["kind"] == "scan.diff" for r in resolved)
+
+
+def test_manual_resolve_and_reopen(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "medium", "192.168.1.31:9090", "no auth",
+        {"service": "llama-swap", "finding": "no-auth"})
+    findings.derive(conn)
+    pk = conn.execute("SELECT id FROM findings").fetchone()["id"]
+    csrf = csrf_of(admin_client)
+    assert admin_client.post("/findings/resolve", data={"csrf": "bad", "finding_pk": pk}).status_code == 403
+    r = admin_client.post("/findings/resolve", data={"csrf": csrf, "finding_pk": pk}, follow_redirects=False)
+    assert r.status_code == 303
+    assert conn.execute("SELECT state FROM findings WHERE id=?", (pk,)).fetchone()["state"] == "resolved"
+    admin_client.post("/findings/reopen", data={"csrf": csrf, "finding_pk": pk})
+    assert conn.execute("SELECT state FROM findings WHERE id=?", (pk,)).fetchone()["state"] == "open"

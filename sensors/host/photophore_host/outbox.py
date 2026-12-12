@@ -18,7 +18,7 @@ MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
 
 class Outbox:
     def __init__(self, state_dir: Path, max_rows: int = 20_000):
-        self.max_rows = max_rows
+        self.max_rows = max(1, int(max_rows))
         Path(state_dir).mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(Path(state_dir) / "host-sensor.db", check_same_thread=False)
         self.conn.execute(

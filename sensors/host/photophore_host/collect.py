@@ -25,8 +25,8 @@ def make_event(sensor: str, kind: str, severity: str, target: str, summary: str,
 
 
 def _raw_lines(lines: list[str], limit: int = 4096) -> str:
-    text = "\n".join(lines)
-    return text[:limit]
+    clean = [line.replace("\x00", "").replace("\r", " ").replace("\n", " ") for line in lines]
+    return "\n".join(clean)[:limit]
 
 
 def _listen_map(listeners, ai_pids: set[int]) -> dict[int, list[int]]:
@@ -81,7 +81,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     ])
     raw_processes = _raw_lines([
         f"{p.pid} uid={p.uid} {p.pattern} listen={','.join(str(x) for x in listen_by_pid.get(p.pid, [])) or '-'} "
-        f"{' '.join(p.argv)[:240]}"
+        f"{' '.join(procs.redact_argv(p.argv))[:240]}"
         for p in ai_procs
     ])
     inventory = make_event(

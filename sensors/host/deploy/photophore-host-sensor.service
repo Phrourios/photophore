@@ -17,8 +17,9 @@ Nice=10
 CPUQuota=25%
 MemoryMax=128M
 TasksMax=64
-# No capabilities, no privilege escalation.
-CapabilityBoundingSet=
+# Root is needed for /proc of other users (CAP_SYS_PTRACE) and ufw
+# (CAP_NET_ADMIN). Nothing else: no raw sockets, no module loading.
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_NET_ADMIN
 AmbientCapabilities=
 NoNewPrivileges=yes
 # Read-only system, read-only home, private temp, one writable path.
@@ -32,7 +33,7 @@ ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
 ProtectKernelLogs=yes
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes

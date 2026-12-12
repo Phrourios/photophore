@@ -50,7 +50,18 @@
           <button class="small" type="submit">Unsuppress</button>
         </form>
         {% else %}
-        <span class="badge ok">resolved</span>
+        <form method="post" action="/findings/reopen" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="finding_pk" value="{{ f.id }}">
+          <button class="small" type="submit">Reopen</button>
+        </form>
+        {% endif %}
+        {% if f.state != 'resolved' %}
+        <form method="post" action="/findings/resolve" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="finding_pk" value="{{ f.id }}">
+          <button class="small" type="submit">Resolve</button>
+        </form>
         {% endif %}
       </td>
     </tr>

@@ -5,6 +5,7 @@ The sensor reads argv, uid and variable NAMES. It never reads or stores an
 environment value.
 """
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,6 +31,33 @@ class ProcessInfo:
     uid: int
     pattern: str
     argv: tuple[str, ...]
+
+
+SECRET_FLAG = re.compile(r"(api[-_]?key|access[-_]?key|token|secret|passw(or)?d|credential|bearer)", re.I)
+_URL_CREDENTIALS = re.compile(r"(https?://)[^/@\s]+@")
+
+
+def redact_argv(argv) -> tuple[str, ...]:
+    """argv with secret values replaced. A server started as
+    `vllm --api-key sk-...` must not carry that key into an event."""
+    out = []
+    hide_next = False
+    for token in argv:
+        token = str(token)
+        if hide_next:
+            out.append("[redacted]")
+            hide_next = False
+            continue
+        name, sep, _value = token.partition("=")
+        if sep and SECRET_FLAG.search(name.lstrip("-")):
+            out.append(f"{name}=[redacted]")
+            continue
+        if SECRET_FLAG.search(name) and token.startswith("-"):
+            out.append(token)
+            hide_next = not sep
+            continue
+        out.append(_URL_CREDENTIALS.sub(r"\1[redacted]@", token))
+    return tuple(out)
 
 
 def looks_like_ai(argv: tuple[str, ...]) -> str | None:

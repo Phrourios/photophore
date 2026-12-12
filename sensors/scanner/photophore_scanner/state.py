@@ -130,6 +130,9 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         if a["auth"] == "required" and b["auth"] == "none":
             out.append(("scan.diff", "high", key, f"{name} stopped asking for authentication",
                         {"change": "auth-lost"}))
+        if a["auth"] == "none" and b["auth"] == "required":
+            out.append(("scan.diff", "info", key, f"{name} requires authentication again",
+                        {"change": "auth-back"}))
         for code in sorted(set(b["findings"]) - set(a["findings"])):
             f = b["findings"][code]
             out.append(("ai.exposure", f["severity"], key, f["summary"], {"service": name, "finding": code}))
