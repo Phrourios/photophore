@@ -87,6 +87,18 @@ def delete_session(conn, token: str) -> None:
     conn.commit()
 
 
+def change_password(conn, user_id: int, current: str, new: str) -> tuple[bool, str]:
+    """Verify the current password, then set a new one. Returns (ok, error)."""
+    row = conn.execute("SELECT pw_hash FROM users WHERE id=?", (user_id,)).fetchone()
+    if row is None or not verify_password(current, row["pw_hash"]):
+        return False, "current password is wrong"
+    if len(new) < config.MIN_PASSWORD_LEN:
+        return False, f"new password must be at least {config.MIN_PASSWORD_LEN} characters"
+    conn.execute("UPDATE users SET pw_hash=? WHERE id=?", (hash_password(new), user_id))
+    conn.commit()
+    return True, ""
+
+
 def server_secret(conn) -> str:
     value = dbmod.setting(conn, "server_secret")
     if not value:

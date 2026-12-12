@@ -32,6 +32,16 @@
 </div>
 
 <div class="card">
+  <h2>Change password</h2>
+  <div class="grid2">
+    <label>Current password <input type="password" id="pw-current" autocomplete="current-password"></label>
+    <label>New password <input type="password" id="pw-new" autocomplete="new-password"></label>
+  </div>
+  <button id="pw-save" type="button">Change password</button>
+  <span id="pw-status" class="muted"></span>
+</div>
+
+<div class="card">
   <h2>What leaves this instance</h2>
   <p class="muted">The server only calls these hosts, and every call is logged:</p>
   <ul class="plain">
@@ -42,4 +52,18 @@
     {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> &mdash; {{ why }}</li>{% endfor %}
   </ul>
 </div>
+<script>
+document.getElementById("pw-save").addEventListener("click", async () => {
+  const resp = await fetch("/api/account/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf }}" },
+    body: JSON.stringify({
+      current: document.getElementById("pw-current").value,
+      new: document.getElementById("pw-new").value,
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  document.getElementById("pw-status").textContent = resp.ok ? "changed" : data.error || "failed";
+});
+</script>
 {% endblock %}

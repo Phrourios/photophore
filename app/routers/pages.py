@@ -1,9 +1,10 @@
 """Pages: setup, login, register, logout, dashboard."""
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import config, db as dbmod
-from ..auth import Auth, check_csrf, create_session, create_user, delete_session, valid_username
+from ..auth import (Auth, change_password, check_csrf, create_session, create_user,
+                    csrf_ok, delete_session, valid_username)
 from ..main import TEMPLATES
 
 router = APIRouter()
@@ -122,6 +123,22 @@ def register_post(request: Request, username: str = Form(...), password: str = F
         return TEMPLATES.TemplateResponse(request, "register.html", {"csrf": auth.csrf(), "error": error, "username": username})
     create_user(auth.conn, username, password, is_admin=0)
     return RedirectResponse("/login", status_code=303)
+
+
+@router.post("/api/account/password")
+async def change_password_route(request: Request):
+    auth = Auth(request)
+    if auth.session is None:
+        return JSONResponse({"error": "auth"}, status_code=401)
+    if not csrf_ok(auth, request):
+        return JSONResponse({"error": "csrf"}, status_code=403)
+    body = await request.json()
+    ok, err = change_password(
+        auth.conn, auth.user_id, body.get("current") or "", body.get("new") or ""
+    )
+    if not ok:
+        return JSONResponse({"error": err}, status_code=400)
+    return JSONResponse({"ok": True})
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
