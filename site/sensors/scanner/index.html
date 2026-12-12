@@ -798,6 +798,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#engines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Engines">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-engine-what-it-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native engine: what it measures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#native-engine-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native engine: limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#events" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -893,6 +932,34 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TELEMETRY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telemetry
   
 
     
@@ -1323,6 +1390,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#engines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Engines">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-engine-what-it-measures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native engine: what it measures
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#native-engine-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native engine: limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#events" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1392,7 +1498,8 @@
 <h1 id="photophore-scanner-sensor">Photophore scanner sensor<a class="headerlink" href="#photophore-scanner-sensor" title="Permanent link">&para;</a></h1>
 <p>Finds what is on your network, what changed since the last run, and which
 AI services answer without authentication. Sends signed events to the
-Photophore ingest app. Python standard library plus the <code>nmap</code> binary.</p>
+Photophore ingest app. Python standard library plus the optional <code>nmap</code>
+binary; the native engine needs no external scanner.</p>
 <h2 id="what-a-run-does">What a run does<a class="headerlink" href="#what-a-run-does" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Discovery: host discovery and a SYN scan of the top 1000 TCP ports plus
@@ -1409,7 +1516,55 @@ Photophore ingest app. Python standard library plus the <code>nmap</code> binary
    through wait for the next run.</li>
 </ol>
 <p>Each phase also sends a <code>scan.run</code> event, so the hub's scan ledger shows
-what was probed, when, and how many results came back.</p>
+what was probed, when, and how many results came back. The data carries
+<code>engine</code> (<code>nmap</code> or <code>native</code>).</p>
+<h2 id="engines">Engines<a class="headerlink" href="#engines" title="Permanent link">&para;</a></h2>
+<p>Two engines share the same scope rules, checks, diff and events:</p>
+<ul>
+<li>nmap (default, needs the <code>nmap</code> binary): a SYN scan of the top ports and
+the AI ports, then <code>-sV --version-light</code>. A SYN scan never completes a
+connection. The packaged product does not ship nmap; a user installs it.</li>
+<li>native (opt-in, <code>scan.native = true</code>): a TCP connect scan of a built-in
+common port list plus <code>extra_ports</code>, then read-only HTTP, HTTPS and TLS
+probes. No nmap binary and no raw sockets.</li>
+</ul>
+<p>An explicit nmap runner still wins when one is passed in code, so the
+option can be rolled out per host.</p>
+<h3 id="native-engine-what-it-measures">Native engine: what it measures<a class="headerlink" href="#native-engine-what-it-measures" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Connect scan: one completed TCP connection per port. No packet capture
+and no raw socket.</li>
+<li>HTTP and HTTPS: one GET <code>/</code>, then status, Server header, the presence of
+<code>strict-transport-security</code>, <code>content-security-policy</code>,
+<code>x-content-type-options</code>, <code>x-frame-options</code>, <code>referrer-policy</code> and
+<code>permissions-policy</code>, plus the redirect target.</li>
+<li>TLS: one handshake. Protocol, cipher name and bits, certificate subject,
+issuer, SANs, expiry and an <code>expired</code> flag, read with <code>cryptography</code>.</li>
+<li>Fingerprint: a service label with a fixed confidence and the evidence
+behind it (<code>0.9</code> banner or check rule, <code>0.7</code> HTTP response, <code>0.6</code> TLS
+handshake, <code>0.3</code> well-known port only). The label is a fingerprint, not a
+vulnerability verdict.</li>
+</ul>
+<p>Evidence goes to the hub in the existing <code>scan.host</code> event under
+<code>raw_native</code> (capped JSON) and in the local snapshot. The native engine
+adds no event kind.</p>
+<h3 id="native-engine-limits">Native engine: limits<a class="headerlink" href="#native-engine-limits" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A connect scan completes a connection, so <code>no_probe</code> ports are skipped
+entirely. Only the nmap SYN scan can find them without connecting. If a
+port must be seen but not touched, keep nmap for that host.</li>
+<li>A host counts as up only when a probed port answers. ICMP and ARP
+discovery need a raw socket, so a host with every probed port filtered is
+missed. Use nmap where that matters.</li>
+<li>The scan refuses a scope larger than <code>native_max_hosts</code> (default 4096)
+rather than scan part of it. Narrow <code>scope.include</code> or raise the cap.</li>
+<li>IPv6 addresses are connect-scanned, but the HTTP and HTTPS probes use
+IPv4-style URLs in this slice, so an IPv6 host gets a port result without
+an HTTP fingerprint.</li>
+<li>Version and advisory matching is not part of this slice. The native
+engine does not map a fingerprint to a CVE, and no result says
+"vulnerable".</li>
+</ul>
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1444,7 +1599,9 @@ what was probed, when, and how many results came back.</p>
 <p>Text a remote host controls (banners, versions, model names) goes only in
 <code>data</code> fields named <code>raw_*</code>, never in <code>summary</code> or <code>target</code>.</p>
 <h2 id="install-debian-13-lxc">Install (Debian 13 LXC)<a class="headerlink" href="#install-debian-13-lxc" title="Permanent link">&para;</a></h2>
-<pre><code class="language-sh">apt-get install --no-install-recommends nmap python3 ca-certificates
+<pre><code class="language-sh">apt-get install --no-install-recommends python3 ca-certificates
+# optional, for the nmap engine only:
+apt-get install --no-install-recommends nmap
 useradd --system --home /var/lib/photophore-scanner --shell /usr/sbin/nologin photophore
 mkdir -p /opt/photophore-scanner /etc/photophore-scanner /var/lib/photophore-scanner
 # copy photophore_scanner/, checks/ and deploy/ to /opt/photophore-scanner
@@ -1457,7 +1614,9 @@ systemctl daemon-reload &amp;&amp; systemctl enable --now photophore-scanner.tim
 <p>The key comes from the hub's Sensors page, which shows it once. Register
 the sensor with the CT's address as its only source.</p>
 <p>The service runs as <code>photophore</code> with <code>CAP_NET_RAW</code> and <code>CAP_NET_ADMIN</code>
-only, at nice 10, idle IO class, <code>CPUQuota=50%</code> and <code>MemoryMax=256M</code>.</p>
+only, at nice 10, idle IO class, <code>CPUQuota=50%</code> and <code>MemoryMax=256M</code>.
+The native engine needs no capability at all; the unit's capabilities
+are for the optional nmap SYN scan.</p>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
 <pre><code class="language-sh">cd /opt/photophore-scanner
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.5
