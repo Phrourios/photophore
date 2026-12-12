@@ -82,13 +82,19 @@ file or SDK bridge, because MalCap is still a Phase 1 scanner.
 ## What is already true
 
 - The hub, ingest, scanner, host sensor, honeypot, findings, ledger and the
-  two integrations are built and tested. The suite is 523 tests and
+  two integrations are built and tested. The suite is 608 tests and
   `scripts/smoke.py` finds six of six seeded exposures.
 - The connector manifest and offline verifier are in PR 2. The SDK is now
   installable as `photophore-sdk` 0.2.0. Existing event kinds and signing are
   unchanged.
 - The hub still does not install or import third-party code. That boundary is
   a product rule, not a temporary choice.
+- The telemetry schema, rollup store and UniFi sensor are implemented in PR 2,
+  with offline fixtures. The OPNsense and dnswatch adapters and the telemetry
+  page are not.
+- The native scanner slice is implemented in PR 2 behind `scan.native = true`.
+  It uses no nmap and no raw sockets. Advisory matching and credentialed Linux
+  checks are not done.
 - Docker Compose exists. Synology and TrueNAS packages do not exist yet.
 
 ## Market read

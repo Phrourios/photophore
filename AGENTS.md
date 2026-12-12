@@ -167,11 +167,11 @@ may be refused; it is not a promise.
 ## Current state, 2026-12-12
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
-  first-party integrations are built. The suite is 523 tests; the smoke test
+  first-party integrations are built. The suite is 608 tests; the smoke test
   finds six of six seeded exposures.
 - Connector manifest and offline verifier are in PR 2. The SDK is 0.2.0.
-- The expert area and the telemetry, native scanner and NAS packaging lanes
-  are planned in `research/2026-12-12-product-ecosystem-plan.md`.
-  They are not shipped.
+- The telemetry schema, rollup store, UniFi sensor and native scanner slice
+  are in PR 2. OPNsense, dnswatch, the telemetry page and NAS packaging are
+  not shipped. The plan is `research/2026-12-12-product-ecosystem-plan.md`.
 - The Proxmox helper, Synology package and TrueNAS app are not supported
   targets yet.
