@@ -8,7 +8,7 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab.svg)](pyproject.toml)
 [![Status](https://img.shields.io/badge/status-pre--release-3ce0cf.svg)](CHANGELOG.md)
 [![Telemetry](https://img.shields.io/badge/telemetry-none-3ce0cf.svg)](#security)
-[![Docs](https://img.shields.io/badge/docs-site-3ce0cf.svg)](site/index.html)
+[![Docs](https://img.shields.io/badge/docs-site-3ce0cf.svg)](https://docs.photophore.dev)
 
 Photophore is a self-hosted defense platform for the networks that run local
 AI. It finds what is exposed, records who touches the decoys, and shows what
@@ -97,7 +97,7 @@ targets outside its scope file, but the scope file is your responsibility.
 
 ## Docs
 
-The [documentation site](site/index.html), the [docs index](docs/INDEX.md),
+The [documentation site](https://docs.photophore.dev), the [docs index](docs/INDEX.md),
 [agent and swarm defense](docs/AGENT-SWARM.md),
 [why not Security Onion](docs/WHY.md), the [roadmap](docs/ROADMAP.md), the
 [deployment plan](docs/DEPLOYMENT.md) and the
