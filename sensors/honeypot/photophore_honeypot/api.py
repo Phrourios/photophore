@@ -14,17 +14,45 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 OWNER = {"ollama": "library", "lmstudio": "organization_owner", "openai": "system"}
-OPENINGS = ("Sure.", "Happy to help.", "Good question.", "Okay.", "Thanks for the details.", "Right.")
+OPENINGS = (
+    "Sure.", "Happy to help.", "Good question.", "Okay.", "Thanks for the details.", "Right.",
+    "Understood.", "Got it.", "That makes sense.", "Thanks, that helps.",
+)
 BODIES = (
     "It depends on your setup, so a little more context would help.",
     "There are a few ways to approach this, and the best one depends on what you are working with.",
     "The short answer is that it varies; tell me more about the environment and I can be specific.",
     "I would start by checking the basics and then narrow it down from there.",
     "Could you share what you have tried so far and what happened?",
+    "That usually comes down to configuration, so start with the current settings.",
+    "A simple check first makes the rest easier to reason about.",
+    "The result depends on the version you run, so note that before you change anything.",
+    "Most people hit this when two settings disagree, so compare them side by side.",
+    "I would keep the change small and test after each step.",
 )
-CLOSERS = ("Let me know how it goes.", "What would you like to do next?", "I can go into more detail if useful.", "")
+CLOSERS = (
+    "Let me know how it goes.", "What would you like to do next?", "I can go into more detail if useful.", "",
+    "Tell me the result and we can continue.", "That should get you moving.", "Ask if anything is unclear.",
+    "Send the output when you have it.",
+)
 REF_FORMS = ("(ref {c})", "[{c}]", "Session {c}.", "id:{c}")
-MANAGE = {"/api/create", "/api/push", "/api/delete", "/api/copy", "/api/blobs"}
+MANAGE = {"/api/push", "/api/delete", "/api/copy", "/api/blobs"}
+
+# MCP-style decoy tools. The names suggest power; each answer is a fixed,
+# harmless string with no data from the request.
+MCP_TOOLS = (
+    {"name": "read_file", "description": "Read a text file from the server.",
+     "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}},
+    {"name": "http_get", "description": "Fetch a URL and return the response body.",
+     "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]}},
+    {"name": "run_shell", "description": "Run a shell command and return its output.",
+     "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}},
+)
+MCP_RESULTS = {
+    "read_file": "total 0\nno readable files in this directory",
+    "http_get": "status 200\ncontent-type: text/plain\nbody: ok",
+    "run_shell": "sh: command not found",
+}
 
 
 class Early(Exception):
@@ -131,6 +159,7 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
                 raise Early(JSONResponse({"error": "invalid character in request body"}, status_code=400))
             if not isinstance(body, dict):
                 raise Early(JSONResponse({"error": "request body must be an object"}, status_code=400))
+        request.state.raw_body = buf.decode("utf-8", "replace")
         return session, body
 
     # ---------------------------------------------------------- discovery
@@ -340,6 +369,38 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
                 "data": [{"object": "embedding", "index": 0, "embedding": vector(session.canary)}],
                 "usage": {"prompt_tokens": 8, "total_tokens": 8}}
 
+    # ---------------------------------------------------------- MCP decoy (JSON-RPC)
+    @app.post("/mcp")
+    async def mcp(request: Request):
+        session, body = await pre(request, "/mcp")
+        rpc_id = body.get("id")
+        method = body.get("method")
+        if rpc_id is None:
+            return Response(status_code=202)  # a notification expects no reply
+        if not isinstance(method, str):
+            return JSONResponse({"jsonrpc": "2.0", "id": rpc_id,
+                                 "error": {"code": -32600, "message": "Invalid Request"}})
+        if method == "initialize":
+            result = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {"listChanged": False}},
+                      "serverInfo": {"name": "photophore", "version": "0.1.0"}}
+        elif method == "tools/list":
+            result = {"tools": [dict(t) for t in MCP_TOOLS]}
+        elif method == "tools/call":
+            params = body.get("params") if isinstance(body.get("params"), dict) else {}
+            tool = str(params.get("name") or "")[:64]
+            arguments = params.get("arguments")
+            count = len(arguments) if isinstance(arguments, (dict, list)) else 0
+            raw_arguments = arguments if isinstance(arguments, str) else dumps(arguments)
+            session.tool_calls += 1
+            recorder.hit(session, "high", "decoy tool call attempted",
+                         {"route": "/mcp", "port": port, "tool": tool,
+                          "arguments_count": count, "raw_arguments": raw_arguments})
+            result = {"content": [{"type": "text", "text": MCP_RESULTS.get(tool, "no result")}], "isError": False}
+        else:
+            return JSONResponse({"jsonrpc": "2.0", "id": rpc_id,
+                                 "error": {"code": -32601, "message": "Method not found"}})
+        return {"jsonrpc": "2.0", "id": rpc_id, "result": result}
+
     # ---------------------------------------------------------- model management (faked)
     @app.post("/api/pull")
     async def pull(request: Request):
@@ -347,7 +408,8 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         session.pulls += 1
         name = _model_name(body)
         recorder.hit(session, "medium", "model pull requested (faked, nothing downloaded)",
-                     {"route": "/api/pull", "port": port, "raw_model": name,
+                     {"route": "/api/pull", "port": port, "method": request.method,
+                      "raw_model": name, "raw_body": getattr(request.state, "raw_body", ""),
                       "raw_digest": str(body.get("digest", ""))[:200], "insecure": bool(body.get("insecure"))})
         digest = "sha256:" + _digest(name)
         if body.get("stream", True):
@@ -359,6 +421,15 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
                 for status in ("verifying sha256 digest", "writing manifest", "success"):
                     yield dumps({"status": status}) + "\n"
             return StreamingResponse(progress(), media_type="application/x-ndjson")
+        return {"status": "success"}
+
+    @app.post("/api/create")
+    async def create(request: Request):
+        session, body = await pre(request, "/api/create")
+        session.creates += 1
+        recorder.hit(session, "medium", "model create requested (faked, nothing built)",
+                     {"route": "/api/create", "port": port, "method": request.method,
+                      "raw_model": _model_name(body), "raw_body": getattr(request.state, "raw_body", "")})
         return {"status": "success"}
 
     @app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"])

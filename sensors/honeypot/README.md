@@ -19,6 +19,13 @@ to it, so any session is worth a look.
   progress, and downloads nothing.
 - Raises a high-severity event when a request presents one of your decoy
   keys.
+- Answers MCP-style JSON-RPC on `POST /mcp` (`initialize`, `tools/list`,
+  `tools/call`). A tool call is a high event with the tool name, the
+  argument count and the arguments as capped text. The tools are cans:
+  `read_file`, `http_get` and `run_shell` return fixed strings and touch
+  nothing.
+- Fakes model creation too: `/api/create` records the name and body and
+  builds nothing.
 
 ## Events
 
@@ -26,9 +33,9 @@ to it, so any session is worth a look.
 |---|---|---|
 | `pot.canary` | info | A new session starts; links the canary to the session |
 | `pot.hit` | medium | A prompt, a pull or a model management request |
-| `pot.hit` | high | A decoy key was presented |
+| `pot.hit` | high | A decoy key was presented, or an MCP tool call was attempted (tool name, argument count) |
 | `pot.hit` | low | An embedding request, or a suspicious path (`..`, `/etc/`, `.env`) |
-| `pot.session` | low, medium or high | A session ends: request counts per route, prompts, pulls, decoy key uses |
+| `pot.session` | low, medium or high | A session ends: request counts per route, prompts, pulls, create attempts, tool calls, decoy key uses |
 
 Looking around (`/`, `/api/tags`, `/v1/models` and similar) counts toward
 the session but raises no event of its own. Text the client sent goes only

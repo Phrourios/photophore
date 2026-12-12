@@ -55,6 +55,8 @@ class Session:
     by_route: dict = field(default_factory=dict)
     prompts: int = 0
     pulls: int = 0
+    creates: int = 0
+    tool_calls: int = 0
     decoy_hits: int = 0
     odd: int = 0
     hits_sent: int = 0
@@ -125,8 +127,10 @@ class Recorder:
 
     def _close(self, s: Session) -> None:
         self.sessions.pop(s.source, None)
-        what = "prompts" if s.prompts else ("pulls" if s.pulls else "enumeration only")
-        severity = "high" if s.decoy_hits else ("medium" if (s.prompts or s.pulls) else "low")
+        acts = [name for name, n in (("prompts", s.prompts), ("pulls", s.pulls),
+                                     ("create attempts", s.creates), ("tool calls", s.tool_calls)) if n]
+        what = ", ".join(acts) if acts else "enumeration only"
+        severity = "high" if s.decoy_hits else ("medium" if acts else "low")
         known = self.cfg.known_sources.get(s.source)
         if known and not s.decoy_hits:
             severity, what = "info", f"{what}, from known source {known}"
@@ -134,6 +138,7 @@ class Recorder:
                     f"session closed: {s.requests} requests, {what}",
                     {"session": s.session_id, "canary": s.canary, "requests": s.requests,
                      "routes": dict(sorted(s.by_route.items())), "prompts": s.prompts, "pulls": s.pulls,
+                     "creates": s.creates, "tool_calls": s.tool_calls,
                      "decoy_key_uses": s.decoy_hits, "odd_requests": s.odd, "rate_limited": s.rate_limited,
                      "suppressed_hits": s.suppressed, "truncated": s.raw_truncated,
                      "ports": sorted(s.ports), "seconds": round(s.last - s.started),
