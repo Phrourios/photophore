@@ -1,0 +1,35 @@
+# Photophore honeypot config. Copy to /etc/photophore-honeypot/honeypot.toml.
+
+[sensor]
+name = "pot-1"                              # as registered on the hub's Sensors page (kind honeypot)
+hub_url = "http://192.168.1.10:8421"        # the ingest app
+key_file = "/etc/photophore-honeypot/key"   # the key the Sensors page showed once; mode 600
+state_dir = "/var/lib/photophore-honeypot"
+
+[honeypot]
+bind = "192.168.1.77"                       # one address; 0.0.0.0 is refused
+# port = persona: ollama, lmstudio or openai
+ports = { "11434" = "ollama", "1234" = "lmstudio", "8000" = "openai" }
+ollama_version = "0.12.6"
+session_window_s = 1800    # one source inside this window is one session
+rate = 5.0                 # requests per second per source
+burst = 30
+max_body = 65536           # bytes per request
+session_raw_cap = 262144   # attacker text stored per session, in bytes
+session_hit_cap = 100      # pot.hit events per session; more are counted only
+push_interval_s = 60
+
+# Decoy keys: plant the key somewhere an intruder looks (an old .env file, a
+# script), with its base URL pointing at this honeypot. Store only the
+# SHA-256 here:  printf %s 'sk-proj-...' | sha256sum
+# [[honeypot.decoy_keys]]
+# sha256 = "<64 hex characters>"
+# label = "old-env-file"
+
+# Optional: the fake model list. Default: four common Ollama models.
+# [[honeypot.models]]
+# name = "llama3.1:8b"
+# family = "llama"
+# parameter_size = "8.0B"
+# quantization_level = "Q4_K_M"
+# size = 4920753328

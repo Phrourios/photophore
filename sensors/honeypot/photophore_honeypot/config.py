@@ -1,0 +1,78 @@
+"""Honeypot config: one TOML file. See honeypot.example.toml."""
+import ipaddress
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+PERSONAS = ("ollama", "lmstudio", "openai")
+
+DEFAULT_MODELS = [
+    {"name": "llama3.1:8b", "family": "llama", "parameter_size": "8.0B", "quantization_level": "Q4_K_M", "size": 4920753328},
+    {"name": "qwen2.5-coder:7b", "family": "qwen2", "parameter_size": "7.6B", "quantization_level": "Q4_K_M", "size": 4683087332},
+    {"name": "mistral:7b", "family": "llama", "parameter_size": "7.2B", "quantization_level": "Q4_0", "size": 4113301824},
+    {"name": "nomic-embed-text:latest", "family": "nomic-bert", "parameter_size": "137M", "quantization_level": "F16", "size": 274302450},
+]
+
+
+@dataclass
+class Config:
+    sensor_name: str
+    hub_url: str
+    key: str
+    state_dir: Path
+    bind: str = "127.0.0.1"
+    ports: dict = field(default_factory=lambda: {11434: "ollama"})
+    models: list = field(default_factory=lambda: [dict(m) for m in DEFAULT_MODELS])
+    ollama_version: str = "0.12.6"
+    decoy_keys: dict = field(default_factory=dict)  # sha256 hex -> label
+    session_window_s: int = 1800
+    rate: float = 5.0
+    burst: int = 30
+    max_body: int = 64 * 1024
+    session_raw_cap: int = 256 * 1024
+    session_hit_cap: int = 100
+    push_interval_s: int = 60
+
+
+def check_bind(value: str) -> str:
+    ip = ipaddress.ip_address(value)
+    if ip.is_unspecified:
+        raise ValueError(f"{value} binds every interface; give the one address the honeypot answers on")
+    return str(ip)
+
+
+def load(path: str | Path) -> Config:
+    data = tomllib.loads(Path(path).read_text())
+    sensor, pot = data.get("sensor", {}), data.get("honeypot", {})
+    key = Path(sensor["key_file"]).read_text().strip()
+    if not key:
+        raise ValueError(f"{sensor['key_file']} is empty")
+    ports = {}
+    for port, persona in pot.get("ports", {"11434": "ollama"}).items():
+        if persona not in PERSONAS:
+            raise ValueError(f"port {port}: persona must be one of {', '.join(PERSONAS)}")
+        ports[int(port)] = persona
+    decoys = {}
+    for item in pot.get("decoy_keys", []):
+        digest = item["sha256"].lower()
+        if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("decoy_keys: sha256 must be 64 hex characters")
+        decoys[digest] = str(item.get("label", "decoy"))[:40]
+    cfg = Config(
+        sensor_name=sensor["name"],
+        hub_url=sensor["hub_url"].rstrip("/"),
+        key=key,
+        state_dir=Path(sensor.get("state_dir", "/var/lib/photophore-honeypot")),
+        bind=check_bind(pot.get("bind", "127.0.0.1")),
+        ports=ports,
+        decoy_keys=decoys,
+    )
+    for name in ("ollama_version", "session_window_s", "rate", "burst", "max_body",
+                 "session_raw_cap", "session_hit_cap", "push_interval_s"):
+        if name in pot:
+            setattr(cfg, name, type(getattr(cfg, name))(pot[name]))
+    if "models" in pot:
+        cfg.models = [dict(m) for m in pot["models"]]
+    if cfg.max_body > 1024 * 1024:
+        raise ValueError("max_body above 1 MiB is not allowed")
+    return cfg
