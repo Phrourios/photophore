@@ -6,7 +6,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 
-from . import nmapscan, signing
+from . import native, nmapscan, signing
 from .checks import Checker, load_checks
 from .probe import Prober
 from .state import State, changes, snapshot
@@ -26,37 +26,62 @@ def make_event(sensor: str, kind: str, severity: str, target: str, summary: str,
     }
 
 
-def scan(cfg, run_nmap=nmapscan.run, prober=None, log=print) -> tuple[list[dict], dict]:
-    """Run the scan and return (events, snapshot). Does not push."""
+def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[list[dict], dict]:
+    """Run the scan and return (events, snapshot). Does not push.
+
+    The engine is nmap unless `scan.native = true` (and no nmap runner is
+    injected). Native mode uses a TCP connect scan and read-only probes.
+    """
     started = now_iso()
     events: list[dict] = []
     ev = lambda *a: events.append(make_event(cfg.sensor_name, *a))  # noqa: E731
 
-    ports = sorted(set(nmapscan.top_tcp_ports(cfg.nmap_services, cfg.top_ports)) | set(cfg.extra_ports))
-    log(f"discovery: {len(ports)} ports over {', '.join(cfg.scope.nmap_targets())}")
-    hosts = nmapscan.parse(run_nmap(nmapscan.discovery_cmd(cfg, ports)))
+    native_mode = bool(getattr(cfg, "native", False)) and run_nmap is None
+    if native_mode:
+        ports = native.target_ports(cfg)
+    else:
+        ports = sorted(set(nmapscan.top_tcp_ports(cfg.nmap_services, cfg.top_ports)) | set(cfg.extra_ports))
+    log(f"discovery: {len(ports)} ports over {', '.join(cfg.scope.nmap_targets())} "
+        f"({'native' if native_mode else 'nmap'})")
+    native_details: dict = {}
+    if native_mode:
+        discover = discover or native.discover
+        prober = prober or Prober(cfg.scope, cfg.http_timeout)
+        hosts, native_details = discover(cfg, ports, log=log, prober=prober)
+        port_label = f"{len(ports)} common+extra"
+    else:
+        runner = run_nmap or nmapscan.run
+        hosts = nmapscan.parse(runner(nmapscan.discovery_cmd(cfg, ports)))
+        port_label = f"top-{cfg.top_ports}+{len(cfg.extra_ports)} extra"
     hosts = {ip: h for ip, h in hosts.items() if cfg.scope.allows(ip)}  # defence in depth
+    engine = "native" if native_mode else "nmap"
     disc_end = now_iso()
     ev("scan.run", "info", ",".join(cfg.scope.nmap_targets()), f"discovery: {len(hosts)} hosts up",
-       {"target": ",".join(cfg.scope.nmap_targets()), "ports": f"top-{cfg.top_ports}+{len(cfg.extra_ports)} extra",
+       {"target": ",".join(cfg.scope.nmap_targets()), "ports": port_label,
         "check": "discovery", "started_at": started, "ended_at": disc_end, "result_count": len(hosts),
-        "excluded": cfg.scope.nmap_excludes()})
+        "excluded": cfg.scope.nmap_excludes(), "engine": engine})
 
     svc_start, n_services, n_skipped = now_iso(), 0, 0
-    for ip, host in sorted(hosts.items()):
-        probe_ports = [p for p in host.ports if cfg.scope.may_probe(ip, p)]
-        n_skipped += len(host.ports) - len(probe_ports)
-        if not probe_ports:
-            continue
-        detail = nmapscan.parse(run_nmap(nmapscan.services_cmd(cfg, ip, probe_ports))).get(ip)
-        if detail:
-            for p in probe_ports:
-                if p in detail.ports:
-                    host.ports[p] = detail.ports[p]
-                    n_services += 1
-    ev("scan.run", "info", f"{len(hosts)} hosts", f"service detection: {n_services} services",
-       {"target": f"{len(hosts)} hosts", "ports": "open ports", "check": "service-detection",
-        "started_at": svc_start, "ended_at": now_iso(), "result_count": n_services, "no_probe_skipped": n_skipped})
+    if native_mode:
+        n_services = sum(len(h.ports) for h in hosts.values())
+        ev("scan.run", "info", f"{len(hosts)} hosts", f"native fingerprint: {n_services} services",
+           {"target": f"{len(hosts)} hosts", "ports": "native connect and probes", "check": "service-detection",
+            "started_at": svc_start, "ended_at": now_iso(), "result_count": n_services, "engine": engine})
+    else:
+        for ip, host in sorted(hosts.items()):
+            probe_ports = [p for p in host.ports if cfg.scope.may_probe(ip, p)]
+            n_skipped += len(host.ports) - len(probe_ports)
+            if not probe_ports:
+                continue
+            detail = nmapscan.parse(runner(nmapscan.services_cmd(cfg, ip, probe_ports))).get(ip)
+            if detail:
+                for p in probe_ports:
+                    if p in detail.ports:
+                        host.ports[p] = detail.ports[p]
+                        n_services += 1
+        ev("scan.run", "info", f"{len(hosts)} hosts", f"service detection: {n_services} services",
+           {"target": f"{len(hosts)} hosts", "ports": "open ports", "check": "service-detection",
+            "started_at": svc_start, "ended_at": now_iso(), "result_count": n_services, "no_probe_skipped": n_skipped})
 
     ai_start = now_iso()
     prober = prober or Prober(cfg.scope, cfg.http_timeout)
@@ -74,17 +99,20 @@ def scan(cfg, run_nmap=nmapscan.run, prober=None, log=print) -> tuple[list[dict]
                 ai[found.key()] = found
     ev("scan.run", "info", f"{len(hosts)} hosts", f"AI service checks: {len(ai)} services",
        {"target": f"{len(hosts)} hosts", "ports": "http-like and AI ports", "check": "ai-services",
-        "started_at": ai_start, "ended_at": now_iso(), "result_count": len(ai), "http_requests": prober.requests})
+        "started_at": ai_start, "ended_at": now_iso(), "result_count": len(ai), "http_requests": prober.requests,
+        "engine": engine})
 
     snap = snapshot(hosts, ai)
-    snap["_meta"] = {"started_at": started, "ended_at": now_iso()}
+    if native_details:
+        snap["native"] = native_details
+    snap["_meta"] = {"started_at": started, "ended_at": now_iso(), "engine": engine}
     return events, snap
 
 
-def run(cfg, run_nmap=nmapscan.run, prober=None, sender=None, log=print) -> dict:
+def run(cfg, run_nmap=None, prober=None, sender=None, log=print, discover=None) -> dict:
     t0 = time.monotonic()
     state = State(cfg.state_dir)
-    events, snap = scan(cfg, run_nmap, prober, log)
+    events, snap = scan(cfg, run_nmap, prober, log, discover)
     meta = snap.pop("_meta")
     prev = state.last_snapshot()
     for kind, severity, target, summary, data in changes(prev, snap):
@@ -93,11 +121,11 @@ def run(cfg, run_nmap=nmapscan.run, prober=None, sender=None, log=print) -> dict
     events.append(make_event(cfg.sensor_name, "sensor.health", "info", cfg.sensor_name,
                              f"run done: {len(snap['hosts'])} hosts, {len(snap['ai'])} AI services",
                              {"seconds": round(time.monotonic() - t0, 1), "baseline": prev is None,
-                              "events": len(events)}))
+                              "events": len(events), "engine": meta.get("engine", "nmap")}))
     state.enqueue(events)
     pushed = push(cfg, state, sender, log)
     return {"events": len(events), "pushed": pushed, "outbox": state.outbox_size(),
-            "hosts": len(snap["hosts"]), "ai": len(snap["ai"])}
+            "hosts": len(snap["hosts"]), "ai": len(snap["ai"]), "engine": meta.get("engine", "nmap")}
 
 
 def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0):
