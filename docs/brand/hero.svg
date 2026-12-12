@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="640" viewBox="0 0 1600 640" role="img" aria-labelledby="t d">
+  <title id="t">Photophore: Safe local operations</title>
+  <desc id="d">A dark field of sonar rings with one bioluminescent point, and the Photophore wordmark.</desc>
+  <defs>
+    <radialGradient id="abyss" cx="72%" cy="50%" r="95%">
+      <stop offset="0" stop-color="#0b1a2a"/>
+      <stop offset="0.55" stop-color="#071526"/>
+      <stop offset="1" stop-color="#050d1a"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.30"/>
+      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="corona">
+      <stop offset="0" stop-color="#eafcfa"/>
+      <stop offset="0.35" stop-color="#8df3e6"/>
+      <stop offset="1" stop-color="#3ce0cf"/>
+    </radialGradient>
+    <filter id="soft" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <g id="ring" fill="none" stroke="#0f3346" stroke-width="1.5"/>
+  </defs>
+
+  <rect width="1600" height="640" fill="url(#abyss)"/>
+
+  <g>
+    <circle cx="1200" cy="320" r="400" stroke="#0f3346" stroke-opacity="0.28" fill="none" stroke-width="1.5"/>
+    <circle cx="1200" cy="320" r="300" stroke="#0f3346" stroke-opacity="0.42" fill="none" stroke-width="1.5"/>
+    <circle cx="1200" cy="320" r="210" stroke="#0f3346" stroke-opacity="0.62" fill="none" stroke-width="1.5"/>
+    <circle cx="1200" cy="320" r="130" stroke="#0f3346" stroke-opacity="0.9" fill="none" stroke-width="1.5"/>
+    <circle cx="1200" cy="320" r="255" stroke="#7f97a6" stroke-opacity="0.10" fill="none" stroke-width="1.5" stroke-dasharray="3 26"/>
+    <path d="M1200 320 L1200 80" stroke="#0f3346" stroke-opacity="0.5" stroke-width="1.5"/>
+  </g>
+
+  <g fill="#3ce0cf">
+    <circle cx="1478" cy="150" r="1.6" opacity="0.35"/>
+    <circle cx="982" cy="470" r="1.4" opacity="0.28"/>
+    <circle cx="1382" cy="512" r="1.8" opacity="0.22"/>
+    <circle cx="884" cy="120" r="1.2" opacity="0.30"/>
+    <circle cx="1540" cy="330" r="1.4" opacity="0.18"/>
+  </g>
+
+  <g>
+    <circle cx="1200" cy="320" r="92" fill="url(#halo)"/>
+    <circle cx="1200" cy="320" r="18" fill="#3ce0cf" opacity="0.85" filter="url(#soft)"/>
+    <circle cx="1200" cy="320" r="5.5" fill="url(#corona)"/>
+  </g>
+
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <line x1="112" y1="196" x2="168" y2="196" stroke="#3ce0cf" stroke-width="2"/>
+    <circle cx="182" cy="196" r="3.5" fill="#3ce0cf"/>
+    <text x="110" y="292" font-size="60" font-weight="600" letter-spacing="13" fill="#d6edf2">PHOTOPHORE</text>
+    <text x="112" y="352" font-size="30" font-weight="400" letter-spacing="0.5" fill="#d6edf2">Safe local operations</text>
+    <text x="112" y="390" font-size="19" font-weight="400" letter-spacing="0.2" fill="#7f97a6">Self-hosted defense for the networks that run local AI</text>
+  </g>
+</svg>
