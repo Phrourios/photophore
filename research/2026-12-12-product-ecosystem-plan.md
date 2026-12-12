@@ -345,10 +345,11 @@ restore tests pass.
 
 The first production target is Docker Hub as `docker.io/ttindall/photophore`.
 One image carries the hub and the ingest app; two commands run them. Sensors
-remain separate.
+remain separate. The first public image `0.1.0` was pushed on 2026-12-12 with
+SBOM and provenance attestations. Cosign signing is not done yet.
 
 - Versioned tags plus `latest`, multi-arch linux/amd64 and linux/arm64, SBOM
-  and a signed image. A version tag never moves.
+  and provenance, then a signed image. A version tag never moves.
 - Host networking is required: the hub must bind the host loopback and the
   ingest app must see each sensor's real source address. Do not publish an
   ingest port to the internet.

@@ -4,9 +4,13 @@ This page covers the published Docker image and the Docker Compose path. The
 image is `docker.io/ttindall/photophore`. It holds the hub and the ingest
 app. Sensors are separate.
 
-Status 2026-12-12: the image has not been pushed to Docker Hub yet. The local
-build and run test below passed on this date. The pull and run commands work
-only after the operator pushes the first tag.
+Status 2026-12-12 22:54 UTC: published. The image is public at
+`docker.io/ttindall/photophore:0.1.0` and `:latest`. The multi-arch index
+digest is
+`sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`
+(linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
+The image is not signed with cosign yet. Pull, run and alternate-port checks
+passed on 2026-12-12.
 
 ## What is in the image
 
@@ -160,7 +164,7 @@ Measured on 2026-12-12 on Linux x86_64, Docker Engine 29.9.2:
 | Hub starts, `/login` returns 200 | Tested |
 | Ingest process starts and listens | Tested |
 | Runs as uid 10001, no `.git`, no `tests/` | Tested |
-| Published `docker.io/ttindall/photophore` image | Not pushed; pull does not work yet |
+| Published `docker.io/ttindall/photophore` image | Public; versioned and `latest` tags; SBOM and provenance attached; not cosign-signed yet |
 | Multi-arch `linux/amd64` and `linux/arm64` build | Not tested in this slice |
 | Backup and restore drill | Not run |
 | Upgrade and rollback from a previous tag | Not run |

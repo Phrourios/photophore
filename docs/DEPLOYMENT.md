@@ -127,7 +127,18 @@ host networking on Linux. On a Mac or Windows host, only the UI is supported.
 
 Registry decision, 2026-12-12: the operator chose Docker Hub under
 `docker.io/ttindall/photophore`. That replaces the GHCR option in D4 below.
-The first image is not pushed yet.
+
+The image is published on 2026-12-12:
+
+```sh
+sudo docker pull docker.io/ttindall/photophore:0.1.0
+sudo PHOTOPHORE_TAG=0.1.0 docker compose -f deploy/docker/compose.published.yaml up -d
+```
+
+The multi-arch index digest is
+`sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
+SBOM and provenance attestations are attached. The image is not cosign-signed
+yet. Use a version tag, not `latest`, for a real deployment.
 
 ## C. Debian and Raspberry Pi
 
