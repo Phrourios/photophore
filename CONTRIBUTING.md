@@ -24,6 +24,15 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
+The full test command before a pull request is `python -m pytest -q`. It runs
+the Python suite and the node tests when `node` is on the path. To run the node
+files on their own:
+
+```sh
+node tests/js/sanitize.test.mjs
+node tests/js/drop-crypto.test.mjs
+```
+
 The suite includes node tests under `tests/js/` for the browser crypto and
 sanitize code. pytest runs them and skips them when `node` is not on the
 path. CI runs them, so install Node.js before you push.
@@ -74,6 +83,9 @@ Docs, comments, commit messages and UI text follow the same rules:
 - Imperative subject line, 72 characters or fewer: `scanner: add vLLM
   version check`.
 - The body says why, not only what.
+- No AI attribution. Do not add `Co-Authored-By` trailers for an assistant,
+  "Generated with" lines or robot footers to commits, pull requests, issues
+  or tags.
 
 ## License
 

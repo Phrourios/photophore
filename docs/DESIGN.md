@@ -66,25 +66,25 @@ All tables except `settings` carry `user_id`.
 - `sessions(id, user_id, token_hash, created_at, expires_at, ua)`
 - `ledger(id, user_id, ts, host, purpose, method, url, bytes_out, bytes_in, status, note)`
 - `audits(id, user_id, ts, score)`
-- `audit_checks(id, audit_id, name, status, detail)` — status: pass, warn, fail, skipped
-- `drops(id, user_id, name, mime, size, blob_uuid, mode, kdf_salt, kdf_iters, created_at, expires_at, max_downloads, downloads)` —
-  mode is `key` or `password`. There is no stored key and no password
+- `audit_checks(id, audit_id, name, status, detail)`. Status: pass, warn, fail, skipped
+- `drops(id, user_id, name, mime, size, blob_uuid, mode, kdf_salt, kdf_iters, created_at, expires_at, max_downloads, downloads)`.
+  Mode is `key` or `password`. There is no stored key and no password
   verifier: for key links the key travels in the URL fragment and never
   reaches the server; for password links the AES-GCM auth tag is the
   verifier, so a wrong password simply fails decryption.
 - `drop_blobs(id, drop_id)` maps to `data/drops/<uuid>.bin`; the file name is
   the uuid, stored here
 - `drop_links(id, drop_id, token_hash, expires_at, max_uses, uses)`
-- `optouts(id, user_id, broker_key, status, letter, created_at, updated_at)` —
-  status: todo, sent, confirmed, declined
-- `watch_targets(id, user_id, kind, value, label, created_at)` — kind: email,
+- `optouts(id, user_id, broker_key, status, letter, created_at, updated_at)`.
+  Status: todo, sent, confirmed, declined
+- `watch_targets(id, user_id, kind, value, label, created_at)`. Kind: email,
   username, domain. `value` is stored in the clear because the watch run needs
   it to query breach services; the table lives in the instance database.
 - `watch_runs(id, user_id, ts, source, found)`
 - `watch_events(id, target_id, run_id, ts, source, detail)`
-- `settings(key, value)` — instance-level: `hibp_api_key` (optional, per user
+- `settings(key, value)`. Instance-level: `hibp_api_key` (optional, per user
   it is stored in `user_secrets`), `allow_register`, `first_run_done`
-- `user_secrets(user_id, name, value)` — per-user API keys (HIBP). Mode of
+- `user_secrets(user_id, name, value)`. Holds per-user API keys (HIBP). Mode of
   storage is the instance database; documented, not hidden.
 
 ## Auth
@@ -112,7 +112,7 @@ imports outside `egress.py` and fails the build if any appear.
 
 Browser egress is allowed only for:
 
-- `api.pwnedpasswords.com` — the 5-char prefix range check (scorecard).
+- `api.pwnedpasswords.com`: the 5-char prefix range check (scorecard).
   The page announces this call before making it.
 
 ## Module contracts
