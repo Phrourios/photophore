@@ -1,5 +1,7 @@
 """Photophore app factory."""
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -11,6 +13,32 @@ from .auth import server_secret
 
 BASE = Path(__file__).resolve().parent.parent
 TEMPLATES = Jinja2Templates(directory=str(BASE / "templates"))
+
+
+def human_age(value) -> str:
+    """A UTC timestamp or Unix time as a short relative age, such as '3 h ago'."""
+    if value is None or value == "":
+        return "never"
+    if isinstance(value, (int, float)):
+        stamp = float(value)
+    else:
+        try:
+            stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return ""
+    delta = time.time() - stamp
+    if delta < 0:
+        delta = 0
+    if delta < 60:
+        return "just now"
+    if delta < 3600:
+        return f"{int(delta // 60)} min ago"
+    if delta < 86400:
+        return f"{int(delta // 3600)} h ago"
+    return f"{int(delta // 86400)} d ago"
+
+
+TEMPLATES.env.filters["age"] = human_age
 
 
 @asynccontextmanager

@@ -3,6 +3,64 @@
 {% block content %}
 <h1>{{ auth.username }}</h1>
 
+{% if auth.is_admin and overview %}
+<div class="card">
+  <h2>Admin overview</h2>
+  <p class="muted">Platform health first. Times are UTC with a relative age.</p>
+  <h3 class="sect">Sensors</h3>
+  {% if overview.sensors %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Sensor</th><th>Kind</th><th>Health</th><th>Last seen (UTC)</th></tr></thead>
+    <tbody>
+    {% for s in overview.sensors %}
+      <tr>
+        <td class="mono">{{ s.name }}</td>
+        <td>{{ s.kind }}</td>
+        <td>{% if s.up %}<span class="badge ok">up</span>{% elif s.last_seen %}<span class="badge warn">stale</span>{% else %}<span class="badge error">never</span>{% endif %}</td>
+        <td class="mono">{% if s.last_seen_iso %}{{ s.last_seen_iso }} <span class="muted">{{ s.last_seen | age }}</span>{% else %}never{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No sensors registered yet. <a href="/sensors">Register one</a>.</p>
+  {% endif %}
+</div>
+
+<div class="cards">
+  <a class="card module" href="/scan-ledger">
+    <h2>Network</h2>
+    {% if overview.network.hosts is not none %}
+    <p>{{ overview.network.hosts }} hosts up in the latest discovery <span class="muted">{{ overview.network.ts | age }}</span></p>
+    {% else %}
+    <p class="muted">No discovery run yet.</p>
+    {% endif %}
+    <p class="muted">{{ overview.network.diffs24 }} scan changes in 24 h{% if overview.network.diffs24_by_severity.high %} ({{ overview.network.diffs24_by_severity.high }} high){% endif %}</p>
+  </a>
+  <a class="card module" href="/events?kind=ai.exposure">
+    <h2>Local AI</h2>
+    <p>{{ overview.ai.services }} AI services found</p>
+    <p class="muted">{{ overview.ai.no_auth }} answer without auth</p>
+  </a>
+  <a class="card module" href="/events?kind=pot.hit">
+    <h2>Deception</h2>
+    {% if overview.deception.hits7d %}
+    <p>{{ overview.deception.hits24 }} in 24 h, {{ overview.deception.hits7d }} in 7 d</p>
+    {% else %}
+    <p>No honeypot hits.</p>
+    <p class="muted">Counts start when a honeypot sensor exists.</p>
+    {% endif %}
+  </a>
+  <a class="card module" href="/findings">
+    <h2>Findings</h2>
+    <p>{{ findings | length }} open</p>
+    {% if finding_sev.high or finding_sev.medium %}<p class="muted">{{ finding_sev.high }} high, {{ finding_sev.medium }} medium</p>{% endif %}
+  </a>
+</div>
+{% endif %}
+
 <div class="cards">
   <a class="card module" href="/scorecard">
     <h2>Scorecard</h2>

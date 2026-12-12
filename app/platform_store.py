@@ -15,7 +15,7 @@ import secrets
 import sqlite3
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SITE_ID = 1  # one site per instance; the column is there for later
 
@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS scan_ledger (
   result_count INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_scan_ledger_site ON scan_ledger(site_id, id);
+
+CREATE TABLE IF NOT EXISTS finding_acks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  event_pk INTEGER NOT NULL REFERENCES events(id),
+  target TEXT NOT NULL,
+  finding_code TEXT NOT NULL,
+  acknowledged_at TEXT NOT NULL,
+  acknowledged_by TEXT NOT NULL DEFAULT '',
+  UNIQUE (site_id, event_pk)
+);
+CREATE INDEX IF NOT EXISTS idx_finding_acks_site ON finding_acks(site_id);
 """
 
 SENSOR_KINDS = ("scanner", "honeypot", "dns", "ai-audit", "other")
@@ -424,3 +436,303 @@ def metrics_text(conn, now: float | None = None) -> str:
     lines += ["# HELP photophore_scan_runs Scan runs in the scan ledger.",
               "# TYPE photophore_scan_runs gauge", f"photophore_scan_runs {n_runs}"]
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- overview
+
+def _row_data(row) -> dict:
+    try:
+        data = json.loads(row["data"])
+    except (TypeError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _cutoff_iso(now: float, days: float) -> str:
+    when = datetime.fromtimestamp(now, timezone.utc) - timedelta(days=days)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _unix_iso(value) -> str | None:
+    if value is None:
+        return None
+    return datetime.fromtimestamp(value, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sensor_status(conn, now: float | None = None) -> list[dict]:
+    """Active sensors with an up or stale state and the time they last sent."""
+    now = time.time() if now is None else now
+    out = []
+    for s in conn.execute(
+        "SELECT * FROM sensors WHERE site_id=? AND revoked_at IS NULL ORDER BY name", (SITE_ID,)
+    ):
+        last = s["last_seen"]
+        up = last is not None and 0 <= now - last <= 2 * s["interval_s"]
+        out.append({
+            "name": s["name"], "kind": s["kind"], "label": s["label"],
+            "interval_s": s["interval_s"], "last_seen": last,
+            "last_seen_iso": _unix_iso(last), "up": up,
+        })
+    return out
+
+
+def latest_discovery(conn) -> dict | None:
+    """The most recent scan.run discovery phase: how many hosts answered."""
+    for r in conn.execute(
+        "SELECT * FROM events WHERE site_id=? AND kind='scan.run' ORDER BY id DESC LIMIT 60", (SITE_ID,)
+    ):
+        data = _row_data(r)
+        if data.get("check") == "discovery":
+            return {"ts": r["ts"], "target": r["target"], "hosts": data.get("result_count")}
+    return None
+
+
+def diff_counts(conn, since_ts: str) -> dict:
+    rows = conn.execute(
+        "SELECT severity, COUNT(*) AS n FROM events WHERE site_id=? AND kind='scan.diff' AND ts>=? "
+        "GROUP BY severity",
+        (SITE_ID, since_ts),
+    ).fetchall()
+    by = {r["severity"]: r["n"] for r in rows if r["severity"] in SEVERITIES}
+    return {"total": sum(by.values()), "by_severity": by}
+
+
+def ai_services(conn) -> list[dict]:
+    """Current AI services, rebuilt from ai.exposure events and scan.diff
+    lifecycle events (ai-gone, auth-lost)."""
+    services: dict[str, dict] = {}
+    rows = conn.execute(
+        "SELECT e.* FROM events e WHERE e.site_id=? AND e.kind IN ('ai.exposure','scan.diff') "
+        "ORDER BY e.id",
+        (SITE_ID,),
+    ).fetchall()
+    for r in rows:
+        data = _row_data(r)
+        if r["kind"] == "ai.exposure":
+            if not data.get("service"):
+                continue
+            prev = services.get(r["target"], {})
+            services[r["target"]] = {
+                "target": r["target"],
+                "service": data.get("service") or prev.get("service", ""),
+                "auth": data.get("auth", prev.get("auth", "unknown")),
+                "ts": r["ts"],
+            }
+        elif data.get("change") == "ai-gone":
+            services.pop(r["target"], None)
+        elif data.get("change") == "auth-lost" and r["target"] in services:
+            services[r["target"]]["auth"] = "none"
+    return [services[k] for k in sorted(services)]
+
+
+def pot_counts(conn, now: float | None = None) -> dict:
+    now = time.time() if now is None else now
+    sql = ("SELECT COUNT(*) FROM events WHERE site_id=? "
+           "AND kind IN ('pot.hit','pot.session','pot.canary') AND ts>=?")
+    hits24 = conn.execute(sql, (SITE_ID, _cutoff_iso(now, 1))).fetchone()[0]
+    hits7 = conn.execute(sql, (SITE_ID, _cutoff_iso(now, 7))).fetchone()[0]
+    return {"hits24": hits24, "hits7d": hits7}
+
+
+def overview(conn, now: float | None = None) -> dict:
+    """Everything the admin sees first: sensor health and the pillar counts."""
+    now = time.time() if now is None else now
+    discovery = latest_discovery(conn)
+    diffs = diff_counts(conn, _cutoff_iso(now, 1))
+    services = ai_services(conn)
+    return {
+        "sensors": sensor_status(conn, now),
+        "network": {
+            "hosts": discovery["hosts"] if discovery else None,
+            "ts": discovery["ts"] if discovery else None,
+            "target": discovery["target"] if discovery else None,
+            "diffs24": diffs["total"],
+            "diffs24_by_severity": diffs["by_severity"],
+        },
+        "ai": {
+            "services": len(services),
+            "no_auth": sum(1 for s in services if s["auth"] == "none"),
+            "items": services,
+        },
+        "deception": pot_counts(conn, now),
+    }
+
+
+# ---------------------------------------------------------------- findings
+
+SCAN_FINDING_SEVERITIES = ("medium", "high")
+
+
+def _finding_code(row, data: dict) -> str | None:
+    code = data.get("finding")
+    if isinstance(code, str) and code.strip():
+        return code.strip()[:120]
+    if row["kind"] == "scan.diff":
+        change = data.get("change")
+        if isinstance(change, str) and change.strip():
+            return change.strip()[:120]
+    return None
+
+
+def open_findings(conn) -> list[dict]:
+    """Open findings rebuilt from events, newest first within severity.
+
+    A finding opens on an ai.exposure event with a finding code, or on a
+    medium or high scan.diff. It closes on a later scan.diff whose change is
+    finding-resolved for the same target and code.
+    """
+    rows = conn.execute(
+        "SELECT e.*, s.name AS sensor_name FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        "WHERE e.site_id=? AND e.kind IN ('ai.exposure','scan.diff') ORDER BY e.id",
+        (SITE_ID,),
+    ).fetchall()
+    open_rows: dict[tuple[str, str], object] = {}
+    for r in rows:
+        data = _row_data(r)
+        if r["kind"] == "scan.diff" and data.get("change") == "finding-resolved":
+            code = data.get("finding")
+            if isinstance(code, str) and code.strip():
+                open_rows.pop((r["target"], code.strip()[:120]), None)
+            continue
+        if r["kind"] == "ai.exposure":
+            if not data.get("finding"):
+                continue
+        elif r["severity"] not in SCAN_FINDING_SEVERITIES:
+            continue
+        code = _finding_code(r, data)
+        if not code:
+            continue
+        open_rows[(r["target"], code)] = r
+    acks = {
+        row["event_pk"]: row
+        for row in conn.execute("SELECT * FROM finding_acks WHERE site_id=?", (SITE_ID,)).fetchall()
+    }
+    rank = {sev: i for i, sev in enumerate(SEVERITIES)}
+    out = []
+    for (target, code), r in open_rows.items():
+        ack = acks.get(r["id"])
+        out.append({
+            "event_pk": r["id"],
+            "target": target,
+            "code": code,
+            "severity": r["severity"] if r["severity"] in rank else "info",
+            "ts": r["ts"],
+            "summary": r["summary"],
+            "sensor_name": r["sensor_name"],
+            "acknowledged": ack is not None,
+            "acknowledged_at": ack["acknowledged_at"] if ack else None,
+            "acknowledged_by": ack["acknowledged_by"] if ack else "",
+        })
+    out.sort(key=lambda f: (rank.get(f["severity"], 0), f["ts"]), reverse=True)
+    return out
+
+
+def acknowledge_finding(conn, event_pk: int, by: str = "") -> dict:
+    """Record an admin acknowledgement for the event that opened a finding."""
+    row = conn.execute(
+        "SELECT e.* FROM events e WHERE e.id=? AND e.site_id=?", (event_pk, SITE_ID)
+    ).fetchone()
+    if row is None:
+        raise ValueError("no such finding")
+    data = _row_data(row)
+    if row["kind"] == "ai.exposure":
+        if not data.get("finding"):
+            raise ValueError("that event is not a finding")
+    elif row["kind"] == "scan.diff":
+        if data.get("change") == "finding-resolved" or row["severity"] not in SCAN_FINDING_SEVERITIES:
+            raise ValueError("that event is not a finding")
+    else:
+        raise ValueError("that event is not a finding")
+    code = _finding_code(row, data)
+    if not code:
+        raise ValueError("that event is not a finding")
+    conn.execute(
+        "INSERT INTO finding_acks (site_id, event_pk, target, finding_code, acknowledged_at, "
+        "acknowledged_by) VALUES (?,?,?,?,?,?) ON CONFLICT(site_id, event_pk) DO UPDATE SET "
+        "acknowledged_at=excluded.acknowledged_at, acknowledged_by=excluded.acknowledged_by",
+        (SITE_ID, event_pk, row["target"], code, now_iso(), by[:80]),
+    )
+    conn.commit()
+    return {"event_pk": event_pk, "target": row["target"], "code": code}
+
+
+# ---------------------------------------------------------------- retention
+
+RETENTION_SETTING = "event_retention_days"
+DEFAULT_RETENTION_DAYS = 180
+MIN_RETENTION_DAYS = 1
+MAX_RETENTION_DAYS = 3650
+PRUNE_STATE_SETTING = "event_prune_last"
+PRUNE_MIN_INTERVAL_S = 3600
+
+
+def _get_setting(conn, key: str):
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def _put_setting(conn, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (key, value),
+    )
+
+
+def retention_days(conn) -> int:
+    try:
+        days = int(_get_setting(conn, RETENTION_SETTING))
+    except (TypeError, ValueError):
+        return DEFAULT_RETENTION_DAYS
+    return min(max(days, MIN_RETENTION_DAYS), MAX_RETENTION_DAYS)
+
+
+def set_retention_days(conn, days) -> int:
+    try:
+        days = int(days)
+    except (TypeError, ValueError):
+        raise ValueError("retention must be a whole number of days")
+    if not MIN_RETENTION_DAYS <= days <= MAX_RETENTION_DAYS:
+        raise ValueError(f"retention must be {MIN_RETENTION_DAYS} to {MAX_RETENTION_DAYS} days")
+    _put_setting(conn, RETENTION_SETTING, str(days))
+    conn.commit()
+    return days
+
+
+def prune_events(conn, days: int | None = None, now: float | None = None) -> int:
+    """Delete events older than the retention window, and rows that reference
+    them (scan ledger entries, finding acks). Returns the number deleted."""
+    now = time.time() if now is None else now
+    days = retention_days(conn) if days is None else int(days)
+    cutoff = _cutoff_iso(now, days)
+    ids = [
+        r["id"] for r in conn.execute(
+            "SELECT id FROM events WHERE site_id=? AND received_at < ?", (SITE_ID, cutoff)
+        )
+    ]
+    if not ids:
+        conn.commit()
+        return 0
+    for start in range(0, len(ids), 500):
+        chunk = ids[start:start + 500]
+        marks = ",".join("?" * len(chunk))
+        conn.execute(f"DELETE FROM scan_ledger WHERE event_pk IN ({marks})", chunk)
+        conn.execute(f"DELETE FROM finding_acks WHERE event_pk IN ({marks})", chunk)
+        conn.execute(f"DELETE FROM events WHERE id IN ({marks})", chunk)
+    conn.commit()
+    return len(ids)
+
+
+def maybe_prune(conn, now: float | None = None) -> int:
+    """Prune at most once per hour. The hub calls this on admin page loads."""
+    now = time.time() if now is None else now
+    try:
+        last = float(_get_setting(conn, PRUNE_STATE_SETTING))
+    except (TypeError, ValueError):
+        last = None
+    if last is not None and 0 <= now - last < PRUNE_MIN_INTERVAL_S:
+        return 0
+    pruned = prune_events(conn, now=now)
+    _put_setting(conn, PRUNE_STATE_SETTING, str(now))
+    conn.commit()
+    return pruned
