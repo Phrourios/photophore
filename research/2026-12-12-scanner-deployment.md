@@ -1,6 +1,6 @@
 # Photophore scanner and deployment architecture, 2026-12-12
 
-Read-only research. No repository files were changed. Web sources were accessed on 2026-12-12. All prototypes are under `/tmp/photophore-research/prototype-deploy/`.
+Read-only research. No repository files were changed. Web sources were accessed on 2026-12-12. The prototypes were built in a local scratch directory and are not committed.
 
 Labels:
 
@@ -266,7 +266,7 @@ That is two to three weeks of work, uses the existing hub and ingest, keeps the 
 
 ## 10. Prototypes and static checks
 
-Files under `/tmp/photophore-research/prototype-deploy/`:
+The prototype files were:
 
 - `docker/compose.production.yaml`: hardened compose, limits, logging, healthchecks, no build section.
 - `truenas/photophore-app.yaml`: TrueNAS "Install via YAML" file with host path and UID note.
