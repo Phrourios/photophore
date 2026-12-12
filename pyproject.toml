@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photophore"
+version = "0.1.0"
+description = "Self-hosted exposure, deception and privacy platform for local AI networks."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "Phrourios Security", email = "contact@malcap.org" }]
+keywords = [
+    "security",
+    "self-hosted",
+    "network-scanning",
+    "honeypot",
+    "privacy",
+    "local-ai",
+    "homelab",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: System Administrators",
+    "Natural Language :: English",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+
+# Runtime dependencies mirror requirements.txt minus pytest. The dependency
+# policy is unchanged: standard library first, and every new package needs a
+# reason in the pull request. The browser code has no build step.
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "httpx",
+    "bcrypt",
+    "cryptography",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.urls]
+Homepage = "https://phrourios.com"
+
+[tool.setuptools]
+# This repository is an application, not a library. Install it in editable
+# mode to get the dependencies.
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

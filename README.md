@@ -71,6 +71,11 @@ is enough for the exposure layer.
 Every outbound call is listed in the ledger. The scanner writes a scan
 ledger entry for every probe it sends.
 
+## Documentation
+
+Start at [docs/INDEX.md](docs/INDEX.md) for every guide, design note and
+sensor README.
+
 ## Only scan networks you own or may assess
 
 The scanner sensor sends probes to every address in its scope. Put only

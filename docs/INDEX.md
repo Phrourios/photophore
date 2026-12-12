@@ -1,0 +1,43 @@
+# Documentation index
+
+Every guide in this repository. Start with QUICKSTART for a working box, then
+read DESIGN and PLATFORM before you change code.
+
+## Core guides
+
+| Doc | What it covers |
+|---|---|
+| [QUICKSTART.md](QUICKSTART.md) | One box in 15 minutes: hub, ingest app and scanner. |
+| [DEPLOY.md](DEPLOY.md) | Install, run as a service, tailnet access and first run. |
+| [DESIGN.md](DESIGN.md) | Privacy modules, data model and privacy invariants. |
+| [PLATFORM.md](PLATFORM.md) | Hub and sensor platform: decisions, threat model, rules. |
+| [WHY.md](WHY.md) | Comparison with Security Onion, and when to choose it instead. |
+| [ROADMAP.md](ROADMAP.md) | Phases, targets and what the project will not build. |
+| [BLUEPRINT.md](BLUEPRINT.md) | Build plan, component map and exit criteria per phase. |
+| [ONION.md](ONION.md) | Optional Tor onion service, an operator decision. |
+
+## Reference
+
+| Doc | What it covers |
+|---|---|
+| [brand/BRAND.md](brand/BRAND.md) | Vector assets, palette and usage rules. |
+| [integrations/repograph.md](integrations/repograph.md) | File bridge contract with PhrourRepograph. |
+
+## Sensors
+
+| Doc | What it covers |
+|---|---|
+| [sensors/scanner/README.md](../sensors/scanner/README.md) | Scoped nmap discovery, AI service checks and signed events. |
+| [sensors/host/README.md](../sensors/host/README.md) | Local sockets, AI processes, Docker publishes and UFW rules. |
+| [sensors/honeypot/README.md](../sensors/honeypot/README.md) | Decoy LLM APIs, canaries and decoy keys. |
+
+## Repository root
+
+| Doc | What it covers |
+|---|---|
+| [README.md](../README.md) | Project overview, privacy invariants and status. |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, code rules, writing rules and pull requests. |
+| [SECURITY.md](../SECURITY.md) | How to report a vulnerability and what happens next. |
+| [SUPPORT.md](../SUPPORT.md) | Where to ask for help and what to include. |
+| [CHANGELOG.md](../CHANGELOG.md) | Notable changes per release. |
+| [GLOSSARY.md](../GLOSSARY.md) | Terms used in the docs. |
