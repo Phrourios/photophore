@@ -1,0 +1,14 @@
+# Read by Podman and Docker. Keep data, secrets and dev files out of the
+# build context.
+.git
+.github
+.venv
+data
+**/__pycache__
+**/*.pyc
+.pytest_cache
+*.egg-info
+.env
+tests
+sensors
+docs

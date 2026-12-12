@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Photophore does not work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not go here. Follow SECURITY.md instead.
+        Remove addresses, names, keys and tokens from logs before you paste them.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Hub (UI, accounts, ledgers)
+        - Privacy module (Scorecard, Sanitize, Drop, Optout, Watch)
+        - Ingest app
+        - Scanner sensor
+        - Container files (Containerfile, compose.yaml)
+        - Docs
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: 0.1.0 or a commit sha
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, and how you run it (venv, Podman, Docker, systemd).
+      placeholder: Debian 13, Python 3.13, podman compose
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include error output. Remove private data first.
+      render: text
+    validations:
+      required: true

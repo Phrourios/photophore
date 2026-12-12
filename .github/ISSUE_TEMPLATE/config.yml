@@ -1,0 +1,4 @@
+# Security reports go through SECURITY.md. GitHub shows a "Report a
+# vulnerability" link on the new issue page once private vulnerability
+# reporting is on for the repository.
+blank_issues_enabled: false
