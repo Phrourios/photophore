@@ -3,6 +3,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from .. import config, db as dbmod
+from .. import platform_store as store
 from ..auth import (Auth, change_password, check_csrf, create_session, create_user,
                     csrf_ok, delete_session, valid_username)
 from ..main import TEMPLATES
@@ -156,6 +157,14 @@ def dashboard(request: Request):
         "watch_targets": conn.execute("SELECT COUNT(*) c FROM watch_targets WHERE user_id=?", (auth.user_id,)).fetchone()["c"],
         "ledger_rows": conn.execute("SELECT COUNT(*) c FROM ledger WHERE user_id=?", (auth.user_id,)).fetchone()["c"],
     }
+    overview = findings = None
+    finding_sev = {"high": 0, "medium": 0, "low": 0, "info": 0}
+    if auth.is_admin:
+        store.maybe_prune(conn)  # at most once per hour, see platform_store
+        overview = store.overview(conn)
+        findings = store.open_findings(conn)
+        for f in findings:
+            finding_sev[f["severity"]] = finding_sev.get(f["severity"], 0) + 1
     return TEMPLATES.TemplateResponse(
         request,
         "dashboard.html",
@@ -164,6 +173,9 @@ def dashboard(request: Request):
             "csrf": auth.csrf(),
             "latest_audit": latest_audit,
             "counts": counts,
+            "overview": overview,
+            "findings": findings,
+            "finding_sev": finding_sev,
             "egress_hosts": config.EGRESS_ALLOWLIST,
             "browser_egress": config.BROWSER_EGRESS,
         },

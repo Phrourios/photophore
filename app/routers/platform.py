@@ -110,6 +110,53 @@ def events_page(request: Request, kind: str = "", severity: str = ""):
     })
 
 
+def _findings_page(request, auth, status: int = 200, **extra):
+    ctx = {
+        "auth": auth, "csrf": auth.csrf(),
+        "findings": store.open_findings(auth.conn),
+        "retention_days": store.retention_days(auth.conn),
+    }
+    ctx.update(extra)
+    return TEMPLATES.TemplateResponse(request, "findings.html", ctx, status_code=status)
+
+
+@router.get("/findings", response_class=HTMLResponse)
+def findings_page(request: Request):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    store.maybe_prune(auth.conn)
+    return _findings_page(request, auth)
+
+
+@router.post("/findings/ack")
+def finding_acknowledge(request: Request, event_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        store.acknowledge_finding(auth.conn, event_pk, auth.username)
+    except ValueError:
+        return Response(status_code=404)
+    return RedirectResponse("/findings", status_code=303)
+
+
+@router.post("/findings/retention", response_class=HTMLResponse)
+def finding_retention(request: Request, days: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        store.set_retention_days(auth.conn, days)
+    except ValueError as exc:
+        return _findings_page(request, auth, error=str(exc), status=400)
+    return RedirectResponse("/findings", status_code=303)
+
+
 @router.get("/scan-ledger", response_class=HTMLResponse)
 def scan_ledger_page(request: Request):
     auth, deny = _admin(request)

@@ -6,7 +6,7 @@ from app import platform_store as store
 from tests.conftest import csrf_of
 from tests.helpers import make_user
 
-PAGES = ("/sensors", "/events", "/scan-ledger")
+PAGES = ("/sensors", "/events", "/scan-ledger", "/findings")
 
 
 def test_signed_out_goes_to_login(client):
@@ -25,6 +25,7 @@ def test_non_admin_gets_404(admin_client):
         assert admin_client.get(path).status_code == 404, path
     assert admin_client.post("/sensors", data={"name": "x-sensor"}).status_code == 404
     assert "/sensors" not in admin_client.get("/dashboard").text
+    assert "/findings" not in admin_client.get("/dashboard").text
 
 
 def test_admin_registers_sensor_and_sees_key_once(admin_client):
