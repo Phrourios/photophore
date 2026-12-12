@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Integrations{% endblock %}
+{% block content %}
+<h1>Integrations</h1>
+<p class="muted">Other tools that plug into Photophore. Each one runs inside the hub, reads its tool's data from local files, and writes only through the hub's own store. Events from an integration appear under the sensor <span class="mono">integ-&lt;name&gt;</span>.</p>
+
+{% if ran %}<p class="card">Sync of <span class="mono">{{ ran.name }}</span> finished: <span class="badge {{ 'ok' if ran.status == 'ok' else 'pending' if ran.status in ('inputs-only', 'unavailable') else 'error' }}">{{ ran.status }}</span></p>{% endif %}
+
+{% for c in cards %}
+<div class="card">
+  <h2>{{ c.title }}
+    {% if c.status.available %}<span class="badge ok">available</span>{% else %}<span class="badge pending">not available</span>{% endif %}
+  </h2>
+  <p class="muted">{{ c.description }}</p>
+  {% if c.status.reason %}<p class="muted">{{ c.status.reason }}</p>{% endif %}
+
+  {% if c.name == 'repograph' and c.status.graph %}
+  <p class="mono">{{ c.status.graph.repositories }} repositories, {{ c.status.graph.nodes }} nodes, {{ c.status.graph.edges }} edges, {{ c.status.graph.dependencies }} dependencies, {{ c.status.graph.advisories }} advisories{% if c.status.observations %}; ping map {{ c.status.observations.up }}/{{ c.status.observations.targets }} hosts up{% endif %}</p>
+  {% if c.status.ui_url %}<p><a href="{{ c.status.ui_url }}">Open Repograph</a></p>{% endif %}
+  {% endif %}
+  {% if c.name == 'exploitgraph' %}
+  <p class="mono">command: {{ c.status.command or 'not found' }}; OSV file: {{ c.status.osv_path or 'not set' }}{% if c.status.osv_path and not c.status.osv_present %} (missing){% endif %}</p>
+  {% endif %}
+
+  {% if c.last %}
+  <p>Last sync <span class="mono">{{ c.last.ended_at }}</span>: <span class="badge {{ 'ok' if c.last.status == 'ok' else 'pending' if c.last.status in ('inputs-only', 'unavailable') else 'error' }}">{{ c.last.status }}</span>
+    {% if c.last.summary.events is defined %} {{ c.last.summary.events }} new event(s).{% endif %}
+    {% if c.last.summary.reason %} {{ c.last.summary.reason }}.{% endif %}
+    {% if c.last.summary.error %} <span class="error">{{ c.last.summary.error }}</span>{% endif %}
+  </p>
+  {% if c.last.summary.counts %}<p class="mono">{% for k, v in c.last.summary.counts|dictsort %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.last.summary.unlisted %}<p>Hosts the scanner found that Repograph does not list: <span class="mono">{{ c.last.summary.unlisted|join(', ') }}</span></p>{% endif %}
+  {% if c.last.summary.unmapped_products %}<details><summary>Products with no OSV package mapping ({{ c.last.summary.unmapped_products|length }})</summary><p class="mono">{{ c.last.summary.unmapped_products|join(', ') }}</p></details>{% endif %}
+  {% else %}
+  <p class="muted">Never synced.</p>
+  {% endif %}
+
+  {% if c.files %}<p>Files: {% for f in c.files %}<a class="mono" href="/integrations/{{ c.name }}/files/{{ f }}">{{ f }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+  <form method="post" action="/integrations/{{ c.name }}/sync" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">Sync now</button>
+  </form>
+
+  <details>
+    <summary>Settings</summary>
+    <form method="post" action="/integrations/{{ c.name }}/settings">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="grid2">
+      {% for key, value, default, help in c.settings %}
+        <label>{{ key }} <input type="text" name="{{ key }}" value="{{ value }}" placeholder="{{ default }}"><span class="muted">{{ help }}</span></label>
+      {% endfor %}
+      </div>
+      <button type="submit">Save settings</button>
+    </form>
+  </details>
+</div>
+{% endfor %}
+{% endblock %}
