@@ -56,8 +56,12 @@ credentials and no user data.
   catalog yet, so the one-command path is not public until the beta opens.
   The scripts are in
   [deploy/community-scripts/README.md](deploy/community-scripts/README.md).
-- **Docker Compose.** Hub and ingest with host networking, health checks and
-  a data volume. See [compose.yaml](compose.yaml).
+- **Docker Hub image.** `docker pull docker.io/ttindall/photophore:0.1.0`,
+  then use [deploy/docker/compose.published.yaml](deploy/docker/compose.published.yaml).
+  Host networking, the loopback bind, backup and rollback are in
+  [deploy/docker/README.md](deploy/docker/README.md).
+- **Docker Compose from source.** Hub and ingest with host networking, health
+  checks and a data volume. See [compose.yaml](compose.yaml).
 - **Debian and Raspberry Pi 5.** `scripts/install.sh` for a user install, or
   the appliance path in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Manual.** [docs/QUICKSTART.md](docs/QUICKSTART.md), about 15 minutes.

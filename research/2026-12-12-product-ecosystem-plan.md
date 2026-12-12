@@ -262,6 +262,50 @@ core must work with no external scanner installed. Nessus `.nessus` files,
 Greenbone results, Nuclei and osquery can be imported by separate adapters
 when those products are already present.
 
+## Rapid exposure watch
+
+The front line is a feed and match pipeline, not a nightly scan. Photophore
+watches exploited-vulnerability and advisory feeds, matches them against the
+local inventory, and alerts in three states: confirmed, needs investigation,
+or not affected. A missing check is never clean.
+
+The first sources are CISA KEV, NVD 2.0 deltas, OSV, GitHub Advisory, CISA
+Vulnrichment and FIRST EPSS. The watcher uses conditional requests, hashes,
+backoff and the egress ledger. It normalises records, matches packages,
+versions, CPEs and fingerprints, and stores the basis for every match.
+
+Emergency scanners such as the Nemesis IIS gist and the PHP2Shell class are
+active tools. They do not run automatically and they do not enter the hub.
+The hub alerts on a passive match, can offer a signed scoped check pack, and
+can import the output of an isolated external run. Each active run needs an
+explicit authorization record.
+
+The detailed design, latency budget and first four-week slice are in
+`research/2026-12-12-rapid-exposure.md`.
+
+## Self-feeding pipeline
+
+The ecosystem feeds itself local evidence. It does not harvest user data by
+default.
+
+- MalCap supplies endpoint inventory, scan verdicts, detections and
+  quarantine actions. The first version is opt-in per device and uses the
+  signed event contract. It is a Phase 1 scanner today, so do not call the
+  combined product a working EDR yet.
+- The honeypot supplies attacker attempts, tool calls, canary hits and decoy
+  keys. That is the live attack signal: what is being tried now, and which
+  local exposure attracts it.
+- TelemetryTrust supplies an integrity verdict for the telemetry that feeds
+  the matcher.
+- Repograph and ExploitGraph supply code, package and reachability evidence
+  in their own lanes.
+
+Every hop is signed, scoped and ledgered where it leaves a process. A local
+signal can raise confidence or create a needs-investigation finding. It
+cannot mark an exposure confirmed without an authorized check or a named
+local fact. No component auto-runs an exploit, and no component blocks
+silently.
+
 ## Expert domain area
 
 Working title: **The LAIOS Reference**. LAIOS means Local AI Operations
@@ -299,12 +343,22 @@ restore tests pass.
 
 ### Docker
 
-- Pinned image digest, multi-arch build, SBOM and a signed image.
-- Health checks, restart policy, a data volume and a documented backup and
+The first production target is Docker Hub as `docker.io/ttindall/photophore`.
+One image carries the hub and the ingest app; two commands run them. Sensors
+remain separate. The first public image `0.1.0` was pushed on 2026-12-12 with
+SBOM and provenance attestations. Cosign signing is not done yet.
+
+- Versioned tags plus `latest`, multi-arch linux/amd64 and linux/arm64, SBOM
+  and provenance, then a signed image. A version tag never moves.
+- Host networking is required: the hub must bind the host loopback and the
+  ingest app must see each sensor's real source address. Do not publish an
+  ingest port to the internet.
+- Health checks, restart policy, a `/data` volume and a documented backup and
   restore. Use SQLite `VACUUM INTO` or the online backup path while WAL is on.
 - A schema version table and forward-only migrations. A failed migration
   stops the container; it never serves half a schema.
 - Upgrade and rollback test from the previous minor release.
+- The operator runs `docker login`; the repository never stores a token.
 - Compose remains the reference deployment.
 
 ### TrueNAS SCALE
@@ -425,8 +479,8 @@ docs, review and merge order.
 
 | Agent | Branch and worktree | Owns | Does not touch |
 |---|---|---|---|
-| Telemetry core | `feat/telemetry-mvp` in `Photophore-wt/telemetry` | `net_rollups`, aggregator, `unifi`, `opnsense`, `dnswatch`, telemetry page, `docs/TELEMETRY.md`; proposes the event-kind gate patch to the main agent | scanner, packaging, built-in integrations, shared gate files |
-| Scanner and production | `feat/scanner-prod` in `Photophore-wt/scanner` | native scanner, check packs, Docker image, TrueNAS and Synology files, migration and backup tests | event kinds, telemetry sensors, hub UI outside scanner pages |
+| Telemetry core | `feat/telemetry-mvp` in its own worktree | `net_rollups`, aggregator, `unifi`, `opnsense`, `dnswatch`, telemetry page, `docs/TELEMETRY.md`; proposes the event-kind gate patch to the main agent | scanner, packaging, built-in integrations, shared gate files |
+| Scanner and production | `feat/scanner-prod` in its own worktree | native scanner, check packs, Docker image, TrueNAS and Synology files, migration and backup tests | event kinds, telemetry sensors, hub UI outside scanner pages |
 
 The main agent owns `app/platform_store.py`, `sdk/photophore_sdk/contract.py`,
 `AGENTS.md`, `CHANGELOG.md`, the PR queue and cross-repo contracts. A subagent
@@ -478,6 +532,22 @@ failed migration stops the container.
 
 Gate: 7 days under 50 MB; all six questions answer; no hub egress; no packet
 capture and no TLS interception; existing tests unchanged.
+
+### Stage 1b: rapid exposure watch, weeks 3 to 8
+
+- KEV watcher with conditional requests, a feed hash, backoff and a feed
+  health row.
+- Normalized advisory and match tables. Match scanner, host and agent
+  inventory with the basis shown.
+- Tri-state findings and alerts for confirmed and needs-investigation. Never
+  report a missing check as clean.
+- OSV and EPSS next, then NVD deltas and GitHub Advisory.
+- Active checks stay opt-in. External scanners run in the lab and return
+  evidence; the hub never executes them.
+
+Gate: a seeded KEV record matches a seeded asset in under one minute; every
+alert names the feed date and the local evidence; latency p50 and p95 are
+published.
 
 ### Stage 2: native scanner and Docker production, weeks 6 to 12
 

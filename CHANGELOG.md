@@ -69,6 +69,14 @@ First public release. Nothing below is released yet.
 - `Containerfile` and `compose.yaml` for the hub and the ingest app: non-root
   user, data in a named volume, hub on 127.0.0.1:8420 and ingest on
   127.0.0.1:8421 by default.
+- Production Docker image: OCI labels and a version build arg, no tests or
+  `.git` in the image, a login-page health check. Published-image compose
+  file `deploy/docker/compose.published.yaml` for
+  `docker.io/ttindall/photophore`, and `scripts/publish-image.sh` for a
+  multi-arch build with optional SBOM and provenance. The first public image
+  was pushed on 2026-12-12 as `0.1.0` and `latest`, with SBOM and provenance
+  attestations. Host, backup and rollback notes are in
+  `deploy/docker/README.md`.
 - CI on Python 3.12 and 3.13 with the node-based browser tests, actions
   pinned by commit SHA.
 - `SECURITY.md`, `CONTRIBUTING.md`, issue templates and a pull request

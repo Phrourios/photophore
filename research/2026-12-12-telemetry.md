@@ -1,8 +1,8 @@
 # Photophore telemetry: native sensors for network, web protection and stats
 
 Status: research and design note, not committed. Date: 2026-12-12. Author: telemetry architect (subagent).
-Repository read only: `/home/tcrypt/Work/phrourios/security/Photophore`, no file changed.
-Prototype: `/tmp/photophore-research/prototype-telemetry/` (17 offline tests pass, see section 13).
+Repository read only: Photophore, no file changed.
+Prototype: a local scratch directory, not committed (17 offline tests passed, see section 13).
 
 Labels used below: **(fact)** measured or read from a source this session; **(estimate)** a reasoned
 number, not measured; **(opinion)** a design judgement. Every external claim carries a URL and an
@@ -420,7 +420,7 @@ to local APIs and DNS metadata. No cloud, no packet capture, no TLS interception
 
 ## 13. Prototype
 
-Path: `/tmp/photophore-research/prototype-telemetry/`
+Prototype path: a local scratch directory, not committed.
 
 - `telemetry.py`: frozen envelope, kinds and roles, additive-rule validator, top-N + other folding,
   deterministic output.
