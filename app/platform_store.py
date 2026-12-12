@@ -100,7 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_integration_runs ON integration_runs(name, id);
 
 """
 
-SENSOR_KINDS = ("scanner", "honeypot", "host", "dns", "ai-audit", "other")
+SENSOR_KINDS = ("scanner", "honeypot", "host", "dns", "ai-audit", "ext", "other")
 # Integrations run inside the hub. Their sensor rows have no key, so nothing
 # can send events as an integration through the ingest app.
 INTEGRATION_SENSOR_KIND = "integration"
@@ -109,6 +109,7 @@ EVENT_KINDS = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary",
     "host.inventory", "host.exposure", "sensor.health",
+    "ext.finding", "ext.clear",
 )
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
@@ -118,6 +119,9 @@ KINDS_BY_SENSOR = {
     "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),
     "ai-audit": ("ai.exposure", "sensor.health"),
+    # An external plugin reports findings the hub cannot see by itself. A
+    # scanner or honeypot key cannot write these kinds.
+    "ext": ("ext.finding", "ext.clear", "sensor.health"),
     "other": ("sensor.health",),
 }
 # Kinds only an integration may write (never accepted from the ingest app).
