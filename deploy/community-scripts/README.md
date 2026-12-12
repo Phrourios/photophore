@@ -65,28 +65,55 @@ What to check after a run:
 - the scanner CT has no `/etc/photophore-scanner/key` and no enabled timer;
 - `systemctl is-enabled photophore-scanner.timer` prints `disabled`.
 
+## Readiness, 2026-12-12
+
+These scripts are a local test pair. They are not ready for an upstream
+pull request. The blocker is eligibility, not only code.
+
+- New application scripts go to `community-scripts/DevScripts`, never to
+  `ProxmoxVE`. A new-script pull request against `ProxmoxVE` is closed
+  without review.
+- DevScripts requires an application at least 6 months old, actively
+  maintained, with 1,000 or more GitHub stars and official release tarballs.
+  Photophore was created on 2026-12-12 and has 0 stars on that date.
+- The application must be tested on a real Proxmox VE host and an Incus host.
+- The pair must use the `core` helpers, `setup_uv` for Python, a
+  `json/<slug>.json` record, and no Docker, NMAP or external installer.
+
+Read `research/2026-12-12-proxmox-helper-readiness.md` for the full gap list
+and sources. Do not open the upstream pull request until the eligibility
+limits pass.
+
 ## Before the DevScripts PR
 
-1. Make the repository public and tag the release. The pair cannot work from
-   a private URL.
-2. Create the DevScripts fork, branch, and put the files at the repository
-   root as `ct/photophore.sh`, `ct/photophore-scanner.sh`,
-   `install/photophore-install.sh` and
-   `install/photophore-scanner-install.sh`. Drop the branch URL from this
-   README.
-3. Add an ASCII header for each app to the `core` repository at
-   `headers/ct/photophore` and `headers/ct/photophore-scanner`. Without one,
-   `header_info` prints the fallback header.
-4. Set the checksum default: replace `PHOTOPHORE_SHA256="${PHOTOPHORE_SHA256:-}"`
-   with the tag's sha256 in both install scripts.
-5. Confirm the resource defaults still match the validated LXC: hub 1 core,
+These steps remain after eligibility passes. They do not remove the age and
+star requirements.
+
+1. Keep the repository public and the release tarball stable. `v0.1.0` is
+   currently marked pre-release on GitHub; DevScripts expects a normal
+   release, or `GH_INCLUDE_PRERELEASE=1` in the update check.
+2. Rewrite both install scripts to the DevScripts template. Use
+   `fetch_and_deploy_gh_release`, `setup_uv` and `uv`; do not run
+   `scripts/install-appliance.sh` from the tarball. Do not install NMAP; use
+   the native scanner path.
+3. Add `json/photophore.json` and `json/photophore-scanner.json` with the
+   name, slug, categories, type, platforms, resources, ports, repository,
+   logo, description and notes.
+4. Add `_CS_DEFAULT_URL` and the current `_cs_boot` lines to both `ct/`
+   scripts. Confirm `var_arm64` from a real arm64 test, not by assumption.
+5. Add `create_backup` and `restore_backup` around the hub update so
+   `/etc/photophore` and `/var/lib/photophore` survive.
+6. Confirm the resource defaults still match the validated LXC: hub 1 core,
    512 MB, 4 GB; scanner 1 core, 256 MB, 2 GB; both Debian 13 and
    unprivileged.
-6. Run `shellcheck` on all four files and `bash -n`. DevScripts CI checks
-   shellcheck and the engine contract.
-7. Confirm the `Source:` line, the MIT license line and `var_tags` are right.
+7. Run `shellcheck` on all files, `bash -n`, and a real install, update and
+   rollback on Proxmox VE and Incus. Record the commands and results in the
+   pull request.
+8. Confirm the `Source:` line, the MIT license line and `var_tags` are right.
    Remove any local path, host name or lab address from the scripts.
-8. Open the PR with the pair, the logo and one short sentence per script.
+9. Fork `DevScripts`, open the pull request with the three files per app,
+   and fill the template, including the AI-use disclosure. Maintainers
+   promote accepted scripts to `ProxmoxVE`.
 
 `update_script` in both `ct/` scripts follows the latest GitHub release through
 `check_for_gh_release` and `fetch_and_deploy_gh_release`. The install halves
