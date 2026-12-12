@@ -8,7 +8,7 @@ import ssl
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 MAX_BODY = 512 * 1024
 USER_AGENT = "photophore-scanner/0.1 (+self-audit)"
@@ -46,6 +46,7 @@ class Response:
     status: int
     body: bytes
     content_type: str = ""
+    headers: dict = field(default_factory=dict)  # lower-case names, for header rules
 
     def json(self):
         try:
@@ -74,13 +75,19 @@ class Prober:
         deadline = time.monotonic() + self.timeout * 2
         try:
             with opener.open(req, timeout=self.timeout) as r:
-                return Response(r.status, _read_capped(r, deadline), r.headers.get("content-type", ""))
+                try:
+                    body = _read_capped(r, deadline)
+                except Exception:
+                    body = b""  # a stream that never closes still answers with status and headers
+                return Response(r.status, body, r.headers.get("content-type", ""),
+                                {k.lower(): v for k, v in r.headers.items()})
         except urllib.error.HTTPError as e:
             try:
                 body = _read_capped(e, deadline)
             except Exception:
                 body = b""
-            return Response(e.code, body, e.headers.get("content-type", "") if e.headers else "")
+            return Response(e.code, body, e.headers.get("content-type", "") if e.headers else "",
+                            {k.lower(): v for k, v in e.headers.items()} if e.headers else {})
         except Exception:
             return None
 

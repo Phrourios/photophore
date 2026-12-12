@@ -49,16 +49,36 @@ def load_checks(checks_dir: Path) -> list[dict]:
 
 
 def _identified(rule: dict, resp) -> bool:
-    if resp is None or resp.status != 200:
+    """Match one identify (or confirm) rule against a response.
+
+    Default is a 200 JSON object with the named keys. Two optional extensions
+    let a rule match without a JSON body:
+      status                 an HTTP status, or a list of them, instead of 200
+      content_type_contains  a substring that must appear in Content-Type
+      header_contains        header name -> substring that must appear in it
+    A rule with no json_keys, json_equals, status or content_type_contains
+    still never matches, so existing checks behave as before.
+    """
+    if resp is None:
         return False
-    data = resp.json()
-    if not isinstance(data, dict):
+    wanted = rule.get("status", 200)
+    allowed = wanted if isinstance(wanted, (list, tuple, set)) else [wanted]
+    if resp.status not in allowed:
+        return False
+    for name, needle in (rule.get("header_contains") or {}).items():
+        got = (resp.headers or {}).get(name.lower(), "")
+        if str(needle).lower() not in str(got).lower():
+            return False
+    ct_rule = rule.get("content_type_contains")
+    if ct_rule is not None and ct_rule.lower() not in (resp.content_type or "").lower():
         return False
     if "json_keys" in rule:
-        return all(k in data for k in rule["json_keys"])
+        data = resp.json()
+        return isinstance(data, dict) and all(k in data for k in rule["json_keys"])
     if "json_equals" in rule:
-        return all(json_get(data, k) == v for k, v in rule["json_equals"].items())
-    return False
+        data = resp.json()
+        return isinstance(data, dict) and all(json_get(data, k) == v for k, v in rule["json_equals"].items())
+    return "status" in rule or ct_rule is not None
 
 
 class Checker:
