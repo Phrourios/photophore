@@ -4,8 +4,9 @@ Self-hosted home network defense and privacy. One instance per household,
 running on your own machine, reached only through your tailnet.
 
 The platform side (network sensors, honeypot, local AI safety) is being
-built: see [docs/PLATFORM.md](docs/PLATFORM.md). The hub and its ingest app
-exist; the sensors do not yet.
+built: see [docs/PLATFORM.md](docs/PLATFORM.md). The hub, its ingest app and
+the scanner sensor ([sensors/scanner](sensors/scanner/README.md)) exist; the
+honeypot is next.
 
 The privacy modules answer five questions about you:
 

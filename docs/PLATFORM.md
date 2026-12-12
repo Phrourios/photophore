@@ -1,7 +1,7 @@
 # Photophore platform design
 
-Status: approved 2026-12-12. Step 2 of the roadmap (hub tables, ingest app,
-admin pages) is built; the sensors are not. `DESIGN.md` stays the contract for the privacy modules; this note
+Status: approved 2026-12-12. Roadmap steps 2 (hub, ingest app) and 3 (scanner
+sensor) are built; the honeypot is next. `DESIGN.md` stays the contract for the privacy modules; this note
 adds the network, deception and local AI parts and the rules they follow.
 
 ## Decisions (2026-12-12)
@@ -109,9 +109,9 @@ plain LAN and a honeypot that is cut off from the rest.
 
 ## Sensor rules
 
-- S1. Scope file. A sensor acts only on targets in its `scope.yaml`. A
+- S1. Scope file. A sensor acts only on targets in its `scanner.toml` `[scope]`. A
   target outside the file is refused, in code, before any packet leaves.
-- S2. Deny list. `scope.yaml` has a `deny` list that wins over every
+- S2. Deny list. `scanner.toml` `[scope]` has a `deny` list that wins over every
   include. The default config ships with an empty deny list; each site adds
   its own.
 - S3. Scan ledger. Every probe run is logged (target, ports, check,
@@ -156,7 +156,7 @@ One JSON object per event, sent in batches:
 ## Scanner sensor (v0.1)
 
 - Discovery and service detection with nmap, parsed from XML.
-- `checks/*.yaml`: one file per service fingerprint. Each check names the
+- `checks/*.toml`: one file per service fingerprint. Each check names the
   probe (HTTP path, expected fields), what it records and the severity.
 - AI service checks at v0.1: llama-swap, llama.cpp server, Ollama,
   LM Studio server, vLLM, Open WebUI, ComfyUI. Each one records bind
@@ -210,7 +210,12 @@ Honeypot rules:
    `app/platform_store.py`, `app/signing.py`, `app/ingest.py`,
    `app/routers/platform.py`, `scripts/run_ingest.py`,
    `tests/test_ingest.py`, `tests/test_platform_pages.py`.
-3. Scanner sensor with the AI service checks.
+3. Scanner sensor with the AI service checks. Done 2026-12-12:
+   `sensors/scanner/` (stdlib plus nmap), `tests/test_scanner.py`. Deployed
+   as CT 305 on ttindallv3 (10.0.0.12), nightly at 03:17 America/Denver.
+   Config moved from YAML to TOML so the sensor needs only the standard
+   library. Scope gained `no_probe`: ports found by SYN scan only, with no
+   version detection or HTTP, for services a full connection could wake.
 4. Honeypot sensor with canned replies and decoy keys. The scanner must flag
    it as an exposed, unauthenticated LLM API.
 5. Analyst digests over scanner and honeypot events. Alerts out of the hub.

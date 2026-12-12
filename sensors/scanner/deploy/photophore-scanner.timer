@@ -2,7 +2,8 @@
 Description=Nightly Photophore scanner run
 
 [Timer]
-OnCalendar=*-*-* 03:17:00
+# Set the zone: a CT clock is usually UTC.
+OnCalendar=*-*-* 03:17:00 America/Denver
 RandomizedDelaySec=15m
 Persistent=true
 
