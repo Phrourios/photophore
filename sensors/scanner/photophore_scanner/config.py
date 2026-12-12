@@ -24,6 +24,12 @@ class Config:
     nmap: str = "nmap"
     nmap_services: Path = Path("/usr/share/nmap/nmap-services")
     privileged: bool = True
+    # Native engine (sensors/scanner/photophore_scanner/native.py). Off by
+    # default so an existing install keeps the nmap path until it opts in.
+    native: bool = False
+    native_timeout: float = 0.5
+    native_workers: int = 64
+    native_max_hosts: int = 4096
 
 
 def load(path: str | Path) -> Config:
@@ -50,7 +56,17 @@ def load(path: str | Path) -> Config:
         timing=int(scan.get("timing", 3)),
         http_timeout=float(scan.get("http_timeout", 4.0)),
         privileged=bool(scan.get("privileged", True)),
+        native=bool(scan.get("native", False)),
+        native_timeout=float(scan.get("native_timeout", 0.5)),
+        native_workers=int(scan.get("native_workers", 64)),
+        native_max_hosts=int(scan.get("native_max_hosts", 4096)),
     )
+    if not 0.1 <= cfg.native_timeout <= 10:
+        raise ValueError("scan.native_timeout must be 0.1 to 10 seconds")
+    if not 1 <= cfg.native_workers <= 256:
+        raise ValueError("scan.native_workers must be 1 to 256")
+    if not 1 <= cfg.native_max_hosts <= 65536:
+        raise ValueError("scan.native_max_hosts must be 1 to 65536")
     if "checks_dir" in scan:
         cfg.checks_dir = Path(scan["checks_dir"])
     if "nmap" in scan:

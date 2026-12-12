@@ -2,7 +2,8 @@
 
 Finds what is on your network, what changed since the last run, and which
 AI services answer without authentication. Sends signed events to the
-Photophore ingest app. Python standard library plus the `nmap` binary.
+Photophore ingest app. Python standard library plus the optional `nmap`
+binary; the native engine needs no external scanner.
 
 ## What a run does
 
@@ -20,7 +21,58 @@ Photophore ingest app. Python standard library plus the `nmap` binary.
    through wait for the next run.
 
 Each phase also sends a `scan.run` event, so the hub's scan ledger shows
-what was probed, when, and how many results came back.
+what was probed, when, and how many results came back. The data carries
+`engine` (`nmap` or `native`).
+
+## Engines
+
+Two engines share the same scope rules, checks, diff and events:
+
+- nmap (default, needs the `nmap` binary): a SYN scan of the top ports and
+the AI ports, then `-sV --version-light`. A SYN scan never completes a
+connection. The packaged product does not ship nmap; a user installs it.
+- native (opt-in, `scan.native = true`): a TCP connect scan of a built-in
+common port list plus `extra_ports`, then read-only HTTP, HTTPS and TLS
+probes. No nmap binary and no raw sockets.
+
+An explicit nmap runner still wins when one is passed in code, so the
+option can be rolled out per host.
+
+### Native engine: what it measures
+
+- Connect scan: one completed TCP connection per port. No packet capture
+and no raw socket.
+- HTTP and HTTPS: one GET `/`, then status, Server header, the presence of
+`strict-transport-security`, `content-security-policy`,
+`x-content-type-options`, `x-frame-options`, `referrer-policy` and
+`permissions-policy`, plus the redirect target.
+- TLS: one handshake. Protocol, cipher name and bits, certificate subject,
+issuer, SANs, expiry and an `expired` flag, read with `cryptography`.
+- Fingerprint: a service label with a fixed confidence and the evidence
+behind it (`0.9` banner or check rule, `0.7` HTTP response, `0.6` TLS
+handshake, `0.3` well-known port only). The label is a fingerprint, not a
+vulnerability verdict.
+
+Evidence goes to the hub in the existing `scan.host` event under
+`raw_native` (capped JSON) and in the local snapshot. The native engine
+adds no event kind.
+
+### Native engine: limits
+
+- A connect scan completes a connection, so `no_probe` ports are skipped
+entirely. Only the nmap SYN scan can find them without connecting. If a
+port must be seen but not touched, keep nmap for that host.
+- A host counts as up only when a probed port answers. ICMP and ARP
+discovery need a raw socket, so a host with every probed port filtered is
+missed. Use nmap where that matters.
+- The scan refuses a scope larger than `native_max_hosts` (default 4096)
+rather than scan part of it. Narrow `scope.include` or raise the cap.
+- IPv6 addresses are connect-scanned, but the HTTP and HTTPS probes use
+IPv4-style URLs in this slice, so an IPv6 host gets a port result without
+an HTTP fingerprint.
+- Version and advisory matching is not part of this slice. The native
+engine does not map a fingerprint to a CVE, and no result says
+"vulnerable".
 
 ## Events
 
@@ -38,7 +90,9 @@ Text a remote host controls (banners, versions, model names) goes only in
 ## Install (Debian 13 LXC)
 
 ```sh
-apt-get install --no-install-recommends nmap python3 ca-certificates
+apt-get install --no-install-recommends python3 ca-certificates
+# optional, for the nmap engine only:
+apt-get install --no-install-recommends nmap
 useradd --system --home /var/lib/photophore-scanner --shell /usr/sbin/nologin photophore
 mkdir -p /opt/photophore-scanner /etc/photophore-scanner /var/lib/photophore-scanner
 # copy photophore_scanner/, checks/ and deploy/ to /opt/photophore-scanner
@@ -54,6 +108,8 @@ the sensor with the CT's address as its only source.
 
 The service runs as `photophore` with `CAP_NET_RAW` and `CAP_NET_ADMIN`
 only, at nice 10, idle IO class, `CPUQuota=50%` and `MemoryMax=256M`.
+The native engine needs no capability at all; the unit's capabilities
+are for the optional nmap SYN scan.
 
 ## Commands
 
