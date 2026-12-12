@@ -18,6 +18,9 @@
         {% for s in severities %}<option value="{{ s }}" {% if s == severity %}selected{% endif %}>{{ s }}</option>{% endfor %}
       </select>
     </label>
+    <label>Target
+      <input type="text" name="target" value="{{ target }}" placeholder="192.168.1.10:11434">
+    </label>
   </div>
   <button type="submit">Filter</button>
 </form>

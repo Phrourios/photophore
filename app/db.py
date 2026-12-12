@@ -137,6 +137,21 @@ CREATE TABLE IF NOT EXISTS dns_snapshots (
   txt TEXT NOT NULL DEFAULT '[]'
 );
 
+CREATE TABLE IF NOT EXISTS findings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT UNIQUE NOT NULL,
+  kind TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  target TEXT NOT NULL,
+  title TEXT NOT NULL,
+  fix TEXT NOT NULL,
+  evidence_event_ids TEXT NOT NULL DEFAULT '[]',
+  state TEXT NOT NULL DEFAULT 'open',
+  first_seen TEXT NOT NULL,
+  last_seen TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_findings_state ON findings(state, severity);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

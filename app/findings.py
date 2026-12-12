@@ -1,0 +1,234 @@
+"""Findings: one row per condition a home user can act on.
+
+`derive` reads events and upserts rows in the `findings` table. The same
+problem seen again updates `last_seen`. A scan that clears it, such as a
+closed port or a service that disappeared, marks it resolved. Each row
+carries a plain fix sentence from the small table below.
+
+The module is deterministic and safe to call on every admin page load. It
+never deletes a row and it never changes a row the user suppressed.
+"""
+import hashlib
+import json
+import sqlite3
+
+from . import platform_store as store
+
+STATE_OPEN = "open"
+STATE_RESOLVED = "resolved"
+STATE_SUPPRESSED = "suppressed"
+STATES = (STATE_OPEN, STATE_RESOLVED, STATE_SUPPRESSED)
+SEVERITIES = store.SEVERITIES
+RANK = {sev: i for i, sev in enumerate(SEVERITIES)}
+MAX_EVIDENCE = 20
+MAX_TITLE = 200
+
+# Plain fix sentences, keyed by (kind, code). A code is the scanner finding
+# code, the scan change, or a short label this module makes for the kind.
+FIXES = {
+    ("ai.exposure", "no-auth"): "Set the service's API key and keep the port on localhost.",
+    ("scan.diff", "no-auth"): "Set the service's API key and keep the port on localhost.",
+    ("scan.diff", "auth-lost"): "Set the service's API key again and check who can reach the port.",
+    ("scan.diff", "port-open"): "Close the port or block it with the host firewall if nothing needs it.",
+    ("vuln.match", "vuln"): "Update the package to a version the advisory does not list, then restart the service.",
+    ("pot.hit", "pot-hit"): "Keep the decoy on its own network and review the captured request. Do not follow any address in it.",
+}
+SERVICE_FIXES = {
+    "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
+    "ollama": "Set OLLAMA_HOST=127.0.0.1 and put an authenticated proxy in front of it.",
+    "vllm": "Start vLLM with --api-key and bind it to localhost.",
+    "open-webui": "Require sign-in for every account and keep the port on the local network.",
+}
+GENERIC_FIX = "Turn the service off or restrict it to localhost until you need it."
+
+
+def key_for(kind: str, target: str, code: str) -> str:
+    """A stable key for one kind, target and code."""
+    raw = f"{kind}\x1f{target}\x1f{code}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:32]
+
+
+def fix_for(kind: str, code: str, service: str = "") -> str:
+    if kind == "ai.exposure" and service in SERVICE_FIXES:
+        return SERVICE_FIXES[service]
+    if kind == "vuln.match":
+        return FIXES[("vuln.match", "vuln")]
+    return FIXES.get((kind, code), GENERIC_FIX)
+
+
+def _data(row) -> dict:
+    try:
+        value = json.loads(row["data"])
+    except (TypeError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _clean(value) -> str:
+    return str(value or "").strip()[:MAX_TITLE]
+
+
+def _evidence(raw: str) -> list:
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    return value if isinstance(value, list) else []
+
+
+def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts) -> None:
+    key = key_for(kind, target, code)
+    row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+    if row is None:
+        conn.execute(
+            "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
+            "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (key, kind, severity, target, title, fix, json.dumps([event_pk]),
+             STATE_OPEN, ts, ts),
+        )
+        return
+    ids = _evidence(row["evidence_event_ids"])
+    if event_pk not in ids:
+        ids.append(event_pk)
+    ids = ids[-MAX_EVIDENCE:]
+    state = STATE_SUPPRESSED if row["state"] == STATE_SUPPRESSED else STATE_OPEN
+    last_seen = max(row["last_seen"], ts)
+    conn.execute(
+        "UPDATE findings SET severity=?, title=?, fix=?, evidence_event_ids=?, state=?, "
+        "last_seen=? WHERE key=?",
+        (severity, title, fix, json.dumps(ids), state, last_seen, key),
+    )
+
+
+def _resolve_rows(conn, rows, event_pk, ts) -> None:
+    for row in rows:
+        if row["state"] != STATE_OPEN:
+            continue
+        ids = _evidence(row["evidence_event_ids"])
+        if event_pk not in ids:
+            ids.append(event_pk)
+        conn.execute(
+            "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=? WHERE id=?",
+            (STATE_RESOLVED, json.dumps(ids[-MAX_EVIDENCE:]), max(row["last_seen"], ts), row["id"]),
+        )
+
+
+def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff")) -> None:
+    keys = [key_for(kind, target, code) for kind in kinds]
+    marks = ",".join("?" * len(keys))
+    rows = conn.execute(f"SELECT * FROM findings WHERE key IN ({marks})", keys).fetchall()
+    _resolve_rows(conn, rows, event_pk, ts)
+
+
+def _severity(value: str) -> str:
+    return value if value in SEVERITIES else "info"
+
+
+def derive(conn: sqlite3.Connection) -> dict:
+    """Upsert findings from the event log. Returns counts by state."""
+    rows = conn.execute(
+        "SELECT id, kind, severity, target, summary, data, ts FROM events "
+        "WHERE site_id=? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit') "
+        "ORDER BY id",
+        (store.SITE_ID,),
+    ).fetchall()
+    for row in rows:
+        data = _data(row)
+        kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
+
+        if kind == "scan.diff":
+            change = _clean(data.get("change"))
+            if change == "finding-resolved":
+                code = _clean(data.get("finding"))
+                if code:
+                    _resolve(conn, target, code, pk, ts)
+                continue
+            if change == "ai-gone":
+                open_rows = conn.execute(
+                    "SELECT * FROM findings WHERE kind='ai.exposure' AND target=? AND state=?",
+                    (target, STATE_OPEN),
+                ).fetchall()
+                _resolve_rows(conn, open_rows, pk, ts)
+                continue
+            if change == "port-closed":
+                _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",))
+                continue
+            code = _clean(data.get("finding")) or change
+            if not code:
+                continue
+            if sev not in ("medium", "high") and change != "port-open":
+                continue
+            service = _clean(data.get("service"))
+            title = row["summary"] or f"Scan change: {change}"
+            _upsert(conn, "scan.diff", target, code, sev, _clean(title),
+                    fix_for("scan.diff", code, service), pk, ts)
+            continue
+
+        if kind == "ai.exposure":
+            code = _clean(data.get("finding"))
+            if not code:
+                continue
+            service = _clean(data.get("service"))
+            title = f"{service} answers without authentication" if service else row["summary"]
+            _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
+                    fix_for("ai.exposure", code, service), pk, ts)
+            continue
+
+        if kind == "vuln.match":
+            code = _clean(data.get("raw_vuln_id") or data.get("raw_name") or row["summary"])
+            if not code:
+                continue
+            package = _clean(data.get("raw_package"))
+            title = row["summary"]
+            if package and code not in title:
+                title = f"{code} affects {package}"
+            _upsert(conn, "vuln.match", target, code, sev, _clean(title),
+                    fix_for("vuln.match", code), pk, ts)
+            continue
+
+        if kind == "pot.hit":
+            _upsert(conn, "pot.hit", target, "pot-hit", sev,
+                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts)
+    conn.commit()
+
+    counts = {state: 0 for state in STATES}
+    for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
+        counts[r["state"]] = r["n"]
+    return counts
+
+
+def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dict]:
+    """Findings for the page. Sorted by severity, then most recently seen."""
+    sql = "SELECT * FROM findings WHERE 1=1"
+    args: list = []
+    if severity in SEVERITIES:
+        sql += " AND severity=?"
+        args.append(severity)
+    if state in STATES:
+        sql += " AND state=?"
+        args.append(state)
+    rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
+    for row in rows:
+        row["evidence"] = _evidence(row["evidence_event_ids"])
+    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
+    return rows
+
+
+def set_state(conn, finding_pk: int, state: str) -> dict:
+    """Change one finding's state. Raises ValueError when it does not exist."""
+    if state not in STATES:
+        raise ValueError("unknown finding state")
+    row = conn.execute("SELECT * FROM findings WHERE id=?", (finding_pk,)).fetchone()
+    if row is None:
+        raise ValueError("no such finding")
+    conn.execute("UPDATE findings SET state=? WHERE id=?", (state, finding_pk))
+    conn.commit()
+    return {"id": finding_pk, "state": state}
+
+
+def suppress(conn, finding_pk: int) -> dict:
+    return set_state(conn, finding_pk, STATE_SUPPRESSED)
+
+
+def unsuppress(conn, finding_pk: int) -> dict:
+    return set_state(conn, finding_pk, STATE_OPEN)

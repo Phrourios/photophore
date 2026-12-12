@@ -10,6 +10,7 @@ import json
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from .. import findings as findings_mod
 from .. import platform_store as store
 from ..auth import Auth, check_csrf
 from ..main import TEMPLATES
@@ -93,12 +94,15 @@ def sensors_metrics_token(request: Request, csrf: str = Form("")):
 
 
 @router.get("/events", response_class=HTMLResponse)
-def events_page(request: Request, kind: str = "", severity: str = ""):
+def events_page(request: Request, kind: str = "", severity: str = "", target: str = ""):
     auth, deny = _admin(request)
     if deny:
         return deny
+    want = target.strip()[:256]
     rows = []
-    for r in store.list_events(auth.conn, kind, severity):
+    for r in store.list_events(auth.conn, kind, severity, limit=2000 if want else 500):
+        if want and r["target"] != want:
+            continue
         row = dict(r)
         row["data_pretty"] = json.dumps(json.loads(r["data"]), indent=2, sort_keys=True)
         rows.append(row)
@@ -107,26 +111,62 @@ def events_page(request: Request, kind: str = "", severity: str = ""):
         "kinds": store.EVENT_KINDS, "severities": store.SEVERITIES,
         "kind": kind if kind in store.EVENT_KINDS else "",
         "severity": severity if severity in store.SEVERITIES else "",
+        "target": want,
     })
 
 
-def _findings_page(request, auth, status: int = 200, **extra):
+def _findings_page(request, auth, status: int = 200, severity: str = "",
+                   state: str = findings_mod.STATE_OPEN, **extra):
+    sev = severity if severity in findings_mod.SEVERITIES else ""
+    st = state if state in findings_mod.STATES else findings_mod.STATE_OPEN
     ctx = {
         "auth": auth, "csrf": auth.csrf(),
         "findings": store.open_findings(auth.conn),
+        "items": findings_mod.list_findings(auth.conn, sev, st),
         "retention_days": store.retention_days(auth.conn),
+        "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
+        "severity": sev, "state": st,
     }
     ctx.update(extra)
     return TEMPLATES.TemplateResponse(request, "findings.html", ctx, status_code=status)
 
 
 @router.get("/findings", response_class=HTMLResponse)
-def findings_page(request: Request):
+def findings_page(request: Request, severity: str = "", state: str = findings_mod.STATE_OPEN):
     auth, deny = _admin(request)
     if deny:
         return deny
     store.maybe_prune(auth.conn)
-    return _findings_page(request, auth)
+    findings_mod.derive(auth.conn)
+    return _findings_page(request, auth, severity=severity, state=state)
+
+
+@router.post("/findings/suppress")
+def findings_suppress(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        findings_mod.suppress(auth.conn, finding_pk)
+    except ValueError:
+        return Response(status_code=404)
+    return RedirectResponse("/findings?state=suppressed", status_code=303)
+
+
+@router.post("/findings/unsuppress")
+def findings_unsuppress(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        findings_mod.unsuppress(auth.conn, finding_pk)
+    except ValueError:
+        return Response(status_code=404)
+    return RedirectResponse("/findings?state=open", status_code=303)
 
 
 @router.post("/findings/ack")

@@ -2,9 +2,70 @@
 {% block title %}Findings{% endblock %}
 {% block content %}
 <h1>Findings</h1>
-<p class="muted">Open findings rebuilt from events, sorted by severity and then newest first. A finding opens on an AI exposure or a medium or high scan change. It closes when a later scan reports it resolved for the same target and finding. Times are UTC with a relative age.</p>
+
+<h2>Tracked findings</h2>
+<p class="muted">One row per problem. The same problem seen again updates the last seen time. A scan that clears it marks the row resolved. A suppressed row stays hidden until you unsuppress it. Times are UTC with a relative age.</p>
+
+<form method="get" action="/findings" class="card">
+  <div class="grid2">
+    <label>Severity
+      <select name="severity">
+        <option value="">all</option>
+        {% for s in severities %}<option value="{{ s }}" {% if s == severity %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>State
+      <select name="state">
+        {% for s in states %}<option value="{{ s }}" {% if s == state %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <button type="submit">Filter</button>
+</form>
+
+{% if items %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Severity</th><th>Last seen (UTC)</th><th>Target</th><th>Finding</th><th>Fix</th><th>Evidence</th><th></th></tr></thead>
+  <tbody>
+  {% for f in items %}
+    <tr>
+      <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
+      <td class="mono">{{ f.last_seen }} <span class="muted">{{ f.last_seen | age }}</span></td>
+      <td class="mono">{{ f.target }}</td>
+      <td>{{ f.title }}<br><span class="muted mono">{{ f.kind }}</span></td>
+      <td>{{ f.fix }}</td>
+      <td><a href="/events?target={{ f.target | urlencode }}">{{ f.evidence | length }} event(s)</a></td>
+      <td>
+        {% if f.state == 'open' %}
+        <form method="post" action="/findings/suppress" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="finding_pk" value="{{ f.id }}">
+          <button class="small" type="submit">Suppress</button>
+        </form>
+        {% elif f.state == 'suppressed' %}
+        <form method="post" action="/findings/unsuppress" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="finding_pk" value="{{ f.id }}">
+          <button class="small" type="submit">Unsuppress</button>
+        </form>
+        {% else %}
+        <span class="badge ok">resolved</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No findings in this view.</p>
+{% endif %}
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<h2>Scan findings rebuilt from events</h2>
+<p class="muted">Open findings rebuilt from events, sorted by severity and then newest first. A finding opens on an AI exposure or a medium or high scan change. It closes when a later scan reports it resolved for the same target and finding. Times are UTC with a relative age.</p>
 
 {% if findings %}
 <div class="tablewrap">
