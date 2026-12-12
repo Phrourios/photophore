@@ -86,14 +86,30 @@ CREATE TABLE IF NOT EXISTS scan_ledger (
   result_count INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_scan_ledger_site ON scan_ledger(site_id, id);
+
+CREATE TABLE IF NOT EXISTS integration_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  name TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  ended_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  summary TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_integration_runs ON integration_runs(name, id);
 """
 
 SENSOR_KINDS = ("scanner", "honeypot", "dns", "ai-audit", "other")
+# Integrations run inside the hub. Their sensor rows have no key, so nothing
+# can send events as an integration through the ingest app.
+INTEGRATION_SENSOR_KIND = "integration"
 SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
 EVENT_KINDS = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary", "sensor.health",
 )
+# Kinds only an integration may write (never accepted from the ingest app).
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
 SEVERITIES = ("info", "low", "medium", "high")
 EVENT_KEYS = {"v", "sensor_id", "event_id", "ts", "kind", "severity", "target", "summary", "data"}
 
@@ -233,7 +249,7 @@ def _plain(value, limit: int) -> bool:
     return isinstance(value, str) and len(value) <= limit and not _CTRL_RE.search(value)
 
 
-def validate_event(ev, sensor_name: str):
+def validate_event(ev, sensor_name: str, kinds=EVENT_KINDS):
     """Return (clean_event, None) or (None, reason)."""
     if not isinstance(ev, dict):
         return None, "event is not an object"
@@ -251,7 +267,7 @@ def validate_event(ev, sensor_name: str):
     ts = _iso(ev.get("ts"))
     if ts is None:
         return None, "ts must be ISO 8601 UTC ending in Z"
-    if ev.get("kind") not in EVENT_KINDS:
+    if ev.get("kind") not in kinds:
         return None, "unknown kind"
     if ev.get("severity") not in SEVERITIES:
         return None, "unknown severity"
@@ -293,13 +309,13 @@ def _scan_run(data: dict):
     return {**fields, "started_at": started, "ended_at": ended, "result_count": count}, None
 
 
-def ingest_batch(conn, sensor, events) -> dict:
+def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     """Store a verified sensor's batch. Duplicates count as stored, so a
     sensor can resend its outbox safely. Bad events are reported one by one."""
     result = {"accepted": 0, "duplicates": 0, "rejected": []}
     received = now_iso()
     for ev in events:
-        clean, reason = validate_event(ev, sensor["name"])
+        clean, reason = validate_event(ev, sensor["name"], kinds)
         if reason:
             eid = ev.get("event_id") if isinstance(ev, dict) else None
             result["rejected"].append({"event_id": str(eid)[:64] if eid else None, "reason": reason})
@@ -418,9 +434,95 @@ def metrics_text(conn, now: float | None = None) -> str:
         "SELECT kind, severity, COUNT(*) AS n FROM events WHERE site_id=? GROUP BY kind, severity ORDER BY kind, severity",
         (SITE_ID,),
     ):
-        if r["kind"] in EVENT_KINDS and r["severity"] in SEVERITIES:
+        if (r["kind"] in EVENT_KINDS or r["kind"] in INTEGRATION_EVENT_KINDS) and r["severity"] in SEVERITIES:
             lines.append(f'photophore_events{{kind="{r["kind"]}",severity="{r["severity"]}"}} {r["n"]}')
     n_runs = conn.execute("SELECT COUNT(*) FROM scan_ledger WHERE site_id=?", (SITE_ID,)).fetchone()[0]
     lines += ["# HELP photophore_scan_runs Scan runs in the scan ledger.",
               "# TYPE photophore_scan_runs gauge", f"photophore_scan_runs {n_runs}"]
     return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- integrations
+
+def integration_sensor(conn, name: str):
+    """The keyless sensor row an integration writes its events under."""
+    sensor_name = f"integ-{name}"
+    row = conn.execute("SELECT * FROM sensors WHERE name=?", (sensor_name,)).fetchone()
+    if row is None:
+        conn.execute(
+            "INSERT INTO sensors (site_id, name, kind, label, allowed_sources, interval_s, created_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (SITE_ID, sensor_name, INTEGRATION_SENSOR_KIND, f"{name} integration", "[]", 86400, now_iso()),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM sensors WHERE name=?", (sensor_name,)).fetchone()
+    return row
+
+
+def record_integration_events(conn, name: str, items: list[tuple]) -> dict:
+    """Store (kind, severity, target, summary, data) tuples from one integration."""
+    sensor = integration_sensor(conn, name)
+    events = [{"v": 1, "sensor_id": sensor["name"], "event_id": str(uuid.uuid4()), "ts": now_iso(),
+               "kind": k, "severity": sev, "target": t[:MAX_TARGET], "summary": summ[:MAX_SUMMARY], "data": d}
+              for k, sev, t, summ, d in items]
+    return ingest_batch(conn, sensor, events, kinds=EVENT_KINDS + INTEGRATION_EVENT_KINDS)
+
+
+def record_integration_run(conn, name: str, started: str, status: str, summary: dict) -> None:
+    conn.execute(
+        "INSERT INTO integration_runs (site_id, name, started_at, ended_at, status, summary) VALUES (?,?,?,?,?,?)",
+        (SITE_ID, name, started, now_iso(), status, json.dumps(summary, sort_keys=True)),
+    )
+    conn.execute(
+        "DELETE FROM integration_runs WHERE name=? AND id NOT IN "
+        "(SELECT id FROM integration_runs WHERE name=? ORDER BY id DESC LIMIT 50)",
+        (name, name),
+    )
+    conn.commit()
+
+
+def last_integration_run(conn, name: str):
+    row = conn.execute(
+        "SELECT * FROM integration_runs WHERE name=? AND site_id=? ORDER BY id DESC LIMIT 1", (name, SITE_ID)
+    ).fetchone()
+    if row is None:
+        return None
+    out = dict(row)
+    out["summary"] = json.loads(row["summary"])
+    return out
+
+
+def current_inventory(conn) -> list[dict]:
+    """Hosts from the latest discovery run of each active scanner.
+
+    Built from the scan.host events that follow that run's scan.run discovery
+    event. Banners come from raw_services (remote text): parsed strictly and
+    returned as data, never as markup or commands.
+    """
+    hosts: dict[str, dict] = {}
+    scanners = conn.execute(
+        "SELECT id FROM sensors WHERE site_id=? AND kind='scanner' AND revoked_at IS NULL", (SITE_ID,)
+    ).fetchall()
+    for sc in scanners:
+        start = conn.execute(
+            "SELECT MAX(id) FROM events WHERE sensor_pk=? AND kind='scan.run' AND data LIKE '%\"check\":\"discovery\"%'",
+            (sc["id"],),
+        ).fetchone()[0]
+        if start is None:
+            continue
+        for ev in conn.execute(
+            "SELECT target, data FROM events WHERE sensor_pk=? AND kind='scan.host' AND id>? ORDER BY id",
+            (sc["id"], start),
+        ):
+            data = json.loads(ev["data"])
+            ports = []
+            for line in str(data.get("raw_services", "")).split("\n"):
+                parts = line.split("\t")
+                if len(parts) != 4 or not parts[0].isdigit():
+                    continue
+                ports.append({"port": int(parts[0]), "service": parts[1], "product": parts[2], "version": parts[3]})
+            hosts[ev["target"]] = {
+                "address": ev["target"], "mac": data.get("mac", ""), "vendor": data.get("vendor", ""),
+                "ports": ports, "ai_ports": data.get("ai_ports", []),
+            }
+    return [hosts[k] for k in sorted(hosts, key=lambda a: tuple(int(x) for x in a.split(".")) if a.count(".") == 3 else (999,))]
