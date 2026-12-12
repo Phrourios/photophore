@@ -33,6 +33,11 @@ class Config:
     max_outbox: int = 20_000
     proc_root: Path = Path("/proc")
     timeout_s: float = 5.0
+    # Direct construction leaves the file watch off, so tests and callers opt
+    # in. load() turns it on for a real sensor unless the TOML says no.
+    agent_watch: bool = False
+    agent_homes: tuple = ("/home/*", "/root")
+    agent_watch_max: int = 200
 
 
 def load(path: str | Path) -> Config:
@@ -50,6 +55,10 @@ def load(path: str | Path) -> Config:
     ports = frozenset(int(p) for p in host.get("ai_ports", DEFAULT_AI_PORTS))
     if not ports or any(p < 1 or p > 65535 for p in ports):
         raise ValueError("ai_ports must be port numbers")
+    homes = tuple(str(p) for p in host.get("agent_homes", ["/home/*", "/root"]))
+    watch_max = int(host.get("agent_watch_max", 200))
+    if not 1 <= watch_max <= 2000:
+        raise ValueError("agent_watch_max must be 1 to 2000")
     return Config(
         sensor_name=sensor["name"],
         hub_url=sensor["hub_url"].rstrip("/"),
@@ -63,4 +72,7 @@ def load(path: str | Path) -> Config:
         max_outbox=int(host.get("max_outbox", 20_000)),
         proc_root=Path(host.get("proc_root", "/proc")),
         timeout_s=float(host.get("timeout_s", 5.0)),
+        agent_watch=bool(host.get("agent_watch", True)),
+        agent_homes=homes,
+        agent_watch_max=watch_max,
     )

@@ -22,7 +22,7 @@ tab and choose "Report a vulnerability". Do not open a public issue, pull
 request or discussion.
 
 If you cannot use GitHub, email
-[security@malcap.org](mailto:security@malcap.org) with "Photophore
+[security@phrourios.com](mailto:security@phrourios.com) with "Photophore
 security" in the subject. Phrourios Security, the project's steward,
 handles these reports.
 

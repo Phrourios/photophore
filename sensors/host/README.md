@@ -28,6 +28,12 @@ or later.
 5. UFW. As root it runs `ufw status` with `subprocess` and no shell. It
    reports whether UFW is active and which allow rules cover AI ports. It
    skips this step cleanly when not root.
+6. Agent instruction and configuration files, hash only. It hashes a fixed,
+   bounded path set under each home: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
+   `.mcp.json`, the Claude, Codex, Cursor, Gemini, OpenCode and OpenClaw
+   configs, project instruction files under `projects/*` and `src/*`, and
+   skill files. It never reads a file into an event. The first pass writes a
+   baseline; a later add, change or removal is a finding.
 
 ## Events
 
@@ -39,9 +45,13 @@ or later.
 | `host.exposure` | medium | Wildcard listener on any other port |
 | `host.exposure` | medium | Docker publishes any other port on every interface |
 | `host.exposure` | medium | UFW allows an AI port |
+| `host.exposure` | medium | Agent instruction or config file added, changed or removed |
 
 Every `host.exposure` event carries `data.fix` as plain text and a short
-`data.code` (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`).
+`data.code` (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`,
+`agent-config-changed-<hash>`, `agent-config-removed-<hash>`). The hash in the
+code makes each distinct change a separate finding, so suppressing one change
+does not silence the next.
 
 Local process text goes in `data.raw_listeners` and `data.raw_processes`,
 capped at 4096 characters each.
@@ -94,4 +104,8 @@ journalctl -u photophore-host-sensor
 - UFW state is a reading, not proof: a published Docker port can bypass UFW
   rules on some setups. That is why the Docker check exists next to it.
 - It reports names, never values. v0.1 has no way to verify a key is live.
+- The agent file watch keeps hashes, sizes and mtimes. It does not store or
+  send file contents, and it skips symlinks and files over 256 KiB. A change
+  stays open until you resolve or suppress it; the sensor does not approve
+  new content.
 - It sends nothing to anything except the hub.

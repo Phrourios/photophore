@@ -86,7 +86,7 @@ targets outside its scope file, but the scope file is your responsibility.
 ## Security
 
 - Report privately through [SECURITY.md](SECURITY.md). Contact:
-  [contact@malcap.org](mailto:contact@malcap.org).
+  [contact@phrourios.com](mailto:contact@phrourios.com).
 - Signed events with a replay window, per-sensor keys, source allow lists,
   and event kinds limited by sensor kind.
 - The decoy holds no capabilities, and its egress rule allows only the hub.
@@ -112,5 +112,6 @@ Node 24 runs the browser crypto tests. CI runs Python 3.12 and 3.13.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Photophore is
-maintained by [Phrourios Security](https://phrourios.com).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Photophore is an
+independent open-source project offered by
+[Phrourios Security](https://phrourios.com).

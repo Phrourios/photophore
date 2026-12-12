@@ -6,7 +6,8 @@ adds the network, deception and local AI parts and the rules they follow.
 
 ## Decisions (2026-12-12)
 
-- Photophore becomes the platform, owned by Phrourios Security next to MalCap.
+- Photophore becomes the platform, an independent open-source project offered by
+  Phrourios Security. It is not part of MalCap.
 - Primary user: a prosumer or homelabber. Raw detail is visible; a simple
   view comes later.
 - Shape: one Photophore hub plus separate sensors. Sensors push events one way.
@@ -19,7 +20,8 @@ adds the network, deception and local AI parts and the rules they follow.
   working).
 - Ingest: a separate ingest-only listener, not the tailnet (was O1).
 - Sites: one site per instance; the schema keeps `site_id` (was O2).
-- License: Apache-2.0, matching MalCap (was O3).
+- License: Apache-2.0 (was O3). Operator decision 2026-12-12: Photophore stays
+  Apache-2.0 as an independent open-source project.
 - Metrics: Prometheus scrapes the hub only (was O4).
 
 ## Pillars
@@ -246,10 +248,11 @@ adds one scrape job, not one per sensor, and sensors keep no open port.
 
 ## License
 
-Apache-2.0, the same as MalCap: an explicit patent grant and one license
-across Phrourios projects. Copyright line: Soteria Solutions LLC and Photophore
-contributors, as in MalCap's `NOTICE`. The relicense from MIT was clean:
-every commit up to 2026-12-12 has one author.
+Apache-2.0: an explicit patent grant and an open-source project offered by
+Phrourios Security. Copyright line: Soteria Solutions LLC and Photophore
+contributors, as in `NOTICE`. The relicense from MIT was clean: every commit up
+to 2026-12-12 has one author. Operator decision 2026-12-12: Photophore remains
+Apache-2.0 and independent of the all-rights-reserved core ruling.
 
 ## Open questions
 

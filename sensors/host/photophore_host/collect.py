@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import docker, net, procs, ufw
+from . import agentcfg, docker, net, procs, ufw
 
 
 def now_iso() -> str:
@@ -74,6 +74,53 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     # ---- secret variable names, never values
     names = [name[:64] for name in procs.harvest_secret_names(proc_root)[:100]]
 
+    # ---- agent instruction and configuration files: hash only
+    agent_files: dict = {}
+    agent_error = ""
+    agent_findings: list[dict] = []
+    agent_delta = {"added": 0, "changed": 0, "removed": 0}
+    if cfg.agent_watch:
+        agent_files, agent_error = agentcfg.scan(cfg)
+        previous = agentcfg.load(Path(cfg.state_dir))
+        if previous is not None:
+            delta = agentcfg.diff(previous, agent_files)
+            agent_delta = {key: len(value) for key, value in delta.items()}
+            fix = ("Review the change. If you did not make it, restore the file "
+                   "from a known copy and review the agent's last session.")
+            for key in delta["added"]:
+                record = agent_files[key]
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "medium", key,
+                    f"Agent instruction or config file added: {key}",
+                    {"code": f"agent-config-changed-{record['sha256'][:12]}",
+                     "path": key, "sha256": record["sha256"],
+                     "size": record["size"], "fix": fix},
+                ))
+            for key in delta["changed"]:
+                record = agent_files[key]
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "medium", key,
+                    f"Agent instruction or config file changed: {key}",
+                    {"code": f"agent-config-changed-{record['sha256'][:12]}",
+                     "path": key, "sha256": record["sha256"],
+                     "previous_sha256": previous[key].get("sha256", ""),
+                     "size": record["size"], "fix": fix},
+                ))
+            for key in delta["removed"]:
+                old = previous[key].get("sha256", "")
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "medium", key,
+                    f"Agent instruction or config file removed: {key}",
+                    {"code": f"agent-config-removed-{old[:12]}", "path": key,
+                     "previous_sha256": old,
+                     "fix": "Restore the file unless the removal was planned, then "
+                            "review the agent's last session."},
+                ))
+        try:
+            agentcfg.save(Path(cfg.state_dir), agent_files)
+        except OSError as exc:
+            agent_error = str(exc)[:120]
+
     # ---- inventory
     raw_listeners = _raw_lines([
         f"{l.protocol} {l.address}:{l.port} pid={l.pid if l.pid is not None else '-'} {l.process}"
@@ -98,9 +145,13 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "ufw": ufw_result["state"],
             "raw_listeners": raw_listeners,
             "raw_processes": raw_processes,
+            "agent_watch": cfg.agent_watch,
+            "agent_files": len(agent_files),
+            "agent_watch_error": agent_error,
+            "agent_changes": agent_delta,
         },
     )
-    events = [inventory]
+    events = [inventory] + agent_findings
 
     # ---- exposure: an AI listener on every interface. Other wildcard
     # listeners (ssh, rpc, ephemeral ports) stay in the inventory: flagging

@@ -1,4 +1,6 @@
 """AI service checks: fingerprint a port, then read version, models, auth and flags."""
+import hashlib
+import json
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -32,6 +34,7 @@ class AIService:
     version: str = ""
     auth: str = "unknown"  # none, required, unknown
     models: list = field(default_factory=list)
+    mcp_tools: dict = field(default_factory=dict)
     findings: list = field(default_factory=list)
 
     def key(self) -> str:
@@ -79,6 +82,61 @@ def _identified(rule: dict, resp) -> bool:
         data = resp.json()
         return isinstance(data, dict) and all(json_get(data, k) == v for k, v in rule["json_equals"].items())
     return "status" in rule or ct_rule is not None
+
+
+MCP_INIT = {
+    "jsonrpc": "2.0", "id": 1, "method": "initialize",
+    "params": {
+        "protocolVersion": "2026-07-28",
+        "capabilities": {},
+        "clientInfo": {"name": "photophore-scanner", "version": "0.1"},
+    },
+}
+MCP_LIST = {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+
+
+def _rpc_result(resp):
+    """The result object from a JSON or SSE JSON-RPC response, or None."""
+    if resp is None or resp.status != 200:
+        return None
+    data = resp.json()
+    if data is None and "event-stream" in (resp.content_type or ""):
+        for line in resp.body.decode("utf-8", "replace").splitlines():
+            if line.startswith("data:"):
+                try:
+                    data = json.loads(line[5:].strip())
+                except ValueError:
+                    continue
+                if isinstance(data, dict) and "result" in data:
+                    break
+    return data.get("result") if isinstance(data, dict) else None
+
+
+def mcp_tools(prober, scheme: str, ip: str, port: int) -> dict:
+    """Read initialize and tools/list once. No tool is ever called."""
+    init = prober.post_json(scheme, ip, port, "/mcp", MCP_INIT)
+    result = _rpc_result(init)
+    if not isinstance(result, dict):
+        return {}
+    session = (init.headers or {}).get("mcp-session-id", "")
+    headers = {"Mcp-Session-Id": session} if session else {}
+    listing = prober.post_json(scheme, ip, port, "/mcp", MCP_LIST, headers)
+    result = _rpc_result(listing)
+    tools = result.get("tools") if isinstance(result, dict) else None
+    if not isinstance(tools, list):
+        return {}
+    found = {}
+    for tool in tools[:200]:
+        if not isinstance(tool, dict) or "name" not in tool:
+            continue
+        name = str(tool.get("name"))[:64]
+        canonical = json.dumps({
+            "name": name,
+            "description": str(tool.get("description", ""))[:200],
+            "schema": tool.get("inputSchema") or tool.get("input_schema") or {},
+        }, sort_keys=True)[:4096]
+        found[name] = hashlib.sha256(canonical.encode()).hexdigest()[:16]
+    return dict(sorted(found.items()))
 
 
 class Checker:
@@ -147,4 +205,6 @@ class Checker:
             hit = (value is not _MISSING) if flag.get("exists") else (value is not _MISSING and value == flag.get("equals"))
             if hit:
                 svc.findings.append(Finding(flag["severity"], flag["summary"], f"flag:{flag['json_path']}"))
+        if check["name"] == "mcp-http" and svc.auth != "required":
+            svc.mcp_tools = mcp_tools(self.prober, scheme, ip, port)
         return svc

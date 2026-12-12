@@ -91,6 +91,43 @@ class Prober:
         except Exception:
             return None
 
+    def post_json(self, scheme: str, ip: str, port: int, path: str, payload: dict,
+                  headers: dict | None = None):
+        """One POST of a JSON-RPC body. Used only for MCP inventory reads."""
+        if not self.scope.may_probe(ip, port):
+            return None
+        url = f"{scheme}://{ip}:{port}{path}"
+        self.requests += 1
+        if self._opener is not None:
+            return self._opener(url, self.timeout)
+        body = json.dumps(payload).encode("utf-8")
+        request_headers = {
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json, text/event-stream",
+            "Content-Type": "application/json",
+        }
+        request_headers.update(headers or {})
+        req = urllib.request.Request(url, data=body, headers=request_headers, method="POST")
+        opener = _OPENER_HTTPS if scheme == "https" else _OPENER_HTTP
+        deadline = time.monotonic() + self.timeout * 2
+        try:
+            with opener.open(req, timeout=self.timeout) as r:
+                try:
+                    data = _read_capped(r, deadline)
+                except Exception:
+                    data = b""
+                return Response(r.status, data, r.headers.get("content-type", ""),
+                                {k.lower(): v for k, v in r.headers.items()})
+        except urllib.error.HTTPError as e:
+            try:
+                data = _read_capped(e, deadline)
+            except Exception:
+                data = b""
+            return Response(e.code, data, e.headers.get("content-type", "") if e.headers else "",
+                            {k.lower(): v for k, v in e.headers.items()} if e.headers else {})
+        except Exception:
+            return None
+
     def scheme_for(self, ip: str, port: int, hint_tunnel: str = "") -> str | None:
         """Find out whether the port speaks http or https. None when neither."""
         order = ("https", "http") if hint_tunnel == "ssl" else ("http", "https")

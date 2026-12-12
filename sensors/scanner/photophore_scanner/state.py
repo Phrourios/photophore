@@ -76,6 +76,7 @@ def snapshot(hosts: dict, ai: dict) -> dict:
         "ai": {
             key: {
                 "service": s.service, "version": s.version, "auth": s.auth, "models": s.models,
+                "mcp_tools": s.mcp_tools,
                 "findings": {f.code: {"severity": f.severity, "summary": f.summary} for f in s.findings},
             }
             for key, s in ai.items()
@@ -139,6 +140,11 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         for code in sorted(set(a["findings"]) - set(b["findings"])):
             out.append(("scan.diff", "info", key, f"resolved: {a['findings'][code]['summary']}",
                         {"change": "finding-resolved", "finding": code}))
+        if "mcp_tools" in a and a["mcp_tools"] != b.get("mcp_tools") and b.get("mcp_tools"):
+            names = sorted(set(b["mcp_tools"]) - set(a["mcp_tools"]))
+            out.append(("scan.diff", "medium", key, f"{name} MCP tool list changed",
+                        {"change": "mcp-tools-changed", "raw_tools": "\n".join(names)[:4096],
+                         "tools": len(b["mcp_tools"])}))
         added = sorted(set(b["models"]) - set(a["models"]))
         removed = sorted(set(a["models"]) - set(b["models"]))
         if added:

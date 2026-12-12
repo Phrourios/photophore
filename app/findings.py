@@ -31,6 +31,7 @@ FIXES = {
     ("scan.diff", "no-auth"): "Set the service's API key and keep the port on localhost.",
     ("scan.diff", "auth-lost"): "Set the service's API key again and check who can reach the port.",
     ("scan.diff", "port-open"): "Close the port or block it with the host firewall if nothing needs it.",
+    ("scan.diff", "mcp-tools-changed"): "Review the new MCP tools. If you did not approve them, remove the server or its key.",
     ("vuln.match", "vuln"): "Update the package to a version the advisory does not list, then restart the service.",
     ("pot.hit", "pot-hit"): "Keep the decoy on its own network and review the captured request. Do not follow any address in it.",
 }

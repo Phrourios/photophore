@@ -53,7 +53,7 @@ officially represents the project in a public space.
 ## Reporting
 
 Report abusive, harassing or otherwise unacceptable behavior to
-[contact@malcap.org](mailto:contact@malcap.org). All complaints will be
+[contact@phrourios.com](mailto:contact@phrourios.com). All complaints will be
 reviewed and investigated promptly and fairly. Maintainers must respect the
 privacy and security of the reporter.
 
