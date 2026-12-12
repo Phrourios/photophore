@@ -52,6 +52,10 @@ nav:
       - Release checklist: RELEASE.md
   - Storage: STORAGE.md
   - Integration SDK: SDK.md
+  - Integrations:
+      - Overview: integrations/index.md
+      - PhrourRepograph: integrations/repograph.md
+      - ExploitGraph: integrations/exploitgraph.md
   - Roadmap: ROADMAP.md
   - Agent and swarm defense: AGENT-SWARM.md
   - Why not Security Onion: WHY.md

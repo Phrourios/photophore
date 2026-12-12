@@ -25,7 +25,9 @@ read DESIGN and PLATFORM before you change code.
 | Doc | What it covers |
 |---|---|
 | [brand/BRAND.md](brand/BRAND.md) | Vector assets, palette and usage rules. |
+| [integrations/index.md](integrations/index.md) | Independent tools, the pair matrix and the trio flow. |
 | [integrations/repograph.md](integrations/repograph.md) | File bridge contract with PhrourRepograph. |
+| [integrations/exploitgraph.md](integrations/exploitgraph.md) | File and subprocess contract with ExploitGraph. |
 
 ## Sensors
 
