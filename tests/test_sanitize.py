@@ -40,3 +40,23 @@ def test_sanitize_core_node_tests():
     )
     assert r.returncode == 0, r.stderr
     assert "all assertions passed" in r.stdout
+
+
+def test_drop_crypto_node_tests():
+    # the drop crypto contract (iv||ct layout, PBKDF2 constants, GCM auth)
+    # is verified in node against the same operations the browser performs
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not available")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run(
+        [node, "tests/js/drop-crypto.test.mjs"], capture_output=True, text=True, cwd=root
+    )
+    assert r.returncode == 0, r.stderr
+    assert "all assertions passed" in r.stdout
