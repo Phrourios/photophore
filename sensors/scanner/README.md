@@ -71,3 +71,18 @@ Add a `[[check]]` block to a file in `checks/`. Use read-only GET paths
 only; a test fails on paths that look like they generate, pull, load or
 free anything. Put a specific check before a generic one: the first
 `identify` that matches wins.
+
+`identify` matches a 200 JSON object by `json_keys` or `json_equals`. It
+can also match without a JSON body: `status` takes one code or a list
+instead of the default 200, `content_type_contains` needs a substring in
+Content-Type, and `header_contains` needs a substring in a named
+response header. Use these only on a shape that belongs to the service.
+
+Current checks: llama-swap, Open WebUI, Ollama, ComfyUI, LM Studio,
+koboldcpp, LocalAI, text-generation-webui, llama.cpp server, vLLM,
+MCP over HTTP (`mcp-http`) and a last generic OpenAI-compatible match.
+`mcp-http` has three shapes: a 405 with `Allow: POST` on `/mcp` (the
+streamable transport refuses GET), a 200 `text/event-stream` on `/sse`,
+and a 401 or 403 on `/sse`, which names the server but raises no finding.
+Jan is not a separate check: its local API is the OpenAI and llama.cpp
+shape, so the last two checks cover it.

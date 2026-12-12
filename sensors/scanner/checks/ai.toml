@@ -9,6 +9,11 @@
 #           path that must also match (json_keys, or an HTTP status in
 #           statuses), for paths like /version that many servers answer.
 #           Prometheus answers /version too (seen 2026-12-12).
+#           A rule may also match without a JSON body: status (an int or a
+#           list) replaces the default 200, content_type_contains needs a
+#           substring in Content-Type, and header_contains needs a substring
+#           in a named response header. Use them only with a shape that is
+#           specific to the service; a bare status is not a fingerprint.
 # version:  path plus json_path (dotted).
 # models:   path, list (dotted path to a list), field (key in each item).
 # auth:     path; HTTP 200 means no authentication, 401 or 403 means auth.
@@ -18,6 +23,11 @@
 # Fingerprints for llama-swap and Open WebUI were checked against live
 # responses on 2026-12-12 (llama-swap v257, Open WebUI 0.13.3). The others
 # follow each project's documented API and are not yet checked live.
+# koboldcpp, LocalAI, text-generation-webui and mcp-http follow each
+# project's documented API (2026-12-12) and rest on the shapes the tests
+# pin; none was probed against a live server. Jan has no distinct local
+# shape (it speaks the OpenAI /v1/models and local llama.cpp APIs), so it
+# is left to the openai-compatible and llama.cpp checks.
 
 [[check]]
 name = "llama-swap"
@@ -58,6 +68,24 @@ models = { path = "/api/v0/models", list = "data", field = "id" }
 auth = { path = "/api/v0/models" }
 
 [[check]]
+name = "koboldcpp"
+identify = { path = "/api/extra/version", json_equals = { result = "KoboldCpp" }, confirm = { path = "/api/v1/info", json_keys = ["result", "version"], statuses = [401, 403] } }
+version = { path = "/api/extra/version", json_path = "version" }
+auth = { path = "/api/extra/version" }
+
+[[check]]
+name = "localai"
+identify = { path = "/readyz", content_type_contains = "text/plain", confirm = { path = "/v1/models", json_keys = ["data", "object"], statuses = [401, 403] } }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/v1/models" }
+
+[[check]]
+name = "text-generation-webui"
+identify = { path = "/api/v1/model", json_keys = ["model_name"] }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/api/v1/model" }
+
+[[check]]
 name = "llama.cpp-server"
 identify = { path = "/props", json_keys = ["default_generation_settings"] }
 models = { path = "/v1/models", list = "data", field = "id" }
@@ -69,6 +97,24 @@ identify = { path = "/version", json_keys = ["version"], confirm = { path = "/v1
 version = { path = "/version", json_path = "version" }
 models = { path = "/v1/models", list = "data", field = "id" }
 auth = { path = "/v1/models" }
+
+# MCP over HTTP: three shapes. A 405 with Allow: POST is the streamable HTTP
+# transport refusing GET; text/event-stream on /sse is the SSE transport. A
+# 401 or 403 on /sse names the server but proves no no-auth finding.
+[[check]]
+name = "mcp-http"
+identify = { path = "/mcp", status = 405, header_contains = { allow = "POST" } }
+auth = { path = "/mcp" }
+
+[[check]]
+name = "mcp-http"
+identify = { path = "/sse", status = 200, content_type_contains = "text/event-stream" }
+auth = { path = "/sse" }
+
+[[check]]
+name = "mcp-http"
+identify = { path = "/sse", status = [401, 403] }
+auth = { path = "/sse" }
 
 # Last: anything else that answers like an OpenAI-style API.
 [[check]]
