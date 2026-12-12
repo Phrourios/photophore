@@ -242,3 +242,25 @@ def test_manual_resolve_and_reopen(admin_client):
     assert conn.execute("SELECT state FROM findings WHERE id=?", (pk,)).fetchone()["state"] == "resolved"
     admin_client.post("/findings/reopen", data={"csrf": csrf, "finding_pk": pk})
     assert conn.execute("SELECT state FROM findings WHERE id=?", (pk,)).fetchone()["state"] == "open"
+
+
+def test_advisories_on_our_own_decoy_are_information(client):
+    from app import db as dbmod
+    from app import findings as fm
+    from app import platform_store as store
+
+    conn = dbmod.get_conn()
+    make_sensor(conn)
+    store.register_sensor(conn, "pot-1", "honeypot", "", ["192.168.1.13"], 900)
+    out = store.record_integration_events(conn, "exploitgraph", [
+        ("vuln.match", "medium", "http://192.168.1.13:11434", "GO-1 affects ollama",
+         {"raw_vuln_id": "GO-1", "raw_package": "github.com/ollama/ollama"}),
+        ("vuln.match", "medium", "http://192.168.1.40:11434", "GO-1 affects ollama",
+         {"raw_vuln_id": "GO-1", "raw_package": "github.com/ollama/ollama"}),
+    ])
+    assert out["accepted"] == 2, out
+    fm.derive(conn)
+    rows = {r["target"]: r for r in fm.list_findings(conn)}
+    assert rows["http://192.168.1.13:11434"]["severity"] == "info"
+    assert rows["http://192.168.1.13:11434"]["title"].startswith("Decoy advertises")
+    assert rows["http://192.168.1.40:11434"]["severity"] == "medium"

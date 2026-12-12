@@ -130,6 +130,41 @@ def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"
     _resolve_rows(conn, rows, event_pk, ts)
 
 
+def _decoy_hosts(conn) -> set:
+    """Addresses of our own honeypot sensors. An advisory on a decoy is by
+    design, so it must not rank as a real vulnerability."""
+    import ipaddress
+    from urllib.parse import urlsplit
+
+    hosts = set()
+    for row in conn.execute(
+        "SELECT allowed_sources FROM sensors WHERE kind='honeypot' AND revoked_at IS NULL"
+    ):
+        try:
+            sources = json.loads(row["allowed_sources"])
+        except (TypeError, ValueError):
+            continue
+        for source in sources if isinstance(sources, list) else []:
+            try:
+                net = ipaddress.ip_network(str(source), strict=False)
+            except ValueError:
+                continue
+            hosts.add(net)
+    return hosts
+
+
+def _is_decoy(hosts: set, target: str) -> bool:
+    import ipaddress
+    from urllib.parse import urlsplit
+
+    host = urlsplit(target).hostname or target.split(":", 1)[0]
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(addr in net for net in hosts if net.version == addr.version)
+
+
 def _severity(value: str) -> str:
     return value if value in SEVERITIES else "info"
 
@@ -165,6 +200,7 @@ def derive(conn: sqlite3.Connection) -> dict:
         (store.SITE_ID, last),
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
+    decoys = _decoy_hosts(conn)
     for row in rows:
         data = _data(row)
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
@@ -225,7 +261,11 @@ def derive(conn: sqlite3.Connection) -> dict:
             title = row["summary"]
             if package and code not in title:
                 title = f"{code} affects {package}"
-            _upsert(conn, "vuln.match", target, code, sev, _clean(title),
+            finding_sev = sev
+            if _is_decoy(decoys, target):
+                finding_sev = "info"
+                title = f"Decoy advertises a vulnerable version: {code}"
+            _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
                     fix_for("vuln.match", code), pk, ts)
             continue
 
