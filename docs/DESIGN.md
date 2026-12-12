@@ -17,8 +17,9 @@ These are rules, not features. A change that breaks one needs a design note
 here first.
 
 1. **Your data stays in the instance.** The only outbound network calls the
-   server makes go through `app/egress.py`, which logs every call to the
-   network ledger before it leaves. The ledger is shown to the user in the UI.
+   hub makes go through `app/egress.py`, which logs every call to the
+   network ledger before it leaves. The ledger is shown to the user in the
+   UI. Sensors make no hub calls: they push signed events to the ingest app.
 2. **Client-side wherever possible.** Sanitization runs in the browser: files
    never upload. Drop encryption keys never reach the server. The password
    breach check hashes in the browser and sends only a 5-character SHA-1

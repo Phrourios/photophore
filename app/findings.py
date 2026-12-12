@@ -12,6 +12,7 @@ import hashlib
 import json
 import sqlite3
 
+from . import alerts
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -76,17 +77,22 @@ def _evidence(raw: str) -> list:
     return value if isinstance(value, list) else []
 
 
-def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts) -> None:
+def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True) -> None:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     if row is None:
         try:
-            conn.execute(
+            cur = conn.execute(
                 "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
                 "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (key, kind, severity, target, title, fix, json.dumps([event_pk]),
                  STATE_OPEN, ts, ts),
             )
+            if notify:
+                alerts.record(conn, {
+                    "id": cur.lastrowid, "kind": kind, "target": target,
+                    "title": title, "severity": severity,
+                })
             return
         except sqlite3.IntegrityError:
             # Another page load inserted the same key between SELECT and INSERT.
@@ -108,6 +114,11 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts) -> Non
         "last_seen=? WHERE key=?",
         (severity, title, fix, json.dumps(ids), state, last_seen, key),
     )
+    if notify and row["state"] == STATE_RESOLVED and state == STATE_OPEN:
+        alerts.record(conn, {
+            "id": row["id"], "kind": kind, "target": target,
+            "title": title, "severity": severity,
+        })
 
 
 def _resolve_rows(conn, rows, event_pk, ts) -> None:
@@ -170,6 +181,11 @@ def _severity(value: str) -> str:
 
 
 WATERMARK = "findings.last_event_id"
+RULES_SETTING = "findings.rules_version"
+# Bump when a change in this module changes how events map to findings.
+# The watermark is not replayed silently: an admin sees the banner and runs
+# the rebuild, which keeps suppressions and re-derives everything else.
+RULES_VERSION = 1
 
 
 def _watermark(conn) -> int:
@@ -180,6 +196,26 @@ def _watermark(conn) -> int:
         return 0
 
 
+def _stored_rules(conn) -> int | None:
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (RULES_SETTING,)).fetchone()
+    try:
+        return int(row["value"]) if row else None
+    except (TypeError, ValueError):
+        return None
+
+
+def rules_stale(conn) -> bool:
+    value = _stored_rules(conn)
+    return value is not None and value != RULES_VERSION
+
+
+def _set_rules(conn, version: int = RULES_VERSION) -> None:
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (RULES_SETTING, str(version)),
+    )
+
+
 def _set_watermark(conn, event_id: int) -> None:
     conn.execute(
         "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -187,11 +223,20 @@ def _set_watermark(conn, event_id: int) -> None:
     )
 
 
-def derive(conn: sqlite3.Connection) -> dict:
+def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -> dict:
     """Upsert findings from the events not seen yet. Returns counts by state.
 
     The watermark keeps the work small on a long-lived instance: each event is
-    folded in once, and the page load stays flat as the log grows."""
+    folded in once, and the page load stays flat as the log grows. When the
+    derivation rules changed, this refuses to run until an admin rebuilds."""
+    if _stored_rules(conn) is None:
+        _set_rules(conn)
+    elif rules_stale(conn) and not force:
+        counts = {state: 0 for state in STATES}
+        for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
+            counts[r["state"]] = r["n"]
+        counts["stale"] = True
+        return counts
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
@@ -233,7 +278,7 @@ def derive(conn: sqlite3.Connection) -> dict:
             service = _clean(data.get("service"))
             title = row["summary"] or f"Scan change: {change}"
             _upsert(conn, "scan.diff", target, code, sev, _clean(title),
-                    fix_for("scan.diff", code, service), pk, ts)
+                    fix_for("scan.diff", code, service), pk, ts, notify=notify)
             continue
 
         if kind == "ai.exposure":
@@ -243,14 +288,14 @@ def derive(conn: sqlite3.Connection) -> dict:
             service = _clean(data.get("service"))
             title = row["summary"] or f"{service} needs attention"
             _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
-                    fix_for("ai.exposure", code, service), pk, ts)
+                    fix_for("ai.exposure", code, service), pk, ts, notify=notify)
             continue
 
         if kind == "host.exposure":
             code = _clean(data.get("code")) or "host-exposure"
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts)
+            _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts, notify=notify)
             continue
 
         if kind == "vuln.match":
@@ -266,12 +311,12 @@ def derive(conn: sqlite3.Connection) -> dict:
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
             _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
-                    fix_for("vuln.match", code), pk, ts)
+                    fix_for("vuln.match", code), pk, ts, notify=notify)
             continue
 
         if kind == "pot.hit":
             _upsert(conn, "pot.hit", target, "pot-hit", sev,
-                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts)
+                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify)
             continue
 
         if kind == "ext.finding":
@@ -280,7 +325,7 @@ def derive(conn: sqlite3.Connection) -> dict:
                 continue
             title = _clean(data.get("title")) or row["summary"] or "External finding"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "ext", target, code, sev, title, fix, pk, ts)
+            _upsert(conn, "ext", target, code, sev, title, fix, pk, ts, notify=notify)
             continue
 
         if kind == "ext.clear":
@@ -294,7 +339,21 @@ def derive(conn: sqlite3.Connection) -> dict:
     counts = {state: 0 for state in STATES}
     for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
         counts[r["state"]] = r["n"]
+    counts["stale"] = False
     return counts
+
+
+def rebuild(conn) -> dict:
+    """Re-derive every finding under the current rules.
+
+    Suppressed findings stay suppressed. Manual resolutions are not kept:
+    a finding whose event is still in the log opens again. No alerts are
+    sent for the replay."""
+    conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
+    _set_watermark(conn, 0)
+    _set_rules(conn)
+    conn.commit()
+    return derive(conn, notify=False, force=True)
 
 
 def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dict]:

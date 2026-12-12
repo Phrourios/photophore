@@ -1,6 +1,7 @@
 """Instance configuration. Tunables live here; operator choices live in settings."""
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("PHOTOPHORE_DATA", str(BASE_DIR / "data")))
@@ -29,6 +30,16 @@ EGRESS_ALLOWLIST = {
     "dns.google": "DNS-over-HTTPS resolver (domain posture checks)",
     "api.osv.dev": "OSV advisories for the package versions the scanner saw (ExploitGraph integration)",
 }
+
+# Optional alert webhook. The operator sets it, never the UI, so an admin
+# session cannot turn the hub into a request proxy. Only https is accepted.
+ALERT_WEBHOOK = os.environ.get("PHOTOPHORE_ALERT_WEBHOOK", "").strip()
+if ALERT_WEBHOOK:
+    _parts = urlsplit(ALERT_WEBHOOK)
+    if _parts.scheme == "https" and _parts.hostname:
+        EGRESS_ALLOWLIST.setdefault(
+            _parts.hostname, "alert webhook (PHOTOPHORE_ALERT_WEBHOOK)"
+        )
 
 # Browser egress the UI must announce before making (host, purpose).
 BROWSER_EGRESS = {

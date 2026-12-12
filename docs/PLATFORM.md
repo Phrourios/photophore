@@ -227,8 +227,10 @@ Honeypot rules:
 6. Product plan from the December 2026 research: `BLUEPRINT.md`. The next
    phase, v0.1, is the exposure truth: a Findings page, process and Docker
    checks, version to CVE, decoy tool-call logging, curated defaults.
-   Later: analyst digests and alerts, DNS baseline sensor, agent tripwires,
-   model provenance, the quant safety screen, the public honeypot on a VPS.
+   Alerting is built: a local inbox for new medium and high findings, plus an
+   optional operator webhook through the egress ledger. Later: analyst
+   digests, DNS baseline sensor, agent tripwires, model provenance, the quant
+   safety screen, the public honeypot on a VPS.
 
 ## Metrics
 

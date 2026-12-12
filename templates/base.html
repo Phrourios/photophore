@@ -20,6 +20,8 @@
       <a href="/dashboard" {% if path == '/dashboard' %}class="active"{% endif %}>Overview</a>
       {% if auth.is_admin %}
       <a href="/findings" {% if path.startswith('/findings') %}class="active"{% endif %}>Findings</a>
+      {% set nav_unread = unread_alerts(auth.conn) %}
+      <a href="/alerts" {% if path.startswith('/alerts') %}class="active"{% endif %}>Alerts{% if nav_unread %}<span class="navcount">{{ nav_unread }}</span>{% endif %}</a>
       <a href="/events" {% if path.startswith('/events') %}class="active"{% endif %}>Events</a>
       <a href="/sensors" {% if path.startswith('/sensors') %}class="active"{% endif %}>Sensors</a>
       <a href="/scan-ledger" {% if path.startswith('/scan-ledger') %}class="active"{% endif %}>Scan ledger</a>

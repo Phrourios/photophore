@@ -152,6 +152,21 @@ CREATE TABLE IF NOT EXISTS findings (
 );
 CREATE INDEX IF NOT EXISTS idx_findings_state ON findings(state, severity);
 
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL,
+  finding_id INTEGER,
+  severity TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  target TEXT NOT NULL,
+  title TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'new',
+  delivery TEXT NOT NULL DEFAULT 'local',
+  delivery_note TEXT,
+  delivered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_alerts_state ON alerts(state, id);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

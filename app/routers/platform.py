@@ -10,6 +10,8 @@ import json
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from .. import alerts as alerts_mod
+from .. import config
 from .. import findings as findings_mod
 from .. import platform_store as store
 from ..auth import Auth, check_csrf
@@ -125,9 +127,49 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
         "retention_days": store.retention_days(auth.conn),
         "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
         "severity": sev, "state": st,
+        "rules_stale": findings_mod.rules_stale(auth.conn),
     }
     ctx.update(extra)
     return TEMPLATES.TemplateResponse(request, "findings.html", ctx, status_code=status)
+
+
+@router.get("/alerts", response_class=HTMLResponse)
+def alerts_page(request: Request, state: str = ""):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    findings_mod.derive(auth.conn)
+    ctx = {
+        "auth": auth,
+        "csrf": auth.csrf(),
+        "alerts": alerts_mod.list_alerts(auth.conn, state=state),
+        "state": state,
+        "unread": alerts_mod.unread_count(auth.conn),
+        "webhook": bool(config.ALERT_WEBHOOK),
+    }
+    return TEMPLATES.TemplateResponse(request, "alerts.html", ctx)
+
+
+@router.post("/alerts/read")
+def alerts_read(request: Request, alert_pk: int = Form(...), csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    alerts_mod.mark_read(auth.conn, alert_pk)
+    return RedirectResponse("/alerts", status_code=303)
+
+
+@router.post("/alerts/read-all")
+def alerts_read_all(request: Request, csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    alerts_mod.mark_all_read(auth.conn)
+    return RedirectResponse("/alerts", status_code=303)
 
 
 @router.get("/findings", response_class=HTMLResponse)
@@ -138,6 +180,17 @@ def findings_page(request: Request, severity: str = "", state: str = findings_mo
     store.maybe_prune(auth.conn)
     findings_mod.derive(auth.conn)
     return _findings_page(request, auth, severity=severity, state=state)
+
+
+@router.post("/findings/rebuild")
+def findings_rebuild(request: Request, csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    findings_mod.rebuild(auth.conn)
+    return RedirectResponse("/findings", status_code=303)
 
 
 @router.post("/findings/suppress")

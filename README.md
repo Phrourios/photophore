@@ -13,7 +13,8 @@
 Photophore is a self-hosted defense platform for the networks that run local
 AI. It finds what is exposed, records who touches the decoys, and shows what
 changed since yesterday. One instance per household or team, on hardware you
-control. Nothing leaves the machine unless you can see it in a ledger.
+control. Nothing leaves the hub unless you can see it in a ledger; sensors only
+push signed events to it.
 
 ## Objective
 
@@ -36,8 +37,10 @@ measurement. See [docs/STORAGE.md](docs/STORAGE.md) for the storage model.
   advisory matching. No packet capture and no mirror port.
 - **Deception.** Built: decoy LLM API, canaries, decoy keys, MCP tool-call
   logging, and enforced egress rules. Anything that touches it is an event.
+- **Alerts.** A local inbox for every new medium or high finding. An
+  optional https webhook sends a copy; every send is ledgered.
 - **Privacy.** Scorecard, Sanitize, Drop, Opt-out and Watch for the people
-  in the house, with every outbound call in a ledger.
+  in the house, with every hub outbound call in a ledger.
 - **Analyst.** Planned: local model digests over findings, advisory only.
 
 ![How Photophore fits together](docs/brand/architecture.svg)

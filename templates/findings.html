@@ -9,6 +9,17 @@
   <span class="count">{{ items | length }} in this view</span>
 </div>
 
+{% if rules_stale %}
+<div class="card">
+  <p><strong>Derivation rules changed.</strong> New events are not being folded into findings until you rebuild.</p>
+  <p class="sub">Rebuild replays every event under the current rules. Suppressed findings stay suppressed. Findings you resolved by hand open again if their event is still in the log. No alerts are sent for the replay.</p>
+  <form method="post" action="/findings/rebuild" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">Rebuild findings now</button>
+  </form>
+</div>
+{% endif %}
+
 <div class="card">
   <form method="get" action="/findings" class="filters">
     <label>Severity

@@ -1,0 +1,32 @@
+[Unit]
+Description=Photophore alert delivery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=photophore
+Group=photophore
+WorkingDirectory=/opt/photophore
+EnvironmentFile=/etc/photophore/photophore.env
+ExecStart=/opt/photophore/.venv/bin/python scripts/run_alerts.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+UMask=0077
+ReadWritePaths=/var/lib/photophore
+MemoryMax=128M

@@ -21,8 +21,10 @@ class EgressError(RuntimeError):
 
 
 def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
-          headers=None, content=None, timeout=20.0, client_factory=None):
+          headers=None, content=None, timeout=20.0, client_factory=None,
+          ledger_url=None):
     url = f"https://{host}{path}"
+    stored_url = ledger_url or url
     bytes_out = len(content) if content else 0
     if params:
         bytes_out += sum(len(str(k)) + len(str(v)) for k, v in params.items())
@@ -30,7 +32,7 @@ def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
     cur = conn.execute(
         "INSERT INTO ledger (user_id, ts, host, purpose, method, url, bytes_out, bytes_in, status) "
         "VALUES (?,?,?,?,?,?,?,?,?)",
-        (user_id, now_iso(), host, purpose, method.upper(), url, bytes_out, 0, "pending"),
+        (user_id, now_iso(), host, purpose, method.upper(), stored_url, bytes_out, 0, "pending"),
     )
     conn.commit()
     ledger_id = cur.lastrowid

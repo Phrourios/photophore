@@ -53,6 +53,8 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Photophore", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
     TEMPLATES.env.globals["app_name"] = "Photophore"
+    from .alerts import unread_count as _unread_alerts
+    TEMPLATES.env.globals["unread_alerts"] = _unread_alerts
 
     from .routers import drop, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
 
