@@ -462,6 +462,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#alerting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alerting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#beta-program" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1215,6 +1226,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#alerting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alerting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#beta-program" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1460,6 +1482,26 @@ measured. The N100 uses the same path.</p>
 </table>
 <p>A sensor host needs outbound to 8421 and nothing else. The decoy needs no
 outbound except 8421, which its nftables file enforces.</p>
+<h2 id="alerting">Alerting<a class="headerlink" href="#alerting" title="Permanent link">&para;</a></h2>
+<p>Every new medium or high finding raises one alert in the console inbox. The
+inbox works with no configuration. To send a copy, set one operator variable
+in <code>/etc/photophore/photophore.env</code> and restart nothing:</p>
+<pre><code class="language-sh">PHOTOPHORE_ALERT_WEBHOOK=https://ntfy.sh/your-private-topic
+</code></pre>
+<ul>
+<li>Only <code>https</code> is accepted. The host is added to the egress allow list, and
+  every send writes a ledger row. The webhook path, which usually holds the
+  token, is kept out of the ledger.</li>
+<li>Discord webhooks get <code>{"content": ...}</code>. An <code>ntfy</code> host gets plain text
+  with a title. Any other host gets a JSON body with <code>text</code>, <code>severity</code>,
+  <code>title</code> and <code>target</code>.</li>
+<li>The appliance installer enables <code>photophore-alerts.timer</code>, which drains
+  queued copies every two minutes. With Docker, run the same drain from a
+  host timer: <code>docker compose run --rm hub python scripts/run_alerts.py</code>.</li>
+<li>A failed send is marked in the inbox with the reason and is not retried in
+  a loop. Fix the webhook and the next alerts use it.</li>
+<li>No webhook means no outbound call: alerts stay local.</li>
+</ul>
 <h2 id="beta-program">Beta program<a class="headerlink" href="#beta-program" title="Permanent link">&para;</a></h2>
 <p>Gate to open the beta:</p>
 <ul>
