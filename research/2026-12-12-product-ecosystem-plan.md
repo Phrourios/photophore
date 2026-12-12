@@ -84,18 +84,21 @@ file or SDK bridge, because MalCap is still a Phase 1 scanner.
 - The hub, ingest, scanner, host sensor, honeypot, findings, ledger and the
   two integrations are built and tested. The suite is 608 tests and
   `scripts/smoke.py` finds six of six seeded exposures.
-- The connector manifest and offline verifier are in PR 2. The SDK is now
-  installable as `photophore-sdk` 0.2.0. Existing event kinds and signing are
-  unchanged.
+- The connector manifest and offline verifier merged on 2026-12-12. The SDK
+  is installable as `photophore-sdk` 0.2.0. Existing event kinds and signing
+  are unchanged.
 - The hub still does not install or import third-party code. That boundary is
   a product rule, not a temporary choice.
-- The telemetry schema, rollup store and UniFi sensor are implemented in PR 2,
+- The telemetry schema, rollup store and UniFi sensor merged on 2026-12-12,
   with offline fixtures. The OPNsense and dnswatch adapters and the telemetry
   page are not.
-- The native scanner slice is implemented in PR 2 behind `scan.native = true`.
+- The native scanner slice merged on 2026-12-12 behind `scan.native = true`.
   It uses no nmap and no raw sockets. Advisory matching and credentialed Linux
   checks are not done.
-- Docker Compose exists. Synology and TrueNAS packages do not exist yet.
+- The Docker image is public as `docker.io/ttindall/photophore:0.1.0` and
+  `:latest`, multi-arch, with SBOM and provenance. Cosign signing and the
+  backup and restore drills are pending. Synology and TrueNAS packages do
+  not exist yet.
 
 ## Market read
 
@@ -387,8 +390,8 @@ SBOM and provenance attestations. Cosign signing is not done yet.
 
 | Target | Status before the beta gate |
 |---|---|
-| Docker Engine and Compose, x86_64 | Supported after signed image and restore drill |
-| Docker Engine and Compose, arm64 | Beta after multi-arch test |
+| Docker Engine and Compose, x86_64 | Beta: image published and pull-tested; cosign signing, backup, restore and upgrade drills pending |
+| Docker Engine and Compose, arm64 | Beta: image built and published; arm64 run test pending |
 | Proxmox LXC and Debian script | Existing path |
 | TrueNAS SCALE custom app | Beta after install, reboot, backup and upgrade tests |
 | Synology Container Manager project | Beta after DSM 7.2 x86_64 and one arm64 model |
