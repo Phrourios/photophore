@@ -1,0 +1,75 @@
+# AI service fingerprints for the Photophore scanner.
+#
+# Checks run in file order; the first `identify` that matches names the
+# service on that port. Every probe is a read-only GET. Never add a path
+# that loads a model, starts a job or changes state.
+#
+# identify: path plus one of json_keys (all must exist at the top level)
+#           or json_equals (dotted path = value).
+# version:  path plus json_path (dotted).
+# models:   path, list (dotted path to a list), field (key in each item).
+# auth:     path; HTTP 200 means no authentication, 401 or 403 means auth.
+# flags:    path, json_path, equals, severity, summary: a finding when the
+#           value at json_path equals `equals`.
+#
+# Fingerprints for llama-swap and Open WebUI were checked against live
+# responses on 2026-12-12 (llama-swap v257, Open WebUI 0.13.3). The others
+# follow each project's documented API and are not yet checked live.
+
+[[check]]
+name = "llama-swap"
+identify = { path = "/running", json_keys = ["running"] }
+version = { path = "/api/version", json_path = "version" }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/v1/models" }
+flags = [
+  { path = "/running", json_path = "running", exists = true, severity = "low", summary = "/running shows upstream commands and addresses without auth" },
+]
+
+[[check]]
+name = "open-webui"
+identify = { path = "/api/config", json_equals = { name = "Open WebUI" } }
+version = { path = "/api/config", json_path = "version" }
+flags = [
+  { path = "/api/config", json_path = "features.auth", equals = false, severity = "high", summary = "Open WebUI runs with authentication turned off" },
+  { path = "/api/config", json_path = "features.enable_signup", equals = true, severity = "medium", summary = "Open WebUI lets anyone sign up" },
+]
+
+[[check]]
+name = "ollama"
+identify = { path = "/api/version", json_keys = ["version"] }
+version = { path = "/api/version", json_path = "version" }
+models = { path = "/api/tags", list = "models", field = "name" }
+auth = { path = "/api/tags" }
+
+[[check]]
+name = "comfyui"
+identify = { path = "/system_stats", json_keys = ["system", "devices"] }
+version = { path = "/system_stats", json_path = "system.comfyui_version" }
+auth = { path = "/system_stats" }
+
+[[check]]
+name = "lm-studio"
+identify = { path = "/api/v0/models", json_keys = ["data", "object"] }
+models = { path = "/api/v0/models", list = "data", field = "id" }
+auth = { path = "/api/v0/models" }
+
+[[check]]
+name = "llama.cpp-server"
+identify = { path = "/props", json_keys = ["default_generation_settings"] }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/v1/models" }
+
+[[check]]
+name = "vllm"
+identify = { path = "/version", json_keys = ["version"] }
+version = { path = "/version", json_path = "version" }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/v1/models" }
+
+# Last: anything else that answers like an OpenAI-style API.
+[[check]]
+name = "openai-compatible"
+identify = { path = "/v1/models", json_keys = ["data", "object"] }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/v1/models" }
