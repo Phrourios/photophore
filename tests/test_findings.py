@@ -1,0 +1,169 @@
+"""Findings: derive from events, resolve, suppress, and the admin page."""
+import pytest
+
+from app import db as dbmod
+from app import findings
+from app import platform_store as store
+from tests.conftest import csrf_of
+from tests.helpers import make_user
+from tests.test_platform_admin import add, make_sensor
+
+
+def test_derive_upserts_and_updates_last_seen(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    first = add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090",
+                "llama-swap found, auth none", {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
+    counts = findings.derive(conn)
+    assert counts["open"] == 1
+    row = conn.execute("SELECT * FROM findings").fetchone()
+    assert row["kind"] == "ai.exposure" and row["target"] == "192.168.1.10:9090"
+    assert row["state"] == "open" and row["severity"] == "high"
+    assert row["first_seen"] == row["last_seen"]
+    assert "Set apiKeys in llama-swap's config" in row["fix"]
+    assert findings.list_findings(conn)[0]["evidence"] == [first]
+
+    second = add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090",
+                 "still no auth", {"service": "llama-swap", "auth": "none", "finding": "no-auth"},
+                 ts="2030-01-01T00:00:00Z")
+    findings.derive(conn)
+    rows = conn.execute("SELECT * FROM findings").fetchall()
+    assert len(rows) == 1
+    assert rows[0]["first_seen"] < rows[0]["last_seen"]
+    assert findings.list_findings(conn)[0]["evidence"] == [first, second]
+
+
+def test_derive_resolves_on_ai_gone(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:8000",
+        "vllm found, auth none", {"service": "vllm", "auth": "none", "finding": "no-auth"})
+    findings.derive(conn)
+    add(conn, scanner, "scan.diff", "info", "192.168.1.10:8000",
+        "vllm no longer found", {"change": "ai-gone"})
+    findings.derive(conn)
+    row = conn.execute("SELECT * FROM findings").fetchone()
+    assert row["state"] == "resolved"
+    assert findings.list_findings(conn) == []
+    assert [f["state"] for f in findings.list_findings(conn, state="resolved")] == ["resolved"]
+
+
+def test_derive_resolves_port_open_on_port_closed(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.10:8080",
+        "port 8080/tcp opened", {"change": "port-open", "service": "http"})
+    findings.derive(conn)
+    assert findings.list_findings(conn)[0]["state"] == "open"
+    add(conn, scanner, "scan.diff", "info", "192.168.1.10:8080",
+        "port 8080/tcp closed", {"change": "port-closed"})
+    findings.derive(conn)
+    assert findings.list_findings(conn) == []
+
+
+def test_derive_reads_vuln_and_pot_events(admin_client):
+    conn = dbmod.get_conn()
+    make_sensor(conn)
+    store.record_integration_events(conn, "exploitgraph", [(
+        "vuln.match", "high", "192.168.1.10:8000",
+        "ExploitGraph: vulnerable version reachable",
+        {"source": "exploitgraph", "classification": "reachable",
+         "raw_vuln_id": "CVE-2026-0001", "raw_package": "vllm", "raw_version": "0.1"},
+    )])
+    pot = make_sensor(conn, "pot-1", "honeypot")
+    add(conn, pot, "pot.hit", "high", "decoy:11434", "prompt to /api/generate",
+        {"raw_prompt": "hello"})
+    findings.derive(conn)
+    by_kind = {f["kind"]: f for f in findings.list_findings(conn)}
+    assert set(by_kind) == {"vuln.match", "pot.hit"}
+    assert "CVE-2026-0001" in by_kind["vuln.match"]["title"]
+    assert "Update the package" in by_kind["vuln.match"]["fix"]
+    assert by_kind["pot.hit"]["target"] == "decoy:11434"
+
+
+def test_suppress_wins_over_new_sightings(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090", "no auth",
+        {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
+    findings.derive(conn)
+    pk = conn.execute("SELECT id FROM findings").fetchone()[0]
+    findings.suppress(conn, pk)
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090", "no auth again",
+        {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
+    findings.derive(conn)
+    assert conn.execute("SELECT state FROM findings").fetchone()[0] == "suppressed"
+    findings.unsuppress(conn, pk)
+    assert conn.execute("SELECT state FROM findings").fetchone()[0] == "open"
+    with pytest.raises(ValueError):
+        findings.set_state(conn, 999999, "open")
+    with pytest.raises(ValueError):
+        findings.set_state(conn, pk, "hidden")
+
+
+def test_page_auth_matches_platform_pages(admin_client):
+    make_user(dbmod.get_conn(), "member", "member password 1")
+    admin_client.cookies.clear()
+    r = admin_client.post("/login", data={"username": "member", "password": "member password 1"},
+                          follow_redirects=False)
+    assert r.status_code == 303
+    assert admin_client.get("/findings").status_code == 404
+    assert admin_client.post("/findings/suppress", data={"finding_pk": 1}).status_code == 404
+
+
+def test_signed_out_findings_goes_to_login(client):
+    for path in ("/findings", "/findings?state=resolved"):
+        r = client.get(path, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/login", path
+    r = client.post("/findings/suppress", data={"finding_pk": 1}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login"
+
+
+def test_page_shows_finding_and_suppress_needs_csrf(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "high", "192.168.1.10:9090", "no auth",
+        {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
+    page = admin_client.get("/findings").text
+    assert "llama-swap answers without authentication" in page
+    assert "/events?target=192.168.1.10%3A9090" in page
+    assert "Suppress" in page
+
+    pk = conn.execute("SELECT id FROM findings").fetchone()[0]
+    assert admin_client.post("/findings/suppress",
+                             data={"csrf": "nope", "finding_pk": pk}).status_code == 403
+    r = admin_client.post("/findings/suppress", data={"csrf": csrf_of(admin_client), "finding_pk": pk},
+                          follow_redirects=False)
+    assert r.status_code == 303 and "state=suppressed" in r.headers["location"]
+    assert conn.execute("SELECT state FROM findings").fetchone()[0] == "suppressed"
+    assert "Unsuppress" in admin_client.get("/findings?state=suppressed").text
+
+    r = admin_client.post("/findings/unsuppress", data={"csrf": csrf_of(admin_client), "finding_pk": pk},
+                          follow_redirects=False)
+    assert r.status_code == 303
+    assert conn.execute("SELECT state FROM findings").fetchone()[0] == "open"
+    assert admin_client.post("/findings/unsuppress",
+                             data={"csrf": csrf_of(admin_client), "finding_pk": 999999}).status_code == 404
+
+
+def test_page_escapes_attacker_text(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "ai.exposure", "high", "<script>alert(1)</script>:9090",
+        "<img src=x onerror=alert(1)>", {"service": "ollama", "finding": "no-auth"})
+    page = admin_client.get("/findings").text
+    assert "<script>alert(1)</script>" not in page
+    assert "<img src=x onerror=alert(1)>" not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_events_page_filters_by_target(admin_client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.10:8080",
+        "port 8080/tcp opened", {"change": "port-open"})
+    add(conn, scanner, "scan.diff", "medium", "192.168.1.11:8080",
+        "port 8080/tcp opened", {"change": "port-open"})
+    page = admin_client.get("/events?target=192.168.1.10:8080").text
+    assert "192.168.1.10:8080" in page
+    assert "192.168.1.11:8080" not in page
