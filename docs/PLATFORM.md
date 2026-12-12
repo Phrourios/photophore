@@ -136,7 +136,7 @@ One JSON object per event, sent in batches:
   "ts": "2026-12-12T15:04:05Z",
   "kind": "scan.diff",
   "severity": "info|low|medium|high",
-  "target": "10.0.0.200:9090",
+  "target": "192.168.1.20:9090",
   "summary": "short text written by the sensor, not by the attacker",
   "data": {}
 }
@@ -211,8 +211,8 @@ Honeypot rules:
    `app/routers/platform.py`, `scripts/run_ingest.py`,
    `tests/test_ingest.py`, `tests/test_platform_pages.py`.
 3. Scanner sensor with the AI service checks. Done 2026-12-12:
-   `sensors/scanner/` (stdlib plus nmap), `tests/test_scanner.py`. Deployed
-   as CT 305 on ttindallv3 (10.0.0.12), nightly at 03:17 America/Denver.
+   `sensors/scanner/` (stdlib plus nmap), `tests/test_scanner.py`. Runs in a
+   small LXC container, nightly at 03:17 local time.
    Config moved from YAML to TOML so the sensor needs only the standard
    library. Scope gained `no_probe`: ports found by SYN scan only, with no
    version detection or HTTP, for services a full connection could wake.
@@ -220,7 +220,7 @@ Honeypot rules:
    it as an exposed, unauthenticated LLM API.
 5. Analyst digests over scanner and honeypot events. Alerts out of the hub.
 6. Later: DNS baseline sensor, agent tripwires, model provenance, the quant
-   safety screen from Blackweave, the public honeypot on a VPS.
+   safety screen, the public honeypot on a VPS.
 
 ## Metrics
 

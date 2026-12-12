@@ -70,7 +70,7 @@
         </select>
       </label>
       <label>Label (optional) <input type="text" name="label" maxlength="80" value="{{ form.label if form else '' }}"></label>
-      <label>Source addresses <input type="text" name="sources" value="{{ form.sources if form else '127.0.0.1' }}" placeholder="10.0.0.40, 10.0.0.0/29"></label>
+      <label>Source addresses <input type="text" name="sources" value="{{ form.sources if form else '127.0.0.1' }}" placeholder="192.168.1.40, 192.168.1.0/29"></label>
       <label>Expected interval (seconds) <input type="number" name="interval_s" min="60" max="86400" value="{{ form.interval_s if form else 900 }}"></label>
     </div>
     <button type="submit">Register and show key</button>

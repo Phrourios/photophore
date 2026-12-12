@@ -59,7 +59,7 @@ only, at nice 10, idle IO class, `CPUQuota=50%` and `MemoryMax=256M`.
 
 ```sh
 cd /opt/photophore-scanner
-python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 10.0.0.5
+python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.5
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml push
 systemctl start photophore-scanner     # one run now
 journalctl -u photophore-scanner

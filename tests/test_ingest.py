@@ -25,7 +25,7 @@ def ingest(tmp_path, monkeypatch):
     dbmod._local = threading.local()
     from app.ingest import create_ingest_app
 
-    with TestClient(create_ingest_app(), client=("10.0.0.40", 50000)) as c:
+    with TestClient(create_ingest_app(), client=("192.168.1.40", 50000)) as c:
         yield c
 
 
@@ -35,7 +35,7 @@ def conn():
     return dbmod.get_conn()
 
 
-def make_sensor(name="scanner-1", sources=("10.0.0.40",), kind="scanner"):
+def make_sensor(name="scanner-1", sources=("192.168.1.40",), kind="scanner"):
     return store.register_sensor(conn(), name, kind, "", list(sources), 900)
 
 
@@ -43,7 +43,7 @@ def event(sensor="scanner-1", **over):
     ev = {
         "v": 1, "sensor_id": sensor, "event_id": str(uuid.uuid4()),
         "ts": "2026-12-12T15:04:05Z", "kind": "scan.diff", "severity": "medium",
-        "target": "10.0.0.200:9090", "summary": "new open port", "data": {"port": 9090},
+        "target": "192.168.1.20:9090", "summary": "new open port", "data": {"port": 9090},
     }
     ev.update(over)
     return ev
@@ -92,7 +92,7 @@ def test_auth_failures_are_generic_401(ingest, case):
         store.revoke_sensor(conn(), conn().execute("SELECT id FROM sensors").fetchone()[0])
     elif case == "source":
         store.revoke_sensor(conn(), conn().execute("SELECT id FROM sensors").fetchone()[0])
-        key = make_sensor("scanner-2", sources=("10.0.0.99",))
+        key = make_sensor("scanner-2", sources=("192.168.1.99",))
         body = json.dumps({"events": [event("scanner-2")]}).encode()
         headers = signing.signed_headers("scanner-2", key, body)
     r = ingest.post("/ingest/v1/events", content=body, headers=headers)
@@ -120,7 +120,7 @@ def test_replayed_nonce_is_refused(ingest):
 
 
 def test_cidr_source_allowed(ingest):
-    key = make_sensor(sources=("10.0.0.32/28",))
+    key = make_sensor(sources=("192.168.1.32/28",))
     assert post(ingest, key, [event()]).status_code == 200
 
 
@@ -164,14 +164,14 @@ def test_non_json_and_wrong_shape(ingest):
 def test_scan_run_writes_the_scan_ledger(ingest):
     key = make_sensor()
     run = event(kind="scan.run", severity="info", data={
-        "target": "10.0.0.0/24", "ports": "top-1000", "check": "discovery",
+        "target": "192.168.1.0/24", "ports": "top-1000", "check": "discovery",
         "started_at": "2026-12-12T15:00:00Z", "ended_at": "2026-12-12T15:03:00Z", "result_count": 17,
     })
-    incomplete = event(kind="scan.run", severity="info", data={"target": "10.0.0.0/24"})
+    incomplete = event(kind="scan.run", severity="info", data={"target": "192.168.1.0/24"})
     out = post(ingest, key, [run, incomplete]).json()
     assert out["accepted"] == 1 and len(out["rejected"]) == 1
     row = conn().execute("SELECT * FROM scan_ledger").fetchone()
-    assert (row["target"], row["check_name"], row["result_count"]) == ("10.0.0.0/24", "discovery", 17)
+    assert (row["target"], row["check_name"], row["result_count"]) == ("192.168.1.0/24", "discovery", 17)
 
 
 def test_rate_limit_per_sensor(tmp_path, monkeypatch):
@@ -180,7 +180,7 @@ def test_rate_limit_per_sensor(tmp_path, monkeypatch):
 
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "rl.db")
     dbmod._local = threading.local()
-    with TestClient(create_ingest_app(sensor_rate=0.0, sensor_burst=2), client=("10.0.0.40", 1)) as c:
+    with TestClient(create_ingest_app(sensor_rate=0.0, sensor_burst=2), client=("192.168.1.40", 1)) as c:
         key = make_sensor()
         codes = [post(c, key, [event()]).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
@@ -243,7 +243,7 @@ def test_run_ingest_refuses_wildcard_and_public_binds():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.check_bind("127.0.0.1") == "127.0.0.1"
-    assert mod.check_bind("10.0.0.40") == "10.0.0.40"
+    assert mod.check_bind("192.168.1.40") == "192.168.1.40"
     for bad in ("0.0.0.0", "::", "8.8.8.8", "localhost", ""):
         with pytest.raises(ValueError):
             mod.check_bind(bad)

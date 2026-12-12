@@ -2,7 +2,7 @@
 
   python3 -m photophore_scanner --config scanner.toml run
   python3 -m photophore_scanner --config scanner.toml push
-  python3 -m photophore_scanner --config scanner.toml scope-check 10.0.0.5
+  python3 -m photophore_scanner --config scanner.toml scope-check 192.168.1.5
 """
 import argparse
 import json

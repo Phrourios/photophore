@@ -192,6 +192,10 @@ Zero-knowledge file sharing.
 
 - `scripts/run.sh`: activates the venv, runs uvicorn on 127.0.0.1:8420.
 - Tailnet access: `tailscale serve` proxying the loopback port (tailnet only).
+- Containers: `Containerfile` and `compose.yaml` run the hub and the ingest
+  app as a non-root user with host networking, so the hub keeps its
+  127.0.0.1 bind and the ingest app sees real sensor addresses (its source
+  allow list depends on them). Data lives in the `photophore-data` volume.
 - Optional Tor onion service: documented in `docs/ONION.md`, not enabled
   without operator sign-off.
 - Data directory `data/` is gitignored. Back it up with the operator's own

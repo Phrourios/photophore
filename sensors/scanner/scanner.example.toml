@@ -2,19 +2,19 @@
 
 [sensor]
 name = "scanner-1"                         # as registered on the hub's Sensors page
-hub_url = "http://10.0.0.52:8421"          # the ingest app, not the hub UI
+hub_url = "http://192.168.1.10:8421"          # the ingest app, not the hub UI
 key_file = "/etc/photophore-scanner/key"   # the key the Sensors page showed once; mode 600
 state_dir = "/var/lib/photophore-scanner"
 
 [scope]
 # The scanner touches nothing outside include. deny wins over include.
-include = ["10.0.0.0/24"]
+include = ["192.168.1.0/24"]
 deny = []
 
 # Ports found by the SYN scan only: no version detection and no HTTP
 # request. Use it for anything a full connection could wake or disturb.
 # [[scope.no_probe]]
-# target = "10.0.0.200"
+# target = "192.168.1.20"
 # ports = [8188]
 
 [scan]

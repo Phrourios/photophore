@@ -31,14 +31,14 @@ def test_admin_registers_sensor_and_sees_key_once(admin_client):
     csrf = csrf_of(admin_client)
     r = admin_client.post("/sensors", data={
         "csrf": csrf, "name": "scanner-1", "kind": "scanner", "label": "lab",
-        "sources": "10.0.0.40, 10.0.0.0/29", "interval_s": "900",
+        "sources": "192.168.1.40, 192.168.1.0/29", "interval_s": "900",
     })
     assert r.status_code == 200
     key = dbmod.get_conn().execute("SELECT key FROM sensor_keys").fetchone()[0]
     assert key in r.text
     page = admin_client.get("/sensors").text
     assert key not in page
-    assert "10.0.0.0/29" in page
+    assert "192.168.1.0/29" in page
 
 
 def test_register_needs_csrf_and_valid_input(admin_client):
@@ -52,7 +52,7 @@ def test_register_needs_csrf_and_valid_input(admin_client):
 
 
 def test_revoke_removes_key(admin_client):
-    store.register_sensor(dbmod.get_conn(), "pot-1", "honeypot", "", ["10.0.0.41/32"], 900)
+    store.register_sensor(dbmod.get_conn(), "pot-1", "honeypot", "", ["192.168.1.41/32"], 900)
     csrf = csrf_of(admin_client)
     r = admin_client.post("/sensors/1/revoke", data={"csrf": csrf}, follow_redirects=False)
     assert r.status_code == 303
@@ -75,7 +75,7 @@ def test_metrics_token_shown_once(admin_client):
 
 def test_events_page_escapes_attacker_text(admin_client):
     conn = dbmod.get_conn()
-    store.register_sensor(conn, "pot-1", "honeypot", "", ["10.0.0.41"], 900)
+    store.register_sensor(conn, "pot-1", "honeypot", "", ["192.168.1.41"], 900)
     sensor = store.active_sensor(conn, "pot-1")
     ev = {
         "v": 1, "sensor_id": "pot-1", "event_id": str(uuid.uuid4()), "ts": "2026-12-12T16:00:00Z",
@@ -93,12 +93,12 @@ def test_events_page_escapes_attacker_text(admin_client):
 
 def test_scan_ledger_page_lists_runs(admin_client):
     conn = dbmod.get_conn()
-    store.register_sensor(conn, "scanner-1", "scanner", "", ["10.0.0.40"], 900)
+    store.register_sensor(conn, "scanner-1", "scanner", "", ["192.168.1.40"], 900)
     sensor = store.active_sensor(conn, "scanner-1")
     run = {
         "v": 1, "sensor_id": "scanner-1", "event_id": str(uuid.uuid4()), "ts": "2026-12-12T16:00:00Z",
-        "kind": "scan.run", "severity": "info", "target": "10.0.0.0/24", "summary": "discovery run",
-        "data": {"target": "10.0.0.0/24", "ports": "top-1000", "check": "discovery",
+        "kind": "scan.run", "severity": "info", "target": "192.168.1.0/24", "summary": "discovery run",
+        "data": {"target": "192.168.1.0/24", "ports": "top-1000", "check": "discovery",
                  "started_at": "2026-12-12T15:00:00Z", "ended_at": "2026-12-12T15:03:00Z", "result_count": 17},
     }
     store.ingest_batch(conn, sensor, [run])
