@@ -21,6 +21,11 @@
 #         A wildcard (0.0.0.0, ::) or a public address is refused at start.
 #         Never forward this port from the internet.
 #
+# Sensors run natively, not in this compose file. The scanner needs raw
+# sockets, the decoy needs real LAN source addresses and an egress rule, and
+# the host sensor reads the host's /proc. Install them with their systemd
+# units (see sensors/*/README.md) on the host or on their own boxes.
+#
 # Data:   the named volume `photophore-data` at /data, shared by both
 #         services (one SQLite database). Back it up: it holds accounts,
 #         API keys, sensor keys and drop ciphertext.
@@ -31,7 +36,7 @@ x-common: &common
   build:
     context: .
     dockerfile: Containerfile
-  image: localhost/photophore:latest
+  image: ghcr.io/phrourios/photophore:${PHOTOPHORE_TAG:-dev}
   network_mode: host
   user: "10001:10001"
   read_only: true
@@ -51,6 +56,12 @@ services:
     environment:
       PHOTOPHORE_DATA: /data
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8420", "--no-server-header"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8420/login', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   ingest:
     <<: *common
@@ -61,6 +72,12 @@ services:
       PHOTOPHORE_INGEST_BIND: ${PHOTOPHORE_INGEST_BIND:-127.0.0.1}
       PHOTOPHORE_INGEST_PORT: ${PHOTOPHORE_INGEST_PORT:-8421}
     command: ["python", "scripts/run_ingest.py"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex(('127.0.0.1', int(__import__('os').environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   photophore-data:

@@ -96,23 +96,27 @@ The appliance installer was run in a fresh Debian 13 LXC: 1 core, 512 MB RAM,
 
 ## B. Docker Compose
 
-One compose file with profiles:
+One compose file for the hub and the ingest app. Sensors stay native.
 
-| Profile | Containers | Notes |
-|---|---|---|
-| `core` | hub, ingest | Hub publishes only `127.0.0.1:8420`. Ingest uses host networking so it sees real sensor source addresses |
-| `scanner` | scanner | Host networking, `CAP_NET_RAW`, nmap in the image, scope and state mounted |
-| `decoy` | decoy | Host networking for real client addresses, egress restricted, no capabilities |
-| `host` | host sensor | Host networking, `/proc` mounted read-only, three capabilities, Docker socket optional |
+| Service | Networks and rules |
+|---|---|
+| `hub` | Host networking so it binds the host's `127.0.0.1:8420`. Read-only root, data volume, non-root uid 10001 |
+| `ingest` | Host networking so sensors' real source addresses reach the allow list. Binds one private LAN address from `PHOTOPHORE_INGEST_BIND` |
 
-The image stays non-root (uid 10001), read-only root with a data volume, and
-pinned base digest. Images publish to GHCR on a signed tag. Beta builds run
-locally with `docker compose build` until the repository is public.
+Build locally with `docker compose build`, or pull
+`ghcr.io/phrourios/photophore` by tag. Health checks cover the login page and
+the ingest port.
+
+Sensors do not run in this compose file. Scanner raw sockets, decoy LAN
+source addresses with an egress rule, and the host sensor's host `/proc` are
+all facts about the host that containers hide or complicate. Install each
+sensor with its systemd unit on the box that owns the signal. This is a
+deliberate limit, and it matches the security model: one process, one job,
+one address.
 
 Known limit: Docker Desktop and bridge networking rewrite source addresses,
-so ingest cannot enforce per-sensor allow lists. The compose file uses host
-networking on Linux and says so. On a Mac or Windows host, only the UI is
-supported, not the sensors.
+so the ingest app cannot enforce per-sensor allow lists in that setup. Use
+host networking on Linux. On a Mac or Windows host, only the UI is supported.
 
 ## C. Debian and Raspberry Pi
 
