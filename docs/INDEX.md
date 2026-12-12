@@ -12,6 +12,9 @@ read DESIGN and PLATFORM before you change code.
 | [DESIGN.md](DESIGN.md) | Privacy modules, data model and privacy invariants. |
 | [PLATFORM.md](PLATFORM.md) | Hub and sensor platform: decisions, threat model, rules. |
 | [WHY.md](WHY.md) | Comparison with Security Onion, and when to choose it instead. |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Proxmox, Docker, Debian and Pi install paths, with the beta gate. |
+| [STORAGE.md](STORAGE.md) | What is stored, what is thrown away, and the 4 GB budget. |
+| [SDK.md](SDK.md) | External integrations: the event contract and the Python client. |
 | [ROADMAP.md](ROADMAP.md) | Phases, targets and what the project will not build. |
 | [BLUEPRINT.md](BLUEPRINT.md) | Build plan, component map and exit criteria per phase. |
 | [ONION.md](ONION.md) | Optional Tor onion service, an operator decision. |

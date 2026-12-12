@@ -600,6 +600,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../SDK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../ROADMAP/" class="md-nav__link">
         
   
@@ -748,10 +775,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
         
           
-          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
             
   
   
@@ -769,8 +796,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -823,93 +850,6 @@
     
   
     Onion service
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
-        
-          
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    SDK
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    SDK
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../integrations/repograph/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integration bridge
   
 
     
@@ -1442,45 +1382,37 @@ and first tag come first.</p>
   root to <code>sys.path</code>, because Python puts the script's folder first.</li>
 </ul>
 <h2 id="b-docker-compose">B. Docker Compose<a class="headerlink" href="#b-docker-compose" title="Permanent link">&para;</a></h2>
-<p>One compose file with profiles:</p>
+<p>One compose file for the hub and the ingest app. Sensors stay native.</p>
 <table>
 <thead>
 <tr>
-<th>Profile</th>
-<th>Containers</th>
-<th>Notes</th>
+<th>Service</th>
+<th>Networks and rules</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>core</code></td>
-<td>hub, ingest</td>
-<td>Hub publishes only <code>127.0.0.1:8420</code>. Ingest uses host networking so it sees real sensor source addresses</td>
+<td><code>hub</code></td>
+<td>Host networking so it binds the host's <code>127.0.0.1:8420</code>. Read-only root, data volume, non-root uid 10001</td>
 </tr>
 <tr>
-<td><code>scanner</code></td>
-<td>scanner</td>
-<td>Host networking, <code>CAP_NET_RAW</code>, nmap in the image, scope and state mounted</td>
-</tr>
-<tr>
-<td><code>decoy</code></td>
-<td>decoy</td>
-<td>Host networking for real client addresses, egress restricted, no capabilities</td>
-</tr>
-<tr>
-<td><code>host</code></td>
-<td>host sensor</td>
-<td>Host networking, <code>/proc</code> mounted read-only, three capabilities, Docker socket optional</td>
+<td><code>ingest</code></td>
+<td>Host networking so sensors' real source addresses reach the allow list. Binds one private LAN address from <code>PHOTOPHORE_INGEST_BIND</code></td>
 </tr>
 </tbody>
 </table>
-<p>The image stays non-root (uid 10001), read-only root with a data volume, and
-pinned base digest. Images publish to GHCR on a signed tag. Beta builds run
-locally with <code>docker compose build</code> until the repository is public.</p>
+<p>Build locally with <code>docker compose build</code>, or pull
+<code>ghcr.io/phrourios/photophore</code> by tag. Health checks cover the login page and
+the ingest port.</p>
+<p>Sensors do not run in this compose file. Scanner raw sockets, decoy LAN
+source addresses with an egress rule, and the host sensor's host <code>/proc</code> are
+all facts about the host that containers hide or complicate. Install each
+sensor with its systemd unit on the box that owns the signal. This is a
+deliberate limit, and it matches the security model: one process, one job,
+one address.</p>
 <p>Known limit: Docker Desktop and bridge networking rewrite source addresses,
-so ingest cannot enforce per-sensor allow lists. The compose file uses host
-networking on Linux and says so. On a Mac or Windows host, only the UI is
-supported, not the sensors.</p>
+so the ingest app cannot enforce per-sensor allow lists in that setup. Use
+host networking on Linux. On a Mac or Windows host, only the UI is supported.</p>
 <h2 id="c-debian-and-raspberry-pi">C. Debian and Raspberry Pi<a class="headerlink" href="#c-debian-and-raspberry-pi" title="Permanent link">&para;</a></h2>
 <p><code>scripts/install.sh</code> already installs the hub from a checkout without root
 and without network access. The appliance variant adds:</p>

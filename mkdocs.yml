@@ -51,6 +51,7 @@ nav:
       - Install and run: DEPLOY.md
       - Release checklist: RELEASE.md
   - Storage: STORAGE.md
+  - Integration SDK: SDK.md
   - Roadmap: ROADMAP.md
   - Why not Security Onion: WHY.md
   - Blueprint: BLUEPRINT.md
@@ -59,8 +60,6 @@ nav:
   - Security:
       - Security policy: SECURITY.md
       - Onion service: ONION.md
-  - SDK:
-      - Integration bridge: integrations/repograph.md
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
