@@ -128,11 +128,13 @@ def test_wildcard_ai_bind_is_a_high_finding(tmp_path):
         assert event["data"]["fix"]
 
 
-def test_wildcard_non_ai_bind_is_medium(tmp_path):
+def test_wildcard_non_ai_bind_is_not_a_finding(tmp_path):
     proc = build_proc(tmp_path / "proc")
     events = collectmod.collect(make_cfg(tmp_path, proc, ai_ports=frozenset({1234})))
     wild = exposure(events, "wildcard-bind")
-    assert {e["data"]["port"]: e["severity"] for e in wild} == {11434: "high", 8080: "medium"}
+    assert {e["data"]["port"]: e["severity"] for e in wild} == {11434: "high"}
+    inv = [e for e in events if e["kind"] == "host.inventory"][0]
+    assert "8080" in inv["data"]["raw_listeners"]  # still visible in the inventory
     assert any(e["data"]["port"] == 11434 and e["data"]["pid"] == 4242 for e in wild)
 
 

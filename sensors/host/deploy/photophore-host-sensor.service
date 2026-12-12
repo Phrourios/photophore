@@ -17,9 +17,10 @@ Nice=10
 CPUQuota=25%
 MemoryMax=128M
 TasksMax=64
-# Root is needed for /proc of other users (CAP_SYS_PTRACE) and ufw
-# (CAP_NET_ADMIN). Nothing else: no raw sockets, no module loading.
-CapabilityBoundingSet=CAP_SYS_PTRACE CAP_NET_ADMIN
+# Root is needed for /proc of other users and ufw. The three capabilities
+# cover it: ptrace access (environ), DAC read (fd links of another uid) and
+# netlink (ufw). Nothing else: no raw sockets, no module loading.
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_NET_ADMIN
 AmbientCapabilities=
 NoNewPrivileges=yes
 # Read-only system, read-only home, private temp, one writable path.
@@ -40,8 +41,9 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
+# @system-service alone: the negative groups also block fchown, which SQLite
+# needs for its own state file, and the process died with SIGSYS on 2026-12-12.
 SystemCallFilter=@system-service
-SystemCallFilter=~@privileged @resources
 UMask=0077
 ReadWritePaths=/var/lib/photophore-host-sensor
 

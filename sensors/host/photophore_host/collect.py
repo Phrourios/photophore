@@ -102,15 +102,18 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     )
     events = [inventory]
 
-    # ---- exposure: a listener on every interface
+    # ---- exposure: an AI listener on every interface. Other wildcard
+    # listeners (ssh, rpc, ephemeral ports) stay in the inventory: flagging
+    # them is the noise that makes people stop reading findings.
     for item in listeners:
         if not item.wildcard():
             continue
         owned_by_ai = item.pid is not None and item.pid in ai_pids
-        high = item.port in ai_ports or owned_by_ai
+        if not (item.port in ai_ports or owned_by_ai):
+            continue
         name = item.process or "unknown process"
         events.append(make_event(
-            cfg.sensor_name, "host.exposure", "high" if high else "medium",
+            cfg.sensor_name, "host.exposure", "high",
             f"{item.address}:{item.port}",
             f"{item.protocol} port {item.port} listens on every interface ({name})",
             {
@@ -125,13 +128,14 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             },
         ))
 
-    # ---- exposure: Docker published on every interface
+    # ---- exposure: a container publishing an AI port on every interface
     for port in ports:
         if not port["wildcard"]:
             continue
-        high = port["public_port"] in ai_ports or port["private_port"] in ai_ports
+        if not (port["public_port"] in ai_ports or port["private_port"] in ai_ports):
+            continue
         events.append(make_event(
-            cfg.sensor_name, "host.exposure", "high" if high else "medium",
+            cfg.sensor_name, "host.exposure", "high",
             f"{port['address'] or '0.0.0.0'}:{port['public_port']}",
             f"container {port['container']} publishes port {port['public_port']} on every interface",
             {
