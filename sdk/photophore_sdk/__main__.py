@@ -1,17 +1,21 @@
-"""CLI: queue one event and send the outbox.
+"""CLI: queue one event, push the outbox, or verify a connector manifest.
 
     python3 -m photophore_sdk send --hub URL --sensor NAME --key-file PATH \
         finding --target T --code C --title X --fix Y
+    python3 -m photophore_sdk verify connector.json --json
 """
 import argparse
 import json
 import sys
 
+from . import __version__
+from . import manifest as manifest_mod
 from .client import Client
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="photophore_sdk")
+    p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)
 
     send = sub.add_parser("send", help="queue one event and push the outbox")
@@ -34,11 +38,39 @@ def build_parser() -> argparse.ArgumentParser:
     clear.add_argument("--code", required=True)
 
     kinds.add_parser("health", help="send a heartbeat (sensor.health)")
+
+    verify = sub.add_parser("verify", help="validate a connector manifest and its file hashes")
+    verify.add_argument("path", help="path to connector.json")
+    verify.add_argument("--json", action="store_true", help="print a machine-readable result")
     return p
+
+
+def _verify(path: str, as_json: bool) -> int:
+    try:
+        value, errors = manifest_mod.check(path)
+    except manifest_mod.ManifestError as exc:
+        if as_json:
+            print(json.dumps({"ok": False, "manifest": None, "errors": [str(exc)]}, sort_keys=True))
+        else:
+            print(str(exc), file=sys.stderr)
+        return 2
+    result = {"ok": not errors, "manifest": value.get("id") if value else None, "errors": errors}
+    if as_json:
+        print(json.dumps(result, sort_keys=True))
+    elif errors:
+        print(f"manifest {path} is not valid:", file=sys.stderr)
+        for error in errors:
+            print(f"- {error}", file=sys.stderr)
+    else:
+        print(f"manifest {path} is valid")
+    return 0 if not errors else 1
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "verify":
+        return _verify(args.path, args.json)
+
     client = Client(args.hub, args.sensor, args.key_file, outbox_file=args.outbox)
 
     if args.kind == "finding":

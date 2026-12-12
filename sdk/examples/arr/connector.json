@@ -1,0 +1,38 @@
+{
+  "manifest_version": 1,
+  "id": "arr-guard",
+  "name": "Arr guard",
+  "version": "0.2.0",
+  "api": "ingest.v1",
+  "execution": "out-of-process",
+  "sensor_kind": "ext",
+  "events": ["ext.finding", "ext.clear", "sensor.health"],
+  "requires_hub": ">=0.1.0 <0.4.0",
+  "description": "Checks Sonarr and Radarr dashboards for a missing sign-in and reports a finding or a clear.",
+  "license": "Apache-2.0",
+  "entry": ["python3", "arr_guard.py", "config.json"],
+  "settings_schema": {
+    "type": "object",
+    "required": ["hub", "sensor", "key_file", "apps"],
+    "properties": {
+      "hub": {"type": "string", "pattern": "^https?://"},
+      "sensor": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,31}$"},
+      "key_file": {"type": "string"},
+      "apps": {"type": "object", "additionalProperties": {"type": "string"}}
+    },
+    "additionalProperties": false
+  },
+  "permissions": {
+    "methods": ["GET"],
+    "network": ["the configured app URLs"],
+    "reads": ["config.json", "the key file"],
+    "writes": ["arr-guard.outbox.jsonl next to the key file"]
+  },
+  "files": [
+    {
+      "path": "arr_guard.py",
+      "sha256": "a87ba764eb5406d2f9e6780d54904ef4f7d456be2833a36682762797e04906e2",
+      "size": 3994
+    }
+  ]
+}

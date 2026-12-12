@@ -13,6 +13,7 @@
   <h2>{{ c.title }}
     {% if c.status.available %}<span class="badge ok">available</span>{% else %}<span class="badge pending">not available</span>{% endif %}
   </h2>
+  <p class="muted"><span class="mono">{{ c.manifest.api }}</span> · <span class="mono">{{ c.manifest.execution }}</span>{% if c.manifest.first_party %} · first party{% endif %}</p>
   <p class="muted">{{ c.description }}</p>
   {% if c.status.reason %}<p class="muted">{{ c.status.reason }}</p>{% endif %}
 

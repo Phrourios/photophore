@@ -277,6 +277,7 @@ def test_page_is_admin_only_and_files_are_whitelisted(admin_client, tmp_path, mo
     monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(tmp_path / "none"))
     page = admin_client.get("/integrations")
     assert page.status_code == 200 and "PhrourRepograph" in page.text and "ExploitGraph" in page.text
+    assert "integration.v1" in page.text and "in-process" in page.text
     csrf = csrf_of(admin_client)
     assert admin_client.post("/integrations/repograph/sync", data={"csrf": "bad"}).status_code == 403
     r = admin_client.post("/integrations/repograph/sync", data={"csrf": csrf})

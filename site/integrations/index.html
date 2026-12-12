@@ -963,6 +963,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-connectors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Third-party connectors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#trio-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1334,6 +1345,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#third-party-connectors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Third-party connectors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#trio-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1443,6 +1465,16 @@ files and its own keyless sensor row.</p>
 <li>Each integration can be run alone:
   <code>python3 scripts/run_integrations.py repograph</code> or <code>... exploitgraph</code>.</li>
 </ul>
+<h2 id="third-party-connectors">Third-party connectors<a class="headerlink" href="#third-party-connectors" title="Permanent link">&para;</a></h2>
+<p>Other tools use the external connector path, not the first-party registry.
+A connector runs as its own process under its own user, registers an <code>ext</code>
+sensor, and ships a <code>connector.json</code> manifest. The manifest declares its id,
+version, event kinds, settings schema, permissions and file hashes. The SDK
+checks the manifest and hashes offline with
+<code>python3 -m photophore_sdk verify connector.json</code>.</p>
+<p>The hub does not install or import connector code. The <code>ext</code> kind gate limits
+what a connector key can write, and an absent connector does not stop the hub.
+The full contract is in <a href="../SDK/">SDK.md</a> and <code>sdk/README.md</code>.</p>
 <h2 id="trio-flow">Trio flow<a class="headerlink" href="#trio-flow" title="Permanent link">&para;</a></h2>
 <pre><code class="language-text">Repograph graph.db --reach--&gt; reach.json
                                   |

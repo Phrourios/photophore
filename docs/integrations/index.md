@@ -34,6 +34,19 @@ files and its own keyless sensor row.
 - Each integration can be run alone:
   `python3 scripts/run_integrations.py repograph` or `... exploitgraph`.
 
+## Third-party connectors
+
+Other tools use the external connector path, not the first-party registry.
+A connector runs as its own process under its own user, registers an `ext`
+sensor, and ships a `connector.json` manifest. The manifest declares its id,
+version, event kinds, settings schema, permissions and file hashes. The SDK
+checks the manifest and hashes offline with
+`python3 -m photophore_sdk verify connector.json`.
+
+The hub does not install or import connector code. The `ext` kind gate limits
+what a connector key can write, and an absent connector does not stop the hub.
+The full contract is in [SDK.md](../SDK.md) and `sdk/README.md`.
+
 ## Trio flow
 
 ```text
