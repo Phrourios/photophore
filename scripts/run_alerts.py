@@ -18,8 +18,8 @@ def main() -> int:
     db.init_schema()
     row = conn.execute("SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
     if row is None:
-        print(json.dumps({"error": "no admin account exists"}))
-        return 1
+        print(json.dumps({"skipped": "no admin account yet"}))
+        return 0
     result = alerts.deliver_pending(conn, row["id"])
     print(json.dumps(result))
     return 0 if result["failed"] == 0 else 2

@@ -165,7 +165,8 @@ PHOTOPHORE_ALERT_WEBHOOK=https://ntfy.sh/your-private-topic
   queued copies every two minutes. With Docker, run the same drain from a
   host timer: `docker compose run --rm hub python scripts/run_alerts.py`.
 - A failed send is marked in the inbox with the reason and is not retried in
-  a loop. Fix the webhook and the next alerts use it.
+  a loop. Fix the webhook, then use "Retry failed" on the Alerts page; the
+  next alerts use the fixed webhook too.
 - No webhook means no outbound call: alerts stay local.
 
 ## Beta program

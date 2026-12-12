@@ -203,6 +203,8 @@ def test_metrics_need_a_token(ingest):
     assert r.status_code == 200
     assert 'photophore_sensor_up{sensor="scanner-1",kind="scanner"} 1' in r.text
     assert 'photophore_events{kind="scan.diff",severity="medium"} 1' in r.text
+    assert "photophore_alerts_unread 0" in r.text
+    assert "photophore_alerts_pending 0" in r.text
     assert "evil" not in r.text
     assert conn().execute("SELECT value FROM settings WHERE key=?", (store.METRICS_TOKEN_SETTING,)).fetchone()[0] != token
 

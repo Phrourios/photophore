@@ -145,9 +145,21 @@ def alerts_page(request: Request, state: str = ""):
         "alerts": alerts_mod.list_alerts(auth.conn, state=state),
         "state": state,
         "unread": alerts_mod.unread_count(auth.conn),
+        "failed": alerts_mod.failed_count(auth.conn),
         "webhook": bool(config.ALERT_WEBHOOK),
     }
     return TEMPLATES.TemplateResponse(request, "alerts.html", ctx)
+
+
+@router.post("/alerts/retry")
+def alerts_retry(request: Request, csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    alerts_mod.retry_failed(auth.conn)
+    return RedirectResponse("/alerts", status_code=303)
 
 
 @router.post("/alerts/read")

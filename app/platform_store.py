@@ -460,6 +460,12 @@ def metrics_text(conn, now: float | None = None) -> str:
     n_runs = conn.execute("SELECT COUNT(*) FROM scan_ledger WHERE site_id=?", (SITE_ID,)).fetchone()[0]
     lines += ["# HELP photophore_scan_runs Scan runs in the scan ledger.",
               "# TYPE photophore_scan_runs gauge", f"photophore_scan_runs {n_runs}"]
+    unread = conn.execute("SELECT COUNT(*) FROM alerts WHERE state='new'").fetchone()[0]
+    pending = conn.execute("SELECT COUNT(*) FROM alerts WHERE delivery='pending'").fetchone()[0]
+    lines += ["# HELP photophore_alerts_unread Alerts not read yet.",
+              "# TYPE photophore_alerts_unread gauge", f"photophore_alerts_unread {unread}",
+              "# HELP photophore_alerts_pending Alert copies queued for the webhook.",
+              "# TYPE photophore_alerts_pending gauge", f"photophore_alerts_pending {pending}"]
     return "\n".join(lines) + "\n"
 
 

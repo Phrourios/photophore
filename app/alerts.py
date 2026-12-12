@@ -59,6 +59,19 @@ def list_alerts(conn, limit: int = 200, state: str = "") -> list[dict]:
     return [dict(r) for r in conn.execute(sql, args).fetchall()]
 
 
+def retry_failed(conn) -> int:
+    cur = conn.execute(
+        "UPDATE alerts SET delivery='pending', delivery_note=NULL WHERE delivery='failed'"
+    )
+    conn.commit()
+    return cur.rowcount
+
+
+def failed_count(conn) -> int:
+    row = conn.execute("SELECT COUNT(*) FROM alerts WHERE delivery='failed'").fetchone()
+    return int(row[0]) if row else 0
+
+
 def mark_read(conn, alert_pk: int) -> None:
     conn.execute("UPDATE alerts SET state='read' WHERE id=?", (alert_pk,))
     conn.commit()

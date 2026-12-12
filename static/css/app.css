@@ -129,7 +129,7 @@ button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--accent); color: var(--accent-ink); border: 1px solid transparent;
   border-radius: 8px; padding: 8px 15px; font: inherit; font-weight: 620; font-size: 13.5px;
-  cursor: pointer; text-decoration: none; line-height: 1.2;
+  cursor: pointer; text-decoration: none; line-height: 1.2; white-space: nowrap;
 }
 button:hover, .button:hover { filter: brightness(1.05); text-decoration: none; }
 button.secondary, .button.secondary { background: transparent; color: var(--text); border-color: var(--line-strong); }

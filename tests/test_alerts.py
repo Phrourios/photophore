@@ -136,5 +136,31 @@ def test_run_alerts_script_runs_from_the_repo_root(tmp_path):
     root = Path(__file__).resolve().parent.parent
     out = subprocess.run([sys.executable, str(root / "scripts/run_alerts.py")],
                          capture_output=True, text=True, env=env, timeout=30)
-    assert out.returncode == 1
-    assert "no admin account" in out.stdout
+    assert out.returncode == 0
+    assert "no admin account yet" in out.stdout
+
+
+class _FailingClient(_Client):
+    class _Bad(_Response):
+        status_code = 500
+
+    def request(self, method, url, **kwargs):
+        return self._Bad()
+
+
+def test_a_failed_send_can_be_retried(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    admin_id = conn.execute("SELECT id FROM users WHERE is_admin=1").fetchone()[0]
+    monkeypatch.setattr(config, "ALERT_WEBHOOK", "https://hooks.example.test/x")
+    monkeypatch.setitem(config.EGRESS_ALLOWLIST, "hooks.example.test", "test")
+    _found(conn)
+    findings.derive(conn)
+    result = alerts.deliver_pending(conn, admin_id, client_factory=_FailingClient)
+    assert result["failed"] == 1
+    assert alerts.failed_count(conn) == 1
+
+    assert alerts.retry_failed(conn) == 1
+    assert conn.execute("SELECT delivery FROM alerts").fetchone()[0] == "pending"
+    result = alerts.deliver_pending(conn, admin_id, client_factory=_Client)
+    assert result["sent"] == 1
+    assert alerts.failed_count(conn) == 0

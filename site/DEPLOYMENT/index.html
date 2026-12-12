@@ -1499,7 +1499,8 @@ in <code>/etc/photophore/photophore.env</code> and restart nothing:</p>
   queued copies every two minutes. With Docker, run the same drain from a
   host timer: <code>docker compose run --rm hub python scripts/run_alerts.py</code>.</li>
 <li>A failed send is marked in the inbox with the reason and is not retried in
-  a loop. Fix the webhook and the next alerts use it.</li>
+  a loop. Fix the webhook, then use "Retry failed" on the Alerts page; the
+  next alerts use the fixed webhook too.</li>
 <li>No webhook means no outbound call: alerts stay local.</li>
 </ul>
 <h2 id="beta-program">Beta program<a class="headerlink" href="#beta-program" title="Permanent link">&para;</a></h2>
