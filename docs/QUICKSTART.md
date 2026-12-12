@@ -29,13 +29,36 @@ cd ~/photophore
 podman compose up -d hub        # docker compose works the same way
 ```
 
-### Option B: venv
+### Option B: installer
+
+The installer creates a venv in the XDG data directory, writes the data
+directory and two small launchers, and prints the next three commands. It
+uses no sudo and it never downloads:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8420 --no-server-header
+./scripts/install.sh --port 8420
 ```
+
+It honours `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. The default data
+directory is `~/.local/share/photophore/data`; use `--data-dir` to put it
+elsewhere. Running it again is safe.
+
+If the script stops because Python modules are missing, install them once
+into its venv or give it a wheel directory, then run it again:
+
+```sh
+~/.local/share/photophore/venv/bin/pip install -r requirements.txt
+./scripts/install.sh --port 8420                       # or PHOTOPHORE_WHEELHOUSE=/path/to/wheels
+```
+
+Start the hub with the launcher the installer printed:
+
+```sh
+~/.local/share/photophore/bin/photophore
+```
+
+`--port` and the default data directory are recorded in
+`~/.config/photophore/env`; the launchers read that file.
 
 Both options bind the hub to `127.0.0.1:8420`. Open
 `http://127.0.0.1:8420/setup` and create the admin account. The setup page
@@ -48,7 +71,8 @@ this box.
 
 ```sh
 podman compose up -d ingest                 # Compose
-python scripts/run_ingest.py                # venv, run with .venv/bin/python
+~/.local/share/photophore/bin/photophore-ingest   # installer
+python scripts/run_ingest.py                # checkout venv, run with .venv/bin/python
 ```
 
 To keep either app running after logout, use the user units in
@@ -93,6 +117,25 @@ signed events to the ingest app. Later runs raise drift events.
 
 Use the install steps in `sensors/scanner/README.md` to run the scanner as
 a systemd timer and as a non-root user with `CAP_NET_RAW`.
+
+## Prove it works (1 minute)
+
+The smoke script starts six fake AI servers on loopback, runs the scanner's
+AI checks, pushes signed events to a real ingest app and checks the hub's
+findings page. It needs no nmap and no network, and it uses a temporary
+data directory, so it does not touch your own data.
+
+Run it from the checkout with the installer's venv (use the path the
+installer printed when `XDG_DATA_HOME` is set):
+
+```sh
+~/.local/share/photophore/venv/bin/python scripts/smoke.py
+```
+
+Each line is one check. Exit 0 means the full exposure path works: six
+services found, events signed and accepted, and six services tracked on
+the findings page.
+
 
 ## Host sensor (optional)
 
