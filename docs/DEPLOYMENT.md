@@ -171,6 +171,24 @@ PHOTOPHORE_ALERT_WEBHOOK=https://ntfy.sh/your-private-topic
   next alerts use the fixed webhook too.
 - No webhook means no outbound call: alerts stay local.
 
+## Backups
+
+`scripts/backup.py` writes a consistent copy of the database while the hub
+runs, checks it with `PRAGMA integrity_check`, sets mode 0600, then rotates
+old copies:
+
+```sh
+python3 scripts/backup.py --out /var/lib/photophore/backups --keep 7
+```
+
+The appliance installer enables `photophore-backup.timer`, which runs the
+same command daily at 03:40 with a 15-minute jitter. With Docker, run it from
+a host timer: `docker compose run --rm hub python scripts/backup.py`.
+
+The copy holds the hub database only. Drop file blobs under `data/drops/`
+are not included: back up that directory separately if you use Drop, and
+remember the drop keys are never stored on the server.
+
 ## Beta program
 
 Gate to open the beta:

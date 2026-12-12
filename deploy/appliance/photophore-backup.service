@@ -1,0 +1,31 @@
+[Unit]
+Description=Photophore database backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=photophore
+Group=photophore
+WorkingDirectory=/opt/photophore
+EnvironmentFile=/etc/photophore/photophore.env
+ExecStart=/opt/photophore/.venv/bin/python scripts/backup.py --out /var/lib/photophore/backups --keep 7
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+UMask=0077
+ReadWritePaths=/var/lib/photophore
+MemoryMax=128M

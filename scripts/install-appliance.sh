@@ -119,9 +119,11 @@ install -m 0644 /opt/photophore/deploy/appliance/photophore.service /etc/systemd
 install -m 0644 /opt/photophore/deploy/appliance/photophore-ingest.service /etc/systemd/system/
 install -m 0644 /opt/photophore/deploy/appliance/photophore-alerts.service /etc/systemd/system/
 install -m 0644 /opt/photophore/deploy/appliance/photophore-alerts.timer /etc/systemd/system/
+install -m 0644 /opt/photophore/deploy/appliance/photophore-backup.service /etc/systemd/system/
+install -m 0644 /opt/photophore/deploy/appliance/photophore-backup.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now photophore.service photophore-ingest.service >/dev/null
-systemctl enable --now photophore-alerts.timer >/dev/null
+systemctl enable --now photophore-alerts.timer photophore-backup.timer >/dev/null
 sleep 2
 systemctl is-active --quiet photophore.service || die "photophore.service did not start; see journalctl -u photophore"
 systemctl is-active --quiet photophore-ingest.service || die "photophore-ingest.service did not start; see journalctl -u photophore-ingest"

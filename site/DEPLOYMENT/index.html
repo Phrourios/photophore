@@ -473,6 +473,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#beta-program" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1237,6 +1248,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#beta-program" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1505,6 +1527,18 @@ in <code>/etc/photophore/photophore.env</code> and restart the hub and ingest se
   next alerts use the fixed webhook too.</li>
 <li>No webhook means no outbound call: alerts stay local.</li>
 </ul>
+<h2 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h2>
+<p><code>scripts/backup.py</code> writes a consistent copy of the database while the hub
+runs, checks it with <code>PRAGMA integrity_check</code>, sets mode 0600, then rotates
+old copies:</p>
+<pre><code class="language-sh">python3 scripts/backup.py --out /var/lib/photophore/backups --keep 7
+</code></pre>
+<p>The appliance installer enables <code>photophore-backup.timer</code>, which runs the
+same command daily at 03:40 with a 15-minute jitter. With Docker, run it from
+a host timer: <code>docker compose run --rm hub python scripts/backup.py</code>.</p>
+<p>The copy holds the hub database only. Drop file blobs under <code>data/drops/</code>
+are not included: back up that directory separately if you use Drop, and
+remember the drop keys are never stored on the server.</p>
 <h2 id="beta-program">Beta program<a class="headerlink" href="#beta-program" title="Permanent link">&para;</a></h2>
 <p>Gate to open the beta:</p>
 <ul>
