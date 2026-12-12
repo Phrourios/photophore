@@ -411,3 +411,15 @@ def test_auth_back_is_reported():
                                           "models": [], "findings": {}}})
     out = [d for k, s, t, summ, d in changes(prev, cur)]
     assert {"change": "auth-back"} in out
+
+
+def test_nmap_commands_are_bounded():
+    from photophore_scanner.nmapscan import discovery_cmd, services_cmd
+    from tests.test_scanner import scope
+
+    cfg = type("C", (), {"nmap": "nmap", "timing": 3, "max_rate": 300, "privileged": True,
+                         "scope": scope(include=["192.168.1.0/24"])})()
+    for cmd in (discovery_cmd(cfg, [22, 80]), services_cmd(cfg, "192.168.1.5", [22])):
+        assert "--max-retries" in cmd and cmd[cmd.index("--max-retries") + 1] == "2"
+        assert "--host-timeout" in cmd and cmd[cmd.index("--host-timeout") + 1] == "8m"
+        assert "--max-rtt-timeout" in cmd

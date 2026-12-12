@@ -13,6 +13,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+# A home device that drops SYNs must not stretch the nightly scan. Two
+# retries and a per-host ceiling bound the run; the 2026-12-12 run spent 33
+# minutes in this phase without them.
+HOST_TIMEOUT = "8m"
+
+
 @dataclass
 class Port:
     port: int
@@ -54,7 +60,9 @@ def port_spec(ports: list[int]) -> str:
 
 
 def discovery_cmd(cfg, ports: list[int]) -> list[str]:
-    cmd = [cfg.nmap, "-n", "-T", str(cfg.timing), "--max-rate", str(cfg.max_rate), "-oX", "-"]
+    cmd = [cfg.nmap, "-n", "-T", str(cfg.timing), "--max-rate", str(cfg.max_rate),
+           "--max-retries", "2", "--max-rtt-timeout", "1s", "--host-timeout", HOST_TIMEOUT,
+           "-oX", "-"]
     cmd += ["--privileged", "-sS"] if cfg.privileged else ["-sT"]
     cmd += ["-p", port_spec(ports)]
     excludes = cfg.scope.nmap_excludes()
@@ -66,6 +74,7 @@ def discovery_cmd(cfg, ports: list[int]) -> list[str]:
 def services_cmd(cfg, ip: str, ports: list[int]) -> list[str]:
     cfg.scope.require(ip)
     cmd = [cfg.nmap, "-n", "-Pn", "-T", str(cfg.timing), "--max-rate", str(cfg.max_rate),
+           "--max-retries", "2", "--max-rtt-timeout", "2s", "--host-timeout", HOST_TIMEOUT,
            "-sV", "--version-light", "-oX", "-"]
     cmd += ["--privileged", "-sS"] if cfg.privileged else ["-sT"]
     return cmd + ["-p", port_spec(ports), ip]

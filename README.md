@@ -20,6 +20,8 @@ hardware you control. Nothing leaves the machine unless you can see it in a
 ledger.
 
 Built for local teams, local users, and the homelab that runs the models.
+Every module works without any integration. ExploitGraph and Repograph add
+reachability and graph context when you run them; they are never required.
 
 ## Why, and why not Security Onion
 
