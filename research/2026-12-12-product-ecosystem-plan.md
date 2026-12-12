@@ -283,6 +283,29 @@ explicit authorization record.
 The detailed design, latency budget and first four-week slice are in
 `research/2026-12-12-rapid-exposure.md`.
 
+## Self-feeding pipeline
+
+The ecosystem feeds itself local evidence. It does not harvest user data by
+default.
+
+- MalCap supplies endpoint inventory, scan verdicts, detections and
+  quarantine actions. The first version is opt-in per device and uses the
+  signed event contract. It is a Phase 1 scanner today, so do not call the
+  combined product a working EDR yet.
+- The honeypot supplies attacker attempts, tool calls, canary hits and decoy
+  keys. That is the live attack signal: what is being tried now, and which
+  local exposure attracts it.
+- TelemetryTrust supplies an integrity verdict for the telemetry that feeds
+  the matcher.
+- Repograph and ExploitGraph supply code, package and reachability evidence
+  in their own lanes.
+
+Every hop is signed, scoped and ledgered where it leaves a process. A local
+signal can raise confidence or create a needs-investigation finding. It
+cannot mark an exposure confirmed without an authorized check or a named
+local fact. No component auto-runs an exploit, and no component blocks
+silently.
+
 ## Expert domain area
 
 Working title: **The LAIOS Reference**. LAIOS means Local AI Operations
@@ -320,7 +343,7 @@ restore tests pass.
 
 ### Docker
 
-The first production target is Docker Hub as `docker.io/phrourios/photophore`.
+The first production target is Docker Hub as `docker.io/t-crypt/photophore`.
 One image carries the hub and the ingest app; two commands run them. Sensors
 remain separate.
 

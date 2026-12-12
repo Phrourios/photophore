@@ -19,6 +19,28 @@ The outcome is a tri-state finding:
 
 A missing result is never reported as clean.
 
+## Local intelligence
+
+The ecosystem feeds the matcher with local facts. It does not upload a copy
+of the network.
+
+- **MalCap**: endpoint inventory, scan verdicts, detections and quarantine
+  actions. MalCap is still a Phase 1 scanner, so the first feed is inventory
+  and scan findings, not real-time EDR. It is opt-in per device. The hub
+  stores a signed event, not a credential or a file.
+- **Honeypot**: attacker attempts, MCP tool calls, canary hits and decoy keys.
+  These show what is being tried now and which local exposures attract
+  attention. The text is attacker-controlled, capped and escaped. A hit is
+  evidence, not an automatic block.
+- **TelemetryTrust**: whether the local telemetry that feeds the matcher
+  arrived intact, once and in order. It is a trust input, not a detector.
+- **Repograph and ExploitGraph**: code, package and reachability evidence.
+  Each stays in its own lane and is optional.
+
+A local signal can raise confidence or create a needs-investigation finding.
+It cannot mark a CVE confirmed without an authorized check or a named local
+fact.
+
 ## Feed ladder
 
 Use several sources. One feed is never the truth.

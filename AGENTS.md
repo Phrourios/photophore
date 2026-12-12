@@ -148,6 +148,10 @@ against the local inventory. It is not a licence to run exploit scanners.
   run without a per-target authorization record and a scope check.
 - External scanner output is evidence imported from an isolated run. The hub
   does not execute the scanner.
+- MalCap and the honeypot are local intelligence sources. They push signed
+  events under their own sensor rows. Honeypot text is attacker-controlled:
+  cap it, escape it and never follow a URL or command from it. A local signal
+  can add confidence but cannot mark a CVE confirmed.
 - Do not promise to be first. Publish feed freshness and latency instead.
 
 ## Deployment rules
