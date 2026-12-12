@@ -158,6 +158,19 @@ def test_replies_never_echo_the_prompt(tmp_path):
 
 # ------------------------------------------------------------------ caps
 
+def test_known_source_is_quiet_but_decoy_still_high(tmp_path):
+    cfg, rec, outbox, c, clock = make(tmp_path, known_sources={"192.168.1.77": "scanner-1"})
+    c.get("/api/tags")
+    c.post("/api/generate", json={"model": "m", "prompt": "probe", "stream": False})
+    assert events(outbox, "pot.hit") == []
+    clock.t += cfg.session_window_s + 1
+    rec.expire()
+    s = events(outbox, "pot.session")[0]
+    assert s["severity"] == "info" and "known source scanner-1" in s["summary"]
+    c.get("/v1/models", headers={"Authorization": f"Bearer {DECOY}"})
+    assert [h["severity"] for h in events(outbox, "pot.hit")] == ["high"]
+
+
 def test_body_cap_and_bad_json(tmp_path):
     _, _, _, c, _ = make(tmp_path, max_body=1024)
     assert c.post("/api/generate", content=b"{" + b" " * 2000 + b"}").status_code == 413
