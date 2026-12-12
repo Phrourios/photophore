@@ -11,10 +11,12 @@ This note covers the vector assets in this folder and the rules for using them.
 | `architecture.svg` | 1600 x 900 | Platform docs, explainer |
 | `lifecycle.svg` | 1600 x 400 | Overview, onboarding |
 | `social-card.svg` | 1280 x 640 | Social preview, release posts |
+| `social-card.png` | 1280 x 640 | Rendered export for Open Graph and the GitHub social preview |
 | `palette.svg` | 800 x 400 | Reference sheet |
 
-All files are hand-written SVG. They use no external fonts, no raster images and
-no filters except the lure glow.
+All source art is hand-written SVG. The PNG is rendered from
+`social-card.svg` with `rsvg-convert`. The art uses no external fonts, no
+raster images and no filters except the lure glow.
 
 ## Palette
 

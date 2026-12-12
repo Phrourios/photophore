@@ -4,6 +4,7 @@ These checks read files only. They do not build the site and need no network.
 The build itself is covered by scripts/build_docs.sh.
 """
 import re
+import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +83,26 @@ def test_index_links_the_hero():
     text = read(ROOT / "docs" / "index.md")
     assert "brand/hero.svg" in text
     assert "![Photophore" in text or 'src="brand/hero.svg"' in text
+
+
+def test_social_preview_assets():
+    for base in (ROOT / "web" / "assets", ROOT / "docs" / "brand"):
+        svg = read(base / "social-card.svg")
+        assert "PHOTOPHORE" in svg and "#3ce0cf" in svg
+        data = (base / "social-card.png").read_bytes()
+        assert data.startswith(b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", data[16:24])
+        assert (width, height) == (1280, 640)
+
+
+def test_social_preview_metadata():
+    web = read(ROOT / "web" / "index.html")
+    assert 'property="og:image"' in web
+    assert "https://photophore.dev/assets/social-card.png" in web
+    assert 'name="twitter:card" content="summary_large_image"' in web
+    docs = read(ROOT / "overrides" / "main.html")
+    assert "https://docs.photophore.dev/brand/social-card.png" in docs
+    assert 'name="twitter:card" content="summary_large_image"' in docs
 
 
 def test_built_index_exists():
