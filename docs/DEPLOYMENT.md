@@ -25,7 +25,7 @@ sensors and findings with the same security rules.
 
 | Method | Hardware | What runs | Effort | Beta |
 |---|---|---|---|---|
-| A. Proxmox helper script | Proxmox VE 8.x or 9.x, x86-64 | Hub and ingest in one LXC; sensors in their own LXC | One command | First |
+| A. Proxmox helper script | Proxmox VE 8.x or 9.x, x86-64 | Hub and ingest in one LXC; sensors in their own LXC | One command | Planned this month; not in the catalog yet |
 | B. Docker Compose | Any Linux with Docker, x86-64 or arm64 | Hub, ingest, and optional sensor containers | One compose file | First |
 | C. Debian and Pi script | Raspberry Pi 5 (8 GB), N100, any Debian 13 arm64 or x86-64 | All components on one box, or the hub alone | One script, then systemd | First |
 | D. Manual | Any Linux | Anything | Follow the docs | Always |
@@ -35,6 +35,10 @@ Proxmox LXC and Pi share the same Debian base, so both use the same systemd
 units.
 
 ## A. Proxmox helper script
+
+Status: beta planned for this month. The pair is not in the community-scripts
+catalog yet, so the one-command path is for testers only until the beta opens.
+Use B, C or D for a production install today.
 
 The community-scripts project changed shape in 2026. A script describes the
 application, and a shared engine in `core` builds the container. New scripts
