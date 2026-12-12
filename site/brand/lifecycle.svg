@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400" viewBox="0 0 1600 400" role="img" aria-labelledby="t d">
+  <title id="t">Photophore lifecycle: Expose, Watch, Deceive, Explain</title>
+  <desc id="d">Four steps on one line: expose, watch, deceive, explain.</desc>
+  <defs>
+    <radialGradient id="abyss" cx="50%" cy="0%" r="120%">
+      <stop offset="0" stop-color="#0b1a2a"/>
+      <stop offset="0.7" stop-color="#071526"/>
+      <stop offset="1" stop-color="#050d1a"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="400" fill="url(#abyss)"/>
+
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="80" y="64" font-size="14" font-weight="400" letter-spacing="0.6" fill="#7f97a6">Lifecycle</text>
+
+    <line x1="120" y1="200" x2="1480" y2="200" stroke="#0f3346" stroke-width="1.5"/>
+
+    <g>
+      <circle cx="200" cy="200" r="9" fill="#050d1a" stroke="#3ce0cf" stroke-width="1.5"/>
+      <circle cx="200" cy="200" r="3.5" fill="#3ce0cf"/>
+      <text x="200" y="168" text-anchor="middle" font-size="13" letter-spacing="1" fill="#7f97a6">01</text>
+      <text x="200" y="248" text-anchor="middle" font-size="30" font-weight="600" fill="#d6edf2">Expose</text>
+      <text x="200" y="282" text-anchor="middle" font-size="17" fill="#7f97a6">Map what is reachable.</text>
+    </g>
+    <g>
+      <circle cx="600" cy="200" r="9" fill="#050d1a" stroke="#3ce0cf" stroke-width="1.5"/>
+      <circle cx="600" cy="200" r="3.5" fill="#3ce0cf"/>
+      <text x="600" y="168" text-anchor="middle" font-size="13" letter-spacing="1" fill="#7f97a6">02</text>
+      <text x="600" y="248" text-anchor="middle" font-size="30" font-weight="600" fill="#d6edf2">Watch</text>
+      <text x="600" y="282" text-anchor="middle" font-size="17" fill="#7f97a6">Record every change.</text>
+    </g>
+    <g>
+      <circle cx="1000" cy="200" r="9" fill="#050d1a" stroke="#3ce0cf" stroke-width="1.5"/>
+      <circle cx="1000" cy="200" r="3.5" fill="#3ce0cf"/>
+      <text x="1000" y="168" text-anchor="middle" font-size="13" letter-spacing="1" fill="#7f97a6">03</text>
+      <text x="1000" y="248" text-anchor="middle" font-size="30" font-weight="600" fill="#d6edf2">Deceive</text>
+      <text x="1000" y="282" text-anchor="middle" font-size="17" fill="#7f97a6">Lure what does not belong.</text>
+    </g>
+    <g>
+      <circle cx="1400" cy="200" r="9" fill="#050d1a" stroke="#3ce0cf" stroke-width="1.5"/>
+      <circle cx="1400" cy="200" r="3.5" fill="#3ce0cf"/>
+      <text x="1400" y="168" text-anchor="middle" font-size="13" letter-spacing="1" fill="#7f97a6">04</text>
+      <text x="1400" y="248" text-anchor="middle" font-size="30" font-weight="600" fill="#d6edf2">Explain</text>
+      <text x="1400" y="282" text-anchor="middle" font-size="17" fill="#7f97a6">Turn evidence into a fix.</text>
+    </g>
+  </g>
+</svg>

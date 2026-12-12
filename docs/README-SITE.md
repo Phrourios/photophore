@@ -1,0 +1,45 @@
+# Building the documentation site
+
+The site is MkDocs Material over `docs/`. The built HTML is committed in
+`site/`, so a reader can open `site/index.html` without a build.
+
+## Build
+
+```sh
+scripts/build_docs.sh
+```
+
+The script creates `.venv-docs/` when it is missing and installs the pinned
+`mkdocs-material` release. The first run needs network access. Later runs use
+the venv and need none.
+
+The build is not strict. Some existing docs link to repository files outside
+`docs/`, and MkDocs reports those links as warnings. Read the warnings; they do
+not stop the build.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `mkdocs.yml` | Site name, palette, navigation and theme settings. |
+| `docs/index.md` | Landing page: hero, three links, current status. |
+| `docs/stylesheets/extra.css` | Brand colors and styles. No remote assets. |
+| `docs/brand/` | Logo, favicon and SVG art. |
+| `site/` | Built output. Commit it when docs change. |
+
+`docs/SECURITY.md` and `docs/sensors/*.md` are symlinks to the repository
+files, so the site has one copy of each page.
+
+## Checks
+
+```sh
+.venv/bin/python -m pytest tests/test_site.py -q
+```
+
+The checks are offline and do not build the site. They confirm the brand
+palette, the local fonts, the hero link and the built `site/index.html`.
+
+## Change the palette
+
+Edit the hex values in `docs/brand/BRAND.md`, `mkdocs.yml` under `extra.brand`
+and `docs/stylesheets/extra.css`, then rebuild and commit `site/`.

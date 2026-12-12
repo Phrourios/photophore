@@ -1,0 +1,28 @@
+# Photophore
+
+**Safe local operations.**
+
+<img class="hero" src="brand/hero.svg" alt="Photophore: a dark field of sonar rings with one point of light">
+
+Photophore is a self-hosted platform for networks that run local AI. It finds
+what is exposed, records who touches the decoys, and shows what changed since
+yesterday. One instance per household or team, on hardware you control.
+
+<div class="hero-links" markdown>
+[Quickstart](QUICKSTART.md){ .md-button .md-button--primary }
+[Deployment](DEPLOYMENT.md){ .md-button }
+[Design](DESIGN.md){ .md-button }
+</div>
+
+## Status
+
+Pre-release, working toward 0.1.0. The v0.1 scope is exposure truth:
+findings, AI service checks, host checks and decoy tool-call logging. It is in
+progress, not released.
+
+See the [roadmap](ROADMAP.md) for the phases, the
+[blueprint](BLUEPRINT.md) for the v0.1 status on 2026-12-12, and the
+[documentation index](INDEX.md) for every guide.
+
+Nothing leaves the machine unless you can see it in a ledger. No analytics, no
+telemetry, no remote fonts.

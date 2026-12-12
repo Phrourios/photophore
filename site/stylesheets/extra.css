@@ -1,0 +1,145 @@
+/* Photophore brand for MkDocs Material. Palette from docs/brand/BRAND.md.
+   No remote fonts, no gradients on text, no shadows. */
+
+:root {
+  --md-text-font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --md-code-font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #050d1a;
+  --md-default-fg-color: #d6edf2;
+  --md-default-fg-color--light: #7f97a6;
+  --md-default-fg-color--lighter: #0f3346;
+  --md-default-fg-color--lightest: rgba(15, 51, 70, 0.55);
+
+  --md-primary-fg-color: #0b1a2a;
+  --md-primary-fg-color--light: #0b1a2a;
+  --md-primary-fg-color--dark: #050d1a;
+  --md-primary-bg-color: #d6edf2;
+  --md-primary-bg-color--light: #7f97a6;
+
+  --md-accent-fg-color: #3ce0cf;
+  --md-accent-fg-color--transparent: rgba(60, 224, 207, 0.12);
+  --md-accent-bg-color: #050d1a;
+  --md-accent-bg-color--light: #0b1a2a;
+
+  --md-typeset-color: #d6edf2;
+  --md-typeset-a-color: #d6edf2;
+  --md-typeset-mark-color: rgba(60, 224, 207, 0.2);
+  --md-typeset-kbd-color: #0b1a2a;
+  --md-typeset-kbd-accent-color: #0f3346;
+  --md-typeset-kbd-border-color: #0f3346;
+  --md-typeset-table-color: #0f3346;
+  --md-typeset-table-color--light: rgba(15, 51, 70, 0.4);
+
+  --md-code-fg-color: #d6edf2;
+  --md-code-bg-color: #0b1a2a;
+  --md-code-hl-color: rgba(255, 180, 84, 0.15);
+  --md-code-hl-number-color: #ffb454;
+  --md-code-hl-special-color: #3ce0cf;
+  --md-code-hl-keyword-color: #3ce0cf;
+  --md-code-hl-string-color: #d6edf2;
+  --md-code-hl-comment-color: #7f97a6;
+  --md-code-hl-name-color: #d6edf2;
+  --md-code-hl-operator-color: #7f97a6;
+  --md-code-hl-punctuation-color: #7f97a6;
+  --md-code-hl-generic-color: #7f97a6;
+  --md-code-hl-variable-color: #d6edf2;
+}
+
+/* One cyan element per view: the logo dot and the active nav marker are the
+   lure. Body links stay ice with an underline. */
+.md-typeset a {
+  color: #d6edf2;
+  text-decoration: underline;
+  text-decoration-color: #0f3346;
+  text-underline-offset: 0.15em;
+}
+
+.md-typeset a:hover,
+.md-typeset a:focus {
+  color: #eafcfa;
+  text-decoration-color: #d6edf2;
+}
+
+.md-typeset a.md-button {
+  background-color: #0b1a2a;
+  border: 1px solid #0f3346;
+  color: #d6edf2;
+  text-decoration: none;
+}
+
+.md-typeset a.md-button:hover,
+.md-typeset a.md-button:focus {
+  background-color: #0f3346;
+  border-color: #3ce0cf;
+  color: #eafcfa;
+}
+
+.md-header,
+.md-tabs {
+  background-color: #050d1a;
+  border-bottom: 1px solid #0f3346;
+}
+
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: #3ce0cf;
+}
+
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4 {
+  color: #d6edf2;
+  font-weight: 600;
+}
+
+.md-typeset blockquote,
+.md-typeset .admonition {
+  border-color: #0f3346;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: #0b1a2a;
+  color: #d6edf2;
+}
+
+.md-typeset table:not([class]) tr:hover {
+  background-color: rgba(15, 51, 70, 0.35);
+}
+
+.md-typeset code {
+  background-color: #0b1a2a;
+  border: 1px solid #0f3346;
+}
+
+.md-typeset pre > code {
+  border: 0;
+}
+
+.md-footer {
+  background-color: #050d1a;
+}
+
+.md-search__form {
+  background-color: #0b1a2a;
+}
+
+/* Landing hero: the SVG carries the brand; keep it from dominating a phone. */
+.hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 1.5rem;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.2rem 0 1.8rem;
+}

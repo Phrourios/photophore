@@ -1,0 +1,70 @@
+site_name: Photophore
+site_description: Safe local operations.
+copyright: Phrourios Security
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  font: false
+  logo: brand/favicon.svg
+  favicon: brand/favicon.svg
+  palette:
+    scheme: slate
+    primary: custom
+    accent: custom
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.instant
+    - content.code.copy
+    - search.highlight
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  # Brand palette from docs/brand/BRAND.md. extra.css maps these to the
+  # Material variables. No analytics, no remote assets.
+  brand:
+    base: "#050d1a"
+    surface: "#0b1a2a"
+    cyan: "#3ce0cf"
+    ice: "#d6edf2"
+    slate: "#7f97a6"
+    amber: "#ffb454"
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Quickstart: QUICKSTART.md
+  - Deployment:
+      - Deployment plan: DEPLOYMENT.md
+      - Install and run: DEPLOY.md
+      - Release checklist: RELEASE.md
+  - Storage: STORAGE.md
+  - Roadmap: ROADMAP.md
+  - Why not Security Onion: WHY.md
+  - Blueprint: BLUEPRINT.md
+  - Platform: PLATFORM.md
+  - Design: DESIGN.md
+  - Security:
+      - Security policy: SECURITY.md
+      - Onion service: ONION.md
+  - SDK:
+      - Integration bridge: integrations/repograph.md
+  - Sensors:
+      - Scanner: sensors/scanner.md
+      - Host: sensors/host.md
+      - Honeypot: sensors/honeypot.md
+  - Brand: brand/BRAND.md
+  - Documentation index: INDEX.md
+  - Building this site: README-SITE.md

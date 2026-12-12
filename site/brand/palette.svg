@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" role="img" aria-labelledby="t d">
+  <title id="t">Photophore palette</title>
+  <desc id="d">Seven colors with hex values: base, surface, deep teal, lure cyan, ice, slate, amber.</desc>
+  <rect width="800" height="400" fill="#050d1a"/>
+  <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="40" y="56" font-size="18" font-weight="600" fill="#d6edf2">Palette</text>
+
+    <g>
+      <rect x="40" y="88" width="170" height="130" rx="6" fill="#050d1a" stroke="#7f97a6" stroke-opacity="0.3" stroke-width="1.5"/>
+      <text x="54" y="118" font-size="13" font-weight="600" fill="#d6edf2">Base</text>
+      <text x="54" y="204" font-size="13" letter-spacing="0.5" fill="#7f97a6">#050d1a</text>
+    </g>
+    <g>
+      <rect x="226" y="88" width="170" height="130" rx="6" fill="#0b1a2a" stroke="#7f97a6" stroke-opacity="0.3" stroke-width="1.5"/>
+      <text x="240" y="118" font-size="13" font-weight="600" fill="#d6edf2">Surface</text>
+      <text x="240" y="204" font-size="13" letter-spacing="0.5" fill="#7f97a6">#0b1a2a</text>
+    </g>
+    <g>
+      <rect x="412" y="88" width="170" height="130" rx="6" fill="#0f3346" stroke="#7f97a6" stroke-opacity="0.3" stroke-width="1.5"/>
+      <text x="426" y="118" font-size="13" font-weight="600" fill="#d6edf2">Deep teal</text>
+      <text x="426" y="204" font-size="13" letter-spacing="0.5" fill="#d6edf2">#0f3346</text>
+    </g>
+    <g>
+      <rect x="598" y="88" width="170" height="130" rx="6" fill="#3ce0cf"/>
+      <text x="612" y="118" font-size="13" font-weight="600" fill="#050d1a">Lure cyan</text>
+      <text x="612" y="204" font-size="13" letter-spacing="0.5" fill="#050d1a">#3ce0cf</text>
+    </g>
+
+    <g>
+      <rect x="40" y="232" width="170" height="130" rx="6" fill="#d6edf2"/>
+      <text x="54" y="262" font-size="13" font-weight="600" fill="#050d1a">Ice</text>
+      <text x="54" y="348" font-size="13" letter-spacing="0.5" fill="#050d1a">#d6edf2</text>
+    </g>
+    <g>
+      <rect x="226" y="232" width="170" height="130" rx="6" fill="#7f97a6"/>
+      <text x="240" y="262" font-size="13" font-weight="600" fill="#050d1a">Slate</text>
+      <text x="240" y="348" font-size="13" letter-spacing="0.5" fill="#050d1a">#7f97a6</text>
+    </g>
+    <g>
+      <rect x="412" y="232" width="170" height="130" rx="6" fill="#ffb454"/>
+      <text x="426" y="262" font-size="13" font-weight="600" fill="#050d1a">Amber</text>
+      <text x="426" y="348" font-size="13" letter-spacing="0.5" fill="#050d1a">#ffb454</text>
+    </g>
+    <text x="612" y="290" font-size="12" fill="#7f97a6">Amber marks</text>
+    <text x="612" y="308" font-size="12" fill="#7f97a6">warnings and</text>
+    <text x="612" y="326" font-size="12" fill="#7f97a6">advisory state.</text>
+  </g>
+</svg>
