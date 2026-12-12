@@ -247,3 +247,30 @@ def test_run_ingest_refuses_wildcard_and_public_binds():
     for bad in ("0.0.0.0", "::", "8.8.8.8", "localhost", ""):
         with pytest.raises(ValueError):
             mod.check_bind(bad)
+
+
+def test_bucket_spray_does_not_reset_a_limited_source():
+    from app.ingest import TokenBucket
+
+    b = TokenBucket(rate=0.0, burst=1, max_keys=50)
+    assert b.allow("a", now=0) and not b.allow("a", now=0)
+    for i in range(500):
+        b.allow(f"s{i}", now=0)
+        assert not b.allow("a", now=0)
+    assert len(b._state) == 50
+
+
+def test_honeypot_key_cannot_write_scanner_kinds(client):
+    import uuid as _uuid
+    from app import db as _db
+    from app import platform_store as _ps
+
+    conn = _db.get_conn()
+    _ps.register_sensor(conn, "pot-x", "honeypot", "", ["192.168.1.13"], 900)
+    s = _ps.active_sensor(conn, "pot-x")
+    ev = {"v": 1, "sensor_id": "pot-x", "event_id": str(_uuid.uuid4()), "ts": "2026-12-12T16:00:00Z",
+          "kind": "scan.run", "severity": "info", "target": "x", "summary": "x", "data": {}}
+    out = _ps.ingest_batch(conn, s, [ev])
+    assert out["accepted"] == 0 and "not allowed for a honeypot" in out["rejected"][0]["reason"]
+    ev2 = dict(ev, kind="pot.hit", event_id=str(_uuid.uuid4()))
+    assert _ps.ingest_batch(conn, s, [ev2])["accepted"] == 1

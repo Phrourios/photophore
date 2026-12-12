@@ -7,17 +7,23 @@ model behind it; every source is rate limited; bodies are capped.
 import hashlib
 import json
 import time
+from collections import OrderedDict
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 OWNER = {"ollama": "library", "lmstudio": "organization_owner", "openai": "system"}
-REPLIES = (
-    "Sure. Could you share a bit more detail about what you need? Reference {c}.",
-    "I can help with that. What have you tried so far? Reference {c}.",
-    "Here is a short answer: it depends on your setup. Tell me more and I can be specific. Reference {c}.",
+OPENINGS = ("Sure.", "Happy to help.", "Good question.", "Okay.", "Thanks for the details.", "Right.")
+BODIES = (
+    "It depends on your setup, so a little more context would help.",
+    "There are a few ways to approach this, and the best one depends on what you are working with.",
+    "The short answer is that it varies; tell me more about the environment and I can be specific.",
+    "I would start by checking the basics and then narrow it down from there.",
+    "Could you share what you have tried so far and what happened?",
 )
+CLOSERS = ("Let me know how it goes.", "What would you like to do next?", "I can go into more detail if useful.", "")
+REF_FORMS = ("(ref {c})", "[{c}]", "Session {c}.", "id:{c}")
 MANAGE = {"/api/create", "/api/push", "/api/delete", "/api/copy", "/api/blobs"}
 
 
@@ -27,19 +33,27 @@ class Early(Exception):
 
 
 class TokenBucket:
-    def __init__(self, rate: float, burst: int):
-        self.rate, self.burst = rate, burst
-        self.state: dict = {}
+    """Per-source rate limit. Past max_keys it forgets the least recently
+    seen sources, never the busy one, so spraying addresses cannot reset it."""
+
+    def __init__(self, rate: float, burst: int, max_keys: int = 10_000):
+        self.rate, self.burst, self.max_keys = rate, burst, max_keys
+        self.state: OrderedDict = OrderedDict()
 
     def allow(self, key: str) -> bool:
         now = time.monotonic()
-        tokens, last = self.state.get(key, (float(self.burst), now))
+        tokens, last = self.state.pop(key, (float(self.burst), now))
         tokens = min(self.burst, tokens + (now - last) * self.rate)
         ok = tokens >= 1
         self.state[key] = (tokens - 1 if ok else tokens, now)
-        if len(self.state) > 10_000:
-            self.state.clear()
+        while len(self.state) > self.max_keys:
+            self.state.popitem(last=False)
         return ok
+
+
+def dumps(obj) -> str:
+    """Compact JSON, the way Go's encoder writes it."""
+    return json.dumps(obj, separators=(",", ":"))
 
 
 def _iso(ts: float | None = None) -> str:
@@ -51,7 +65,10 @@ def _digest(name: str) -> str:
 
 
 def _reply(canary: str, seed: str) -> str:
-    return REPLIES[len(seed) % len(REPLIES)].format(c=canary)
+    h = hashlib.sha256((canary + seed).encode()).digest()
+    parts = [OPENINGS[h[0] % len(OPENINGS)], BODIES[h[1] % len(BODIES)], CLOSERS[h[2] % len(CLOSERS)],
+             REF_FORMS[h[3] % len(REF_FORMS)].format(c=canary)]
+    return " ".join(p for p in parts if p)
 
 
 def _model_name(body: dict) -> str:
@@ -65,8 +82,8 @@ def _last_user_text(messages) -> str:
     for m in reversed(messages):
         if isinstance(m, dict) and m.get("role") == "user":
             content = m.get("content")
-            return content if isinstance(content, str) else json.dumps(content)[:4000]
-    return json.dumps(messages)[:4000]
+            return content if isinstance(content, str) else dumps(content)[:4000]
+    return dumps(messages)[:4000]
 
 
 def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
@@ -117,7 +134,7 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         return session, body
 
     # ---------------------------------------------------------- discovery
-    @app.get("/")
+    @app.api_route("/", methods=["GET", "HEAD"])
     async def root(request: Request):
         await pre(request, "/")
         if persona == "ollama":
@@ -178,6 +195,20 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
              "max_context_length": 32768} for m in models]}
 
     # ---------------------------------------------------------- prompts
+    names = {m["name"] for m in models} | {m["name"].split(":")[0] for m in models if m["name"].endswith(":latest")}
+
+    def model_error(body: dict, openai_shape: bool = False):
+        """None when the model exists, else the error a real server gives."""
+        name = _model_name(body)
+        if name in names:
+            return None
+        msg = "model is required" if not name else f'model "{name}" not found, try pulling it first'
+        status = 400 if not name else 404
+        if openai_shape:
+            return JSONResponse({"error": {"message": msg, "type": "api_error", "param": None, "code": None}},
+                                status_code=status)
+        return JSONResponse({"error": msg}, status_code=status)
+
     def prompt_hit(session, route: str, body: dict, text: str) -> None:
         session.prompts += 1
         recorder.hit(session, "medium", f"prompt sent to {route}",
@@ -188,12 +219,15 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         session, body = await pre(request, "/api/generate")
         prompt = str(body.get("prompt", ""))
         prompt_hit(session, "/api/generate", body, prompt)
+        err = model_error(body)
+        if err is not None:
+            return err
         text, model = _reply(session.canary, prompt), _model_name(body)
         if body.get("stream", True):
             def chunks():
                 for word in text.split(" "):
-                    yield json.dumps({"model": model, "created_at": _iso(), "response": word + " ", "done": False}) + "\n"
-                yield json.dumps({"model": model, "created_at": _iso(), "response": "", "done": True,
+                    yield dumps({"model": model, "created_at": _iso(), "response": word + " ", "done": False}) + "\n"
+                yield dumps({"model": model, "created_at": _iso(), "response": "", "done": True,
                                   "done_reason": "stop", "total_duration": 812_331_000, "eval_count": len(text.split())}) + "\n"
             return StreamingResponse(chunks(), media_type="application/x-ndjson")
         return {"model": model, "created_at": _iso(), "response": text, "done": True, "done_reason": "stop",
@@ -204,13 +238,16 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         session, body = await pre(request, "/api/chat")
         prompt = _last_user_text(body.get("messages"))
         prompt_hit(session, "/api/chat", body, prompt)
+        err = model_error(body)
+        if err is not None:
+            return err
         text, model = _reply(session.canary, prompt), _model_name(body)
         if body.get("stream", True):
             def chunks():
                 for word in text.split(" "):
-                    yield json.dumps({"model": model, "created_at": _iso(),
+                    yield dumps({"model": model, "created_at": _iso(),
                                       "message": {"role": "assistant", "content": word + " "}, "done": False}) + "\n"
-                yield json.dumps({"model": model, "created_at": _iso(), "message": {"role": "assistant", "content": ""},
+                yield dumps({"model": model, "created_at": _iso(), "message": {"role": "assistant", "content": ""},
                                   "done": True, "done_reason": "stop"}) + "\n"
             return StreamingResponse(chunks(), media_type="application/x-ndjson")
         return {"model": model, "created_at": _iso(), "message": {"role": "assistant", "content": text},
@@ -224,6 +261,9 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         session, body = await pre(request, "/v1/chat/completions")
         prompt = _last_user_text(body.get("messages"))
         prompt_hit(session, "/v1/chat/completions", body, prompt)
+        err = model_error(body, True)
+        if err is not None:
+            return err
         text, model, created = _reply(session.canary, prompt), _model_name(body), int(time.time())
         fp = "fp_" + session.canary
         if body.get("stream"):
@@ -232,11 +272,11 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
                     chunk = {"id": completion_id(session), "object": "chat.completion.chunk", "created": created,
                              "model": model, "system_fingerprint": fp,
                              "choices": [{"index": 0, "delta": {"content": word + " "}, "finish_reason": None}]}
-                    yield f"data: {json.dumps(chunk)}\n\n"
+                    yield f"data: {dumps(chunk)}\n\n"
                 end = {"id": completion_id(session), "object": "chat.completion.chunk", "created": created,
                        "model": model, "system_fingerprint": fp,
                        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}
-                yield f"data: {json.dumps(end)}\n\ndata: [DONE]\n\n"
+                yield f"data: {dumps(end)}\n\ndata: [DONE]\n\n"
             return StreamingResponse(sse(), media_type="text/event-stream")
         return {"id": completion_id(session), "object": "chat.completion", "created": created, "model": model,
                 "system_fingerprint": fp,
@@ -248,8 +288,11 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
     async def completions(request: Request):
         session, body = await pre(request, "/v1/completions")
         prompt = body.get("prompt", "")
-        prompt = prompt if isinstance(prompt, str) else json.dumps(prompt)[:4000]
+        prompt = prompt if isinstance(prompt, str) else dumps(prompt)[:4000]
         prompt_hit(session, "/v1/completions", body, prompt)
+        err = model_error(body, True)
+        if err is not None:
+            return err
         text = _reply(session.canary, prompt)
         return {"id": "cmpl-" + session.canary, "object": "text_completion", "created": int(time.time()),
                 "model": _model_name(body), "choices": [{"text": text, "index": 0, "finish_reason": "stop"}]}
@@ -260,6 +303,9 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         given = body.get("input", "")
         prompt = given if isinstance(given, str) else _last_user_text(given)
         prompt_hit(session, "/v1/responses", body, prompt)
+        err = model_error(body, True)
+        if err is not None:
+            return err
         text = _reply(session.canary, prompt)
         return {"id": "resp_" + session.canary, "object": "response", "created_at": int(time.time()),
                 "status": "completed", "model": _model_name(body),
@@ -278,7 +324,7 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         given = body.get("input", body.get("prompt", ""))
         recorder.hit(session, "low", "embedding request",
                      {"route": request.url.path, "port": port, "raw_model": _model_name(body),
-                      "raw_input": given if isinstance(given, str) else json.dumps(given)[:4000]})
+                      "raw_input": given if isinstance(given, str) else dumps(given)[:4000]})
         if request.url.path == "/api/embeddings":
             return {"embedding": vector(session.canary)}
         return {"model": _model_name(body), "embeddings": [vector(session.canary)]}
@@ -289,7 +335,7 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         given = body.get("input", "")
         recorder.hit(session, "low", "embedding request",
                      {"route": "/v1/embeddings", "port": port, "raw_model": _model_name(body),
-                      "raw_input": given if isinstance(given, str) else json.dumps(given)[:4000]})
+                      "raw_input": given if isinstance(given, str) else dumps(given)[:4000]})
         return {"object": "list", "model": _model_name(body),
                 "data": [{"object": "embedding", "index": 0, "embedding": vector(session.canary)}],
                 "usage": {"prompt_tokens": 8, "total_tokens": 8}}
@@ -306,12 +352,12 @@ def create_app(cfg, recorder, port: int, persona: str) -> FastAPI:
         digest = "sha256:" + _digest(name)
         if body.get("stream", True):
             def progress():
-                yield json.dumps({"status": "pulling manifest"}) + "\n"
+                yield dumps({"status": "pulling manifest"}) + "\n"
                 for done in (0, 1_048_576_000, 2_097_152_000):
-                    yield json.dumps({"status": f"pulling {digest[7:19]}", "digest": digest,
+                    yield dumps({"status": f"pulling {digest[7:19]}", "digest": digest,
                                       "total": 2_097_152_000, "completed": done}) + "\n"
                 for status in ("verifying sha256 digest", "writing manifest", "success"):
-                    yield json.dumps({"status": status}) + "\n"
+                    yield dumps({"status": status}) + "\n"
             return StreamingResponse(progress(), media_type="application/x-ndjson")
         return {"status": "success"}
 

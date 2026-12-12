@@ -27,6 +27,8 @@ class Config:
     decoy_keys: dict = field(default_factory=dict)  # sha256 hex -> label
     known_sources: dict = field(default_factory=dict)  # ip -> label, e.g. your own scanner
     session_window_s: int = 1800
+    max_sessions: int = 2000
+    max_outbox: int = 50_000
     rate: float = 5.0
     burst: int = 30
     max_body: int = 64 * 1024
@@ -72,7 +74,7 @@ def load(path: str | Path) -> Config:
         decoy_keys=decoys,
         known_sources=known,
     )
-    for name in ("ollama_version", "session_window_s", "rate", "burst", "max_body",
+    for name in ("ollama_version", "session_window_s", "max_sessions", "max_outbox", "rate", "burst", "max_body",
                  "session_raw_cap", "session_hit_cap", "push_interval_s"):
         if name in pot:
             setattr(cfg, name, type(getattr(cfg, name))(pot[name]))

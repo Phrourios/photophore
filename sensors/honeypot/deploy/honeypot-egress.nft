@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# Rule H3 for the honeypot host: replies to clients are allowed, and the only
+# new outbound connection allowed is to the hub's ingest port.
+# Set HUB and PORT, then: nft -f honeypot-egress.nft (and enable nftables.service
+# with this file included from /etc/nftables.conf to keep it after a reboot).
+define HUB = 192.168.1.10
+define PORT = 8421
+
+table inet photophore_pot {
+  chain output {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    ip daddr $HUB tcp dport $PORT ct state new accept
+    # DNS is not needed: hub_url uses an address.
+  }
+}

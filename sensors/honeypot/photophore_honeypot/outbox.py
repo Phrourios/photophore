@@ -17,7 +17,8 @@ MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
 
 
 class Outbox:
-    def __init__(self, state_dir: Path):
+    def __init__(self, state_dir: Path, max_rows: int = 50_000):
+        self.max_rows = max_rows
         Path(state_dir).mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(Path(state_dir) / "honeypot.db", check_same_thread=False)
         self.conn.execute(
@@ -26,7 +27,10 @@ class Outbox:
         self.conn.commit()
 
     def enqueue(self, event: dict) -> None:
+        """Queue an event. When the hub is away long enough to fill the cap,
+        the oldest rows go first: the newest activity matters most."""
         self.conn.execute("INSERT INTO outbox (event, created_at) VALUES (?,?)", (json.dumps(event), time.time()))
+        self.conn.execute("DELETE FROM outbox WHERE id <= (SELECT MAX(id) FROM outbox) - ?", (self.max_rows,))
         self.conn.commit()
 
     def pending(self, limit: int):

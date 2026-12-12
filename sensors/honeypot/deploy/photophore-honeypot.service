@@ -31,6 +31,21 @@ RestrictNamespaces=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+# Keep the pot on the LAN: systemd filters by peer address in both
+# directions, so this allows LAN clients and the hub and blocks the internet.
+# Set your LAN range and remove the # on both lines. Rule H3 (no new outbound
+# connections except to the hub) needs the nftables file in deploy/ as well.
+#IPAddressDeny=any
+#IPAddressAllow=192.168.1.0/24
 ReadWritePaths=/var/lib/photophore-honeypot
 
 [Install]

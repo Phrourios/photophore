@@ -16,8 +16,8 @@ CPUQuota=50%
 MemoryMax=256M
 TimeoutStartSec=2h
 # The only privilege: raw sockets for nmap's SYN scan.
-AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
-CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

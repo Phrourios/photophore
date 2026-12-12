@@ -35,7 +35,7 @@ async def _background(cfg, recorder, outbox, stop: asyncio.Event) -> None:
 async def serve(cfg) -> None:
     import uvicorn
 
-    outbox = Outbox(cfg.state_dir)
+    outbox = Outbox(cfg.state_dir, max_rows=cfg.max_outbox)
     recorder = Recorder(cfg, outbox)
     servers = []
     for port, persona in sorted(cfg.ports.items()):

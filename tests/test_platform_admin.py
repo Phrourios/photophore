@@ -54,7 +54,8 @@ def test_overview_pillars(admin_client):
         {"change": "port-open", "service": "http"})
     add(conn, scanner, "ai.exposure", "info", "10.0.0.5:11434",
         "ollama found, auth none, 0 model(s)", {"service": "ollama", "auth": "none"})
-    add(conn, scanner, "pot.hit", "high", "decoy:11434", "prompt to /api/generate",
+    pot = make_sensor(conn, "pot-1", "honeypot")
+    add(conn, pot, "pot.hit", "high", "decoy:11434", "prompt to /api/generate",
         {"raw_prompt": "hello"})
     page = admin_client.get("/dashboard").text
     assert "3 hosts up in the latest discovery" in page

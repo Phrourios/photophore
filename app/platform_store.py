@@ -120,6 +120,15 @@ EVENT_KINDS = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary", "sensor.health",
 )
+# Which kinds each sensor kind may send. A stolen honeypot key cannot write
+# scan ledger rows or scanner findings.
+KINDS_BY_SENSOR = {
+    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
+    "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
+    "dns": ("sensor.health",),
+    "ai-audit": ("ai.exposure", "sensor.health"),
+    "other": ("sensor.health",),
+}
 # Kinds only an integration may write (never accepted from the ingest app).
 INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
 SEVERITIES = ("info", "low", "medium", "high")
@@ -326,8 +335,13 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     sensor can resend its outbox safely. Bad events are reported one by one."""
     result = {"accepted": 0, "duplicates": 0, "rejected": []}
     received = now_iso()
+    allowed = KINDS_BY_SENSOR.get(sensor["kind"])
+    if allowed is not None:
+        kinds = tuple(k for k in kinds if k in allowed)
     for ev in events:
         clean, reason = validate_event(ev, sensor["name"], kinds)
+        if reason == "unknown kind" and isinstance(ev, dict) and ev.get("kind") in EVENT_KINDS:
+            reason = f"kind {str(ev.get('kind'))[:20]} is not allowed for a {sensor['kind']} sensor"
         if reason:
             eid = ev.get("event_id") if isinstance(ev, dict) else None
             result["rejected"].append({"event_id": str(eid)[:64] if eid else None, "reason": reason})

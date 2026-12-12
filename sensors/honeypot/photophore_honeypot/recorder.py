@@ -90,6 +90,8 @@ class Recorder:
                 self._close(s)
                 s = None
             if s is None:
+                while len(self.sessions) >= self.cfg.max_sessions:  # cap memory: close the stalest
+                    self._close(min(self.sessions.values(), key=lambda x: x.last))
                 s = Session(source=source, started=now, last=now, canary="pp" + secrets.token_hex(6))
                 self.sessions[source] = s
                 s.first_ua = raw(ua, s, self.cfg.session_raw_cap)[:300]

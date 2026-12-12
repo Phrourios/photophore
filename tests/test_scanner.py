@@ -364,3 +364,41 @@ def test_full_run_lands_in_the_hub(tmp_path, ingest):
     run(cfg, run_nmap=fake_nmap, prober=Prober(cfg.scope, opener=net), sender=sender, log=lambda *_: None)
     new_kinds = [r[0] for r in conn.execute("SELECT kind FROM events WHERE id > ?", (before,))]
     assert sorted(set(new_kinds)) == ["scan.host", "scan.run", "sensor.health"]
+
+
+def test_probe_ignores_proxy_env_and_slow_bodies(monkeypatch):
+    import socket
+    import threading
+    import time as _t
+
+    from photophore_scanner import probe as pr
+
+    assert all(not isinstance(h, __import__("urllib.request").request.ProxyHandler) or h.proxies == {}
+               for h in pr._OPENER_HTTP.handlers)
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def slow():
+        conn, _ = srv.accept()
+        conn.recv(4096)
+        conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n")
+        try:
+            for _ in range(40):
+                conn.sendall(b"x")
+                _t.sleep(0.2)
+        except OSError:
+            pass
+        conn.close()
+
+    threading.Thread(target=slow, daemon=True).start()
+
+    class Scope:
+        def may_probe(self, ip, port):
+            return True
+
+    p = pr.Prober(Scope(), timeout=0.5)
+    t0 = _t.monotonic()
+    r = p.get("http", "127.0.0.1", port, "/")
+    assert _t.monotonic() - t0 < 3 and r is not None and r.status == 200

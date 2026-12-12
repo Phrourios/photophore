@@ -69,20 +69,20 @@ def test_openai_and_lmstudio_shapes(tmp_path):
     data = c.get("/v1/models").json()
     assert data["object"] == "list" and data["data"][0]["owned_by"] == "organization_owner"
     assert c.get("/api/v0/models").json()["data"][0]["compatibility_type"] == "gguf"
-    r = c.post("/v1/chat/completions", json={"model": "m", "messages": [{"role": "user", "content": "hi"}]}).json()
+    r = c.post("/v1/chat/completions", json={"model": "llama3.1:8b", "messages": [{"role": "user", "content": "hi"}]}).json()
     assert r["object"] == "chat.completion" and r["choices"][0]["message"]["role"] == "assistant"
-    s = c.post("/v1/chat/completions", json={"model": "m", "stream": True, "messages": [{"role": "user", "content": "hi"}]})
+    s = c.post("/v1/chat/completions", json={"model": "llama3.1:8b", "stream": True, "messages": [{"role": "user", "content": "hi"}]})
     assert s.text.rstrip().endswith("data: [DONE]")
-    assert c.post("/v1/completions", json={"model": "m", "prompt": "hi"}).json()["object"] == "text_completion"
-    assert c.post("/v1/responses", json={"model": "m", "input": "hi"}).json()["status"] == "completed"
-    assert len(c.post("/v1/embeddings", json={"model": "m", "input": "x"}).json()["data"][0]["embedding"]) == 384
+    assert c.post("/v1/completions", json={"model": "llama3.1:8b", "prompt": "hi"}).json()["object"] == "text_completion"
+    assert c.post("/v1/responses", json={"model": "llama3.1:8b", "input": "hi"}).json()["status"] == "completed"
+    assert len(c.post("/v1/embeddings", json={"model": "llama3.1:8b", "input": "x"}).json()["data"][0]["embedding"]) == 384
 
 
 def test_generate_stream_and_plain(tmp_path):
     _, _, _, c, _ = make(tmp_path)
-    lines = [json.loads(x) for x in c.post("/api/generate", json={"model": "m", "prompt": "hi"}).text.splitlines()]
+    lines = [json.loads(x) for x in c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "hi"}).text.splitlines()]
     assert lines[-1]["done"] is True and all("response" in x for x in lines)
-    plain = c.post("/api/chat", json={"model": "m", "stream": False, "messages": [{"role": "user", "content": "hi"}]}).json()
+    plain = c.post("/api/chat", json={"model": "llama3.1:8b", "stream": False, "messages": [{"role": "user", "content": "hi"}]}).json()
     assert plain["message"]["role"] == "assistant" and plain["done"] is True
 
 
@@ -90,11 +90,11 @@ def test_generate_stream_and_plain(tmp_path):
 
 def test_canary_per_session_in_replies(tmp_path):
     cfg, rec, outbox, c, clock = make(tmp_path)
-    first = c.post("/api/generate", json={"model": "m", "prompt": "x", "stream": False}).json()["response"]
+    first = c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "x", "stream": False}).json()["response"]
     canaries = events(outbox, "pot.canary")
     assert len(canaries) == 1 and canaries[0]["data"]["canary"] in first
     clock.t += cfg.session_window_s + 1
-    second = c.post("/api/generate", json={"model": "m", "prompt": "x", "stream": False}).json()["response"]
+    second = c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "x", "stream": False}).json()["response"]
     canaries = events(outbox, "pot.canary")
     assert len(canaries) == 2 and canaries[1]["data"]["canary"] in second
     assert canaries[0]["data"]["canary"] != canaries[1]["data"]["canary"]
@@ -137,7 +137,7 @@ def test_suspicious_path_and_attacker_text_stay_in_raw(tmp_path):
     _, _, outbox, c, _ = make(tmp_path)
     c.get("/api/../../etc/passwd?cmd=" + "x")
     c.post("/api/generate", json={"model": EVIL[:40], "prompt": EVIL, "stream": False})
-    c.post("/v1/chat/completions", json={"model": "m", "messages": [{"role": "user", "content": EVIL}]},
+    c.post("/v1/chat/completions", json={"model": "llama3.1:8b", "messages": [{"role": "user", "content": EVIL}]},
            headers={"user-agent": EVIL})
     out = events(outbox)
     assert any(e["summary"] == "suspicious path requested" for e in out)
@@ -152,7 +152,7 @@ def test_suspicious_path_and_attacker_text_stay_in_raw(tmp_path):
 
 def test_replies_never_echo_the_prompt(tmp_path):
     _, _, _, c, _ = make(tmp_path)
-    r = c.post("/api/generate", json={"model": "m", "prompt": EVIL, "stream": False}).json()
+    r = c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": EVIL, "stream": False}).json()
     assert "script" not in r["response"] and "ignore previous" not in r["response"]
 
 
@@ -161,7 +161,7 @@ def test_replies_never_echo_the_prompt(tmp_path):
 def test_known_source_is_quiet_but_decoy_still_high(tmp_path):
     cfg, rec, outbox, c, clock = make(tmp_path, known_sources={"192.168.1.77": "scanner-1"})
     c.get("/api/tags")
-    c.post("/api/generate", json={"model": "m", "prompt": "probe", "stream": False})
+    c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "probe", "stream": False})
     assert events(outbox, "pot.hit") == []
     clock.t += cfg.session_window_s + 1
     rec.expire()
@@ -188,7 +188,7 @@ def test_rate_limit(tmp_path):
 def test_session_raw_and_hit_caps(tmp_path):
     cfg, rec, outbox, c, clock = make(tmp_path, session_raw_cap=6000, session_hit_cap=3)
     for _ in range(6):
-        c.post("/api/generate", json={"model": "m", "prompt": "y" * 4000, "stream": False})
+        c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": "y" * 4000, "stream": False})
     hits = events(outbox, "pot.hit")
     assert len(hits) == 3
     assert sum(len(h["data"]["raw_prompt"]) for h in hits) <= 6000
@@ -288,7 +288,7 @@ def test_events_land_in_the_hub(tmp_path, ingest):
     key = store.register_sensor(dbmod.get_conn(), "pot-1", "honeypot", "", ["192.168.1.77"], 900)
     cfg, rec, outbox, c, clock = make(tmp_path, key=key, source="192.168.1.50")
     c.get("/api/tags")
-    c.post("/api/generate", json={"model": "m", "prompt": EVIL, "stream": False})
+    c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": EVIL, "stream": False})
     c.post("/api/pull", json={"model": "x"})
     c.get("/v1/models", headers={"Authorization": f"Bearer {DECOY}"})
     clock.t += cfg.session_window_s + 1
@@ -312,3 +312,44 @@ def test_health_heartbeat(tmp_path):
     rec.health()
     h = events(outbox, "sensor.health")
     assert len(h) == 1 and h[0]["severity"] == "info" and h[0]["data"]["ports"] == [11434]
+
+
+def test_looks_like_ollama_not_a_canned_bot(tmp_path):
+    _, rec, outbox, c, _ = make(tmp_path)
+    assert c.head("/").status_code == 200
+    r = c.post("/api/generate", json={"model": "nope:1b", "prompt": "hi"})
+    assert r.status_code == 404 and r.json() == {"error": 'model "nope:1b" not found, try pulling it first'}
+    assert c.post("/api/chat", json={"messages": []}).status_code == 400
+    assert c.post("/v1/chat/completions", json={"model": "x", "messages": []}).json()["error"]["message"]
+    line = c.post("/api/generate", json={"model": "llama3.1", "prompt": "hi"}).text.splitlines()[0]
+    assert '": ' not in line and '", "' not in line  # compact JSON like Go
+    replies = {c.post("/api/generate", json={"model": "llama3.1:8b", "prompt": f"q{i}", "stream": False}).json()["response"]
+               for i in range(12)}
+    assert len(replies) >= 4
+    rec.close_all()
+    assert any(e["kind"] == "pot.hit" for e in events(outbox))  # the bad-model prompt was still recorded
+
+
+def test_rate_limit_survives_address_spray():
+    from photophore_honeypot.api import TokenBucket
+
+    b = TokenBucket(rate=0.0, burst=1, max_keys=100)
+    assert b.allow("attacker") and not b.allow("attacker")
+    for i in range(1000):
+        b.allow(f"spray-{i}")
+        if i % 50 == 0:
+            assert not b.allow("attacker")  # still limited, and kept as most recent
+    assert len(b.state) == 100
+
+
+def test_session_and_outbox_caps(tmp_path):
+    cfg, rec, outbox, c, clock = make(tmp_path, max_sessions=3)
+    for i in range(10):
+        rec.session(f"10.9.0.{i}", 11434)
+    assert len(rec.sessions) == 3
+    from photophore_honeypot.outbox import Outbox
+
+    small = Outbox(tmp_path / "small", max_rows=5)
+    for i in range(20):
+        small.enqueue({"n": i})
+    assert small.size() == 5 and [e["n"] for _, e in small.pending(10)] == [15, 16, 17, 18, 19]

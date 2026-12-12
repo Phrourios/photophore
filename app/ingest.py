@@ -11,6 +11,7 @@ It never calls out and never connects to a sensor. See docs/PLATFORM.md.
 """
 import json
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -24,21 +25,21 @@ from . import signing
 class TokenBucket:
     """In-memory rate limit: `rate` tokens per second, up to `burst`."""
 
-    def __init__(self, rate: float, burst: int):
-        self.rate, self.burst = rate, burst
-        self._state: dict[str, tuple[float, float]] = {}
+    def __init__(self, rate: float, burst: int, max_keys: int = 10_000):
+        self.rate, self.burst, self.max_keys = rate, burst, max_keys
+        self._state: OrderedDict[str, tuple[float, float]] = OrderedDict()
 
     def allow(self, key: str, now: float | None = None) -> bool:
         now = time.monotonic() if now is None else now
-        tokens, last = self._state.get(key, (float(self.burst), now))
+        tokens, last = self._state.pop(key, (float(self.burst), now))
         tokens = min(self.burst, tokens + (now - last) * self.rate)
-        if tokens < 1:
-            self._state[key] = (tokens, now)
-            return False
-        self._state[key] = (tokens - 1, now)
-        if len(self._state) > 10_000:  # bound memory under a spray of addresses
-            self._state.clear()
-        return True
+        ok = tokens >= 1
+        self._state[key] = (tokens - 1 if ok else tokens, now)
+        # Bound memory under a spray of addresses: forget the least recently
+        # seen keys, never clear all (that would reset a limited source).
+        while len(self._state) > self.max_keys:
+            self._state.popitem(last=False)
+        return ok
 
 
 class TooLarge(Exception):

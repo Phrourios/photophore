@@ -5,6 +5,7 @@ Every request is counted so the scan ledger can show it.
 """
 import json
 import ssl
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -21,8 +22,23 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _INSECURE = ssl.create_default_context()
 _INSECURE.check_hostname = False
 _INSECURE.verify_mode = ssl.CERT_NONE
-_OPENER_HTTP = urllib.request.build_opener(_NoRedirect)
-_OPENER_HTTPS = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=_INSECURE))
+# ProxyHandler({}): ignore http_proxy and friends, so probes never leave via a proxy.
+_OPENER_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+_OPENER_HTTPS = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect,
+                                            urllib.request.HTTPSHandler(context=_INSECURE))
+
+
+def _read_capped(resp, deadline: float) -> bytes:
+    """Read up to MAX_BODY, but stop at the deadline: a host that sends one
+    byte every few seconds cannot stall the scan."""
+    chunks, total = [], 0
+    while total < MAX_BODY and time.monotonic() < deadline:
+        chunk = resp.read1(min(8192, MAX_BODY - total)) if hasattr(resp, "read1") else resp.read(MAX_BODY - total)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    return b"".join(chunks)
 
 
 @dataclass
@@ -55,12 +71,13 @@ class Prober:
             return self._opener(url, self.timeout)
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
         opener = _OPENER_HTTPS if scheme == "https" else _OPENER_HTTP
+        deadline = time.monotonic() + self.timeout * 2
         try:
             with opener.open(req, timeout=self.timeout) as r:
-                return Response(r.status, r.read(MAX_BODY), r.headers.get("content-type", ""))
+                return Response(r.status, _read_capped(r, deadline), r.headers.get("content-type", ""))
         except urllib.error.HTTPError as e:
             try:
-                body = e.read(MAX_BODY)
+                body = _read_capped(e, deadline)
             except Exception:
                 body = b""
             return Response(e.code, body, e.headers.get("content-type", "") if e.headers else "")
