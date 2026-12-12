@@ -1,5 +1,5 @@
 # Photophore hub and ingest app from the published Docker Hub image.
-# No build section: this file runs docker.io/t-crypt/photophore only.
+# No build section: this file runs docker.io/trevintindall/photophore only.
 #
 #   docker compose -f deploy/docker/compose.published.yaml up -d
 #
@@ -40,7 +40,7 @@
 name: photophore
 
 x-common: &common
-  image: docker.io/t-crypt/photophore:${PHOTOPHORE_TAG:-0.1.0}
+  image: docker.io/trevintindall/photophore:${PHOTOPHORE_TAG:-0.1.0}
   network_mode: host
   user: "10001:10001"
   read_only: true
