@@ -109,6 +109,13 @@ class Recorder:
                 self._close(s)
             return len(done)
 
+    def health(self) -> None:
+        """A heartbeat, so the hub can tell a quiet honeypot from a dead one."""
+        with self.lock:
+            self._event("sensor.health", "info", self.cfg.sensor_name,
+                        f"honeypot up: {len(self.sessions)} open session(s)",
+                        {"open_sessions": len(self.sessions), "ports": sorted(self.cfg.ports)})
+
     def close_all(self) -> None:
         with self.lock:
             for s in list(self.sessions.values()):

@@ -14,8 +14,16 @@ from .outbox import Outbox, push
 from .recorder import Recorder
 
 
+HEALTH_EVERY_S = 600
+
+
 async def _background(cfg, recorder, outbox, stop: asyncio.Event) -> None:
+    loop = asyncio.get_running_loop()
+    last_health = 0.0
     while not stop.is_set():
+        if loop.time() - last_health >= HEALTH_EVERY_S:
+            recorder.health()
+            last_health = loop.time()
         try:
             await asyncio.wait_for(stop.wait(), timeout=cfg.push_interval_s)
         except asyncio.TimeoutError:

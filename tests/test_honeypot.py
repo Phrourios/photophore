@@ -305,3 +305,10 @@ def test_events_land_in_the_hub(tmp_path, ingest):
     rows = {(r[0], r[1]) for r in conn.execute("SELECT kind, severity FROM events")}
     assert {("pot.canary", "info"), ("pot.hit", "medium"), ("pot.hit", "high"), ("pot.session", "high")} <= rows
     assert conn.execute("SELECT rejected FROM sensors").fetchone()[0] == 0
+
+
+def test_health_heartbeat(tmp_path):
+    _, rec, outbox, _, _ = make(tmp_path)
+    rec.health()
+    h = events(outbox, "sensor.health")
+    assert len(h) == 1 and h[0]["severity"] == "info" and h[0]["data"]["ports"] == [11434]
