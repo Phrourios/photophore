@@ -5,6 +5,7 @@ Prometheus bearer token is read here and held for the process lifetime, and
 it is excluded from the dataclass repr, so a debug print cannot leak it.
 Both secret files must be mode 0600 or stricter.
 """
+import os
 import re
 import stat
 import tomllib
@@ -59,14 +60,24 @@ def _absolute(value, name: str) -> Path:
 def _read_secret(value, name: str, limit: int) -> str:
     path = _absolute(value, name)
     try:
-        mode = path.stat().st_mode
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_NONBLOCK", 0))
     except OSError as exc:
         raise ValueError(f"{name} {path} cannot be read ({exc.strerror or exc})") from None
+    try:
+        mode = os.fstat(fd).st_mode
+    except OSError as exc:
+        os.close(fd)
+        raise ValueError(f"{name} {path} cannot be read ({exc.strerror or exc})") from None
+    if not stat.S_ISREG(mode):
+        os.close(fd)
+        raise ValueError(f"{name} {path} is not a regular file")
     if stat.S_IMODE(mode) & 0o077:
+        os.close(fd)
         raise ValueError(f"{name} {path} must not be readable by group or others "
                          "(mode 600 or stricter)")
     try:
-        with open(path, "rb") as handle:
+        with os.fdopen(fd, "rb") as handle:
             data = handle.read(limit + 1)
     except OSError as exc:
         raise ValueError(f"{name} {path} cannot be read ({exc.strerror or exc})") from None

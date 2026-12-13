@@ -27,6 +27,7 @@ MAX_RESULTS = 100
 MAX_LABEL = 64
 MAX_FIELD = 256
 MAX_RESPONSE_FIELD = 120
+MAX_SOURCE_FIELD = 200
 
 
 class PrometheusError(RuntimeError):
@@ -65,9 +66,9 @@ def target_label(job, instance, limit: int = MAX_FIELD) -> str:
     """Stable, unique target for a scrape target.
 
     The readable part is bounded for the hub's target column. When either raw
-    label is longer than its display bound, a short digest of the full raw
-    job and instance follows, so two long labels that differ only at the end
-    do not collide.
+    label is longer than its display bound, or sanitising changes it, a short
+    digest of the full raw job and instance follows, so two labels that
+    sanitize alike or differ only at the end do not collide.
     """
     raw_job = job if isinstance(job, str) else ""
     raw_instance = instance if isinstance(instance, str) else ""
@@ -77,12 +78,25 @@ def target_label(job, instance, limit: int = MAX_FIELD) -> str:
         base = f"{shown_job}@{shown_instance}"
     else:
         base = shown_job or shown_instance or "unknown-target"
-    if len(raw_job) > MAX_RESPONSE_FIELD or len(raw_instance) > MAX_RESPONSE_FIELD:
+    sanitized = shown_job != raw_job or shown_instance != raw_instance
+    if sanitized or len(raw_job) > MAX_RESPONSE_FIELD or len(raw_instance) > MAX_RESPONSE_FIELD:
         digest = hashlib.sha256(
             raw_job.encode("utf-8", "replace") + b"\x00"
             + raw_instance.encode("utf-8", "replace")).hexdigest()[:12]
         return (base[: limit - 13] + "-" + digest)[:limit]
     return base[:limit]
+
+
+def source_target(base_url: str, limit: int = MAX_SOURCE_FIELD) -> str:
+    """Bounded target for findings about the Prometheus server itself.
+
+    Used for the source finding, its clear and every check finding, so the
+    hub target and the event summary stay under their limits.
+    """
+    if len(base_url) <= limit:
+        return base_url
+    digest = hashlib.sha256(base_url.encode("utf-8", "replace")).hexdigest()[:12]
+    return (base_url[: limit - 13] + "-" + digest)[:limit]
 
 
 def check_identity(metric) -> str:

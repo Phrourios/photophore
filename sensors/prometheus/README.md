@@ -28,11 +28,12 @@ nothing to Prometheus.
   `up` poll sends `ext.clear` for it. An `unknown` poll is neither up nor
   down: failure counters and the open finding stay as they are.
 - `prometheus-unreachable`, severity high, target the configured
-  `base_url`: Prometheus did not answer, or answered something unusable.
-  One finding per outage; a successful read clears it. Target findings stay
-  open during the outage, because the bridge cannot see their state.
-- `prom-check-<name>-<digest>`, severity from the check table, target
-  `base_url`: one finding per result identity. The identity is a 12-character
+  `base_url`, bounded to 200 characters with a digest when longer: Prometheus
+  did not answer, or answered something unusable. One finding per outage; a
+  successful read clears it. Target findings stay open during the outage,
+  because the bridge cannot see their state.
+- `prom-check-<name>-<digest>`, severity from the check table, target the
+  bounded `base_url`: one finding per result identity. The identity is a 12-character
   digest of the first eight sorted labels, so a result keeps one finding
   across polls. The finding title and fix are fixed config text. Label values
   never reach the summary.
@@ -100,7 +101,8 @@ written to state, the outbox or a log line.
   for that check for the pass, because a result may sit outside the cap.
 - 50 `[[check]]` entries, 4096 characters per query.
 - 8 MiB per HTTP response and 8 MiB for the state file. A larger answer or
-  file is refused or ignored.
+  file is refused or ignored. The source target in an outage or check finding
+  is at most 200 characters.
 - 20000 queued events by default (`max_outbox`). Above the cap the bridge
   drops the oldest findings first and keeps `ext.clear` events as long as
   the cap allows, so a trim does not leave a resolved finding open. It
@@ -129,16 +131,19 @@ The bridge treats every Prometheus response as untrusted.
   poll.
 - Label text loses Unicode `Cc` and `Cf` characters, such as U+202E, and
   lone surrogates, and is bounded to 120 characters per label. A target label is at most 256
-  characters, the hub's limit. Two long labels that differ at the end get
-  distinct targets: the readable prefix is followed by a digest of the full
-  raw labels.
+  characters, the hub's limit. A label that is longer than the display
+  bound, or that changes when sanitized, gets a digest of the full raw labels
+  after the readable prefix. Two labels that sanitize alike, or differ only
+  at the end, therefore keep distinct targets.
 - State files use fixed names inside `state_dir`, are opened with
   `O_NOFOLLOW`, read at most `MAX_STATE_BYTES + 1`, and written through an
-  exclusive no-follow temp file. A symlinked, oversized or malformed state
-  file loads as a clean state. Make `state_dir` mode 0700 and owned by the
-  sensor user.
-- The hub key and the token are read from files that must be mode 0600 or
-  stricter. The key is capped at 8192 bytes and the token at 4096 bytes
+  exclusive no-follow temp file. A symlinked, oversized, non-regular or
+  malformed state file loads as a clean state, including infinite or huge numbers. The
+  process sets umask 077, creates `state_dir` owner-only and removes group
+  and world bits from an existing one.
+- The hub key and the token are read from regular files that must be mode
+  0600 or stricter. Both are opened with `O_NOFOLLOW`, so a symlink is
+  refused. The key is capped at 8192 bytes and the token at 4096 bytes
   before parsing. The token is checked for control characters and sent only
   as a request header to the configured base URL.
 - No shell, no subprocess, no eval, no code from a response.
@@ -160,5 +165,7 @@ validation, the failure threshold, recovery, `unknown`, an outage and its
 clear, the bearer header, check findings and the cap, malformed and oversized
 responses, a redirect, a missing token file, a failed state write, a
 restart, long-label collisions, a capped target list, a slow body, a
-symlinked state file, secret file modes and sizes, the plain-HTTP token rule,
-environment proxies and a trim that keeps a clear.
+symlinked state file, secret file modes, sizes and symlinks, the plain-HTTP
+token rule, environment proxies, a trim that keeps a clear, sanitized-label
+collisions, a long base URL, infinite state numbers and the state directory
+mode.

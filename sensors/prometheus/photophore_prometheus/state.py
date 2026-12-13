@@ -9,6 +9,7 @@ import json
 import math
 import os
 import re
+import stat
 from pathlib import Path
 
 STATE_NAME = "prometheus-state.json"
@@ -29,7 +30,7 @@ def initial() -> dict:
 def _int(value, default: int = 0, high: int = 1_000_000) -> int:
     try:
         number = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     return max(0, min(number, high))
 
@@ -37,7 +38,7 @@ def _int(value, default: int = 0, high: int = 1_000_000) -> int:
 def _float(value) -> float:
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     return number if math.isfinite(number) and number > 0 else 0.0
 
@@ -88,8 +89,17 @@ def normalise(raw) -> dict:
 def load(path) -> dict:
     path = Path(path)
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_NONBLOCK", 0))
     except OSError:
+        return initial()
+    try:
+        regular = stat.S_ISREG(os.fstat(fd).st_mode)
+    except OSError:
+        os.close(fd)
+        return initial()
+    if not regular:
+        os.close(fd)
         return initial()
     try:
         with os.fdopen(fd, "rb") as handle:

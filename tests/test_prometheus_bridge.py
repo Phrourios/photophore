@@ -3,6 +3,8 @@
 Offline only. A loopback fake Prometheus answers; a stub hub records events.
 """
 import json
+import os
+import stat
 import sys
 import threading
 import time
@@ -153,6 +155,13 @@ def server():
     prom = Prom()
     yield prom
     prom.close()
+
+
+@pytest.fixture(autouse=True)
+def known_umask():
+    previous = os.umask(0o022)
+    yield
+    os.umask(previous)
 
 
 def base_text(tmp_path):
@@ -394,6 +403,20 @@ def test_long_labels_that_differ_at_the_end_do_not_collide(tmp_path, server):
     assert len(set(keys)) == 2
 
 
+def test_labels_that_sanitize_alike_do_not_collide(tmp_path, server):
+    cfg = make_config(tmp_path, server, min_failures=1)
+    hub = Hub()
+    server.targets = targets_payload(("a\u202eb", "x", "up"), ("ab", "x", "up"))
+    poll(cfg, hub, now=1000.0)
+    server.targets = targets_payload(("a\u202eb", "x", "down"), ("ab", "x", "down"))
+    poll(cfg, hub, now=1300.0)
+    keys = [event["target"] for event in findings(hub)]
+    assert len(keys) == 2
+    assert len(set(keys)) == 2
+    assert "ab@x" in keys
+    assert any(key.startswith("ab@x-") for key in keys)
+
+
 def test_format_characters_are_removed_from_labels(tmp_path, server):
     cfg = make_config(tmp_path, server, min_failures=1)
     hub = Hub()
@@ -401,7 +424,10 @@ def test_format_characters_are_removed_from_labels(tmp_path, server):
     poll(cfg, hub, now=1000.0)
     server.targets = targets_payload(("job", "node\u202edrowssap\ud800x", "down"))
     poll(cfg, hub, now=1300.0)
-    assert findings(hub)[0]["target"] == "job@nodedrowssapx"
+    target = findings(hub)[0]["target"]
+    assert target.startswith("job@nodedrowssapx-")
+    assert "\u202e" not in target
+    assert "\ud800" not in target
 
 
 def test_a_capped_list_does_not_clear_unseen_targets(tmp_path, server, monkeypatch):
@@ -486,6 +512,24 @@ def test_source_outage_opens_one_finding_and_clears_on_recovery(tmp_path, server
     assert clears(hub) == [{"kind": "ext.clear", "target": server.url,
                             "data": {"code": "prometheus-unreachable"}}]
     assert state.load(cfg.state_dir / state.STATE_NAME)["targets"][TARGET]["alerting"] is True
+
+
+def test_a_long_base_url_gets_a_bounded_source_target(tmp_path, server):
+    text = base_text(tmp_path).replace("http://127.0.0.1:9090",
+                                       server.url + "/" + "a" * 400)
+    cfg = load_config(tmp_path, text)
+    hub = Hub()
+    server.status = 500
+    poll(cfg, hub, now=1000.0)
+    event = findings(hub)[0]
+    assert event["data"]["code"] == "prometheus-unreachable"
+    assert len(event["target"]) == 200
+    assert event["summary"] == f"Prometheus at {event['target']} is unreachable"
+    assert len(event["summary"]) <= 512
+    server.status = 200
+    server.targets = targets_payload()
+    poll(cfg, hub, now=1300.0)
+    assert clears(hub)[0]["target"] == event["target"]
 
 
 def test_malformed_json_is_a_source_outage(tmp_path, server):
@@ -639,6 +683,22 @@ def test_corrupt_state_loads_to_a_safe_baseline(tmp_path, server):
     assert findings(hub) == []
 
 
+def test_state_rejects_infinite_and_huge_numbers(tmp_path):
+    path = tmp_path / "prometheus-state.json"
+    path.write_text(json.dumps({"targets": {"a": {"failures": float("inf"),
+                                                 "last_seen": 10 ** 400}}}),
+                    encoding="utf-8")
+    saved = state.load(path)["targets"]["a"]
+    assert saved["failures"] == 0
+    assert saved["last_seen"] == 0.0
+
+
+def test_a_fifo_state_file_is_ignored(tmp_path):
+    path = tmp_path / "prometheus-state.json"
+    os.mkfifo(path, 0o600)
+    assert state.load(path) == state.initial()
+
+
 def test_a_symlinked_state_file_is_ignored(tmp_path):
     real = tmp_path / "real.json"
     real.write_text('{"baseline": true}', encoding="utf-8")
@@ -666,6 +726,56 @@ def test_a_failed_state_write_is_loud(tmp_path, server):
     path.write_text(text, encoding="utf-8")
     with pytest.raises(OSError):
         poll(cfgmod.load(path), Hub(), now=1000.0)
+
+
+def test_main_makes_the_state_directory_owner_only(tmp_path, server):
+    path = tmp_path / "prometheus.toml"
+    path.write_text(base_text(tmp_path).replace("http://127.0.0.1:9090", server.url),
+                    encoding="utf-8")
+    assert main(["--config", str(path), "run"]) == 0
+    state_dir = tmp_path / "state"
+    assert stat.S_IMODE(state_dir.stat().st_mode) == 0o700
+    outbox = state_dir / state.OUTBOX_NAME
+    assert stat.S_IMODE(outbox.stat().st_mode) == 0o600
+
+    loose = tmp_path / "loose"
+    loose.mkdir()
+    loose.chmod(0o755)
+    path.write_text(base_text(tmp_path)
+                    .replace(f"{tmp_path / 'state'}", str(loose))
+                    .replace("http://127.0.0.1:9090", server.url), encoding="utf-8")
+    assert main(["--config", str(path), "run"]) == 0
+    assert stat.S_IMODE(loose.stat().st_mode) == 0o700
+
+
+def test_key_symlinks_are_refused(tmp_path):
+    text = base_text(tmp_path)
+    real = tmp_path / "real-key"
+    (tmp_path / "key").rename(real)
+    real.chmod(0o600)
+    (tmp_path / "key").symlink_to(real)
+    with pytest.raises(ValueError, match="sensor.key_file .* cannot be read"):
+        load_config(tmp_path, text)
+
+
+def test_a_fifo_secret_is_refused(tmp_path):
+    text = base_text(tmp_path)
+    key = tmp_path / "key"
+    key.unlink()
+    os.mkfifo(key, 0o600)
+    with pytest.raises(ValueError, match="sensor.key_file .* is not a regular file"):
+        load_config(tmp_path, text)
+
+
+def test_token_symlinks_are_refused(tmp_path):
+    token = tmp_path / "token"
+    token.write_text("tok", encoding="utf-8")
+    token.chmod(0o600)
+    real = tmp_path / "real-token"
+    token.rename(real)
+    token.symlink_to(real)
+    with pytest.raises(ValueError, match="prometheus.token_file .* cannot be read"):
+        load_config(tmp_path, base_text(tmp_path) + f'token_file = "{token}"\n')
 
 
 def test_main_reports_a_failed_write_with_exit_one(tmp_path, server, capsys):

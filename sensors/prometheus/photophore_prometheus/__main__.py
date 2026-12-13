@@ -13,13 +13,15 @@ the SDK outbox and out in signed batches. The bridge opens no listening port.
 import argparse
 import collections
 import json
+import os
+import stat
 import sys
 import time
 from pathlib import Path
 
 from . import config as configmod
 from . import state
-from .client import PrometheusClient, PrometheusError, check_identity
+from .client import PrometheusClient, PrometheusError, check_identity, source_target
 
 try:
     from photophore_sdk import Client as HubClient
@@ -38,6 +40,7 @@ SOURCE_FIX = ("Check that Prometheus is running, that the bridge can reach its "
 def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
     """One poll: read targets and checks, queue events, save state."""
     prom = prom or PrometheusClient(cfg)
+    source = source_target(cfg.base_url)
     now = time.time() if now is None else float(now)
     st = state.normalise(state.load(cfg.state_dir / state.STATE_NAME))
     findings = clears = 0
@@ -47,8 +50,8 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
         targets = prom.targets()
     except PrometheusError as exc:
         if not st["source_down"]:
-            hub.finding(cfg.base_url, SOURCE_CODE,
-                        f"Prometheus at {cfg.base_url} is unreachable",
+            hub.finding(source, SOURCE_CODE,
+                        f"Prometheus at {source} is unreachable",
                         SOURCE_FIX, severity="high")
             st["source_down"] = True
             findings += 1
@@ -60,7 +63,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
                 "truncated_targets": False}
 
     if st["source_down"]:
-        hub.clear(cfg.base_url, SOURCE_CODE)
+        hub.clear(source, SOURCE_CODE)
         st["source_down"] = False
         clears += 1
     targets_truncated = bool(getattr(prom, "truncated_targets", False))
@@ -116,7 +119,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
     configured = {check.name for check in cfg.checks}
     for old in sorted(set(st["checks"]) - configured):
         for identity in st["checks"].pop(old):
-            hub.clear(cfg.base_url, f"prom-check-{old}-{identity}")
+            hub.clear(source, f"prom-check-{old}-{identity}")
             clears += 1
 
     for check in cfg.checks:
@@ -129,7 +132,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
         previous = set(st["checks"].get(check.name, []))
         for identity in current:
             if identity not in previous:
-                hub.finding(cfg.base_url, f"prom-check-{check.name}-{identity}",
+                hub.finding(source, f"prom-check-{check.name}-{identity}",
                             check.title, check.fix, severity=check.severity)
                 findings += 1
         if check_truncated:
@@ -140,7 +143,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
         else:
             current_state = current
             for identity in sorted(previous - set(current)):
-                hub.clear(cfg.base_url, f"prom-check-{check.name}-{identity}")
+                hub.clear(source, f"prom-check-{check.name}-{identity}")
                 clears += 1
         st["checks"][check.name] = current_state
 
@@ -190,7 +193,15 @@ def trim_outbox(path: Path, max_events: int) -> int:
     return total - len(kept)
 
 
+def ensure_state_dir(path: Path) -> None:
+    """Create the state directory owner-only, and remove group and world bits."""
+    path.mkdir(parents=True, exist_ok=True)
+    if stat.S_IMODE(path.stat().st_mode) & 0o077:
+        path.chmod(0o700)
+
+
 def main(argv=None) -> int:
+    os.umask(0o077)
     parser = argparse.ArgumentParser(prog="photophore-prometheus")
     parser.add_argument("--config", default="/etc/photophore-prometheus/prometheus.toml")
     parser.add_argument("command", nargs="?", default="run",
@@ -198,6 +209,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         cfg = configmod.load(args.config)
+        ensure_state_dir(cfg.state_dir)
         hub = HubClient(cfg.hub_url, cfg.sensor_name, cfg.key_file,
                         outbox_file=cfg.state_dir / state.OUTBOX_NAME)
         if args.command == "push":
