@@ -180,8 +180,18 @@ Without a key the run skips email targets and says so.
 
 `data/` holds `photophore.db` and `drops/`. The database holds accounts, session
 hashes, and your HIBP API key if you set one. Drop blobs are ciphertext.
-Treat `data/` as sensitive and back it up with your own encrypted setup
-(restic, age, whatever you trust). Photophore ships no backup service.
+Treat `data/` as sensitive.
+
+`scripts/backup.py` makes a consistent copy and checks it. Set
+`PHOTOPHORE_BACKUP_RECIPIENT` to a recipient public key to encrypt each backup
+to a key the hub cannot read. Generate the pair with
+`python3 scripts/backup.py keygen --out DIR`, keep `recipient.key` off the hub,
+and restore with `scripts/restore.py --key recipient.key FILE --out PATH`.
+The appliance timer runs the backup daily. See `docs/STORAGE.md` for the
+commands and the monthly restore drill.
+
+Without a recipient the script writes a plain copy (mode 0600) and warns on
+stderr. Keep your own encrypted setup (restic, age) if you prefer.
 
 ## Updates
 
