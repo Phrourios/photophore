@@ -1,0 +1,36 @@
+{
+  "check": "mcp-http-sse",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/sse",
+        "status": 200,
+        "body": "event: endpoint\ndata: /mcp\n\n",
+        "content_type": "text/event-stream"
+      }
+    ],
+    "expect": {
+      "service": "mcp-http",
+      "version": "",
+      "auth": "none",
+      "models": [],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/sse",
+        "status": 200,
+        "body": "<html></html>",
+        "content_type": "text/html"
+      }
+    ],
+    "expect": null
+  }
+}

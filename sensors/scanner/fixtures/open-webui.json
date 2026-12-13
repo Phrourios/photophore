@@ -1,0 +1,45 @@
+{
+  "check": "open-webui",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/config",
+        "status": 200,
+        "json": {
+          "name": "Open WebUI",
+          "version": "0.13.3",
+          "features": {
+            "auth": false,
+            "enable_signup": true
+          }
+        }
+      }
+    ],
+    "expect": {
+      "service": "open-webui",
+      "version": "0.13.3",
+      "auth": "unknown",
+      "models": [],
+      "findings": [
+        "flag:features.auth",
+        "flag:features.enable_signup"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/config",
+        "status": 200,
+        "json": {
+          "name": "Another UI",
+          "version": "0.13.3"
+        }
+      }
+    ],
+    "expect": null
+  }
+}

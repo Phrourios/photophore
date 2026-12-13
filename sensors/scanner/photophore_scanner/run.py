@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from . import native, nmapscan, signing, tlsclient
 from .checks import Checker, load_checks
 from .probe import Prober
-from .state import State, changes, snapshot
+from .state import State, changes, snapshot, tool_diff
 
 PUSH_BATCH = 200
 MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
@@ -109,6 +109,38 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
     return events, snap
 
 
+def pin_changes(state: State, ai: dict) -> list[tuple]:
+    """One scan.diff tuple per MCP server whose tools differ from its pin.
+
+    The event repeats on every run until the operator re-approves the new
+    set. It never compares against the previous snapshot: a pin is the only
+    baseline for this check.
+    """
+    out: list[tuple] = []
+    pins = state.mcp_pins()
+    for key, s in sorted(ai.items()):
+        tools = s.get("mcp_tools") or {}
+        pin = pins.get(key)
+        if pin is None or not tools:
+            continue
+        body = pin.get("tools") or {}
+        old = body.get("tools") if isinstance(body, dict) and "tools" in body else body
+        old_fields = body.get("fields") if isinstance(body, dict) else {}
+        added, removed, changed = tool_diff(
+            old or {}, tools, old_fields or {}, s.get("mcp_tool_fields") or {})
+        if not (added or removed or changed):
+            continue
+        lines = list(added) + [f"{n}: {', '.join(f)}" for n, f in changed.items()]
+        out.append(("scan.diff", "high", key,
+                    f"{s['service']} MCP tools differ from the approved pin",
+                    {"change": "mcp-rugpull", "service": s["service"], "tools": len(tools),
+                     "raw_tools": "\n".join(lines)[:4096],
+                     "raw_removed": "\n".join(removed)[:4096],
+                     "changed_fields": changed, "approved_by": pin["approved_by"],
+                     "approved_at": pin["approved_at"]}))
+    return out
+
+
 def run(cfg, run_nmap=None, prober=None, sender=None, log=print, discover=None) -> dict:
     t0 = time.monotonic()
     state = State(cfg.state_dir)
@@ -116,6 +148,8 @@ def run(cfg, run_nmap=None, prober=None, sender=None, log=print, discover=None) 
     meta = snap.pop("_meta")
     prev = state.last_snapshot()
     for kind, severity, target, summary, data in changes(prev, snap):
+        events.append(make_event(cfg.sensor_name, kind, severity, target, summary, data))
+    for kind, severity, target, summary, data in pin_changes(state, snap["ai"]):
         events.append(make_event(cfg.sensor_name, kind, severity, target, summary, data))
     state.save_snapshot(meta["started_at"], meta["ended_at"], snap)
     events.append(make_event(cfg.sensor_name, "sensor.health", "info", cfg.sensor_name,

@@ -10,7 +10,7 @@
   "metrics": {
     "hub_memory": "41 MB",
     "seeded": "6 of 6",
-    "tests": "976",
+    "tests": "1009",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -111,7 +111,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "976",
+      "value": "1009",
       "label": "tests in the suite"
     },
     {

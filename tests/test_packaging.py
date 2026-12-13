@@ -72,8 +72,10 @@ def test_readme_has_scope_rule_status_and_license():
     assert "sensors/scanner/README.md" in text
     assert "Apache-2.0" in text
     # honest status for each pillar
-    assert "Built: decoy LLM API" in text
-    assert "Planned:" in text
+    for pillar in ("Exposure", "Deception", "Evidence", "Privacy", "Extensions", "Analyst"):
+        assert f"| **{pillar}** |" in text
+    assert "Built" in text
+    assert "Planned" in text
 
 
 def test_security_and_readme_share_the_official_domain():

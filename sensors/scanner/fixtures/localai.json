@@ -1,0 +1,64 @@
+{
+  "check": "localai",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/readyz",
+        "status": 200,
+        "body": "ready",
+        "content_type": "text/plain; charset=utf-8"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "localai-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "localai",
+      "version": "",
+      "auth": "none",
+      "models": [
+        "localai-model"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/readyz",
+        "status": 200,
+        "body": "ready",
+        "content_type": "text/plain; charset=utf-8"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "models": [
+            {
+              "id": "localai-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}

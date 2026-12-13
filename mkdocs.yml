@@ -89,6 +89,7 @@ nav:
   - Reference:
       - Blueprint: BLUEPRINT.md
       - Design: DESIGN.md
+      - SARIF export: SARIF.md
       - Brand: brand/BRAND.md
       - Documentation index: INDEX.md
       - Building this site: README-SITE.md

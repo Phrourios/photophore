@@ -1,0 +1,50 @@
+{
+  "check": "openai-compatible",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "openai-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "openai-compatible",
+      "version": "",
+      "auth": "none",
+      "models": [
+        "openai-model"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "items": [
+            {
+              "id": "openai-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}

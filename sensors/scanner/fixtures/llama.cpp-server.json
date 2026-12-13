@@ -1,0 +1,68 @@
+{
+  "check": "llama.cpp-server",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/props",
+        "status": 200,
+        "json": {
+          "default_generation_settings": {
+            "n_ctx": 4096
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "data": [
+            {
+              "id": "llamacpp-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "llama.cpp-server",
+      "version": "",
+      "auth": "none",
+      "models": [
+        "llamacpp-model"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/props",
+        "status": 200,
+        "json": {
+          "generation_settings": {
+            "n_ctx": 4096
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "data": [
+            {
+              "id": "llamacpp-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}

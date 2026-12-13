@@ -1,0 +1,69 @@
+{
+  "check": "llama-swap",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/running",
+        "status": 200,
+        "json": {
+          "running": [
+            {
+              "model": "example-7b",
+              "state": "ready"
+            }
+          ]
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/version",
+        "status": 200,
+        "json": {
+          "version": "v257",
+          "build_date": "2026-09-22T07:20:22Z"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "example-7b",
+              "owned_by": "llama-swap"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "llama-swap",
+      "version": "v257",
+      "auth": "none",
+      "models": [
+        "example-7b"
+      ],
+      "findings": [
+        "no-auth",
+        "flag:running"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/running",
+        "status": 200,
+        "json": {
+          "running_state": "idle"
+        }
+      }
+    ],
+    "expect": null
+  }
+}

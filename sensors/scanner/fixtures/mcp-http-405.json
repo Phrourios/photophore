@@ -1,0 +1,65 @@
+{
+  "check": "mcp-http-405",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/mcp",
+        "status": 405,
+        "body": "Method Not Allowed",
+        "content_type": "text/plain",
+        "headers": {
+          "Allow": "POST"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "json": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "result": {
+            "tools": [
+              {
+                "name": "echo",
+                "description": "Echo a value",
+                "inputSchema": {
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        },
+        "rpc": "tools/list"
+      }
+    ],
+    "expect": {
+      "service": "mcp-http",
+      "version": "",
+      "auth": "unknown",
+      "models": [],
+      "findings": [
+        "mcp-no-auth"
+      ],
+      "mcp_tools": [
+        "echo"
+      ]
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/mcp",
+        "status": 405,
+        "body": "Method Not Allowed",
+        "content_type": "text/plain",
+        "headers": {
+          "Allow": "GET"
+        }
+      }
+    ],
+    "expect": null
+  }
+}

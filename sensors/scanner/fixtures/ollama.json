@@ -1,0 +1,66 @@
+{
+  "check": "ollama",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/version",
+        "status": 200,
+        "json": {
+          "version": "0.12.6"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/tags",
+        "status": 200,
+        "json": {
+          "models": [
+            {
+              "name": "llama3.1:8b",
+              "digest": "sha256:abc123",
+              "size": 1
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "ollama",
+      "version": "0.12.6",
+      "auth": "none",
+      "models": [
+        "llama3.1:8b"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/version",
+        "status": 200,
+        "json": {
+          "version": "0.12.6"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/tags",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "name": "llama3.1:8b"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}
