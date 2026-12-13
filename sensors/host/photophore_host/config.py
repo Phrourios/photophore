@@ -1,7 +1,16 @@
-"""Host sensor config: one TOML file. See host.example.toml."""
+"""Host sensor config: one TOML file. See host.example.toml.
+
+The hub key file must be mode 0600 or stricter; read_secret_file enforces that.
+This sensor installs on its own with no SDK beside it, so secretfile.py is a
+copy of sdk/photophore_sdk/secretfile.py (same repository); keep the two in sync.
+"""
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .secretfile import read_secret_file
+
+MAX_KEY_BYTES = 8192
 
 # Ports that commonly serve a local AI stack. A listener or UFW allow rule on
 # one of these gets the higher severity.
@@ -43,9 +52,7 @@ class Config:
 def load(path: str | Path) -> Config:
     data = tomllib.loads(Path(path).read_text())
     sensor, host = data.get("sensor", {}), data.get("host", {})
-    key = Path(sensor["key_file"]).read_text().strip()
-    if not key:
-        raise ValueError(f"{sensor['key_file']} is empty")
+    key = read_secret_file(sensor["key_file"], "sensor.key_file", MAX_KEY_BYTES)
     interval = int(host.get("interval_s", 900))
     if not 60 <= interval <= 86400:
         raise ValueError("interval_s must be 60 to 86400 seconds")

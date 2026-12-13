@@ -1,9 +1,17 @@
-"""Scanner config: one TOML file. See scanner.example.toml."""
+"""Scanner config: one TOML file. See scanner.example.toml.
+
+The hub key file must be mode 0600 or stricter; read_secret_file enforces that.
+This sensor installs on its own with no SDK beside it, so secretfile.py is a
+copy of sdk/photophore_sdk/secretfile.py (same repository); keep the two in sync.
+"""
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .scope import Scope
+from .secretfile import read_secret_file
+
+MAX_KEY_BYTES = 8192
 
 DEFAULT_AI_PORTS = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 11434]
 
@@ -36,10 +44,7 @@ def load(path: str | Path) -> Config:
     data = tomllib.loads(Path(path).read_text())
     sensor = data.get("sensor", {})
     scan = data.get("scan", {})
-    key_file = Path(sensor["key_file"])
-    key = key_file.read_text().strip()
-    if not key:
-        raise ValueError(f"{key_file} is empty")
+    key = read_secret_file(sensor["key_file"], "sensor.key_file", MAX_KEY_BYTES)
     if not 1 <= int(scan.get("timing", 3)) <= 4:
         raise ValueError("scan.timing must be 1 to 4 (nmap -T); 5 is not allowed")
     if not 10 <= int(scan.get("max_rate", 300)) <= 2000:

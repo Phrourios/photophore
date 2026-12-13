@@ -24,8 +24,10 @@ def fixture(name):
 def make_config(tmp_path, **unifi):
     key_file = tmp_path / "key"
     key_file.write_text("hub-key-value", encoding="utf-8")
+    key_file.chmod(0o600)
     api_file = tmp_path / "api-key"
     api_file.write_text("device-key-value", encoding="utf-8")
+    api_file.chmod(0o600)
     lines = [
         "[sensor]",
         'name = "unifi-1"',
@@ -68,6 +70,19 @@ def test_config_loads_both_keys_and_trims_urls(tmp_path):
     assert cfg.top_n == 20 and cfg.interval_s == 900
 
 
+def test_key_files_must_be_owner_only(tmp_path):
+    cfg = make_config(tmp_path)  # both key files are 0600, so this loads
+    assert cfg.key == "hub-key-value" and cfg.api_key == "device-key-value"
+    toml = tmp_path / "unifi.toml"
+    (tmp_path / "key").chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
+        cfgmod.load(toml)
+    (tmp_path / "key").chmod(0o600)
+    (tmp_path / "api-key").chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
+        cfgmod.load(toml)
+
+
 @pytest.mark.parametrize("overrides", [
     {"base_url": "ftp://console"},
     {"base_url": "https://user:pass@console"},
@@ -83,6 +98,7 @@ def test_config_refuses_unsafe_values(tmp_path, overrides):
 def test_config_requires_an_api_key_file(tmp_path):
     key_file = tmp_path / "key"
     key_file.write_text("hub-key-value", encoding="utf-8")
+    key_file.chmod(0o600)
     path = tmp_path / "unifi.toml"
     path.write_text(
         f'[sensor]\nname="unifi-1"\nhub_url="http://127.0.0.1:8421"\n'

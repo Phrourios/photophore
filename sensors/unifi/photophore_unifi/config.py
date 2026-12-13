@@ -1,12 +1,22 @@
 """UniFi sensor config: one TOML file. See unifi.example.toml.
 
 The device API key is read from its own file and stays in this process. It is
-never written to state, SQLite or a log line.
+never written to state, SQLite or a log line. Both secret files must be mode
+0600 or stricter; the SDK helper enforces that on every read.
 """
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
+
+try:
+    from photophore_sdk.secretfile import read_secret_file
+except ImportError:  # SDK not on the path; use the copy this repo ships
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "sdk"))
+    from photophore_sdk.secretfile import read_secret_file
+
+MAX_KEY_BYTES = 8192
 
 
 @dataclass
@@ -41,15 +51,11 @@ def load(path: str | Path) -> Config:
     sensor, unifi = data.get("sensor", {}), data.get("unifi", {})
     exports = data.get("exports", {})
 
-    key = Path(sensor["key_file"]).read_text(encoding="utf-8").strip()
-    if not key:
-        raise ValueError(f"{sensor['key_file']} is empty")
+    key = read_secret_file(sensor["key_file"], "sensor.key_file", MAX_KEY_BYTES)
     api_key_file = unifi.get("api_key_file") or sensor.get("api_key_file")
     if not api_key_file:
         raise ValueError("unifi.api_key_file is required")
-    api_key = Path(api_key_file).read_text(encoding="utf-8").strip()
-    if not api_key:
-        raise ValueError(f"{api_key_file} is empty")
+    api_key = read_secret_file(api_key_file, "unifi.api_key_file", MAX_KEY_BYTES)
 
     base_url = str(unifi.get("base_url", "")).rstrip("/")
     parts = urlsplit(base_url)
