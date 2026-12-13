@@ -30,6 +30,21 @@ def _lookup(conn, token):
     ).fetchone()
 
 
+def _claim_slot(conn, link_id):
+    """Claim one download slot atomically; True means this request got it.
+
+    The limit check and the increment run as one statement, so parallel
+    requests cannot slip past a stale read. A rowcount of 1 means this request
+    claimed the slot; 0 means the limit was already reached. max_uses=0 means
+    unlimited.
+    """
+    cur = conn.execute(
+        "UPDATE drop_links SET uses=uses+1 WHERE id=? AND (max_uses=0 OR uses<max_uses)",
+        (link_id,),
+    )
+    return cur.rowcount == 1
+
+
 @router.get("/drop", response_class=HTMLResponse)
 def drop_page(request: Request):
     auth = Auth(request)
@@ -168,11 +183,14 @@ def download(request: Request, token: str):
     now = now_iso()
     if row["link_expires"] and row["link_expires"] < now:
         return JSONResponse({"error": "expired"}, status_code=410)
-    if row["max_uses"] and row["uses"] >= row["max_uses"]:
-        return JSONResponse({"error": "download limit reached"}, status_code=410)
-    conn.execute("UPDATE drop_links SET uses=uses+1 WHERE id=?", (row["link_id"],))
-    conn.execute("UPDATE drops SET downloads=downloads+1 WHERE id=?", (row["drop_id"],))
+    claimed = _claim_slot(conn, row["link_id"])
+    if claimed:
+        conn.execute("UPDATE drops SET downloads=downloads+1 WHERE id=?", (row["drop_id"],))
+    # Commit either way: this closes the transaction the claim opened and
+    # releases its write lock even when the slot was already taken.
     conn.commit()
+    if not claimed:
+        return JSONResponse({"error": "download limit reached"}, status_code=410)
     path = config.DROPS_DIR / f"{row['blob_uuid']}.bin"
     if not path.exists():
         return JSONResponse({"error": "blob missing"}, status_code=404)

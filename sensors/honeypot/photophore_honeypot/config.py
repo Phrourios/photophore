@@ -1,8 +1,17 @@
-"""Honeypot config: one TOML file. See honeypot.example.toml."""
+"""Honeypot config: one TOML file. See honeypot.example.toml.
+
+The hub key file must be mode 0600 or stricter; read_secret_file enforces that.
+This sensor installs on its own with no SDK beside it, so secretfile.py is a
+copy of sdk/photophore_sdk/secretfile.py (same repository); keep the two in sync.
+"""
 import ipaddress
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .secretfile import read_secret_file
+
+MAX_KEY_BYTES = 8192
 
 PERSONAS = ("ollama", "lmstudio", "openai")
 
@@ -47,9 +56,7 @@ def check_bind(value: str) -> str:
 def load(path: str | Path) -> Config:
     data = tomllib.loads(Path(path).read_text())
     sensor, pot = data.get("sensor", {}), data.get("honeypot", {})
-    key = Path(sensor["key_file"]).read_text().strip()
-    if not key:
-        raise ValueError(f"{sensor['key_file']} is empty")
+    key = read_secret_file(sensor["key_file"], "sensor.key_file", MAX_KEY_BYTES)
     ports = {}
     for port, persona in pot.get("ports", {"11434": "ollama"}).items():
         if persona not in PERSONAS:

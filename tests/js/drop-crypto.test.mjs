@@ -5,7 +5,7 @@
 import assert from "node:assert";
 import { webcrypto as crypto } from "node:crypto";
 
-const KDF_ITERS = 200000; // must match app/config.py
+const KDF_ITERS = 600000; // must match app/config.py
 
 async function encryptFile(bytes, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));

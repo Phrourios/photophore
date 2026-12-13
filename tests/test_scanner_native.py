@@ -205,6 +205,7 @@ def test_native_is_off_by_default_and_an_injected_nmap_runner_still_wins(tmp_pat
 def test_config_parses_native_switches_and_refuses_bad_limits(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-key-value\n")
+    key.chmod(0o600)
     base = (f'[sensor]\nname="s"\nhub_url="http://hub"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
             '[scope]\ninclude=["192.168.1.0/24"]\n')
     path = tmp_path / "c.toml"

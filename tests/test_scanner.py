@@ -289,9 +289,15 @@ def test_signing_copy_matches_the_hub():
     assert hub == sensor
 
 
+def test_secretfile_copy_matches_the_sdk():
+    assert (ROOT / "sdk" / "photophore_sdk" / "secretfile.py").read_text() == \
+        (ROOT / "sensors" / "scanner" / "photophore_scanner" / "secretfile.py").read_text()
+
+
 def test_config_load_and_limits(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-key-value\n")
+    key.chmod(0o600)
     base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
            '[scope]\ninclude=["192.168.1.0/24"]\ndeny=["192.168.1.66"]\n'
     p = tmp_path / "c.toml"
@@ -304,6 +310,20 @@ def test_config_load_and_limits(tmp_path):
         load(p)
     p.write_text(base + "[scan]\nmax_rate=100000\n")
     with pytest.raises(ValueError):
+        load(p)
+
+
+def test_key_file_must_be_owner_only(tmp_path):
+    key = tmp_path / "key"
+    key.write_text("secret-key-value\n")
+    base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
+           '[scope]\ninclude=["192.168.1.0/24"]\n'
+    p = tmp_path / "c.toml"
+    p.write_text(base + "[scan]\ntiming=3\n")
+    key.chmod(0o600)
+    assert load(p).key == "secret-key-value"
+    key.chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
         load(p)
 
 

@@ -13,6 +13,9 @@ ExecStart=/opt/photophore/.venv/bin/python scripts/run_hub.py
 Restart=on-failure
 RestartSec=5
 # Hardening: no privilege, read-only system, one writable data directory.
+# Unprivileged hub on loopback: it needs no kernel capabilities.
+CapabilityBoundingSet=
+AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -30,6 +33,8 @@ LockPersonality=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 SystemCallFilter=@system-service
+SystemCallArchitectures=native
+ProtectProc=invisible
 UMask=0077
 ReadWritePaths=/var/lib/photophore
 MemoryMax=512M

@@ -268,6 +268,7 @@ def test_docker_missing_socket_skips_cleanly(tmp_path):
 def test_config_load(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-value\n")
+    key.chmod(0o600)
     path = tmp_path / "host.toml"
     path.write_text(
         f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\n'
@@ -284,9 +285,29 @@ def test_config_load(tmp_path):
         load(path)
 
 
+def test_key_file_must_be_owner_only(tmp_path):
+    key = tmp_path / "key"
+    key.write_text("secret-value\n")
+    path = tmp_path / "host.toml"
+    path.write_text(
+        f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\n'
+        f'state_dir="{tmp_path}"\n'
+    )
+    key.chmod(0o600)
+    assert load(path).key == "secret-value"
+    key.chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
+        load(path)
+
+
 def test_signing_copy_matches_the_hub():
     assert (ROOT / "app" / "signing.py").read_text() == \
         (ROOT / "sensors" / "host" / "photophore_host" / "signing.py").read_text()
+
+
+def test_secretfile_copy_matches_the_sdk():
+    assert (ROOT / "sdk" / "photophore_sdk" / "secretfile.py").read_text() == \
+        (ROOT / "sensors" / "host" / "photophore_host" / "secretfile.py").read_text()
 
 
 def test_platform_registers_the_host_kind():

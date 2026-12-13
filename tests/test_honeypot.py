@@ -288,9 +288,15 @@ def test_signing_copy_matches_the_hub():
         (ROOT / "sensors" / "honeypot" / "photophore_honeypot" / "signing.py").read_text()
 
 
+def test_secretfile_copy_matches_the_sdk():
+    assert (ROOT / "sdk" / "photophore_sdk" / "secretfile.py").read_text() == \
+        (ROOT / "sensors" / "honeypot" / "photophore_honeypot" / "secretfile.py").read_text()
+
+
 def test_config_load_and_bind(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-value\n")
+    key.chmod(0o600)
     digest = hashlib.sha256(DECOY.encode()).hexdigest()
     p = tmp_path / "h.toml"
     p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
@@ -302,6 +308,18 @@ def test_config_load_and_bind(tmp_path):
         check_bind("0.0.0.0")
     p.write_text(p.read_text().replace('"lmstudio"', '"apache"'))
     with pytest.raises(ValueError):
+        load(p)
+
+
+def test_key_file_must_be_owner_only(tmp_path):
+    key = tmp_path / "key"
+    key.write_text("secret-value\n")
+    p = tmp_path / "h.toml"
+    p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n')
+    key.chmod(0o600)
+    assert load(p).key == "secret-value"
+    key.chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
         load(p)
 
 
