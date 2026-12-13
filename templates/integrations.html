@@ -21,7 +21,7 @@
       </div>
       <p class="pair-feature">{{ p.feature }}</p>
       <p class="mono">{{ p.number }} {{ p.unit }}</p>
-      {% if p.state != 'active' %}<p class="muted">{{ p.next_step }}</p>{% endif %}
+      {% if p.next_step %}<p class="muted">{{ p.next_step }}</p>{% endif %}
     </div>
   {% endfor %}
   </div>

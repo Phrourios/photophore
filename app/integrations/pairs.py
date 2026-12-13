@@ -17,14 +17,20 @@ def _summary(run: dict | None) -> dict:
     return (run or {}).get("summary") or {}
 
 
-def _positive_code_evidence(run_summary: dict) -> int:
-    """Findings whose code evidence is a real level, not 'not-covered'."""
+def _code_evidence(run_summary: dict) -> tuple[int, int]:
+    """(findings with any code evidence level, findings with a code path).
+
+    'not-covered' is an answer: Repograph read the code and found no path from
+    an endpoint. It counts as evidence that the pair ran, not as a code path.
+    """
     counts = run_summary.get("counts") or {}
     levels = counts.get("code_evidence")
     if not isinstance(levels, dict):
-        return 0
-    return sum(int(n or 0) for level, n in levels.items()
-               if level and str(level).lower() != "not-covered")
+        return 0, 0
+    total = sum(int(n or 0) for level, n in levels.items() if level)
+    paths = sum(int(n or 0) for level, n in levels.items()
+                if level and str(level).lower() != "not-covered")
+    return total, paths
 
 
 def _entry(id, pair, feature, state, number, unit, next_step=""):
@@ -73,10 +79,12 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
                 "advisories matched", pe_next)
 
     # Repograph + ExploitGraph: the reach document adds code evidence.
-    code_evidence = _positive_code_evidence(eg_sum)
+    code_evidence, code_paths = _code_evidence(eg_sum)
     reach_read = _ok(exploitgraph_run) and eg_sum.get("reach") is True
     if reach_read and code_evidence > 0 and exploitgraph_status.get("record_present") is True:
-        re_state, re_next = ACTIVE, ""
+        re_state = ACTIVE
+        re_next = (f"{code_paths} of {code_evidence} have a code path from an endpoint."
+                   if code_paths else "Repograph found no code path from an endpoint for these advisories.")
     elif not exploitgraph_status.get("available"):
         re_state = MISSING
         re_next = "Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND."
@@ -89,10 +97,10 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
         re_next = "Run the ExploitGraph sync with the reach file in place."
     else:
         re_state = READY
-        re_next = "Repograph found no call path from an endpoint; code evidence is not-covered."
+        re_next = "ExploitGraph read the reach file but returned no code evidence levels."
     re = _entry("repograph+exploitgraph", "Repograph + ExploitGraph",
                 "Code evidence on advisories", re_state, code_evidence,
-                "findings with code evidence", re_next)
+                "advisories with code evidence", re_next)
 
     # All three: one event carries the network classification, the code
     # evidence level and the SEF record hash.

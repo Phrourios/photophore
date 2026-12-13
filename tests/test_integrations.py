@@ -360,7 +360,8 @@ def test_pairs_are_active_only_on_evidence():
     assert [e["id"] for e in out] == ["photophore+repograph", "photophore+exploitgraph",
                                       "repograph+exploitgraph", "all-three"]
     assert all(e["state"] == "active" for e in out)
-    assert [e["number"] for e in out] == [59, 2, 2, 3]
+    assert [e["number"] for e in out] == [59, 2, 3, 3]
+    assert out[2]["next_step"] == "2 of 3 have a code path from an endpoint."
     assert out[0]["feature"] == "Observed inventory and asset drift"
     assert out[3]["feature"] == "Evidence chain"
 
@@ -381,7 +382,7 @@ def test_pairs_report_what_is_missing():
     assert out[3]["state"] == "ready"
 
 
-def test_pairs_not_covered_code_evidence_is_not_active():
+def test_pairs_not_covered_is_evidence_that_the_pair_ran():
     from app.integrations import pairs
 
     eg_st = {"available": True, "osv_present": True, "reach_present": True, "record_present": True,
@@ -390,9 +391,15 @@ def test_pairs_not_covered_code_evidence_is_not_active():
         "matches": ["a"], "reach": True, "counts": {"code_evidence": {"not-covered": 13}}}}
     out = pairs.evaluate({"available": True, "export_present": True}, eg_st, None, eg_run)
     assert out[1]["state"] == "active"
+    # Repograph checked the code and found no path: the pair ran, so it is active.
+    assert out[2]["state"] == "active" and out[2]["number"] == 13
+    assert "no code path" in out[2]["next_step"]
+    assert out[3]["state"] == "ready"  # no event carries the chain yet
+
+    # Reach file present but no levels returned: the pair did not produce evidence.
+    eg_run["summary"]["counts"] = {}
+    out = pairs.evaluate({"available": True, "export_present": True}, eg_st, None, eg_run)
     assert out[2]["state"] == "ready" and out[2]["number"] == 0
-    assert "not-covered" in out[2]["next_step"]
-    assert out[3]["state"] == "ready"
 
 
 # ------------------------------------------------------------------ evidence chain
@@ -421,7 +428,7 @@ def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
     out = eg.sync(conn, cfg, runner=runner)
-    assert out["evidence_chain"] == 1
+    assert out["evidence_chain"] == 2
     assert out["record_sha256"] == hashlib.sha256(record_body.encode()).hexdigest()
     rows = [json.loads(r[0]) for r in conn.execute(
         "SELECT data FROM events WHERE kind='vuln.match' ORDER BY id")]
@@ -430,7 +437,8 @@ def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_
     assert by_vuln["GHSA-1"]["code_evidence"] == "called-from-endpoint"
     assert by_vuln["GHSA-1"]["record_sha256"] == out["record_sha256"]
     st = eg.status(conn, cfg)
-    assert st["record_present"] is True and st["evidence_chain"] == 1
+    assert by_vuln["GHSA-2"]["code_evidence"] == "not-covered"
+    assert st["record_present"] is True and st["evidence_chain"] == 2
 
 
 def test_asset_unlisted_for_a_host_missing_from_the_ping_map(client, tmp_path, monkeypatch):
