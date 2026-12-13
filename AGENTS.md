@@ -189,8 +189,8 @@ may be refused; it is not a promise.
 ## Current state, 2026-12-12
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
-  first-party integrations are built. The suite is 760 tests on this branch;
-  the smoke test finds six of six seeded exposures.
+  first-party integrations are built. The suite is 765 tests; the smoke test
+  finds six of six seeded exposures.
 - External monitor bridges added 2026-12-12: `sensors/prometheus/` reads
   target health and fixed PromQL checks, and `sensors/wazuh/` maps Wazuh
   Integrator alerts to findings. Both are out-of-process `ext` sensors,
