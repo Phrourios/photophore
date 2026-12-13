@@ -20,7 +20,7 @@ USERNAME_RE = r"^[a-z0-9_.-]{3,32}$"
 
 # Drop limits
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # 200 MB ciphertext per drop
-KDF_ITERS = 200_000  # PBKDF2-SHA256 iterations for password-linked drops
+KDF_ITERS = 600_000  # PBKDF2-SHA256 iterations for new password-linked drops; existing drops keep their stored count
 EXPIRY_CHOICES = {"1h": 3600, "24h": 86400, "7d": 7 * 86400}
 
 # Hosts the server may call through app/egress.py, with the reason.

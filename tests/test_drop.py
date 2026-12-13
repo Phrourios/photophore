@@ -1,4 +1,7 @@
 import hashlib
+import re
+import threading
+from pathlib import Path
 
 from app import config, db as dbmod
 from tests.conftest import csrf_of
@@ -54,6 +57,53 @@ def test_blob_download_and_limit(admin_client):
     r2 = admin_client.get(url)
     assert r2.status_code == 410  # limit reached
     assert r2.json()["error"] == "download limit reached"
+
+
+def test_parallel_claims_let_exactly_the_limit_through(admin_client):
+    # The claim is one conditional UPDATE, so racing requests get exactly
+    # max_downloads slots and the rest are refused. Driving the real claim
+    # helper from threads proves the gate without HTTP-layer noise.
+    from app.routers.drop import _claim_slot
+
+    data = _upload(admin_client, max_downloads="2").json()
+    conn = dbmod.get_conn()
+    link_id = conn.execute(
+        "SELECT id FROM drop_links WHERE drop_id=?", (data["id"],)
+    ).fetchone()["id"]
+
+    n = 6
+    barrier = threading.Barrier(n)
+    claimed = []
+    lock = threading.Lock()
+
+    def worker():
+        barrier.wait(timeout=10)
+        c = dbmod.get_conn()  # its own thread-local connection
+        ok = _claim_slot(c, link_id)
+        c.commit()
+        with lock:
+            claimed.append(ok)
+
+    threads = [threading.Thread(target=worker) for _ in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sum(claimed) == 2, claimed
+    uses = dbmod.get_conn().execute(
+        "SELECT uses FROM drop_links WHERE id=?", (link_id,)
+    ).fetchone()["uses"]
+    assert uses == 2
+
+
+def test_js_kdf_constant_matches_config():
+    # The node drop-crypto test pins the iteration count; it must stay in sync
+    # with app/config.py so the two ends of a password drop agree.
+    js = (Path(__file__).resolve().parent / "js" / "drop-crypto.test.mjs").read_text()
+    m = re.search(r"KDF_ITERS\s*=\s*(\d+)", js)
+    assert m, "KDF_ITERS constant not found in drop-crypto.test.mjs"
+    assert int(m.group(1)) == config.KDF_ITERS
 
 
 def test_expired_link_is_gone(admin_client):
