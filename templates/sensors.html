@@ -9,6 +9,9 @@
   <h2>Key for {{ new_key.name }}</h2>
   <p>Copy this key into the sensor's config now. Photophore shows it once and cannot show it again.</p>
   <p class="mono">{{ new_key.key }}</p>
+  {% if new_key.rotated %}
+  <p class="muted">The old key keeps working for {{ overlap_hours }} hours while you update the sensor. After that, only this key verifies.</p>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -41,6 +44,10 @@
       <td>
         {% if s.revoked_at %}<span class="badge refused">revoked</span>
         {% else %}
+        <form method="post" action="/sensors/{{ s.id }}/rotate" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="linkbtn" type="submit">rotate</button>
+        </form>
         <form method="post" action="/sensors/{{ s.id }}/revoke" class="inline">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <button class="linkbtn" type="submit">revoke</button>

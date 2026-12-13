@@ -240,7 +240,9 @@ def test_ingest_app_imports_only_what_it_may():
     app.rollups is allowed: it only folds telemetry events into net_rollups, with no
     network, credentials or user tables (docs/TELEMETRY.md)."""
     allowed = {"app.db", "app.platform_store", "app.signing", "app.config", "app.findings",
-               "app.rollups"}
+               "app.rollups", "app.keystore"}
+    # app.keystore holds no tables, no network and no credentials of its own;
+    # it wraps and unwraps the values platform_store reads and writes.
     for path in (ROOT / "app" / "ingest.py", ROOT / "app" / "platform_store.py", ROOT / "app" / "signing.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):

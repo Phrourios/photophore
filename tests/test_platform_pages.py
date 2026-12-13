@@ -35,7 +35,9 @@ def test_admin_registers_sensor_and_sees_key_once(admin_client):
         "sources": "192.168.1.40, 192.168.1.0/29", "interval_s": "900",
     })
     assert r.status_code == 200
-    key = dbmod.get_conn().execute("SELECT key FROM sensor_keys").fetchone()[0]
+    row = dbmod.get_conn().execute("SELECT sensor_pk, key FROM sensor_keys").fetchone()
+    from app import keystore
+    key = keystore.get_store().unwrap(row["key"], f"sensor_key:{row['sensor_pk']}")
     assert key in r.text
     page = admin_client.get("/sensors").text
     assert key not in page

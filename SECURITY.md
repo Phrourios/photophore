@@ -88,8 +88,47 @@ expose the negotiated group to the server, so the server logs the protocol
 and cipher, not the group.
 
 Not covered: mutual TLS, client certificates, certificate revocation, and a
-rekey or expiry alarm. The HMAC key is still stored by the hub. No
+rekey or expiry alarm. The per-batch HMAC key is stored by the hub, wrapped
+under the KEK (see "Key wrapping and rotation", added 2026-12-12). No
 independent review or benchmark of this path exists yet.
+
+## Key wrapping and rotation
+
+Added 2026-12-12. NIST SC-12, SC-28, IA-5(2). The hub stores three kinds of
+secret: sensor HMAC keys (`sensor_keys.key`), the CSRF server secret
+(`settings.server_secret`) and per-user secrets (`user_secrets.value`, the
+HIBP API key). A copied database alone cannot forge a sensor or a CSRF token
+any more: each value is wrapped under a key-encryption key (KEK) that never
+sits in the database.
+
+- **The KEK.** 32 random bytes in a file outside the database, mode 0600.
+  Path resolution: `$CREDENTIALS_DIRECTORY/photophore.kek` (systemd-creds),
+  then `$PHOTOPHORE_KEK_FILE`, then `~/.config/photophore/hub.kek`. The hub
+  creates the file on first start and refuses to start when its mode lets
+  group or other in, when it holds the wrong number of bytes, or when it is
+  missing while the database holds wrapped values. An appliance sets
+  `PHOTOPHORE_KEK_FILE=/etc/photophore/hub.kek` (docs/DEPLOY.md).
+- **The wrap.** AES-256-GCM from the `cryptography` library; `app/keystore.py`
+  owns every AES call. Stored form: `v1:<nonce b64>:<ciphertext b64>`. The
+  wrap binds the value to its purpose and row with GCM associated data, for
+  example `sensor_key:4` or `user_secret:2:hibp_api_key`, so a wrapped value
+  copied to another row or opened with another KEK fails.
+- **Migration.** At startup the hub wraps every plaintext value in one
+  transaction (`app/platform_store.py`, `migrate_wrapped`). Reads accept only
+  wrapped values afterwards. No code path logs or prints a key.
+- **Rotation with overlap.** The Sensors page has a rotate action for admins.
+  It makes a new key, shows it once, and keeps the old key valid for 24 hours
+  (`ROTATE_OVERLAP_SECONDS` in `app/platform_store.py`). Ingest verification
+  tries the current key and then any unexpired retired key. The replay and
+  timestamp checks are unchanged.
+- **The CLI.** `scripts/keys.py status` counts wrapped and plaintext values
+  without printing keys. `scripts/keys.py rewrap OLD NEW` moves every value
+  to a new KEK file in one transaction, for a KEK leak or a host move.
+
+Not covered: no TPM and no HSM binding (systemd-creds is the strongest
+binding available today), and no encrypted backups yet (see docs/DEPLOY.md,
+"Backups"). The wrap protects the database file only while the KEK file stays
+secret: an attacker who reads both files can open every value.
 
 ## Safe harbor
 
