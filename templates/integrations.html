@@ -49,6 +49,7 @@
   <p>Last sync <span class="mono">{{ c.last.ended_at }}</span>: <span class="badge {{ 'ok' if c.last.status == 'ok' else 'pending' if c.last.status in ('inputs-only', 'unavailable') else 'error' }}">{{ c.last.status }}</span>
     {% if c.last.summary.events is defined %} {{ c.last.summary.events }} new event(s).{% endif %}
     {% if c.last.summary.reason %} {{ c.last.summary.reason }}.{% endif %}
+    {% if c.last.summary.note %} {{ c.last.summary.note }}.{% endif %}
     {% if c.last.summary.error %} <span class="error">{{ c.last.summary.error }}</span>{% endif %}
   </p>
   {% if c.last.summary.counts %}<p class="mono">{% for k, v in c.last.summary.counts|dictsort %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
