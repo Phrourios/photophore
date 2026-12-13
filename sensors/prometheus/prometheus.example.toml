@@ -1,0 +1,28 @@
+# Photophore Prometheus bridge config. Copy to
+# /etc/photophore-prometheus/prometheus.toml.
+
+[sensor]
+name = "prometheus-1"                              # as registered on the hub (kind ext)
+hub_url = "http://192.168.1.10:8421"               # the ingest app, not the hub UI
+key_file = "/etc/photophore-prometheus/key"        # hub sensor key; mode 600 at most
+state_dir = "/var/lib/photophore-prometheus"       # bridge state and outbox; mode 700
+interval_s = 300                                   # one poll every 5 minutes
+max_outbox = 20000                                 # queued events kept for a hub outage
+
+[prometheus]
+base_url = "http://192.168.1.10:9090"              # the Prometheus HTTP API
+# token_file = "/etc/photophore-prometheus/token"  # optional bearer token; mode 600,
+#                                                   # and base_url must be https unless
+#                                                   # the host is loopback
+timeout_s = 10.0                                   # one HTTP read, in seconds
+min_failures = 3                                   # consecutive down polls before a finding
+stale_after_s = 3600                               # clear a target that left the list
+
+# Optional fixed PromQL checks. Each matching result identity opens one
+# finding, keyed by a digest of its labels. Values never reach the summary.
+# [[check]]
+# name = "load-high"                               # 1 to 40 of a-z, 0-9 and -
+# query = 'node_load1 > 8'
+# severity = "medium"                              # info, low, medium or high
+# title = "Host load is above 8"
+# fix = "Find the process that loads the host and lower it or raise the host size."

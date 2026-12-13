@@ -1,0 +1,36 @@
+[Unit]
+Description=Photophore Prometheus bridge (target health to the hub)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=photophore-prometheus
+Group=photophore-prometheus
+ExecStart=/usr/bin/python3 -m photophore_prometheus --config /etc/photophore-prometheus/prometheus.toml loop
+WorkingDirectory=/opt/photophore/sensors/prometheus
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+UMask=0077
+ReadWritePaths=/var/lib/photophore-prometheus
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
