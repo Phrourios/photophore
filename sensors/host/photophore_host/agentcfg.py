@@ -39,10 +39,15 @@ GLOBS = (
     "src/*/CLAUDE.md",
     "src/*/.mcp.json",
     ".cursor/rules/*.mdc",
-    ".claude/skills/*/SKILL.md",
-    ".codex/skills/*/SKILL.md",
-    ".config/openclaw/skills/*/SKILL.md",
-    ".config/opencode/skills/*/SKILL.md",
+)
+
+# Skill directories, relative to a home directory. Every regular file under a
+# matching directory is watched, not only SKILL.md: a skill can run a script.
+SKILL_DIR_GLOBS = (
+    ".claude/skills/*",
+    ".codex/skills/*",
+    ".config/openclaw/skills/*",
+    ".config/opencode/skills/*",
 )
 
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages", "models"}
@@ -58,21 +63,18 @@ def _hash(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _one(path: Path, limit: int) -> dict | None:
-    """Return a record for a regular file, or None to skip it."""
-    try:
-        stat = path.lstat()
-    except OSError:
+def _walk_skill_dir(directory: Path) -> list[Path]:
+    """Return every regular candidate file under a skill directory, bounded."""
+    files: list[Path] = []
+
+    def _ignore(exc: OSError) -> None:
         return None
-    if path.is_symlink() or not path.is_file():
-        return None
-    if stat.st_size > limit:
-        return None
-    try:
-        digest = _hash(path)
-    except OSError:
-        return None
-    return {"sha256": digest, "size": stat.st_size, "mtime": int(stat.st_mtime)}
+
+    for root, dirs, names in os.walk(directory, followlinks=False, onerror=_ignore):
+        dirs[:] = sorted(name for name in dirs if name not in SKIP_DIRS)
+        for name in sorted(names):
+            files.append(Path(root) / name)
+    return files
 
 
 def homes(config) -> list[Path]:
@@ -89,32 +91,61 @@ def homes(config) -> list[Path]:
     return sorted({p for p in found})
 
 
-def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str]:
-    """Return ({path: record}, error) for the watched files."""
+def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[dict]]:
+    """Return ({path: record}, error, issues) for the watched files.
+
+    An oversized file and a walk stopped by the count cap are reported as
+    issues. Neither is silently skipped.
+    """
     limit = int(getattr(config, "agent_watch_max", 200))
     found: dict[str, dict] = {}
+    issues: list[dict] = []
     error = ""
+    seen: set[Path] = set()
     for home in (home_roots if home_roots is not None else homes(config)):
         try:
             candidates = [home / name for name in EXACT]
             for pattern in GLOBS:
                 candidates.extend(home.glob(pattern))
+            skill_dirs = [
+                path for pattern in SKILL_DIR_GLOBS for path in home.glob(pattern)
+                if path.is_dir() and not path.is_symlink()
+            ]
         except OSError as exc:
             error = str(exc)[:120]
             continue
+        for directory in skill_dirs:
+            candidates.extend(_walk_skill_dir(directory))
         for path in candidates:
             if len(found) >= limit:
-                return found, error
+                issues.append({"kind": "count", "path": str(home), "limit": limit})
+                return dict(sorted(found.items())), error, issues
             try:
                 if any(part in SKIP_DIRS for part in path.parts):
                     continue
             except OSError:
                 continue
-            record = _one(path, MAX_FILE_BYTES)
-            if record is not None:
-                key = str(path)[:256]
-                found[key] = record
-    return dict(sorted(found.items())), error
+            if path in seen:
+                continue
+            seen.add(path)
+            try:
+                stat = path.lstat()
+            except OSError:
+                continue
+            if path.is_symlink() or not path.is_file():
+                continue
+            if stat.st_size > MAX_FILE_BYTES:
+                issues.append({"kind": "size", "path": str(path),
+                               "size": stat.st_size, "limit": MAX_FILE_BYTES})
+                continue
+            try:
+                digest = _hash(path)
+            except OSError:
+                continue
+            found[str(path)[:256]] = {
+                "sha256": digest, "size": stat.st_size, "mtime": int(stat.st_mtime)
+            }
+    return dict(sorted(found.items())), error, issues
 
 
 def load(state_dir: Path) -> dict | None:
