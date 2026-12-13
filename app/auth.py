@@ -1,6 +1,7 @@
 """Users, sessions, CSRF. No framework imports beyond what routes need."""
 import hashlib
 import hmac
+import ipaddress
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -205,11 +206,21 @@ def record_login_failure(conn, username: str, ip: str) -> None:
         "INSERT INTO login_failures (username, ip, ts) VALUES (?,?,?)",
         ((username or "").strip().lower(), ip or "", now_iso()),
     )
+    # Keep the table bounded: rows older than one day no longer count.
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds")
+    conn.execute("DELETE FROM login_failures WHERE ts<?", (cutoff,))
     conn.commit()
 
 
 def _window_start() -> str:
     return (datetime.now(timezone.utc) - timedelta(minutes=config.LOGIN_WINDOW_MINUTES)).isoformat(timespec="seconds")
+
+
+def _is_loopback(ip: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
 
 
 def login_locked(conn, username: str, ip: str) -> bool:
@@ -221,6 +232,11 @@ def login_locked(conn, username: str, ip: str) -> bool:
     ).fetchone()["c"]
     if by_name >= config.LOGIN_MAX_FAILURES:
         return True
+    # Behind a local reverse proxy (tailscale serve) every client arrives from
+    # loopback. A per-IP lock there would lock out every user, the admin too,
+    # so only the per-username limit applies to loopback addresses.
+    if _is_loopback(ip):
+        return False
     by_ip = conn.execute(
         "SELECT COUNT(*) c FROM login_failures WHERE ip=? AND ts>=?", (ip or "", start)
     ).fetchone()["c"]

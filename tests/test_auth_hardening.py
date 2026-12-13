@@ -262,3 +262,25 @@ def test_change_password_rejects_fourteen_characters(admin_client):
     )
     assert r.status_code == 400
     assert "at least 15" in r.json()["error"]
+
+
+def test_csp_allows_declared_browser_egress(client):
+    from app import config
+
+    csp = client.get("/login").headers["content-security-policy"]
+    connect = next(p for p in csp.split(";") if p.strip().startswith("connect-src"))
+    assert "'self'" in connect
+    for host in config.BROWSER_EGRESS:
+        assert f"https://{host}" in connect
+
+
+def test_loopback_ip_does_not_lock_other_users(client):
+    # Behind tailscale serve every client is 127.0.0.1: failures for one
+    # name must not lock a different account through the shared IP.
+    conn = dbmod.get_conn()
+    for i in range(12):
+        auth_mod.record_login_failure(conn, f"guess{i}", "127.0.0.1")
+    assert not auth_mod.login_locked(conn, "admin", "127.0.0.1")
+    for _ in range(10):
+        auth_mod.record_login_failure(conn, "admin", "127.0.0.1")
+    assert auth_mod.login_locked(conn, "admin", "127.0.0.1")

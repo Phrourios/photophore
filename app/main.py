@@ -45,6 +45,12 @@ def human_age(value) -> str:
 TEMPLATES.env.filters["age"] = human_age
 
 
+def _connect_sources() -> str:
+    """'self' plus each declared browser egress host (the scorecard breach lookup)."""
+    hosts = " ".join(f"https://{h}" for h in sorted(config.BROWSER_EGRESS))
+    return f"'self' {hosts}".strip()
+
+
 def _security_headers(request, response, nonce: str) -> None:
     csp = (
         "default-src 'self'; "
@@ -52,7 +58,7 @@ def _security_headers(request, response, nonce: str) -> None:
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
         "font-src 'self'; "
-        "connect-src 'self'; "
+        f"connect-src {_connect_sources()}; "
         "object-src 'none'; "
         "base-uri 'none'; "
         "frame-ancestors 'none'; "
