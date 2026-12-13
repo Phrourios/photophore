@@ -31,6 +31,9 @@ from photophore_scanner.scope import Scope  # noqa: E402
 from photophore_scanner.state import changes  # noqa: E402
 
 CHECKS = ROOT / "sensors" / "scanner" / "checks"
+# A checked-in table, so a test that takes the nmap path never reads the
+# host's nmap services file. The suite must pass on a host with no nmap.
+NMAP_SERVICES = Path(__file__).resolve().parent / "fixtures" / "nmap-services"
 
 
 # ------------------------------------------------------------------ local servers
@@ -173,7 +176,7 @@ def tls_server(tmp_path):
 def cfg_for(tmp_path, **kw) -> Config:
     cfg = Config(sensor_name="scanner-1", hub_url="http://hub", key="k" * 20,
                  state_dir=tmp_path / "state", scope=Scope.from_dict({"include": ["127.0.0.1/32"]}),
-                 checks_dir=CHECKS)
+                 checks_dir=CHECKS, nmap_services=NMAP_SERVICES)
     for key, value in kw.items():
         setattr(cfg, key, value)
     return cfg
