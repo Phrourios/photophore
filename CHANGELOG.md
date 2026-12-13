@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Read-only MCP stdio server, `python -m app.mcp`, for both MCP eras
+  (2026-07-28 and 2025-11-25). Pair tools appear only when their pair is
+  active. See `docs/MCP.md`.
+
 ## [0.2.0] - 2026-12-12
 
 Security hardening release. It starts the Phase 0 production work: sessions,
