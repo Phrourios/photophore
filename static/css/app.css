@@ -1706,4 +1706,21 @@ summary:hover {
   .pair-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+/* Audit log page (tamper-evident audit log). */
+
+.chain-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.audit-last {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.audit-hash {
+  word-break: break-all;
 }
