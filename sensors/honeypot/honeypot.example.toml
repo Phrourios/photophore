@@ -2,7 +2,9 @@
 
 [sensor]
 name = "pot-1"                              # as registered on the hub's Sensors page (kind honeypot)
-hub_url = "http://192.168.1.10:8421"        # the ingest app
+hub_url = "https://192.168.1.10:8421"        # the ingest app
+ca_file = "/etc/photophore-honeypot/hub-ca.pem"   # CA certificate from scripts/photophore_ca.py
+# allow_plaintext = true   # keep sending over http on the LAN (not recommended)
 key_file = "/etc/photophore-honeypot/key"   # the key the Sensors page showed once; mode 600
 state_dir = "/var/lib/photophore-honeypot"
 

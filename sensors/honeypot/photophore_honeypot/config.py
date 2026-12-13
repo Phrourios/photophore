@@ -9,6 +9,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import tlsclient
 from .secretfile import read_secret_file
 
 MAX_KEY_BYTES = 8192
@@ -29,6 +30,8 @@ class Config:
     hub_url: str
     key: str
     state_dir: Path
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     bind: str = "127.0.0.1"
     ports: dict = field(default_factory=lambda: {11434: "ollama"})
     models: list = field(default_factory=lambda: [dict(m) for m in DEFAULT_MODELS])
@@ -76,11 +79,20 @@ def load(path: str | Path) -> Config:
         hub_url=sensor["hub_url"].rstrip("/"),
         key=key,
         state_dir=Path(sensor.get("state_dir", "/var/lib/photophore-honeypot")),
+        hub_ca_file=None,
+        allow_plaintext=bool(sensor.get("allow_plaintext", False)),
         bind=check_bind(pot.get("bind", "127.0.0.1")),
         ports=ports,
         decoy_keys=decoys,
         known_sources=known,
     )
+    tlsclient.check_hub_url(cfg.hub_url, cfg.allow_plaintext)
+    ca_file = sensor.get("ca_file")
+    if ca_file is not None:
+        ca_file = Path(str(ca_file))
+        if not ca_file.is_absolute():
+            raise ValueError("ca_file must be an absolute path")
+        cfg.hub_ca_file = ca_file
     for name in ("ollama_version", "session_window_s", "max_sessions", "max_outbox", "rate", "burst", "max_body",
                  "session_raw_cap", "session_hit_cap", "push_interval_s"):
         if name in pot:

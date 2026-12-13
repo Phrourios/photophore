@@ -8,6 +8,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import tlsclient
 from .secretfile import read_secret_file
 
 MAX_KEY_BYTES = 8192
@@ -34,6 +35,8 @@ class Config:
     hub_url: str
     key: str
     state_dir: Path
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     interval_s: int = 900
     docker: bool = True
     docker_socket: Path = Path("/var/run/docker.sock")
@@ -66,11 +69,21 @@ def load(path: str | Path) -> Config:
     watch_max = int(host.get("agent_watch_max", 200))
     if not 1 <= watch_max <= 2000:
         raise ValueError("agent_watch_max must be 1 to 2000")
+    hub_url = sensor["hub_url"].rstrip("/")
+    allow_plaintext = bool(sensor.get("allow_plaintext", False))
+    tlsclient.check_hub_url(hub_url, allow_plaintext)
+    ca_file = sensor.get("ca_file")
+    if ca_file is not None:
+        ca_file = Path(str(ca_file))
+        if not ca_file.is_absolute():
+            raise ValueError("ca_file must be an absolute path")
     return Config(
         sensor_name=sensor["name"],
-        hub_url=sensor["hub_url"].rstrip("/"),
+        hub_url=hub_url,
         key=key,
         state_dir=Path(sensor.get("state_dir", "/var/lib/photophore-host-sensor")),
+        hub_ca_file=ca_file,
+        allow_plaintext=allow_plaintext,
         interval_s=interval,
         docker=bool(host.get("docker", True)),
         docker_socket=socket_path,

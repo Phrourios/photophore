@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .scope import Scope
+from . import tlsclient
 from .secretfile import read_secret_file
 
 MAX_KEY_BYTES = 8192
@@ -23,6 +24,8 @@ class Config:
     key: str
     state_dir: Path
     scope: Scope
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     top_ports: int = 1000
     extra_ports: list[int] = field(default_factory=lambda: list(DEFAULT_AI_PORTS))
     max_rate: int = 300
@@ -49,12 +52,22 @@ def load(path: str | Path) -> Config:
         raise ValueError("scan.timing must be 1 to 4 (nmap -T); 5 is not allowed")
     if not 10 <= int(scan.get("max_rate", 300)) <= 2000:
         raise ValueError("scan.max_rate must be 10 to 2000 packets per second")
+    hub_url = sensor["hub_url"].rstrip("/")
+    allow_plaintext = bool(sensor.get("allow_plaintext", False))
+    tlsclient.check_hub_url(hub_url, allow_plaintext)
+    ca_file = sensor.get("ca_file")
+    if ca_file is not None:
+        ca_file = Path(str(ca_file))
+        if not ca_file.is_absolute():
+            raise ValueError("ca_file must be an absolute path")
     cfg = Config(
         sensor_name=sensor["name"],
-        hub_url=sensor["hub_url"].rstrip("/"),
+        hub_url=hub_url,
         key=key,
         state_dir=Path(sensor.get("state_dir", "/var/lib/photophore-scanner")),
         scope=Scope.from_dict(data.get("scope", {})),
+        hub_ca_file=ca_file,
+        allow_plaintext=allow_plaintext,
         top_ports=int(scan.get("top_ports", 1000)),
         extra_ports=[int(p) for p in scan.get("extra_ports", DEFAULT_AI_PORTS)],
         max_rate=int(scan.get("max_rate", 300)),

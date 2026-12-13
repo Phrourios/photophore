@@ -3,7 +3,9 @@
 
 [sensor]
 name = "prometheus-1"                              # as registered on the hub (kind ext)
-hub_url = "http://192.168.1.10:8421"               # the ingest app, not the hub UI
+hub_url = "https://192.168.1.10:8421"               # the ingest app, not the hub UI
+ca_file = "/etc/photophore-prometheus/hub-ca.pem"   # CA certificate from scripts/photophore_ca.py
+# allow_plaintext = true   # keep sending over http on the LAN (not recommended)
 key_file = "/etc/photophore-prometheus/key"        # hub sensor key; mode 600 at most
 state_dir = "/var/lib/photophore-prometheus"       # bridge state and outbox; mode 700
 interval_s = 300                                   # one poll every 5 minutes
