@@ -1,8 +1,11 @@
 # Deployment plan
 
 Status: proposal, 2026-12-12. This note covers how people install Photophore,
-on which hardware, and in which order we build the paths. Nothing here is
-released yet.
+on which hardware, and in which order we build the paths.
+
+Dated note 2026-12-12: the repository is public and release 0.2.0 is tagged.
+The Docker image is published on Docker Hub. The Proxmox helper, the TrueNAS
+app and the Synology package are not supported targets yet.
 
 ## Goal
 
@@ -211,6 +214,10 @@ The copy holds the hub database only. Drop file blobs under `data/drops/`
 are not included: back up that directory separately if you use Drop, and
 remember the drop keys are never stored on the server.
 
+Set `PHOTOPHORE_BACKUP_RECIPIENT` to encrypt each backup to a recipient key
+the hub cannot read. The commands, the restore drill and the monthly check
+are in [STORAGE.md](STORAGE.md), "Backups and restore".
+
 ## Beta program
 
 Gate to open the beta:
@@ -240,7 +247,9 @@ Beta shape:
 4. Pi: run the appliance install on Debian arm64, measure idle RAM, publish
    the measured number.
 5. Docs: one page per path, each with the access option it uses.
-6. Publish the repository, tag 0.1.0, then open the Proxmox PR.
+6. Publish the repository, tag the release, then open the Proxmox PR.
+   Done 2026-12-12 for the first two: the repository is public and 0.2.0
+   is tagged. The Proxmox PR waits for the helper script.
 
 ## Decisions
 
