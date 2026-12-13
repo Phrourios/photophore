@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -62,7 +63,9 @@ def _security_headers(request, response, nonce: str) -> None:
         "object-src 'none'; "
         "base-uri 'none'; "
         "frame-ancestors 'none'; "
-        "form-action 'self'"
+        "form-action 'self'; "
+        "worker-src 'self'; "
+        "manifest-src 'self'"
     )
     response.headers["Content-Security-Policy"] = csp
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -109,6 +112,22 @@ def create_app() -> FastAPI:
     app.include_router(watch.router)
     app.include_router(platform.router)
     app.include_router(integrations.router)
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    async def manifest():
+        return FileResponse(
+            BASE / "static" / "manifest.webmanifest",
+            media_type="application/manifest+json",
+        )
+
+    @app.get("/sw.js", include_in_schema=False)
+    async def service_worker():
+        # Root scope: the worker controls /dashboard and the rest of the app.
+        return FileResponse(
+            BASE / "static" / "sw.js",
+            media_type="text/javascript",
+            headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
+        )
 
     @app.middleware("http")
     async def security_headers(request, call_next):

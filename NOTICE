@@ -2,3 +2,32 @@ Photophore
 Copyright 2026 Soteria Solutions LLC and Photophore contributors.
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The licence does not grant permission to use the names or marks of
+Soteria Solutions LLC (Apache-2.0 section 6). See TRADEMARK.md.
+
+Third-party components
+
+The built documentation site in site/ contains files from these projects.
+Each keeps its own licence and copyright notice. The licence texts are in
+LICENSES/ (wordcut's LGPL-3.0 builds on GPL-3.0, so both are there):
+
+- Material for MkDocs (theme scripts and styles in site/assets/), MIT,
+  Martin Donath.
+- Lunr (search, inside site/assets/javascripts/workers/), MIT,
+  Oliver Nightingale.
+- lunr-languages (site/assets/javascripts/lunr/min/), Mozilla Public
+  License 1.1 per the file headers, Mihai Valentin.
+- wordcut (site/assets/javascripts/lunr/wordcut.js), LGPL-3.0,
+  Vee Satayamas. Distributed unmodified; its source is at
+  https://github.com/veer66/wordcut.
+- TinySegmenter (site/assets/javascripts/lunr/tinyseg.js), new BSD licence,
+  Taku Kudo.
+
+Other Phrourios software
+
+PhrourRepograph is proprietary software of Soteria Solutions LLC, not part of
+this Apache-2.0 work. A Photophore distribution published by Soteria
+Solutions LLC may include unmodified PhrourRepograph packages under the
+bundling grant in PhrourRepograph's own LICENSE file. ExploitGraph is a
+separate Apache-2.0 project.

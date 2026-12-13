@@ -9,6 +9,10 @@ container and runs the matching `install/` script inside it.
 | `ct/photophore.sh`, `install/photophore-install.sh` | Hub and ingest in one LXC: Debian 13, 1 core, 512 MB RAM, 4 GB disk, unprivileged |
 | `ct/photophore-scanner.sh`, `install/photophore-scanner-install.sh` | Scanner in its own LXC: Debian 13, 1 core, 256 MB RAM, 2 GB disk, unprivileged |
 
+`photophore.png` is the 512 px catalog icon, the same mark as the hub favicon.
+The current `ct/` and `install/` layout has no icon field, so the catalog site
+needs the image submitted with the script entry, not a variable.
+
 Both install halves download the same release tarball, verify it when
 `PHOTOPHORE_SHA256` is set, and run the code from the release. The hub path
 runs `scripts/install-appliance.sh`, the same installer that was validated in
