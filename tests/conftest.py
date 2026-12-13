@@ -5,6 +5,13 @@ import tempfile
 import threading
 
 os.environ["PHOTOPHORE_DATA"] = tempfile.mkdtemp(prefix="photophore-test-")
+# Keep every test off the real KEK: one scratch file per pytest session.
+# Tests that need their own KEK monkeypatch PHOTOPHORE_KEK_FILE and call
+# app.keystore.reset().
+os.environ["PHOTOPHORE_KEK_FILE"] = os.path.join(
+    tempfile.mkdtemp(prefix="photophore-kek-"), "hub.kek"
+)
+os.environ.pop("CREDENTIALS_DIRECTORY", None)
 
 import pytest
 from fastapi.testclient import TestClient

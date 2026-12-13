@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 from fastapi import Request
 
-from . import config, db as dbmod
+from . import config, db as dbmod, keystore
 
 # Settings key holding the SHA-256 hash of the one-time first-run token.
 SETUP_TOKEN_KEY = "setup_token_hash"
@@ -312,11 +312,16 @@ def clear_setup_token(conn) -> None:
 
 
 def server_secret(conn) -> str:
+    """The CSRF signing secret, wrapped under the KEK. Generated wrapped on
+    first use. Raises keystore.KeystoreError when the stored value is not
+    wrapped: plaintext secrets are not accepted after migration."""
     value = dbmod.setting(conn, "server_secret")
+    ks = keystore.get_store()
     if not value:
-        value = secrets.token_hex(32)
-        dbmod.set_setting(conn, "server_secret", value)
-    return value
+        plain = secrets.token_hex(32)
+        dbmod.set_setting(conn, "server_secret", ks.wrap(plain, "server_secret"))
+        return plain
+    return ks.unwrap(value, "server_secret")
 
 
 def csrf_token(conn, session_id: int) -> str:
@@ -362,13 +367,16 @@ def get_user_secret(conn, user_id: int, name: str):
     row = conn.execute(
         "SELECT value FROM user_secrets WHERE user_id=? AND name=?", (user_id, name)
     ).fetchone()
-    return row["value"] if row else None
+    if row is None:
+        return None
+    return keystore.get_store().unwrap(row["value"], f"user_secret:{user_id}:{name}")
 
 
 def set_user_secret(conn, user_id: int, name: str, value: str) -> None:
+    wrapped = keystore.get_store().wrap(value, f"user_secret:{user_id}:{name}")
     conn.execute(
         "INSERT INTO user_secrets (user_id, name, value) VALUES (?,?,?) "
         "ON CONFLICT(user_id, name) DO UPDATE SET value=excluded.value",
-        (user_id, name, value),
+        (user_id, name, wrapped),
     )
     conn.commit()

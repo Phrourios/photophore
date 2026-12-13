@@ -94,10 +94,17 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
             store.record_reject(conn, sensor["id"], f"source address {address[:45]} is not on the allow list")
             return _deny()
         nonce = request.headers.get(signing.HEADER_NONCE, "")
-        reason = signing.check(
-            sensor["key"], request.headers.get(signing.HEADER_TS, ""), nonce,
-            request.headers.get(signing.HEADER_SIG, ""), body,
-        )
+        # Try the active keys in order: the current key, then any retired key
+        # still inside its rotation overlap window. The timestamp and nonce
+        # checks below are unchanged.
+        reason = "bad signature"
+        for candidate in store.key_candidates(conn, sensor):
+            reason = signing.check(
+                candidate, request.headers.get(signing.HEADER_TS, ""), nonce,
+                request.headers.get(signing.HEADER_SIG, ""), body,
+            )
+            if reason is None:
+                break
         if reason:
             store.record_reject(conn, sensor["id"], reason)
             return _deny()

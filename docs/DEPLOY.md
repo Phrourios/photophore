@@ -52,6 +52,33 @@ Open `https://<machine>.<tailnet>.ts.net:8420`. Check `tailscale serve status`
 afterwards. Never bind the app to a public interface and never put it behind a
 public reverse proxy.
 
+## Key-encryption key (KEK)
+
+Since 2026-12-12 the hub wraps its secrets (sensor keys, the CSRF server
+secret, per-user secrets) under a key-encryption key that lives outside the
+database. See docs/SECURITY.md, "Key wrapping and rotation".
+
+- User install: the hub creates `~/.config/photophore/hub.kek` with mode
+  0600 on first start. Nothing to configure. The file must not sit in the
+  same folder as the database; the default keeps it in `~/.config`.
+- Appliance or system install: set `PHOTOPHORE_KEK_FILE=/etc/photophore/hub.kek`
+  in the service unit (or the environment), create the file once with
+  `openssl rand -hex 32 | xxd -r -p > /etc/photophore/hub.kek`, then
+  `chmod 600` and `chown` it to the service user. The hub refuses to start
+  when the mode lets group or other in.
+- systemd-creds: when the unit sets `LoadCredential=photophore.kek:...`,
+  systemd provides `$CREDENTIALS_DIRECTORY/photophore.kek` and the hub
+  prefers it over both paths above.
+- Back up the KEK file with your encrypted backup setup, separate from
+  `data/`. Without the KEK file the database opens but no secret in it does:
+  a lost KEK means rotating every sensor key and resetting user secrets.
+- Move a host or suspect a KEK leak? Run
+  `.venv/bin/python scripts/keys.py rewrap <old> <new>`, then replace the
+  file the service points at and restart. `scripts/keys.py status` counts
+  wrapped and plaintext values and never prints a key.
+- Rotate a sensor key from the Sensors page (admin). The old key keeps
+  working for 24 hours while you update the sensor.
+
 ## First run
 
 The setup page at `/setup` creates the admin account, once. If the operator
@@ -179,8 +206,10 @@ Without a key the run skips email targets and says so.
 ## Backups
 
 `data/` holds `photophore.db` and `drops/`. The database holds accounts, session
-hashes, and your HIBP API key if you set one. Drop blobs are ciphertext.
-Treat `data/` as sensitive.
+hashes, and your HIBP API key if you set one. Drop blobs are ciphertext, and
+the secrets in the database are wrapped, but the wrap is only as strong as
+the KEK file outside it (see "Key-encryption key (KEK)" above). Treat `data/`
+as sensitive.
 
 `scripts/backup.py` makes a consistent copy and checks it. Set
 `PHOTOPHORE_BACKUP_RECIPIENT` to a recipient public key to encrypt each backup
@@ -189,6 +218,10 @@ to a key the hub cannot read. Generate the pair with
 and restore with `scripts/restore.py --key recipient.key FILE --out PATH`.
 The appliance timer runs the backup daily. See `docs/STORAGE.md` for the
 commands and the monthly restore drill.
+
+The backup holds wrapped secrets, not the KEK. Back up the KEK file apart
+from the database, in your own encrypted store. A restored database without
+its KEK opens, but every sensor then needs a new key.
 
 Without a recipient the script writes a plain copy (mode 0600) and warns on
 stderr. Keep your own encrypted setup (restic, age) if you prefer.
