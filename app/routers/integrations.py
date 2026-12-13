@@ -5,10 +5,11 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from .. import integrations as integ
+from .. import audit as audit_mod
 from .. import platform_store as store
 from ..integrations import manifest as integ_manifest
 from ..integrations import pairs as pairmod
-from ..auth import check_csrf
+from ..auth import check_csrf, client_ip
 from ..main import TEMPLATES
 from .platform import _admin
 
@@ -72,6 +73,8 @@ async def integrations_settings(request: Request, name: str):
         resp = _page(request, auth, settings_error=str(exc))
         resp.status_code = 400
         return resp
+    audit_mod.record(auth.conn, auth.username, "integration.settings_saved", name,
+                     None, client_ip(request))
     return RedirectResponse("/integrations", status_code=303)
 
 
@@ -85,6 +88,8 @@ async def integrations_sync(request: Request, name: str):
     form = await request.form()
     if not check_csrf(auth.conn, auth.session["session_id"], str(form.get("csrf", ""))):
         return Response("CSRF check failed.", status_code=403)
+    audit_mod.record(auth.conn, auth.username, "integration.run_started", name,
+                     None, client_ip(request))
     result = integ.run(auth.conn, name)
     return _page(request, auth, ran={"name": name, "status": result.get("status")})
 

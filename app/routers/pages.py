@@ -3,6 +3,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import config, db as dbmod
+from .. import audit as audit_mod
 from .. import platform_store as store
 from .. import findings as findings_mod
 from ..auth import (Auth, authenticate, change_password, check_csrf, clear_login_failures,
@@ -60,6 +61,9 @@ def setup_post(request: Request, username: str = Form(...), password: str = Form
     create_user(auth.conn, username, password, is_admin=1)
     dbmod.set_setting(auth.conn, "first_run_done", "1")
     clear_setup_token(auth.conn)
+    audit_mod.record(auth.conn, "system", "user.created", username,
+                     {"source": "setup"}, client_ip(request))
+    audit_mod.record(auth.conn, "system", "setup.done", "", None, client_ip(request))
     # log the new admin straight in
     token_row = auth.conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
     session_token = create_session(auth.conn, token_row["id"], request.headers.get("user-agent", ""))
@@ -88,6 +92,8 @@ def login_post(request: Request, username: str = Form(...), password: str = Form
     # Run the hash check even when locked, so a locked reply takes the same time.
     user = authenticate(auth.conn, username, password)
     if locked:
+        audit_mod.record(auth.conn, username or "system", "login.locked", username,
+                         None, ip)
         minutes = config.LOGIN_WINDOW_MINUTES
         return TEMPLATES.TemplateResponse(
             request,
@@ -99,9 +105,12 @@ def login_post(request: Request, username: str = Form(...), password: str = Form
         )
     if user is None:
         record_login_failure(auth.conn, username, ip)
+        audit_mod.record(auth.conn, username or "system", "login.failed", username,
+                         None, ip)
         return TEMPLATES.TemplateResponse(request, "login.html", {"error": "Wrong username or password.", "username": username})
     clear_login_failures(auth.conn, username, ip)
     token = create_session(auth.conn, user["id"], request.headers.get("user-agent", ""))
+    audit_mod.record(auth.conn, username, "login.success", username, None, ip)
     resp = RedirectResponse("/dashboard", status_code=303)
     set_session_cookie(resp, request, token)
     return resp
@@ -114,6 +123,8 @@ def logout(request: Request, csrf: str = Form("")):
         return RedirectResponse("/login", status_code=303)
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return HTMLResponse("CSRF check failed.", status_code=403)
+    audit_mod.record(auth.conn, auth.username, "logout", auth.username, None,
+                     client_ip(request))
     delete_session(auth.conn, request_session_token(request))
     resp = RedirectResponse("/login", status_code=303)
     clear_session_cookie(resp, request)
@@ -147,6 +158,8 @@ def register_post(request: Request, username: str = Form(...), password: str = F
     if error:
         return TEMPLATES.TemplateResponse(request, "register.html", {"csrf": auth.csrf(), "error": error, "username": username})
     create_user(auth.conn, username, password, is_admin=0)
+    audit_mod.record(auth.conn, auth.username, "user.created", username,
+                     {"source": "register"}, client_ip(request))
     return RedirectResponse("/login", status_code=303)
 
 
@@ -164,6 +177,8 @@ async def change_password_route(request: Request):
     )
     if not ok:
         return JSONResponse({"error": err}, status_code=400)
+    audit_mod.record(auth.conn, auth.username, "password.changed", auth.username,
+                     None, client_ip(request))
     return JSONResponse({"ok": True})
 
 
@@ -220,4 +235,6 @@ def admin_unlock(request: Request, username: str = Form(...), csrf: str = Form("
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return HTMLResponse("CSRF check failed.", status_code=403)
     unlock_username(auth.conn, username)
+    audit_mod.record(auth.conn, auth.username, "account.unlocked", username,
+                     None, client_ip(request))
     return RedirectResponse("/dashboard", status_code=303)

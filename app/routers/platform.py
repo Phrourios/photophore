@@ -11,10 +11,11 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import alerts as alerts_mod
+from .. import audit as audit_mod
 from .. import config
 from .. import findings as findings_mod
 from .. import platform_store as store
-from ..auth import Auth, check_csrf
+from ..auth import Auth, check_csrf, client_ip
 from ..main import TEMPLATES
 
 router = APIRouter()
@@ -28,6 +29,11 @@ def _admin(request: Request):
     if not auth.is_admin:
         return None, Response(status_code=404)
     return auth, None
+
+
+def _finding_key(conn, finding_pk: int) -> str:
+    row = conn.execute("SELECT key FROM findings WHERE id=?", (finding_pk,)).fetchone()
+    return row["key"] if row else str(finding_pk)
 
 
 def _sensors_page(request, auth, status: int = 200, **extra):
@@ -70,6 +76,8 @@ def sensors_register(
                                     store.parse_sources(sources), interval_s)
     except ValueError as exc:
         return _sensors_page(request, auth, error=str(exc), form=form, status=400)
+    audit_mod.record(auth.conn, auth.username, "sensor.created", name.strip(),
+                     {"kind": kind}, client_ip(request))
     return _sensors_page(request, auth, new_key={"name": name.strip(), "key": key})
 
 
@@ -80,7 +88,10 @@ def sensors_revoke(request: Request, sensor_pk: int, csrf: str = Form("")):
         return deny
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
+    row = auth.conn.execute("SELECT name FROM sensors WHERE id=?", (sensor_pk,)).fetchone()
     store.revoke_sensor(auth.conn, sensor_pk)
+    audit_mod.record(auth.conn, auth.username, "sensor.key_revoked",
+                     row["name"] if row else str(sensor_pk), None, client_ip(request))
     return RedirectResponse("/sensors", status_code=303)
 
 
@@ -217,6 +228,8 @@ def findings_suppress(request: Request, finding_pk: int = Form(...), csrf: str =
         findings_mod.suppress(auth.conn, finding_pk)
     except ValueError:
         return Response(status_code=404)
+    audit_mod.record(auth.conn, auth.username, "finding.suppressed",
+                     _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings?state=suppressed", status_code=303)
 
 
@@ -228,6 +241,8 @@ def findings_resolve(request: Request, finding_pk: int = Form(...), csrf: str = 
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
     findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_RESOLVED)
+    audit_mod.record(auth.conn, auth.username, "finding.resolved",
+                     _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
 
 
@@ -239,6 +254,8 @@ def findings_reopen(request: Request, finding_pk: int = Form(...), csrf: str = F
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
     findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_OPEN)
+    audit_mod.record(auth.conn, auth.username, "finding.reopened",
+                     _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
 
 
@@ -253,6 +270,8 @@ def findings_unsuppress(request: Request, finding_pk: int = Form(...), csrf: str
         findings_mod.unsuppress(auth.conn, finding_pk)
     except ValueError:
         return Response(status_code=404)
+    audit_mod.record(auth.conn, auth.username, "finding.unsuppressed",
+                     _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings?state=open", status_code=303)
 
 
@@ -267,6 +286,8 @@ def finding_retention(request: Request, days: int = Form(...), csrf: str = Form(
         store.set_retention_days(auth.conn, days)
     except ValueError as exc:
         return _findings_page(request, auth, error=str(exc), status=400)
+    audit_mod.record(auth.conn, auth.username, "retention.changed",
+                     store.RETENTION_SETTING, {"days": days}, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
 
 
@@ -277,4 +298,25 @@ def scan_ledger_page(request: Request):
         return deny
     return TEMPLATES.TemplateResponse(request, "scan_ledger.html", {
         "auth": auth, "csrf": auth.csrf(), "rows": store.list_scan_ledger(auth.conn),
+    })
+
+
+@router.get("/audit", response_class=HTMLResponse)
+def audit_page(request: Request):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    rows = []
+    for r in audit_mod.list_recent(auth.conn, 200):
+        row = dict(r)
+        try:
+            row["detail_pretty"] = json.dumps(json.loads(r["detail"]), indent=2, sort_keys=True)
+        except ValueError:
+            row["detail_pretty"] = r["detail"]
+        rows.append(row)
+    return TEMPLATES.TemplateResponse(request, "audit.html", {
+        "auth": auth, "csrf": auth.csrf(), "rows": rows,
+        "broken": audit_mod.verify(auth.conn),
+        "count": audit_mod.count(auth.conn),
+        "last_hash": audit_mod.last_hash(auth.conn),
     })
