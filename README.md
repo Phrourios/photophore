@@ -124,6 +124,7 @@ Node 24 runs the browser crypto tests. CI runs Python 3.12 and 3.13.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Photophore is an
-independent open-source project offered by
+Apache-2.0, Soteria Solutions LLC. See [LICENSE](LICENSE) and
+[NOTICE](NOTICE). Names and marks: [TRADEMARK.md](TRADEMARK.md). Photophore
+is an independent open-source project offered by
 [Phrourios Security](https://phrourios.com).
