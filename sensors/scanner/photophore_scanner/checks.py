@@ -36,6 +36,8 @@ class AIService:
     models: list = field(default_factory=list)
     model_digests: dict = field(default_factory=dict)
     mcp_tools: dict = field(default_factory=dict)
+    mcp_tool_fields: dict = field(default_factory=dict)
+    mcp_protocol: str = ""
     findings: list = field(default_factory=list)
 
     def key(self) -> str:
@@ -85,6 +87,7 @@ def _identified(rule: dict, resp) -> bool:
     return "status" in rule or ct_rule is not None
 
 
+MCP_VERSION = "2026-07-28"
 MCP_INIT = {
     "jsonrpc": "2.0", "id": 1, "method": "initialize",
     "params": {
@@ -94,6 +97,21 @@ MCP_INIT = {
     },
 }
 MCP_LIST = {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+# 2026-07-28 retired initialize and Mcp-Session-Id. The client identity and
+# protocol version travel in the request _meta and the headers.
+MCP_LIST_NEW = {
+    "jsonrpc": "2.0", "id": 2, "method": "tools/list",
+    "params": {"_meta": {"io.modelcontextprotocol/clientInfo": {
+        "name": "photophore-scanner", "version": "0.1"}}},
+}
+MCP_HEADERS = {
+    "MCP-Protocol-Version": MCP_VERSION,
+    "Mcp-Method": "tools/list",
+    "Accept": "application/json, text/event-stream",
+}
+# Fields that make up the canonical tool object, in hash and diff order.
+MCP_TOOL_FIELDS = ("title", "description", "inputSchema", "outputSchema", "annotations")
+_SNAKE_FIELDS = {"inputSchema": "input_schema", "outputSchema": "output_schema"}
 
 
 def _rpc_result(resp):
@@ -113,31 +131,55 @@ def _rpc_result(resp):
     return data.get("result") if isinstance(data, dict) else None
 
 
-def mcp_tools(prober, scheme: str, ip: str, port: int) -> dict:
-    """Read initialize and tools/list once. No tool is ever called."""
-    init = prober.post_json(scheme, ip, port, "/mcp", MCP_INIT)
-    result = _rpc_result(init)
-    if not isinstance(result, dict):
-        return {}
-    session = (init.headers or {}).get("mcp-session-id", "")
-    headers = {"Mcp-Session-Id": session} if session else {}
-    listing = prober.post_json(scheme, ip, port, "/mcp", MCP_LIST, headers)
+def _tool_field(tool: dict, field: str):
+    if field in tool:
+        return tool[field]
+    snake = _SNAKE_FIELDS.get(field)
+    return tool.get(snake) if snake else None
+
+
+def _sha256(value) -> str:
+    text = json.dumps(value, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _tool_record(tool: dict) -> tuple[str, dict]:
+    """The full-object hash and a hash per field. Nothing is truncated."""
+    fields = {f: _sha256(_tool_field(tool, f)) for f in MCP_TOOL_FIELDS}
+    canonical = {"name": str(tool["name"]), **{f: _tool_field(tool, f) for f in MCP_TOOL_FIELDS}}
+    return _sha256(canonical), fields
+
+
+def mcp_tools(prober, scheme: str, ip: str, port: int) -> tuple[dict, dict, str]:
+    """Read tools/list once. No initialize and no tool is called on the
+    2026-07-28 path; the older initialize then tools/list path is a fallback.
+
+    Returns (tool hashes by name, per-field hashes by name, protocol).
+    """
+    listing = prober.post_json(scheme, ip, port, "/mcp", MCP_LIST_NEW, MCP_HEADERS)
     result = _rpc_result(listing)
     tools = result.get("tools") if isinstance(result, dict) else None
+    protocol = MCP_VERSION
     if not isinstance(tools, list):
-        return {}
-    found = {}
+        init = prober.post_json(scheme, ip, port, "/mcp", MCP_INIT)
+        result = _rpc_result(init)
+        if not isinstance(result, dict):
+            return {}, {}, ""
+        session = (init.headers or {}).get("mcp-session-id", "")
+        headers = {"Mcp-Session-Id": session} if session else {}
+        listing = prober.post_json(scheme, ip, port, "/mcp", MCP_LIST, headers)
+        result = _rpc_result(listing)
+        tools = result.get("tools") if isinstance(result, dict) else None
+        protocol = "initialize"
+    if not isinstance(tools, list):
+        return {}, {}, ""
+    found, fields = {}, {}
     for tool in tools[:200]:
         if not isinstance(tool, dict) or "name" not in tool:
             continue
         name = str(tool.get("name"))[:64]
-        canonical = json.dumps({
-            "name": name,
-            "description": str(tool.get("description", ""))[:200],
-            "schema": tool.get("inputSchema") or tool.get("input_schema") or {},
-        }, sort_keys=True)[:4096]
-        found[name] = hashlib.sha256(canonical.encode()).hexdigest()[:16]
-    return dict(sorted(found.items()))
+        found[name], fields[name] = _tool_record(tool)
+    return dict(sorted(found.items())), {k: fields[k] for k in sorted(fields)}, protocol
 
 
 class Checker:
@@ -221,10 +263,11 @@ class Checker:
             if hit:
                 svc.findings.append(Finding(flag["severity"], flag["summary"], f"flag:{flag['json_path']}"))
         if check["name"] == "mcp-http" and svc.auth != "required":
-            svc.mcp_tools = mcp_tools(self.prober, scheme, ip, port)
+            svc.mcp_tools, svc.mcp_tool_fields, svc.mcp_protocol = mcp_tools(
+                self.prober, scheme, ip, port)
             if svc.mcp_tools:
                 svc.findings.append(Finding(
                     "high",
-                    f"{check['name']} answered initialize and tools/list without authentication",
+                    f"{check['name']} answered tools/list without authentication",
                     "mcp-no-auth"))
         return svc

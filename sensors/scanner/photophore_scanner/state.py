@@ -16,8 +16,15 @@ CREATE TABLE IF NOT EXISTS outbox (
   event TEXT NOT NULL,
   created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS mcp_pins (
+  key TEXT PRIMARY KEY,
+  tools TEXT NOT NULL,
+  approved_by TEXT NOT NULL,
+  approved_at TEXT NOT NULL
+);
 """
 KEEP_SNAPSHOTS = 30
+MCP_TOOL_FIELDS = ("title", "description", "inputSchema", "outputSchema", "annotations")
 
 
 class State:
@@ -61,6 +68,31 @@ class State:
     def outbox_size(self) -> int:
         return self.conn.execute("SELECT COUNT(*) FROM outbox").fetchone()[0]
 
+    # approved MCP tool pins ------------------------------------------------
+    def mcp_pins(self) -> dict:
+        """Every pin by target. A pin holds its tool hashes and field hashes."""
+        rows = self.conn.execute(
+            "SELECT key, tools, approved_by, approved_at FROM mcp_pins").fetchall()
+        pins = {}
+        for key, tools, approved_by, approved_at in rows:
+            pins[key] = {"key": key, "tools": json.loads(tools),
+                         "approved_by": approved_by, "approved_at": approved_at}
+        return pins
+
+    def mcp_pin(self, key: str) -> dict | None:
+        return self.mcp_pins().get(key)
+
+    def mcp_approve(self, key: str, tools, approved_by: str) -> None:
+        """Pin a tool set. `tools` is either {name: hash} or a mapping with
+        "tools" and "fields" so a later change can name the changed field."""
+        if not (isinstance(tools, dict) and "tools" in tools):
+            tools = {"tools": tools, "fields": {}}
+        self.conn.execute(
+            "INSERT OR REPLACE INTO mcp_pins (key, tools, approved_by, approved_at) VALUES (?,?,?,?)",
+            (key, json.dumps(tools, sort_keys=True), approved_by, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+        )
+        self.conn.commit()
+
 
 def snapshot(hosts: dict, ai: dict) -> dict:
     """Plain data for storage and diffing. hosts: {ip: Host}, ai: {"ip:port": AIService}."""
@@ -79,6 +111,8 @@ def snapshot(hosts: dict, ai: dict) -> dict:
             key: {
                 "service": s.service, "version": s.version, "auth": s.auth, "models": s.models,
                 "model_digests": getattr(s, "model_digests", {}), "mcp_tools": s.mcp_tools,
+                "mcp_tool_fields": getattr(s, "mcp_tool_fields", {}),
+                "mcp_protocol": getattr(s, "mcp_protocol", ""),
                 "findings": {f.code: {"severity": f.severity, "summary": f.summary} for f in s.findings},
             }
             for key, s in ai.items()
@@ -148,11 +182,20 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
             if changed:
                 out.append(("scan.diff", "medium", key, f"{name} model digest changed",
                             {"change": "model-digest-changed", "raw_models": "\n".join(changed)[:4096]}))
-        if "mcp_tools" in a and a["mcp_tools"] != b.get("mcp_tools") and b.get("mcp_tools"):
-            names = sorted(set(b["mcp_tools"]) - set(a["mcp_tools"]))
-            out.append(("scan.diff", "medium", key, f"{name} MCP tool list changed",
-                        {"change": "mcp-tools-changed", "raw_tools": "\n".join(names)[:4096],
-                         "tools": len(b["mcp_tools"])}))
+        if "mcp_tools" in a and a["mcp_tools"] != b.get("mcp_tools"):
+            a_tools, b_tools = a["mcp_tools"], b.get("mcp_tools") or {}
+            if a_tools and not b_tools:
+                out.append(("scan.diff", "medium", key, f"{name} MCP tool list is now empty",
+                            {"change": "mcp-tools-empty", "tools": 0, "old_tools": len(a_tools)}))
+            elif b_tools:
+                added, removed, changed = tool_diff(
+                    a_tools, b_tools, a.get("mcp_tool_fields"), b.get("mcp_tool_fields"))
+                if added or removed or changed:
+                    lines = list(added) + [f"{n}: {', '.join(f)}" for n, f in changed.items()]
+                    out.append(("scan.diff", "medium", key, f"{name} MCP tool list changed",
+                                {"change": "mcp-tools-changed", "raw_tools": "\n".join(lines)[:4096],
+                                 "raw_removed": "\n".join(removed)[:4096],
+                                 "changed_fields": changed, "tools": len(b_tools)}))
         added = sorted(set(b["models"]) - set(a["models"]))
         removed = sorted(set(a["models"]) - set(b["models"]))
         if added:
@@ -165,6 +208,22 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
             out.append(("scan.diff", "info", key, f"{name} version changed",
                         {"change": "ai-version", "raw_before": a["version"], "raw_after": b["version"]}))
     return out
+
+
+def tool_diff(old_tools: dict, new_tools: dict,
+              old_fields: dict | None, new_fields: dict | None) -> tuple[list, list, dict]:
+    """Added names, removed names, and {name: [changed field, ...]}."""
+    added = sorted(set(new_tools) - set(old_tools))
+    removed = sorted(set(old_tools) - set(new_tools))
+    changed = {}
+    for tool in sorted(set(old_tools) & set(new_tools)):
+        if old_tools[tool] == new_tools[tool]:
+            continue
+        before = (old_fields or {}).get(tool) or {}
+        after = (new_fields or {}).get(tool) or {}
+        fields = [f for f in MCP_TOOL_FIELDS if before.get(f) != after.get(f)]
+        changed[tool] = fields or ["tool"]
+    return added, removed, changed
 
 
 def inventory(cur: dict, baseline: bool) -> list[tuple]:
