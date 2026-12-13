@@ -18,8 +18,9 @@ passed on 2026-12-12.
   every other install path.
 - The ingest app (`scripts/run_ingest.py`) on `127.0.0.1:8421`, or one
   private LAN address you set.
-- The runtime Python dependencies from `requirements.txt`. `pytest` and the
-  `tests/` tree are not in the image.
+- The runtime Python dependencies from `requirements.lock.txt`, installed
+  with `pip install --require-hashes`. `pytest` and the `tests/` tree are not
+  in the image.
 - A fixed non-root user, uid and gid `10001:10001`, with `/data` owned by it.
 
 The image does not hold a database, a key or a sensor. Data lives in the

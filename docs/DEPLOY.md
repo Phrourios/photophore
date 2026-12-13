@@ -12,7 +12,7 @@
 git clone <this repo> ~/projects/photophore   # or wherever
 cd ~/projects/photophore
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q      # should be all green
 ```
 
@@ -131,7 +131,7 @@ Treat `data/` as sensitive and back it up with your own encrypted setup
 systemctl --user stop photophore
 cd ~/projects/photophore
 git pull
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q
 systemctl --user start photophore
 ```

@@ -117,3 +117,42 @@ not in a lab working tree. Do not push until every step passes.
 - Download the published files again and check the signatures and checksums.
 - Pull the public image and start it once. If a step fails, mark the release
   as a draft and fix it before you announce.
+
+## 8. Refreshing the dependency locks
+
+The container and CI install from the hash-pinned locks, never from
+`requirements.txt`. Refresh them when you add or bump a dependency.
+
+1. Set the new exact versions in `requirements-input.txt` (runtime) and
+   `pytest-input.txt` (dev).
+2. Regenerate both locks:
+
+   ```sh
+   uv pip compile requirements-input.txt --generate-hashes \
+       --python-platform linux --python-version 3.13 \
+       -o requirements.lock.txt
+   uv pip compile requirements-input.txt pytest-input.txt --generate-hashes \
+       --python-platform linux --python-version 3.13 \
+       -o requirements-dev.lock.txt
+   ```
+
+3. Update the lower bounds in `requirements.txt` to match.
+4. Prove the locks install:
+
+   ```sh
+   uv venv --seed --python 3.13 /tmp/photophore-lockcheck
+   /tmp/photophore-lockcheck/bin/python -m pip install --require-hashes \
+       -r requirements.lock.txt
+   /tmp/photophore-lockcheck/bin/python -m pip install --require-hashes \
+       -r requirements-dev.lock.txt
+   rm -rf /tmp/photophore-lockcheck
+   ```
+
+5. Audit the new set before you commit:
+
+   ```sh
+   pip-audit -r requirements.lock.txt
+   ```
+
+6. Run the full test suite, then commit the locks, the input files and
+   `requirements.txt` together. Never edit a lock by hand.

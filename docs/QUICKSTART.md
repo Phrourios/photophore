@@ -48,7 +48,7 @@ If the script stops because Python modules are missing, install them once
 into its venv or give it a wheel directory, then run it again:
 
 ```sh
-~/.local/share/photophore/venv/bin/pip install -r requirements.txt
+~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
 ./scripts/install.sh --port 8420                       # or PHOTOPHORE_WHEELHOUSE=/path/to/wheels
 ```
 

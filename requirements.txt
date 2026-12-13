@@ -1,8 +1,14 @@
-fastapi
-uvicorn
-jinja2
-httpx
-bcrypt
-cryptography
-python-multipart
-pytest
+# Human-readable dependency list with lower bounds only.
+# The authoritative installs are the hash-pinned locks:
+#   requirements.lock.txt      runtime set, no pytest
+#   requirements-dev.lock.txt  runtime set plus pytest
+# Install them with: pip install --require-hashes -r <lock>
+# Refresh procedure: docs/RELEASE.md, "Refreshing the dependency locks".
+fastapi>=0.168
+uvicorn>=0.56
+jinja2>=3.1.6
+httpx>=0.29
+bcrypt>=5.1
+cryptography>=51
+python-multipart>=0.0.34
+pytest>=9.2
