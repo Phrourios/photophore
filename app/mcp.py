@@ -173,8 +173,8 @@ def _bound_data_dir():
 def open_ro(path: Path | None = None) -> sqlite3.Connection:
     path = Path(path or db_path())
     if not path.is_file():
-        raise ToolError(f"no hub database at {path}; start the hub once, or set PHOTOPHORE_DATA "
-                        "to the data folder")
+        raise ToolError("no hub database (photophore.db) in the data folder; start the hub once, "
+                        "or set PHOTOPHORE_DATA to the data folder")
     # as_uri() percent-encodes the path, so '#' or '?' in it cannot change the URI.
     conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
     conn.row_factory = sqlite3.Row
@@ -256,7 +256,7 @@ def _json_doc(value) -> dict:
 
 def _read_json(path: Path) -> dict:
     if not path.is_file():
-        raise ToolError(f"{path.name} is missing in {path.parent}; run the integration sync")
+        raise ToolError(f"{path.name} is missing; run the integration sync")
     if path.stat().st_size > MAX_FILE_BYTES:
         raise ToolError(f"{path.name} is larger than {MAX_FILE_BYTES} bytes; not read")
     try:
@@ -272,8 +272,35 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
 
 
+# An absolute path on the server. Only paths under common system roots or
+# the data folder match, so an HTTP path such as /api/generate stays as is.
+_PATH_RE = re.compile(
+    r"(?<![\w:/.~-])/(?:home|root|srv|var|tmp|opt|etc|mnt|media|data|usr|run|private|Users|nix|proc)"
+    r"(?:/[^\s/\"'<>|,;)]+)*/?")
+
+
+def _short_path(match: re.Match) -> str:
+    name = match.group(0).rstrip("/").rsplit("/", 1)[-1]
+    return f"[path]/{name}" if name else "[path]"
+
+
+def _scrub(value, key: str = ""):
+    """Replace server paths with their last name. Values under raw_* keys are
+    remote text kept as evidence and are not rewritten."""
+    if isinstance(value, str):
+        for root in {str(data_dir()), str(Path.home())}:
+            if len(root) > 1:
+                value = value.replace(root, "[path]")
+        return _PATH_RE.sub(_short_path, value)
+    if isinstance(value, dict):
+        return {k: (v if str(k).startswith("raw_") else _scrub(v, str(k))) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_scrub(v, key) for v in value]
+    return value
+
+
 def _result(payload: dict, *, age=None, not_checked=()) -> dict:
-    payload = dict(payload)
+    payload = _scrub(dict(payload))
     payload["engine"] = ENGINE
     payload["data_age_seconds"] = age
     payload["not_checked"] = list(not_checked)
@@ -284,6 +311,7 @@ def _result(payload: dict, *, age=None, not_checked=()) -> dict:
 def _error(message: str, **extra) -> dict:
     payload = {"error": message, "engine": ENGINE, **extra}
     payload.setdefault("not_checked", ["the tool did not run, so nothing was checked"])
+    payload = _scrub(payload)
     return {"content": [{"type": "text", "text": json.dumps(payload, sort_keys=True)}],
             "structuredContent": payload, "isError": True}
 
@@ -570,10 +598,10 @@ def _require_pair(conn, pair_id: str) -> tuple[dict, dict, dict]:
     return statuses, runs, cfgs
 
 
-def tool_asset_drift(conn, args: dict) -> dict:
+def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
     from .integrations import repograph as rg
+    statuses, runs, cfgs = gate
     limit = _limit(args)
-    statuses, runs, cfgs = _require_pair(conn, "photophore+repograph")
     export = _read_json(_export_file())
     exported = {str(h.get("address")) for h in export.get("hosts") or [] if isinstance(h, dict)}
     live = set(_inventory_map(conn))
@@ -643,12 +671,12 @@ def _inventory_map(conn) -> dict:
     return {h["address"]: h for h in store.current_inventory(conn)}
 
 
-def tool_network_advisories(conn, args: dict) -> dict:
+def tool_network_advisories(conn, args: dict, gate: tuple) -> dict:
+    statuses, runs, _cfgs = gate
     limit = _limit(args)
     cls = args.get("classification") or "all"
     if cls not in ("reachable", "installed", "all"):
         raise ToolError("classification must be reachable, installed or all")
-    statuses, runs, _cfgs = _require_pair(conn, "photophore+exploitgraph")
     doc, findings = _assess()
     wanted = ("reachable", "installed") if cls == "all" else (cls,)
     rows = [f for f in findings if f.get("classification") in wanted]
@@ -674,11 +702,11 @@ def tool_network_advisories(conn, args: dict) -> dict:
 _PATH_LEVELS = ("called-from-", "imported-from-")
 
 
-def tool_code_evidence(conn, args: dict) -> dict:
+def tool_code_evidence(conn, args: dict, gate: tuple) -> dict:
+    _statuses, runs, _cfgs = gate
     limit = _limit(args)
     level_filter = args.get("level") or ""
     with_path = bool(args.get("with_path", False))
-    _statuses_, runs, _cfgs = _require_pair(conn, "repograph+exploitgraph")
     _doc, findings = _assess()
     rows = []
     for f in findings:
@@ -708,12 +736,11 @@ def tool_code_evidence(conn, args: dict) -> dict:
                                 "whether the vulnerable function is the one called; a code path is static evidence"])
 
 
-def tool_evidence_chain(conn, args: dict) -> dict:
-    from . import platform_store as store
+def tool_evidence_chain(conn, args: dict, gate: tuple) -> dict:
+    statuses, runs, _cfgs = gate
     fid, vuln_id = args.get("finding_id"), args.get("vuln_id")
     if (fid is None) == (vuln_id in (None, "")):
         raise ToolError("give exactly one of finding_id or vuln_id")
-    statuses, runs, _cfgs = _require_pair(conn, "all-three")
     finding = None
     event_row = None
     q = ("SELECT e.*, s.name AS sensor_name FROM events e JOIN sensors s ON s.id=e.sensor_pk "
@@ -803,23 +830,32 @@ _KNOWN_ARGS = {t["name"]: set(t["inputSchema"]["properties"])
 
 
 def call_tool(name: str, arguments: dict) -> dict:
+    """Run one tool. A pair tool checks its pair state first, before it reads
+    any argument, so a caller always learns why the tool cannot answer."""
     if name not in TOOL_FUNCS:
         raise RpcError(-32602, f"unknown tool: {name}")
-    extra = sorted(set(arguments) - _KNOWN_ARGS[name])
-    if extra:
-        return _error(f"unknown arguments for {name}: {', '.join(extra)}")
+    pair = PAIR_TOOLS[name][0] if name in PAIR_TOOLS else None
     try:
         conn = open_ro()
     except ToolError as exc:
+        if pair:
+            return _error(f"pair {pair} is not active: {exc.message}", pair=pair, state="missing",
+                          next_step="Start the hub once, or set PHOTOPHORE_DATA to the data folder.")
         return _error(exc.message, **exc.extra)
     try:
+        gate = _require_pair(conn, pair) if pair else None
+        extra = sorted(set(arguments) - _KNOWN_ARGS[name])
+        if extra:
+            return _error(f"unknown arguments for {name}: {', '.join(extra)}")
+        if pair:
+            return TOOL_FUNCS[name](conn, arguments, gate)
         return TOOL_FUNCS[name](conn, arguments)
     except ToolError as exc:
         return _error(exc.message, **exc.extra)
     except sqlite3.Error as exc:
         return _error(f"database read failed: {type(exc).__name__}")
     except Exception as exc:  # a tool failure is a result, never a traceback
-        print(f"photophore mcp: {name} failed: {exc!r}", file=sys.stderr)
+        print(f"photophore mcp: {name} failed: {type(exc).__name__}", file=sys.stderr)
         return _error(f"{name} failed: {type(exc).__name__}")
     finally:
         conn.close()
@@ -951,7 +987,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m app.mcp",
         description="Photophore read-only MCP server over stdio (newline-delimited JSON-RPC 2.0). "
                     "PHOTOPHORE_DATA selects the data folder.")
-    parser.add_argument("--version", action="version", version=f"photophore-mcp {VERSION}")
+    parser.add_argument("--version", action="version", version=f"python -m app.mcp {VERSION}")
     parser.parse_args(argv)
     try:
         serve()

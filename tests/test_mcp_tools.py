@@ -419,3 +419,74 @@ def test_python_m_app_mcp_answers_on_stdout(hub):
     assert [r["id"] for r in replies] == [1, 2]
     assert {t["name"] for t in replies[0]["result"]["tools"]} == BASE | PAIRS
     assert replies[1]["result"]["structuredContent"]["total"] == 2
+
+
+# ------------------------------------------------------------------ fixes after protocol review
+
+BAD_ARGS = {"asset_drift": {"limit": 0}, "network_advisories": {"classification": "bogus"},
+            "code_evidence": {"surprise": 1}, "evidence_chain": {"finding_id": "x", "vuln_id": 5}}
+
+
+def test_pair_state_comes_before_argument_checks(bare):
+    for name in PAIRS:
+        for arguments in ({}, BAD_ARGS[name]):
+            result = call(name, arguments)
+            doc = result["structuredContent"]
+            assert result["isError"] is True, (name, arguments)
+            assert doc["state"] in ("missing", "ready") and doc["next_step"], (name, arguments, doc)
+            assert doc["pair"] == mcp.PAIR_TOOLS[name][0]
+
+
+def test_pair_state_reported_without_a_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHOTOPHORE_DATA", str(tmp_path / "empty"))
+    for name in PAIRS:
+        doc = call(name)["structuredContent"]
+        assert doc["state"] == "missing" and doc["next_step"], name
+
+
+def test_active_pair_still_checks_arguments(hub):
+    assert call("evidence_chain", {})["isError"] is True
+    assert "exactly one" in call("evidence_chain", {})["structuredContent"]["error"]
+    assert call("network_advisories", {"classification": "bogus"})["isError"] is True
+
+
+def _no_paths(text: str, *roots: Path):
+    for root in {str(Path.home()), str(Path(os.environ["PHOTOPHORE_DATA"])), *(str(r) for r in roots)}:
+        assert root not in text, root
+    assert "/tmp/" not in text and "/home/" not in text
+
+
+def test_no_tool_output_contains_a_server_path(hub, tmp_path):
+    conn, _ = hub
+    # A vuln.match event stores the record path; the tool must not echo it.
+    assert conn.execute("SELECT COUNT(*) FROM events WHERE data LIKE ?", (f"%{tmp_path}%",)).fetchone()[0] > 0
+    text = "\n".join(json.dumps(call(n, a)) for n, a in ALL_CALLS)
+    _no_paths(text, tmp_path)
+    assert "assess.sef.json" in text  # the short name stays
+    (tmp_path / "integrations" / "exploitgraph" / "assess.json").unlink()
+    missing = call("network_advisories")
+    assert missing["isError"] is True and "assess.json is missing" in missing["structuredContent"]["error"]
+    _no_paths(json.dumps(missing), tmp_path)
+
+
+def test_error_messages_carry_no_server_path(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHOTOPHORE_DATA", str(tmp_path / "empty"))
+    for name in sorted(BASE | PAIRS):
+        text = json.dumps(call(name))
+        _no_paths(text, tmp_path)
+    assert "photophore.db" in json.dumps(call("inventory"))
+
+
+def test_scrub_keeps_http_paths_and_remote_evidence():
+    assert mcp._scrub("prompt to /api/generate") == "prompt to /api/generate"
+    assert mcp._scrub("http://10.0.0.5:8080/v1/chat/completions") == "http://10.0.0.5:8080/v1/chat/completions"
+    assert mcp._scrub("/srv/photophore/data/x.db") == "[path]/x.db"
+    assert mcp._scrub({"raw_prompt": "cat /etc/passwd"}) == {"raw_prompt": "cat /etc/passwd"}
+
+
+def test_entry_point_is_python_m_not_a_console_script():
+    text = (ROOT / "pyproject.toml").read_text()
+    assert "[project.scripts]" not in text and "photophore-mcp" not in text
+    proc = subprocess.run([sys.executable, "-m", "app.mcp", "--version"], cwd=ROOT, capture_output=True,
+                          text=True, timeout=60)
+    assert proc.returncode == 0 and proc.stdout.strip() == f"python -m app.mcp {VERSION}"
