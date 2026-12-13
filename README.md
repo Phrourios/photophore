@@ -35,6 +35,9 @@ measurement. See [docs/STORAGE.md](docs/STORAGE.md) for the storage model.
 - **Network.** Nightly scoped scans with AI service checks, drift between
   runs, a host check for ports, processes, Docker and UFW, and version to
   advisory matching. No packet capture and no mirror port.
+- **Monitors.** Read-only bridges for Prometheus target health and Wazuh
+  alerts. Each runs as its own `ext` sensor and keeps one open finding per
+  condition.
 - **Deception.** Built: decoy LLM API, canaries, decoy keys, MCP tool-call
   logging, and enforced egress rules. Anything that touches it is an event.
 - **Alerts.** A local inbox for every new medium or high finding. An
@@ -67,8 +70,10 @@ credentials and no user data.
 - **Manual.** [docs/QUICKSTART.md](docs/QUICKSTART.md), about 15 minutes.
 
 Sensors install on the hosts that own the signal: the
-[scanner](sensors/scanner/README.md), [decoy](sensors/honeypot/README.md)
-and [host check](sensors/host/README.md).
+[scanner](sensors/scanner/README.md), [decoy](sensors/honeypot/README.md),
+[host check](sensors/host/README.md), [Prometheus
+bridge](sensors/prometheus/README.md) and [Wazuh
+bridge](sensors/wazuh/README.md).
 
 ## Proof, not promises
 
@@ -79,7 +84,7 @@ and [host check](sensors/host/README.md).
   200, ingest on one LAN address only, 41 MB hub memory.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy
   still answering.
-- The full suite is 618 tests. Breaking the scope deny list or the event
+- The full suite is 760 tests. Breaking the scope deny list or the event
   signature check makes tests fail.
 
 ## Only scan networks you own or may assess

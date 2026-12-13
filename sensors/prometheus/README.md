@@ -122,7 +122,7 @@ The bridge treats every Prometheus response as untrusted.
   through `HTTP_PROXY` or `HTTPS_PROXY`.
 - TLS verification stays on. There is no option to turn it off. A
   `token_file` requires `https`, except for `127.0.0.1`, `::1` and
-  `localhost`..
+  `localhost`.
 - Response bodies are capped before parsing, and a `Content-Length` above
   the cap is refused before any body is read. Reads run against one
   monotonic deadline, so a server cannot hold a pass open by trickling data.

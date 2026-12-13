@@ -165,7 +165,9 @@ def trim_outbox(path: Path, max_events: int) -> int:
     others: collections.deque[tuple[int, str]] = collections.deque(maxlen=max_events)
     total = 0
     try:
-        with open(path, encoding="utf-8") as handle:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_NONBLOCK", 0))
+        with os.fdopen(fd, encoding="utf-8") as handle:
             for line in handle:
                 text = line.rstrip("\n")
                 if not text.strip():
@@ -195,7 +197,11 @@ def trim_outbox(path: Path, max_events: int) -> int:
 
 def ensure_state_dir(path: Path) -> None:
     """Create the state directory owner-only, and remove group and world bits."""
+    if path.is_symlink():
+        raise ValueError(f"state_dir {path} is a symlink")
     path.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise ValueError(f"state_dir {path} is a symlink")
     if stat.S_IMODE(path.stat().st_mode) & 0o077:
         path.chmod(0o700)
 

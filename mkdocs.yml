@@ -75,6 +75,8 @@ nav:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
       - Honeypot: sensors/honeypot.md
+      - Prometheus: sensors/prometheus.md
+      - Wazuh: sensors/wazuh.md
       - Telemetry: TELEMETRY.md
   - Integrations:
       - Overview: integrations/index.md

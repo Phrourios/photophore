@@ -151,17 +151,20 @@ def quarantine(path) -> None:
         ) from None
 
 
+def _encoded_size(text: str) -> int:
+    return len(text.encode("utf-8"))
+
+
 def _write_text(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, MODE_FILE)
-        os.chmod(tmp, MODE_FILE)
+        os.fchmod(fd, MODE_FILE)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(tmp, path)
-        os.chmod(path, MODE_FILE)
     except OSError as exc:
         raise StateError(f"{path} could not be written ({exc.strerror})") from None
 
@@ -178,7 +181,7 @@ def save(path, value: dict) -> None:
     rows = value.get("open")
     text = json.dumps(value, sort_keys=True)
     dropped = 0
-    while len(text) > MAX_STATE_BYTES and isinstance(rows, dict) and rows:
+    while _encoded_size(text) > MAX_STATE_BYTES and isinstance(rows, dict) and rows:
         ordered = sorted(rows.items(), key=lambda item: _last_seen(item[1]))
         step = max(1, len(rows) // 10)
         for key, _entry in ordered[:step]:
@@ -187,7 +190,7 @@ def save(path, value: dict) -> None:
         text = json.dumps(value, sort_keys=True)
     if dropped:
         _log(f"state: dropped {dropped} open rows to fit {MAX_STATE_BYTES} bytes")
-    if len(text) > MAX_STATE_BYTES:
+    if _encoded_size(text) > MAX_STATE_BYTES:
         raise StateError(f"state is larger than {MAX_STATE_BYTES} bytes")
     _write_text(Path(path), text)
 
