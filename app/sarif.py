@@ -30,7 +30,7 @@ RULES = {
             "A local AI service answers on a reachable port with no API key "
             "or sign-in. Anyone who can route to the port can use the model."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-exposed-noauth",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "error",
     },
     "PH-MCP-NOAUTH": {
@@ -41,7 +41,7 @@ RULES = {
             "A Model Context Protocol endpoint is reachable without an access "
             "key, so its tools can be called by anyone who can route to it."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-mcp-noauth",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "error",
     },
     "PH-AI-FLAG": {
@@ -52,7 +52,7 @@ RULES = {
             "The scanner raised a flag for an AI service. The flag code names "
             "the exact condition in the scanner's own rule set."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-ai-flag",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "warning",
     },
     "PH-AUTH-LOST": {
@@ -63,7 +63,7 @@ RULES = {
             "A service that required a key on an earlier scan now answers with "
             "none. A config change or a restart likely dropped the key."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-auth-lost",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "error",
     },
     "PH-MCP-TOOLS-CHANGED": {
@@ -74,7 +74,7 @@ RULES = {
             "An MCP server offers a different tool list than the last scan. "
             "New tools run with the server's privilege, so review them."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-mcp-tools-changed",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "warning",
     },
     "PH-MODEL-DIGEST-CHANGED": {
@@ -85,7 +85,7 @@ RULES = {
             "A model served under a tag has a new digest. A tag can be moved, "
             "so compare the digest against a trusted source."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-model-digest-changed",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "warning",
     },
     "PH-PORT-OPEN": {
@@ -96,7 +96,7 @@ RULES = {
             "A TCP port accepts connections that were closed on the last scan. "
             "Close it or block it when nothing needs it."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-port-open",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "note",
     },
     "PH-VULN-MATCH": {
@@ -107,7 +107,7 @@ RULES = {
             "A package version reachable on the network matches a public "
             "advisory. Update the package and restart the service."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-vuln-match",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "warning",
     },
     "PH-DECOY-HIT": {
@@ -118,7 +118,7 @@ RULES = {
             "Something on the network talked to a honeypot decoy. The captured "
             "request is attacker-controlled text; do not follow it."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-decoy-hit",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "note",
     },
     "PH-HOST-EXPOSURE": {
@@ -129,7 +129,7 @@ RULES = {
             "The local host sensor found a listening socket, a Docker publish "
             "or a firewall gap that exposes a service."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-host-exposure",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "warning",
     },
     "PH-EXT-FINDING": {
@@ -140,7 +140,7 @@ RULES = {
             "An out-of-process extension sensor sent a finding. The extension "
             "owns the rule; Photophore records and exports it."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-ext-finding",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "note",
     },
     "PH-FINDING": {
@@ -151,7 +151,7 @@ RULES = {
             "A finding whose kind and code have no dedicated rule. It is "
             "exported so it is not lost, but a rule should be added."
         )},
-        "helpUri": "https://photophore.dev/docs/SARIF.md#ph-finding",
+        "helpUri": "https://docs.photophore.dev/SARIF/",
         "defaultLevel": "note",
     },
 }
@@ -243,6 +243,14 @@ def _message(finding: dict) -> str:
     return f"{title} Fix: {fix}" if fix else title
 
 
+def _rule_descriptor(rule_id: str) -> dict:
+    """The SARIF shape of one rule: defaultConfiguration, not defaultLevel."""
+    rule = RULES[rule_id]
+    descriptor = {key: value for key, value in rule.items() if key != "defaultLevel"}
+    descriptor["defaultConfiguration"] = {"level": rule["defaultLevel"]}
+    return descriptor
+
+
 def to_sarif(findings, version: str = VERSION) -> dict:
     """Build a SARIF 2.1.0 log with one run for a list of findings."""
     rules = []
@@ -252,7 +260,7 @@ def to_sarif(findings, version: str = VERSION) -> dict:
         rule_id = rule_for(finding)
         if rule_id not in rule_index:
             rule_index[rule_id] = len(rules)
-            rules.append(RULES[rule_id])
+            rules.append(_rule_descriptor(rule_id))
         evidence = finding.get("evidence") or []
         results.append({
             "ruleId": rule_id,

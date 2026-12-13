@@ -40,7 +40,8 @@ a stable fingerprint from the finding key, and the finding properties:
 target, severity, state, fix, first seen, last seen and evidence event ids.
 
 Rules are listed in first-use order. Only the rules a run actually uses are
-included.
+included. Each rule carries a `defaultConfiguration.level` and a help link to
+this page.
 
 ## Level mapping
 
@@ -70,5 +71,6 @@ included.
 | `PH-FINDING` | any pair with no dedicated rule |
 
 The findings table stores a hashed key, not the code. The exporter rebuilds
-the key for the codes the derivation rules use to recover the code. A code it
-cannot name falls to `PH-FINDING`.
+the key for the codes the derivation rules use to recover the code. An
+unlabelled `ai.exposure` finding falls to `PH-AI-FLAG`; any other pair with no
+rule falls to `PH-FINDING`.

@@ -75,6 +75,12 @@ def test_sarif_top_level_keys(tmp_path):
     assert run["automationDetails"]["id"] == "photophore/findings"
     assert run["invocations"] == [{"executionSuccessful": True}]
 
+    rule = driver["rules"][0]
+    assert rule["id"] == "PH-EXPOSED-NOAUTH"
+    assert "defaultLevel" not in rule
+    assert rule["defaultConfiguration"] == {"level": "error"}
+    assert rule["helpUri"] == "https://docs.photophore.dev/SARIF/"
+
 
 def test_rule_mapping():
     cases = [
