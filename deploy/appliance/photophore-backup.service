@@ -29,6 +29,10 @@ LockPersonality=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
 SystemCallFilter=@system-service
+SystemCallArchitectures=native
+ProtectProc=invisible
+# Backup is a local copy: it needs no IP network.
+IPAddressDeny=any
 UMask=0077
 ReadWritePaths=/var/lib/photophore
 MemoryMax=128M
