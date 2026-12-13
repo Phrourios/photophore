@@ -17,7 +17,14 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from . import keystore
+
 SITE_ID = 1  # one site per instance; the column is there for later
+
+# A rotated sensor key keeps verifying for this long after the rotation, so
+# an operator can update the sensor without losing batches. See
+# docs/SECURITY.md, "Key wrapping and rotation".
+ROTATE_OVERLAP_SECONDS = 24 * 3600
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sites (
@@ -48,6 +55,18 @@ CREATE TABLE IF NOT EXISTS sensor_keys (
   key TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- Keys a rotation retired. Both the current key and an unexpired retired
+-- key verify during the overlap window; after it, only the current key
+-- does. Values here are wrapped like sensor_keys.key (app/keystore.py).
+CREATE TABLE IF NOT EXISTS sensor_key_retired (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
+  key TEXT NOT NULL,
+  rotated_at TEXT NOT NULL,
+  expires_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sensor_key_retired ON sensor_key_retired(sensor_pk, expires_at);
 
 CREATE TABLE IF NOT EXISTS sensor_nonces (
   sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
@@ -192,6 +211,43 @@ def init(conn: sqlite3.Connection) -> None:
         (SITE_ID, "home", now_iso()),
     )
     conn.commit()
+    migrate_wrapped(conn)
+
+
+def migrate_wrapped(conn: sqlite3.Connection) -> dict:
+    """Wrap every plaintext secret in one transaction. Returns the counts.
+
+    Runs at startup from init(). Idempotent: a value that already carries
+    the v1: prefix is left alone. Never logs or prints a value.
+    """
+    ks = keystore.get_store()
+    counts = {"sensor_keys": 0, "server_secret": 0, "user_secrets": 0}
+    for row in conn.execute("SELECT sensor_pk, key FROM sensor_keys").fetchall():
+        if keystore.is_wrapped(row["key"]):
+            continue
+        conn.execute(
+            "UPDATE sensor_keys SET key=? WHERE sensor_pk=?",
+            (ks.wrap(row["key"], f"sensor_key:{row['sensor_pk']}"), row["sensor_pk"]),
+        )
+        counts["sensor_keys"] += 1
+    row = conn.execute("SELECT value FROM settings WHERE key='server_secret'").fetchone()
+    if row is not None and not keystore.is_wrapped(row["value"]):
+        conn.execute(
+            "UPDATE settings SET value=? WHERE key='server_secret'",
+            (ks.wrap(row["value"], "server_secret"),),
+        )
+        counts["server_secret"] += 1
+    for row in conn.execute("SELECT user_id, name, value FROM user_secrets").fetchall():
+        if keystore.is_wrapped(row["value"]):
+            continue
+        conn.execute(
+            "UPDATE user_secrets SET value=? WHERE user_id=? AND name=?",
+            (ks.wrap(row["value"], f"user_secret:{row['user_id']}:{row['name']}"),
+             row["user_id"], row["name"]),
+        )
+        counts["user_secrets"] += 1
+    conn.commit()
+    return counts
 
 
 # ---------------------------------------------------------------- sensors
@@ -229,10 +285,59 @@ def register_sensor(conn, name: str, kind: str, label: str, sources: list[str], 
     )
     conn.execute(
         "INSERT INTO sensor_keys (sensor_pk, key, created_at) VALUES (?,?,?)",
-        (cur.lastrowid, key, now_iso()),
+        (cur.lastrowid, keystore.get_store().wrap(key, f"sensor_key:{cur.lastrowid}"), now_iso()),
     )
     conn.commit()
     return key
+
+
+def get_sensor(conn, sensor_pk: int):
+    return conn.execute("SELECT * FROM sensors WHERE id=?", (sensor_pk,)).fetchone()
+
+
+def rotate_sensor_key(conn, sensor_pk: int) -> str:
+    """Make a new key for one sensor and return it once, in the clear.
+
+    The old key moves to sensor_key_retired and keeps verifying for
+    ROTATE_OVERLAP_SECONDS, so an operator can update the sensor without
+    losing batches. Expired retired keys are dropped on every rotation.
+    Raises ValueError when the sensor is unknown or revoked.
+    """
+    if conn.execute("SELECT 1 FROM sensors WHERE id=? AND revoked_at IS NULL", (sensor_pk,)).fetchone() is None:
+        raise ValueError("no active sensor with that id")
+    current = conn.execute(
+        "SELECT key FROM sensor_keys WHERE sensor_pk=?", (sensor_pk,)
+    ).fetchone()
+    if current is None:
+        raise ValueError("that sensor has no key")
+    new_key = secrets.token_urlsafe(32)
+    now = time.time()
+    conn.execute(
+        "INSERT INTO sensor_key_retired (sensor_pk, key, rotated_at, expires_at) VALUES (?,?,?,?)",
+        (sensor_pk, current["key"], now_iso(), now + ROTATE_OVERLAP_SECONDS),
+    )
+    conn.execute(
+        "UPDATE sensor_keys SET key=?, created_at=? WHERE sensor_pk=?",
+        (keystore.get_store().wrap(new_key, f"sensor_key:{sensor_pk}"), now_iso(), sensor_pk),
+    )
+    conn.execute("DELETE FROM sensor_key_retired WHERE expires_at<=?", (now,))
+    conn.commit()
+    return new_key
+
+
+def key_candidates(conn, sensor) -> list[str]:
+    """The keys that may verify one sensor's batches: the current key first,
+    then every retired key still inside its overlap window. Values come back
+    unwrapped, for signing.check only; never store or log them."""
+    keys = [sensor["key"]]
+    rows = conn.execute(
+        "SELECT key FROM sensor_key_retired WHERE sensor_pk=? AND expires_at>? ORDER BY id",
+        (sensor["id"], time.time()),
+    ).fetchall()
+    ks = keystore.get_store()
+    for row in rows:
+        keys.append(ks.unwrap(row["key"], f"sensor_key:{sensor['id']}"))
+    return keys
 
 
 def revoke_sensor(conn, sensor_pk: int) -> None:
@@ -248,12 +353,19 @@ def list_sensors(conn):
 
 
 def active_sensor(conn, name: str):
-    """The sensor row plus its key, or None when unknown or revoked."""
-    return conn.execute(
+    """The sensor row plus its unwrapped key, or None when unknown or
+    revoked. Raises keystore.KeystoreError when the stored key is not
+    wrapped: plaintext secrets are not accepted after migration."""
+    row = conn.execute(
         "SELECT s.*, k.key FROM sensors s JOIN sensor_keys k ON k.sensor_pk=s.id "
         "WHERE s.name=? AND s.revoked_at IS NULL",
         (name,),
     ).fetchone()
+    if row is None:
+        return None
+    sensor = dict(row)
+    sensor["key"] = keystore.get_store().unwrap(row["key"], f"sensor_key:{row['id']}")
+    return sensor
 
 
 def source_allowed(sensor, address: str) -> bool:

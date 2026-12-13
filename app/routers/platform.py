@@ -95,6 +95,25 @@ def sensors_revoke(request: Request, sensor_pk: int, csrf: str = Form("")):
     return RedirectResponse("/sensors", status_code=303)
 
 
+@router.post("/sensors/{sensor_pk}/rotate", response_class=HTMLResponse)
+def sensors_rotate(request: Request, sensor_pk: int, csrf: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    try:
+        key = store.rotate_sensor_key(auth.conn, sensor_pk)
+    except ValueError:
+        return Response(status_code=404)
+    sensor = store.get_sensor(auth.conn, sensor_pk)
+    return _sensors_page(request, auth, new_key={
+        "name": sensor["name"] if sensor else str(sensor_pk),
+        "key": key,
+        "rotated": True,
+    }, overlap_hours=store.ROTATE_OVERLAP_SECONDS // 3600)
+
+
 @router.post("/sensors/metrics-token", response_class=HTMLResponse)
 def sensors_metrics_token(request: Request, csrf: str = Form("")):
     auth, deny = _admin(request)
