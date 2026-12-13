@@ -87,6 +87,20 @@ The wordmark is `PHOTOPHORE`, set in the stack above, weight 600, tracking
 - Do not write the name in lowercase or with a camel case variant; it is
   `Photophore` in prose and `PHOTOPHORE` as the wordmark.
 
+## Icons
+
+`favicon.svg` is the one source for every app icon. `scripts/build_icons.sh`
+renders the favicon (16, 32 and 48 in one `favicon.ico`), the SVG favicon, the
+180 px touch icon and the 192, 512 and maskable 512 PNGs into `static/icons/`.
+It also copies a 512 px PNG to `deploy/community-scripts/photophore.png` and
+the touch icon to `web/assets/`.
+
+- The mark is the short line and the lure dot on base `#050d1a`.
+- The maskable icon keeps the mark inside the 80 percent safe zone, on the
+  same base color, so Android can mask it without cropping the mark.
+- The console theme color is `#050d1a`, the same value as the base.
+- Do not change an icon by hand. Change `favicon.svg` and run the script.
+
 ## Voice
 
 Calm and technical. Short sentences. Say what happens and the number. No hype
