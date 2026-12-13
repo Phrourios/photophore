@@ -1420,7 +1420,7 @@ summary:hover {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .mobile-list {
     overflow: visible;
     border: 0;
