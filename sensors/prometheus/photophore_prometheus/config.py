@@ -3,8 +3,10 @@
 The hub key stays in its file; the SDK reads it when it signs. The optional
 Prometheus bearer token is read here and held for the process lifetime, and
 it is excluded from the dataclass repr, so a debug print cannot leak it.
+Both secret files must be mode 0600 or stricter.
 """
 import re
+import stat
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +16,10 @@ SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
 CHECK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 SEVERITIES = ("info", "low", "medium", "high")
 MAX_CHECKS = 50
-MAX_TOKEN = 4096
+MAX_KEY_BYTES = 8192
+MAX_TOKEN_BYTES = 4096
+MAX_URL = 512
+LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
 
 
 @dataclass
@@ -51,12 +56,26 @@ def _absolute(value, name: str) -> Path:
     return path
 
 
-def _read_secret(value, name: str) -> str:
+def _read_secret(value, name: str, limit: int) -> str:
     path = _absolute(value, name)
     try:
-        text = path.read_text(encoding="utf-8").strip()
+        mode = path.stat().st_mode
     except OSError as exc:
         raise ValueError(f"{name} {path} cannot be read ({exc.strerror or exc})") from None
+    if stat.S_IMODE(mode) & 0o077:
+        raise ValueError(f"{name} {path} must not be readable by group or others "
+                         "(mode 600 or stricter)")
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read(limit + 1)
+    except OSError as exc:
+        raise ValueError(f"{name} {path} cannot be read ({exc.strerror or exc})") from None
+    if len(data) > limit:
+        raise ValueError(f"{name} {path} is larger than {limit} bytes")
+    try:
+        text = data.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        raise ValueError(f"{name} {path} is not UTF-8 text") from None
     if not text:
         raise ValueError(f"{name} {path} is empty")
     return text
@@ -64,6 +83,8 @@ def _read_secret(value, name: str) -> str:
 
 def _base_url(value, name: str) -> str:
     text = str(value or "").rstrip("/")
+    if len(text) > MAX_URL:
+        raise ValueError(f"{name} must be at most {MAX_URL} characters")
     parts = urlsplit(text)
     if parts.scheme not in ("https", "http") or not parts.hostname:
         raise ValueError(f"{name} must be an http or https URL")
@@ -72,6 +93,10 @@ def _base_url(value, name: str) -> str:
     if parts.query or parts.fragment:
         raise ValueError(f"{name} must not carry a query or fragment")
     return text
+
+
+def _loopback(hostname) -> bool:
+    return (hostname or "").lower() in LOOPBACK_HOSTS
 
 
 def _bounded_int(value, name: str, low: int, high: int, unit: str = "") -> int:
@@ -97,14 +122,15 @@ def _bounded_float(value, name: str, low: float, high: float) -> float:
 
 def _checks(entries) -> tuple[Check, ...]:
     if not isinstance(entries, list):
-        raise ValueError("[[check]] must be a list of tables")
+        # One error type for every config fault, so main reports it the same way.
+        raise ValueError("[[check]] must be a list of tables")  # noqa: TRY004
     if len(entries) > MAX_CHECKS:
         raise ValueError(f"at most {MAX_CHECKS} [[check]] entries are allowed")
     checks: list[Check] = []
     names: set[str] = set()
     for entry in entries:
         if not isinstance(entry, dict):
-            raise ValueError("each [[check]] must be a table")
+            raise ValueError("each [[check]] must be a table")  # noqa: TRY004
         name = str(entry.get("name", "")).strip()
         if not CHECK_NAME_RE.match(name):
             raise ValueError("[[check]].name must be 1 to 40 of a-z, 0-9 and -, "
@@ -136,7 +162,7 @@ def load(path: str | Path) -> Config:
     data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
     sensor, prom = data.get("sensor", {}), data.get("prometheus", {})
     if not isinstance(sensor, dict) or not isinstance(prom, dict):
-        raise ValueError("[sensor] and [prometheus] must be tables")
+        raise ValueError("[sensor] and [prometheus] must be tables")  # noqa: TRY004
 
     name = str(sensor.get("name", "")).strip()
     if not SENSOR_NAME_RE.match(name):
@@ -145,23 +171,27 @@ def load(path: str | Path) -> Config:
     if not sensor.get("key_file"):
         raise ValueError("sensor.key_file is required")
     key_file = _absolute(sensor["key_file"], "sensor.key_file")
-    _read_secret(key_file, "sensor.key_file")
+    _read_secret(key_file, "sensor.key_file", MAX_KEY_BYTES)
+
+    base_url = _base_url(prom.get("base_url"), "prometheus.base_url")
+    base_parts = urlsplit(base_url)
 
     token = None
     token_file = prom.get("token_file")
     if token_file:
-        token = _read_secret(token_file, "prometheus.token_file")
+        token = _read_secret(token_file, "prometheus.token_file", MAX_TOKEN_BYTES)
         if any(ord(ch) < 0x20 or ord(ch) == 0x7f for ch in token):
             raise ValueError("prometheus.token_file must hold one token without "
                              "control characters")
-        if len(token) > MAX_TOKEN:
-            raise ValueError(f"prometheus.token_file must hold at most {MAX_TOKEN} characters")
+        if base_parts.scheme != "https" and not _loopback(base_parts.hostname):
+            raise ValueError("prometheus.base_url must be https when token_file is "
+                             "set, except on a loopback host")
 
     return Config(
         sensor_name=name,
         hub_url=_base_url(sensor.get("hub_url"), "sensor.hub_url"),
         key_file=key_file,
-        base_url=_base_url(prom.get("base_url"), "prometheus.base_url"),
+        base_url=base_url,
         state_dir=_absolute(sensor.get("state_dir", "/var/lib/photophore-prometheus"),
                             "sensor.state_dir"),
         token=token,

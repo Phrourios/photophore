@@ -86,11 +86,21 @@ def normalise(raw) -> dict:
 
 
 def load(path) -> dict:
+    path = Path(path)
     try:
-        text = Path(path).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
         return initial()
-    if len(text) > MAX_STATE_BYTES:
+    try:
+        with os.fdopen(fd, "rb") as handle:
+            data = handle.read(MAX_STATE_BYTES + 1)
+    except OSError:
+        return initial()
+    if len(data) > MAX_STATE_BYTES:
+        return initial()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
         return initial()
     try:
         raw = json.loads(text)

@@ -43,7 +43,9 @@ that cannot reach Prometheus.
 
 A target that leaves the active list keeps its state for `stale_after_s`.
 After that the bridge clears an open finding and drops the row, so a removed
-target cannot leave a stale finding in the hub.
+target cannot leave a stale finding in the hub. While the target list is
+capped, the bridge defers stale clearing: a target missing only because of
+the cap must not lose its open finding.
 
 ## Install
 
@@ -91,16 +93,19 @@ written to state, the outbox or a log line.
 
 ## Limits
 
-- 5000 active targets per poll. Targets past the cap are not watched and the
-  bridge prints that the list was capped.
+- 5000 active targets per poll, in the order Prometheus returns them. Targets
+  past the cap are not watched, and the bridge prints that the list was
+  capped and defers stale clearing.
 - 100 results per check. When a query returns more, the bridge skips clears
   for that check for the pass, because a result may sit outside the cap.
 - 50 `[[check]]` entries, 4096 characters per query.
 - 8 MiB per HTTP response and 8 MiB for the state file. A larger answer or
   file is refused or ignored.
-- 20000 queued events by default (`max_outbox`). The cap drops the oldest
-  queued events and prints how many went.
-- One request timeout, 1 to 60 seconds. A pass can take up to
+- 20000 queued events by default (`max_outbox`). Above the cap the bridge
+  drops the oldest findings first and keeps `ext.clear` events as long as
+  the cap allows, so a trim does not leave a resolved finding open. It
+  prints how many events went.
+- One total deadline per request, 1 to 60 seconds. A pass can take up to
   `timeout_s * (1 + number of checks)`.
 
 ## Security
@@ -108,19 +113,34 @@ written to state, the outbox or a log line.
 The bridge treats every Prometheus response as untrusted.
 
 - Redirects are refused, so a compromised Prometheus cannot point the bridge
-  at another host. Only `http` and `https` base URLs are accepted, and a base
-  URL with credentials, a query or a fragment is rejected.
-- TLS verification stays on. There is no option to turn it off.
-- Response bodies are capped before parsing. Malformed JSON, deep nesting, a
-  non-success status and a non-JSON body become one `prometheus-unreachable`
-  finding; they do not raise out of a poll.
-- Label text is stripped of control characters and bounded to 120 characters
-  per label. A target label is at most 256 characters, the hub's limit.
-- State files use fixed names inside `state_dir`, are written through an
-  exclusive no-follow temp file, and are parsed with type and size checks.
-  Make `state_dir` mode 0700 and owned by the sensor user.
-- The token is read from a file, checked for control characters, and sent
-  only as a request header to the configured base URL.
+  at another host. Only `http` and `https` base URLs are accepted, the URL
+  is limited to 512 characters, and a URL with credentials, a query or a
+  fragment is rejected.
+- Environment proxies are ignored. A local Prometheus read never goes
+  through `HTTP_PROXY` or `HTTPS_PROXY`.
+- TLS verification stays on. There is no option to turn it off. A
+  `token_file` requires `https`, except for `127.0.0.1`, `::1` and
+  `localhost`..
+- Response bodies are capped before parsing, and a `Content-Length` above
+  the cap is refused before any body is read. Reads run against one
+  monotonic deadline, so a server cannot hold a pass open by trickling data.
+  Malformed JSON, deep nesting, a non-success status and a non-JSON body
+  become one `prometheus-unreachable` finding; they do not raise out of a
+  poll.
+- Label text loses Unicode `Cc` and `Cf` characters, such as U+202E, and
+  lone surrogates, and is bounded to 120 characters per label. A target label is at most 256
+  characters, the hub's limit. Two long labels that differ at the end get
+  distinct targets: the readable prefix is followed by a digest of the full
+  raw labels.
+- State files use fixed names inside `state_dir`, are opened with
+  `O_NOFOLLOW`, read at most `MAX_STATE_BYTES + 1`, and written through an
+  exclusive no-follow temp file. A symlinked, oversized or malformed state
+  file loads as a clean state. Make `state_dir` mode 0700 and owned by the
+  sensor user.
+- The hub key and the token are read from files that must be mode 0600 or
+  stricter. The key is capped at 8192 bytes and the token at 4096 bytes
+  before parsing. The token is checked for control characters and sent only
+  as a request header to the configured base URL.
 - No shell, no subprocess, no eval, no code from a response.
 
 Known limits: a hostile Prometheus can stall one request for `timeout_s`, and
@@ -138,5 +158,7 @@ python3 -m pytest -q tests/test_prometheus_bridge.py
 The tests use a loopback fake Prometheus and a stub hub. They cover config
 validation, the failure threshold, recovery, `unknown`, an outage and its
 clear, the bearer header, check findings and the cap, malformed and oversized
-responses, a redirect, a missing token file, a failed state write and a
-restart.
+responses, a redirect, a missing token file, a failed state write, a
+restart, long-label collisions, a capped target list, a slow body, a
+symlinked state file, secret file modes and sizes, the plain-HTTP token rule,
+environment proxies and a trim that keeps a clear.

@@ -5,6 +5,7 @@ Offline only. A loopback fake Prometheus answers; a stub hub records events.
 import json
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -13,10 +14,10 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sensors" / "prometheus"))
 
-from photophore_prometheus import client as clientmod  # noqa: E402
-from photophore_prometheus import config as cfgmod  # noqa: E402
-from photophore_prometheus import state  # noqa: E402
-from photophore_prometheus.__main__ import main, run_pass, trim_outbox  # noqa: E402
+from photophore_prometheus import client as clientmod
+from photophore_prometheus import config as cfgmod
+from photophore_prometheus import state
+from photophore_prometheus.__main__ import main, run_pass, trim_outbox
 
 TARGET = "node@10.0.0.5:9100"
 
@@ -45,6 +46,9 @@ class Prom:
         self.status = 200
         self.query_status = None
         self.redirect = False
+        self.slow = False
+        self.announce = None
+        self.no_length = False
         self.requests = []
         owner = self
 
@@ -70,6 +74,32 @@ class Prom:
             request.send_response(302)
             request.send_header("Location", "/api/v1/targets")
             request.end_headers()
+            return
+        if self.announce:
+            request.send_response(200)
+            request.send_header("Content-Length", str(self.announce))
+            request.end_headers()
+            return
+        if self.slow:
+            request.send_response(200)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Content-Length", "100000")
+            request.end_headers()
+            try:
+                for _ in range(200):
+                    request.wfile.write(b"x" * 1024)
+                    request.wfile.flush()
+                    time.sleep(0.03)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        if self.no_length:
+            body = self.raw or b"x" * 200
+            request.send_response(200)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Connection", "close")
+            request.end_headers()
+            request.wfile.write(body)
             return
         if self.raw is not None:
             body = self.raw
@@ -128,6 +158,7 @@ def server():
 def base_text(tmp_path):
     key = tmp_path / "key"
     key.write_text("hub-key", encoding="utf-8")
+    key.chmod(0o600)
     return f"""
 [sensor]
 name = "prometheus-1"
@@ -153,7 +184,9 @@ def load_config(tmp_path, text):
 
 def make_config(tmp_path, server, **prom):
     text = base_text(tmp_path).replace("http://127.0.0.1:9090", server.url)
-    defaults = {"min_failures": "min_failures = 3", "stale_after_s": "stale_after_s = 60"}
+    defaults = {"min_failures": "min_failures = 3",
+                "stale_after_s": "stale_after_s = 60",
+                "timeout_s": "timeout_s = 5.0"}
     for field, value in prom.items():
         text = text.replace(defaults[field], f"{field} = {value}")
     return load_config(tmp_path, text)
@@ -183,6 +216,7 @@ def poll(cfg, hub, now):
 def test_config_reads_checks_and_hides_secrets(tmp_path):
     token = tmp_path / "token"
     token.write_text("s3cr3t-token\n", encoding="utf-8")
+    token.chmod(0o600)
     text = base_text(tmp_path) + f'token_file = "{token}"\n'
     text = make_check(text, name="load-high", query="node_load1 > 8",
                       title="Load is high", fix="Lower the load.", severity="medium")
@@ -337,9 +371,86 @@ def test_target_labels_are_bounded_and_control_characters_removed(tmp_path, serv
     server.targets = targets_payload((job, "i" * 400, "down"))
     poll(cfg, hub, now=1300.0)
     event = findings(hub)[0]
-    assert event["target"] == "j" * 120 + "@" + "i" * 120
+    assert event["target"].startswith("j" * 120 + "@" + "i" * 120 + "-")
+    assert len(event["target"]) <= 256
     assert "\x00" not in event["target"]
     assert "\x00" not in event["data"]["title"]
+
+
+
+def test_long_labels_that_differ_at_the_end_do_not_collide(tmp_path, server):
+    cfg = make_config(tmp_path, server, min_failures=1)
+    hub = Hub()
+    job_a = "j" * 400 + "A"
+    job_b = "j" * 400 + "B"
+    server.targets = targets_payload((job_a, "same-instance", "up"),
+                                     (job_b, "same-instance", "up"))
+    poll(cfg, hub, now=1000.0)
+    server.targets = targets_payload((job_a, "same-instance", "down"),
+                                     (job_b, "same-instance", "down"))
+    poll(cfg, hub, now=1300.0)
+    keys = [event["target"] for event in findings(hub)]
+    assert len(keys) == 2
+    assert len(set(keys)) == 2
+
+
+def test_format_characters_are_removed_from_labels(tmp_path, server):
+    cfg = make_config(tmp_path, server, min_failures=1)
+    hub = Hub()
+    server.targets = targets_payload(("job", "node\u202edrowssap\ud800x", "up"))
+    poll(cfg, hub, now=1000.0)
+    server.targets = targets_payload(("job", "node\u202edrowssap\ud800x", "down"))
+    poll(cfg, hub, now=1300.0)
+    assert findings(hub)[0]["target"] == "job@nodedrowssapx"
+
+
+def test_a_capped_list_does_not_clear_unseen_targets(tmp_path, server, monkeypatch):
+    cfg = make_config(tmp_path, server, min_failures=1, stale_after_s=60)
+    hub = Hub()
+    server.targets = targets_payload(("node", "10.0.0.5:9100", "up"))
+    poll(cfg, hub, now=1000.0)
+    server.targets = targets_payload(("node", "10.0.0.5:9100", "down"))
+    poll(cfg, hub, now=1300.0)
+    assert len(findings(hub)) == 1
+
+    monkeypatch.setattr(clientmod, "MAX_TARGETS", 1)
+    server.targets = targets_payload(("aaa", "1", "up"), ("node", "10.0.0.5:9100", "down"))
+    result = poll(cfg, hub, now=5000.0)
+    assert result["truncated_targets"] is True
+    assert clears(hub) == []
+    saved = state.load(cfg.state_dir / state.STATE_NAME)
+    assert saved["targets"][TARGET]["alerting"] is True
+
+
+def test_a_slow_body_is_cut_at_the_deadline(tmp_path, server):
+    cfg = make_config(tmp_path, server, timeout_s=1.0)
+    server.slow = True
+    started = time.monotonic()
+    result = poll(cfg, Hub(), now=1000.0)
+    elapsed = time.monotonic() - started
+    assert result["source_down"] is True
+    assert "took longer than 1s" in result["source"]
+    assert elapsed < 2.0
+
+
+def test_an_announced_oversized_body_is_refused_before_reading(tmp_path, server):
+    cfg = make_config(tmp_path, server)
+    server.announce = 10_000_000
+    result = poll(cfg, Hub(), now=1000.0)
+    assert "announced 10000000 bytes" in result["source"]
+
+
+def test_environment_proxies_are_ignored(tmp_path, server, monkeypatch):
+    cfg = make_config(tmp_path, server)
+    server.targets = targets_payload(("node", "10.0.0.5:9100", "up"))
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    result = poll(cfg, Hub(), now=1000.0)
+    assert result["source_down"] is False
+    assert result["targets"] == 1
+    assert len(server.requests) == 1
 
 
 def test_the_target_list_is_capped(tmp_path, server, monkeypatch):
@@ -390,10 +501,11 @@ def test_malformed_json_is_a_source_outage(tmp_path, server):
 def test_oversized_response_is_refused(tmp_path, server, monkeypatch):
     monkeypatch.setattr(clientmod, "MAX_BODY", 64)
     cfg = make_config(tmp_path, server)
+    server.no_length = True
     server.raw = b"x" * 200
     result = poll(cfg, Hub(), now=1000.0)
     assert result["source_down"] is True
-    assert "more than 64 bytes" in result["source"]
+    assert "answered more than 64 bytes" in result["source"]
 
 
 def test_a_redirect_is_not_followed(tmp_path, server):
@@ -410,6 +522,7 @@ def test_a_redirect_is_not_followed(tmp_path, server):
 def test_bearer_token_is_sent_as_a_header_and_never_printed(tmp_path, server, capsys):
     token = tmp_path / "token"
     token.write_text("tok-value-123", encoding="utf-8")
+    token.chmod(0o600)
     text = base_text(tmp_path).replace("http://127.0.0.1:9090", server.url)
     text += f'token_file = "{token}"\n'
     cfg = load_config(tmp_path, text)
@@ -430,8 +543,8 @@ def test_bearer_token_is_sent_as_a_header_and_never_printed(tmp_path, server, ca
 
 # ---------------------------------------------------------- optional checks
 
-CHECK = dict(name="load-high", query="node_load1 > 8", title="Load is high",
-             fix="Lower the load on this host.", severity="medium")
+CHECK = {"name": "load-high", "query": "node_load1 > 8", "title": "Load is high",
+         "fix": "Lower the load on this host.", "severity": "medium"}
 
 
 def check_config(tmp_path, server, **values):
@@ -443,6 +556,8 @@ def test_a_check_opens_one_finding_per_result_identity(tmp_path, server):
     cfg = check_config(tmp_path, server)
     server.targets = targets_payload(("node", "10.0.0.5:9100", "up"))
     server.query_response = vector({"instance": "a"}, {"instance": "b"})
+    server.query_response["data"]["result"] += [
+        "junk", {"metric": None, "value": [0, "1"]}]
     hub = Hub()
     poll(cfg, hub, now=1000.0)
     codes = [event["data"]["code"] for event in findings(hub)]
@@ -524,6 +639,14 @@ def test_corrupt_state_loads_to_a_safe_baseline(tmp_path, server):
     assert findings(hub) == []
 
 
+def test_a_symlinked_state_file_is_ignored(tmp_path):
+    real = tmp_path / "real.json"
+    real.write_text('{"baseline": true}', encoding="utf-8")
+    link = tmp_path / "prometheus-state.json"
+    link.symlink_to(real)
+    assert state.load(link) == state.initial()
+
+
 def test_an_oversized_state_file_is_ignored(tmp_path, monkeypatch):
     monkeypatch.setattr(state, "MAX_STATE_BYTES", 32)
     path = tmp_path / "prometheus-state.json"
@@ -550,12 +673,73 @@ def test_main_reports_a_failed_write_with_exit_one(tmp_path, server, capsys):
     blocked.write_text("not a directory", encoding="utf-8")
     key = tmp_path / "key"
     key.write_text("hub-key", encoding="utf-8")
+    key.chmod(0o600)
     path = tmp_path / "prometheus.toml"
     path.write_text(base_text(tmp_path)
                     .replace(f"{tmp_path / 'state'}", str(blocked))
                     .replace("http://127.0.0.1:9090", server.url), encoding="utf-8")
     assert main(["--config", str(path), "run"]) == 1
     assert "photophore-prometheus:" in capsys.readouterr().err
+
+
+def test_secret_files_must_not_be_group_or_world_readable(tmp_path):
+    text = base_text(tmp_path)
+    (tmp_path / "key").chmod(0o644)
+    with pytest.raises(ValueError, match="must not be readable by group or others"):
+        load_config(tmp_path, text)
+
+    token = tmp_path / "token"
+    token.write_text("tok", encoding="utf-8")
+    token.chmod(0o640)
+    with pytest.raises(ValueError, match="prometheus.token_file .* must not be "
+                                         "readable by group or others"):
+        load_config(tmp_path, base_text(tmp_path) + f'token_file = "{token}"\n')
+
+
+def test_secret_files_are_size_capped(tmp_path):
+    text = base_text(tmp_path)
+    (tmp_path / "key").write_bytes(b"k" * 9000)
+    (tmp_path / "key").chmod(0o600)
+    with pytest.raises(ValueError, match="is larger than 8192 bytes"):
+        load_config(tmp_path, text)
+
+    token = tmp_path / "token"
+    token.write_bytes(b"t" * 5000)
+    token.chmod(0o600)
+    with pytest.raises(ValueError, match="is larger than 4096 bytes"):
+        load_config(tmp_path, base_text(tmp_path) + f'token_file = "{token}"\n')
+
+
+def test_a_token_over_plain_http_is_refused_off_loopback(tmp_path):
+    token = tmp_path / "token"
+    token.write_text("tok", encoding="utf-8")
+    token.chmod(0o600)
+    text = base_text(tmp_path).replace("http://127.0.0.1:9090", "http://192.168.1.10:9090")
+    with pytest.raises(ValueError, match="must be https when token_file is set"):
+        load_config(tmp_path, text + f'token_file = "{token}"\n')
+
+
+def test_config_rejects_a_long_base_url(tmp_path):
+    text = base_text(tmp_path).replace("http://127.0.0.1:9090",
+                                       "http://h/" + "a" * 600)
+    with pytest.raises(ValueError, match="must be at most 512 characters"):
+        load_config(tmp_path, text)
+
+
+def test_trim_outbox_keeps_a_clear_event(tmp_path):
+    outbox = tmp_path / "outbox.jsonl"
+    events = [
+        {"event_id": "a", "kind": "ext.finding"},
+        {"event_id": "b", "kind": "ext.clear"},
+        {"event_id": "c", "kind": "ext.finding"},
+        {"event_id": "d", "kind": "ext.finding"},
+        {"event_id": "e", "kind": "ext.finding"},
+    ]
+    outbox.write_text("".join(json.dumps(event) + "\n" for event in events),
+                      encoding="utf-8")
+    assert trim_outbox(outbox, 3) == 2
+    kept = [json.loads(line)["event_id"] for line in outbox.read_text().splitlines()]
+    assert kept == ["b", "d", "e"]
 
 
 def test_trim_outbox_keeps_the_newest_events(tmp_path):

@@ -12,6 +12,7 @@ the SDK outbox and out in signed batches. The bridge opens no listening port.
 """
 import argparse
 import collections
+import json
 import sys
 import time
 from pathlib import Path
@@ -62,8 +63,10 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
         hub.clear(cfg.base_url, SOURCE_CODE)
         st["source_down"] = False
         clears += 1
-    if prom.truncated_targets:
-        log("photophore-prometheus: target list capped; later targets are not watched")
+    targets_truncated = bool(getattr(prom, "truncated_targets", False))
+    if targets_truncated:
+        log("photophore-prometheus: target list capped; later targets are not "
+            "watched and stale clearing is deferred")
 
     seen = {row["key"]: row for row in targets}
     baseline = not st["baseline"]
@@ -97,17 +100,18 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
             st["targets"][key] = row
 
     stale_removed = 0
-    for key in sorted(st["targets"]):
-        if key in seen:
-            continue
-        row = st["targets"][key]
-        if now - float(row.get("last_seen", now)) < cfg.stale_after_s:
-            continue
-        if row.get("alerting"):
-            hub.clear(key, TARGET_CODE)
-            clears += 1
-        del st["targets"][key]
-        stale_removed += 1
+    if not targets_truncated:
+        for key in sorted(st["targets"]):
+            if key in seen:
+                continue
+            row = st["targets"][key]
+            if now - float(row.get("last_seen", now)) < cfg.stale_after_s:
+                continue
+            if row.get("alerting"):
+                hub.clear(key, TARGET_CODE)
+                clears += 1
+            del st["targets"][key]
+            stale_removed += 1
 
     configured = {check.name for check in cfg.checks}
     for old in sorted(set(st["checks"]) - configured):
@@ -117,7 +121,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
 
     for check in cfg.checks:
         try:
-            metrics, truncated = prom.query(check.query)
+            metrics, check_truncated = prom.query(check.query)
         except PrometheusError as exc:
             errors.append(f"check {check.name}: {exc}")
             continue
@@ -128,7 +132,7 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
                 hub.finding(cfg.base_url, f"prom-check-{check.name}-{identity}",
                             check.title, check.fix, severity=check.severity)
                 findings += 1
-        if truncated:
+        if check_truncated:
             current_state = sorted(previous | set(current))
             if len(current) > len(previous):
                 log(f"photophore-prometheus: check {check.name} returned more than "
@@ -145,25 +149,45 @@ def run_pass(cfg, hub, prom=None, now: float | None = None, log=print) -> dict:
     return {"targets": len(seen), "checks": len(cfg.checks), "findings": findings,
             "clears": clears, "errors": errors, "source_down": False,
             "baseline": baseline, "source": "", "stale_removed": stale_removed,
-            "truncated_targets": bool(getattr(prom, "truncated_targets", False))}
+            "truncated_targets": targets_truncated}
 
 
 def trim_outbox(path: Path, max_events: int) -> int:
-    """Drop the oldest queued events above the cap. Returns how many went."""
-    kept: collections.deque[str] = collections.deque(maxlen=max_events)
+    """Drop events above the cap, keeping clears as long as the cap allows.
+
+    A dropped clear would leave a resolved finding open, so clears win over
+    findings of the same age. Returns how many events went.
+    """
+    clears: collections.deque[tuple[int, str]] = collections.deque(maxlen=max_events)
+    others: collections.deque[tuple[int, str]] = collections.deque(maxlen=max_events)
     total = 0
     try:
         with open(path, encoding="utf-8") as handle:
             for line in handle:
-                if line.strip():
-                    kept.append(line.rstrip("\n"))
-                    total += 1
+                text = line.rstrip("\n")
+                if not text.strip():
+                    continue
+                index = total
+                total += 1
+                try:
+                    serious = json.loads(text).get("kind") == "ext.clear"
+                except (ValueError, AttributeError):
+                    serious = False
+                if serious:
+                    clears.append((index, text))
+                else:
+                    others.append((index, text))
     except (OSError, UnicodeDecodeError):
         return 0
     if total <= max_events:
         return 0
-    state.atomic_write(path, "\n".join(kept) + "\n")
-    return total - max_events
+    room = max_events - len(clears)
+    kept = list(clears)
+    if room > 0:
+        kept.extend(list(others)[-room:])
+    kept.sort()
+    state.atomic_write(path, "\n".join(line for _, line in kept) + "\n")
+    return total - len(kept)
 
 
 def main(argv=None) -> int:
@@ -207,7 +231,7 @@ def main(argv=None) -> int:
             print(f"photophore-prometheus: {result['targets']} targets, "
                   f"{result['findings']} findings, {result['clears']} clears, "
                   f"{sent['sent']} pushed, {sent['pending']} waiting", flush=True)
-        except Exception as exc:  # keep the loop alive; the next pass may work
+        except Exception as exc:  # noqa: BLE001 - the loop must survive a pass
             print(f"photophore-prometheus: pass failed ({type(exc).__name__}: {exc}); "
                   f"retrying in {cfg.interval_s}s", file=sys.stderr, flush=True)
         time.sleep(cfg.interval_s)
