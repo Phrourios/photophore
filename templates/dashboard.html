@@ -142,6 +142,24 @@
     <button id="pw-save" type="button">Change password</button>
     <span id="pw-status" class="muted"></span>
   </div>
+  {% if auth.is_admin and locked_users %}
+  <div class="card">
+    <h2>Locked sign-ins</h2>
+    <p class="muted">These accounts failed too many sign-ins in the last 15 minutes.</p>
+    <ul class="plain">
+      {% for u in locked_users %}
+      <li>
+        <code>{{ u.username }}</code> <span class="muted">{{ u.c }} failures</span>
+        <form method="post" action="/admin/unlock" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="username" value="{{ u.username }}">
+          <button type="submit">Unlock</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <div class="card">
     <h2>What leaves this instance</h2>
     <p class="muted">The server only calls these hosts, and every call is logged:</p>
@@ -154,7 +172,7 @@
     </ul>
   </div>
 </div>
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 document.getElementById("pw-save").addEventListener("click", async () => {
   const resp = await fetch("/api/account/password", {
     method: "POST",

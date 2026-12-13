@@ -51,6 +51,6 @@
     <button id="copy-letter" type="button">Copy letter</button>
   </div>
 </div>
-<script>const CSRF = "{{ csrf }}";</script>
+<script nonce="{{ request.state.csp_nonce }}">const CSRF = "{{ csrf }}";</script>
 <script src="/static/js/optout.js"></script>
 {% endblock %}

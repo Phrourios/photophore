@@ -24,12 +24,18 @@ def client(tmp_path, monkeypatch):
         yield c
 
 
+def setup_token(client):
+    """The one-time first-run token the app issued at startup."""
+    return client.app.state.setup_token
+
+
 @pytest.fixture()
 def admin_client(client):
     """A client that has finished first-run setup and is signed in as admin."""
     r = client.post(
         "/setup",
-        data={"username": "admin", "password": "correct horse battery", "confirm": "correct horse battery"},
+        data={"username": "admin", "password": "correct horse battery",
+              "confirm": "correct horse battery", "token": setup_token(client)},
         follow_redirects=False,
     )
     assert r.status_code == 303
