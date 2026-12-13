@@ -59,8 +59,11 @@ def _push(client: Client, sender=None) -> int:
     except state.StateError as exc:
         _error(f"push failed ({exc})")
         return EXIT_STATE
-    except (OSError, ValueError, TypeError) as exc:
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         _error(f"push failed ({type(exc).__name__})")
+        return EXIT_PUSH
+    if not isinstance(result, dict):
+        _error("push failed (bad hub answer)")
         return EXIT_PUSH
     if result.get("error") or result.get("status"):
         _error(f"hub push failed; {result.get('pending', 0)} events wait in the outbox")
@@ -154,6 +157,7 @@ def push(cfg, sender=None) -> int:
         client = _client(cfg)
         with state.lock(cfg.state_dir):
             code = _push(client, sender)
+            state.trim_outbox(client.outbox_file, cfg.max_outbox)
     except (state.StateError, OSError) as exc:
         _error(f"state error ({exc}); nothing pushed")
         return EXIT_STATE

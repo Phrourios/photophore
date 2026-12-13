@@ -4,7 +4,9 @@ The hub key is read once at load to prove it is there and non-empty. The
 value is not kept in this object and never goes into state, the outbox or a
 log line.
 """
+import errno
 import os
+import stat
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,7 +71,7 @@ def _int(section: dict, key: str, default: int, low: int, high: int) -> int:
         raise ConfigError(f"wazuh.{key} must be a number")
     try:
         value = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ConfigError(f"wazuh.{key} must be a number") from None
     if not low <= value <= high:
         raise ConfigError(f"wazuh.{key} must be {low} to {high}")
@@ -77,13 +79,22 @@ def _int(section: dict, key: str, default: int, low: int, high: int) -> int:
 
 
 def _read_key(path: Path) -> bytes:
-    """Read the key without keeping it. Owner-only mode is enforced."""
+    """Read the key without keeping it.
+
+    The open refuses a symlink and does not block on a FIFO. Only a regular
+    file with owner-only mode is accepted; both checks run on the descriptor.
+    """
     try:
-        fd = os.open(path, os.O_RDONLY)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ConfigError(f"key_file {path} is a symlink") from None
         raise ConfigError(f"key_file {path} could not be read ({exc.strerror})") from None
     try:
-        if os.fstat(fd).st_mode & 0o077:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise ConfigError(f"key_file {path} is not a regular file")
+        if info.st_mode & 0o077:
             raise ConfigError(f"key_file {path} must be mode 0600 or stricter")
         chunks, remaining = [], 4097
         while remaining > 0:

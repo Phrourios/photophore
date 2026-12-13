@@ -167,31 +167,52 @@ def _write_text(path: Path, text: str) -> None:
 
 
 def save(path, value: dict) -> None:
+    """Write state, staying under the load cap.
+
+    A state file over MAX_STATE_BYTES would be quarantined on the next read
+    and every open finding would be lost. Drop the oldest open rows until
+    the serialized form fits; if one row alone is too large, refuse to write
+    instead of leaving a file the next load rejects.
+    """
     cap_rows(value)
-    _write_text(Path(path), json.dumps(value, sort_keys=True))
+    rows = value.get("open")
+    text = json.dumps(value, sort_keys=True)
+    dropped = 0
+    while len(text) > MAX_STATE_BYTES and isinstance(rows, dict) and rows:
+        ordered = sorted(rows.items(), key=lambda item: _last_seen(item[1]))
+        step = max(1, len(rows) // 10)
+        for key, _entry in ordered[:step]:
+            rows.pop(key, None)
+        dropped += len(ordered[:step])
+        text = json.dumps(value, sort_keys=True)
+    if dropped:
+        _log(f"state: dropped {dropped} open rows to fit {MAX_STATE_BYTES} bytes")
+    if len(text) > MAX_STATE_BYTES:
+        raise StateError(f"state is larger than {MAX_STATE_BYTES} bytes")
+    _write_text(Path(path), text)
 
 
 def secure(path) -> None:
     """Put the owner-only mode on a file we just wrote.
 
-    A symlink is refused, never chmodded. Linux cannot chmod with
-    follow_symlinks=False, so the link check runs first and the fallback
-    runs on a path proven not to be a link.
+    The mode is set through a descriptor opened with O_NOFOLLOW, so there is
+    no check-then-chmod window and a symlink is never followed.
     """
     path = Path(path)
-    if os.path.islink(path):
-        raise StateError(f"outbox {path} is a symlink")
     try:
-        os.chmod(path, MODE_FILE, follow_symlinks=False)
-    except NotImplementedError:
-        try:
-            os.chmod(path, MODE_FILE)
-        except OSError:
-            return
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except FileNotFoundError:
         return
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise StateError(f"outbox {path} is a symlink") from None
+        return
+    try:
+        os.fchmod(fd, MODE_FILE)
     except OSError:
         return
+    finally:
+        os.close(fd)
 
 
 def _log(message: str) -> None:

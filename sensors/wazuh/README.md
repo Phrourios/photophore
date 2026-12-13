@@ -180,18 +180,22 @@ Every field in the alert is untrusted, including rule, agent and group text.
   directory or alert file is refused with exit 2 or 3 and one short line. The
   SDK's outbox is set back to `0600` after each push.
 - Every command holds one exclusive `flock` for its whole transaction,
-  including the hub push. Wazuh starts one process per alert and the timer
-  adds another, so the SDK outbox has a single writer and events cannot be
-  lost or the file torn. The lock is never nested.
+  including the hub push and the outbox trim. Wazuh starts one process per
+  alert and the timer adds another, so the SDK outbox has a single writer
+  and events cannot be lost or the file torn. The lock is never nested.
 - The script gets no secret on its command line. The hub key is read from
-  its own file at send time, must be mode `0600` or stricter, and must be at
-  most 4096 bytes.
-- An SDK failure during push, such as a key file removed after load, returns
-  exit 1 with one line and no traceback.
+  its own file at send time. The file must be regular, not a symlink, mode
+  `0600` or stricter, and at most 4096 bytes; the owner-only mode is checked
+  on the opened descriptor.
+- An SDK failure during push, such as a key file removed after load or a
+  sender that answers nonsense, returns exit 1 with one line and no
+  traceback.
 - A corrupt state file is moved to `wazuh-state.corrupt` and the bridge
   carries on. Open rows are capped at 5000; the oldest are dropped with a
-  short log. A state write failure returns exit 3 and sends nothing for that
-  alert.
+  short log. A save also keeps the file under its 1 MiB read cap by dropping
+  the oldest rows, and refuses with exit 3 when even the empty document is
+  too large, so the next load cannot quarantine every open finding. A state
+  write failure returns exit 3 and sends nothing for that alert.
 - Residual risk: the SDK's outbox append follows a symlink. The `0700`
   root-owned state directory is the control that keeps a symlink out of it.
 
@@ -202,11 +206,13 @@ Every field in the alert is untrusted, including rule, agent and group text.
     -m pytest -q tests/test_wazuh_bridge.py
 ```
 
-59 tests pass on 2026-12-12. They cover mapping, levels, filters, dedupe and
+68 tests pass on 2026-12-12. They cover mapping, levels, filters, dedupe and
 refresh, TTL clear on an alert and on a heartbeat, explicit clear, malformed
-and oversized input, config errors, key length and mode, control and C1
-characters, line separators, field caps, `full_log` exclusion, key leakage,
-outbox cap and drain, clear preservation, file modes, a failed state write,
-symlinked state, outbox, state directory and alert file, a corrupt and an
-oversized state file, the row cap, locking under four concurrent alerts, and
-a closed descriptor when `flock` fails. Fixtures only; no network.
+and oversized input, config errors including an infinite number, key length,
+mode, symlink, FIFO and device, control and C1 characters, line separators,
+field caps, `full_log` exclusion, key leakage, outbox cap, drain and trim,
+clear preservation, file modes, `secure` on a regular file and a symlink, a
+failed state write, symlinked state, outbox, state directory and alert file,
+a corrupt and an oversized state file, the row cap, the save size cap, a
+bad sender answer, locking under four concurrent alerts, and a closed
+descriptor when `flock` fails. Fixtures only; no network.

@@ -710,3 +710,115 @@ def test_outbox_trim_keeps_clears_first(tmp_path):
     state.trim_outbox(outbox, 2)
     kept = [json.loads(line)["event_id"] for line in outbox.read_text().splitlines()]
     assert kept == ["1", "2"]
+
+
+def test_key_symlink_and_fifo_are_refused(tmp_path, capsys):
+    config, _ = write_config(tmp_path)
+    key = tmp_path / "key"
+    real = tmp_path / "real-key"
+    key.rename(real)
+    key.symlink_to(real)
+    assert alert_run(config, Hub()) == 2
+    assert "is a symlink" in capsys.readouterr().err
+
+    key.unlink()
+    os.mkfifo(key, 0o600)
+    assert alert_run(config, Hub()) == 2
+    err = capsys.readouterr().err
+    assert "not a regular file" in err and KEY_VALUE not in err
+
+
+def test_key_device_is_refused(tmp_path):
+    if not os.path.exists("/dev/null"):
+        pytest.skip("no /dev/null")
+    with pytest.raises(cfgmod.ConfigError, match="not a regular file"):
+        cfgmod._read_key(Path("/dev/null"))
+
+
+def test_infinite_number_in_config_is_refused(tmp_path, capsys):
+    key = tmp_path / "key"
+    key.write_text(KEY_VALUE, encoding="utf-8")
+    key.chmod(0o600)
+    body = "\n".join([
+        "[sensor]",
+        'name = "wazuh-1"',
+        'hub_url = "http://127.0.0.1:8421"',
+        f'key_file = "{key}"',
+        f'state_dir = "{tmp_path / "state"}"',
+        "",
+        "[wazuh]",
+        "refresh_s = 1e400",
+    ])
+    path = tmp_path / "wazuh.toml"
+    path.write_text(body + "\n", encoding="utf-8")
+    assert bridge.main(["--config", str(path), "push"], sender=Hub()) == 2
+    assert "refresh_s must be a number" in capsys.readouterr().err
+
+
+def test_secure_sets_0600_and_refuses_a_symlink(tmp_path):
+    outbox = tmp_path / "outbox.jsonl"
+    outbox.write_text("", encoding="utf-8")
+    outbox.chmod(0o644)
+    state.secure(outbox)
+    assert (outbox.stat().st_mode & 0o777) == 0o600
+
+    real = tmp_path / "real.jsonl"
+    real.write_text("", encoding="utf-8")
+    link = tmp_path / "link.jsonl"
+    link.symlink_to(real)
+    with pytest.raises(state.StateError, match="symlink"):
+        state.secure(link)
+
+
+def test_state_save_drops_rows_to_fit_the_cap(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(state, "MAX_STATE_BYTES", 512)
+    path = tmp_path / "wazuh-state.json"
+    rows = {f"001|{index}": {"rule": str(index), "target": "t" * 40,
+                             "last_sent": index} for index in range(30)}
+    state.save(path, {"version": 1, "open": rows})
+    assert path.stat().st_size <= 512
+    data = state.load(path)
+    assert "001|29" in data["open"] and len(data["open"]) < 30
+    assert "dropped" in capsys.readouterr().err
+    assert not (tmp_path / "wazuh-state.corrupt").exists()
+
+
+def test_state_save_refuses_when_the_base_document_is_too_large(tmp_path, monkeypatch):
+    monkeypatch.setattr(state, "MAX_STATE_BYTES", 10)
+    path = tmp_path / "wazuh-state.json"
+    path.write_text('{"version": 1, "open": {}}', encoding="utf-8")
+    with pytest.raises(state.StateError, match="larger than"):
+        state.save(path, {"version": 1, "open": {}})
+    assert path.read_text(encoding="utf-8") == '{"version": 1, "open": {}}'
+
+
+@pytest.mark.parametrize("answer", [None, (200, None)])
+def test_bad_sender_answer_returns_1(tmp_path, capsys, answer):
+    config, _ = write_config(tmp_path)
+
+    def sender(url, body, headers):
+        return answer
+
+    hub = Hub()
+    assert bridge.main(["--config", str(config), "alert"],
+                       stdin=io.BytesIO(json.dumps(make_alert()).encode()),
+                       sender=sender, now=1) == 1
+    assert hub.events == []
+    err = capsys.readouterr().err
+    assert "push failed" in err and "Traceback" not in err
+
+
+def test_push_trims_an_oversized_outbox(tmp_path):
+    config, state_dir = write_config(tmp_path, max_outbox=1)
+    state.ensure_dir(state_dir)
+    outbox = state_dir / "outbox.jsonl"
+    events = [{"v": 1, "sensor_id": "wazuh-1", "event_id": str(index), "ts": "t",
+               "kind": "ext.finding", "severity": "medium", "target": "t",
+               "summary": "s", "data": {"code": f"wazuh-{index}", "title": "s",
+                                        "fix": "f"}} for index in range(3)]
+    outbox.write_text("\n".join(json.dumps(event) for event in events) + "\n",
+                      encoding="utf-8")
+    outbox.chmod(0o600)
+    assert bridge.main(["--config", str(config), "push"], sender=Hub(fail=True)) == 1
+    kept = [json.loads(line) for line in outbox.read_text().splitlines()]
+    assert len(kept) == 1 and kept[0]["event_id"] == "2"
