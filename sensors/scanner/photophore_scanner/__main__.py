@@ -3,7 +3,7 @@
   python3 -m photophore_scanner --config scanner.toml run
   python3 -m photophore_scanner --config scanner.toml push
   python3 -m photophore_scanner --config scanner.toml scope-check 192.168.1.5
-  python3 -m photophore_scanner --config scanner.toml verify-checks
+  python3 -m photophore_scanner verify-checks
   python3 -m photophore_scanner --config scanner.toml mcp-approve [--target IP:PORT] [--by NAME]
 """
 import argparse
