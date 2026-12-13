@@ -8,10 +8,17 @@ Both secret files must be mode 0600 or stricter.
 import os
 import re
 import stat
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
+
+try:
+    from photophore_sdk import tlsclient
+except ImportError:  # running from the repository checkout
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "sdk"))
+    from photophore_sdk import tlsclient
 
 SENSOR_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,31}$")
 CHECK_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
@@ -42,6 +49,8 @@ class Config:
     base_url: str
     state_dir: Path
     token: str | None = field(default=None, repr=False)
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     interval_s: int = 300
     max_outbox: int = 20_000
     timeout_s: float = 10.0
@@ -198,14 +207,20 @@ def load(path: str | Path) -> Config:
             raise ValueError("prometheus.base_url must be https when token_file is "
                              "set, except on a loopback host")
 
+    hub_url = _base_url(sensor.get("hub_url"), "sensor.hub_url")
+    allow_plaintext = bool(sensor.get("allow_plaintext", False))
+    tlsclient.check_hub_url(hub_url, allow_plaintext)
+
     return Config(
         sensor_name=name,
-        hub_url=_base_url(sensor.get("hub_url"), "sensor.hub_url"),
+        hub_url=hub_url,
         key_file=key_file,
         base_url=base_url,
         state_dir=_absolute(sensor.get("state_dir", "/var/lib/photophore-prometheus"),
                             "sensor.state_dir"),
         token=token,
+        hub_ca_file=_absolute(sensor["ca_file"], "sensor.ca_file") if sensor.get("ca_file") else None,
+        allow_plaintext=allow_plaintext,
         interval_s=_bounded_int(sensor.get("interval_s", 300),
                                 "sensor.interval_s", 30, 86_400, "seconds"),
         max_outbox=_bounded_int(sensor.get("max_outbox", 20_000),

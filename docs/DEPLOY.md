@@ -63,6 +63,62 @@ Until the admin account exists, `/setup` is claimable by anyone who can reach
 the instance. On a tailnet that means anyone on your tailnet. Close the window
 fast.
 
+## TLS between sensors and the hub (optional)
+
+Plain HTTP stays the default so an existing install keeps working. To stop
+sensor batches crossing the LAN in cleartext, give both server processes a
+certificate from a local CA:
+
+```sh
+.venv/bin/python scripts/photophore_ca.py init
+.venv/bin/python scripts/photophore_ca.py issue --name hub \
+    --dns photophore.local --ip 192.168.1.10
+```
+
+The second command prints the four file paths. Add the `--dns` and `--ip`
+values that sensors use to reach the box. Certificates last 397 days at most;
+reissue before then with `issue --name hub ... --force`.
+
+Start both processes with the certificate and key. Both variables must be
+set together, or the process refuses to start:
+
+```sh
+export PHOTOPHORE_TLS_CERT=$PWD/data/tls/hub.crt.pem
+export PHOTOPHORE_TLS_KEY=$PWD/data/tls/hub.key.pem
+export PHOTOPHORE_HTTPS=1          # hub only: Secure session cookies
+.venv/bin/python scripts/run_hub.py
+export PHOTOPHORE_INGEST_BIND=192.168.1.10
+.venv/bin/python scripts/run_ingest.py
+```
+
+Both listeners then accept TLS 1.3 only; a TLS 1.2 client is refused. The
+server logs one line per TLS connection with the protocol and cipher.
+
+Copy `data/tls/ca.crt.pem` to every sensor and point its hub URL at
+`https://`:
+
+```toml
+[sensor]
+hub_url = "https://192.168.1.10:8421"
+ca_file = "/etc/photophore-host-sensor/hub-ca.pem"
+```
+
+Sensors verify the certificate and hostname against that CA file. They
+refuse `http://` to a non-loopback hub unless the config also sets
+`sensor.allow_plaintext = true`, and they log a warning when it does. The
+per-batch HMAC stays in place: TLS is a second layer under it.
+
+### Post-quantum key exchange
+
+OpenSSL 3.5 and later offer the hybrid group X25519MLKEM768 by default, so
+the handshake is post-quantum once TLS is on. Measured on 2026-12-12 on this
+host (Python 3.14.8, OpenSSL 3.6.5): `openssl s_client` against
+`scripts/run_ingest.py` negotiated `X25519MLKEM768`. The certificate
+signature stays classical (ECDSA P-384). Python 3.14 does not expose the
+negotiated group to the server, so the server logs the protocol and cipher;
+`SSLSocket.group()` arrives in Python 3.15. The HMAC on every batch is the
+second, symmetric authentication layer that a quantum computer cannot forge.
+
 ## Ingest app (sensors)
 
 Sensors send signed events to a second process, apart from the hub. Run it
@@ -76,6 +132,8 @@ cd ~/projects/photophore && .venv/bin/python scripts/run_ingest.py
   box, or one private LAN address for sensors on other hosts. `0.0.0.0`,
   `::` and public addresses are refused at start.
 - `PHOTOPHORE_INGEST_PORT`: default `8421`.
+- `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`: optional TLS 1.3, see the
+  section above.
 - Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.
 - Prometheus: make a token on the Sensors page, then scrape

@@ -90,8 +90,13 @@ Phase 1, with v0.2 (2027-01 to 2027-03).
 
 - Move `PRODUCT_TO_PACKAGE` (20 entries, distro packages skipped) out of hub
   code into an ExploitGraph data pack with CPE to purl; the hub passes product
-  and version strings. Pending an operator decision on who owns the map.
+  and version strings. ExploitGraph owns the map (operator decision,
+  2026-12-12).
   *Check:* the hub no longer holds the table.
+- Code evidence may lower an ExploitGraph finding to `installed-not-reached`
+  only when PhrourRepograph reports full coverage for that ecosystem and
+  package; it never raises one (operator decision, 2026-12-12). The finding
+  page shows which rule applied.
 - Store the VEX status and the SSVC outcome on `vuln.match`, beside the
   classification, code evidence level and record hash the pair work adds.
 - Export OCSF Vulnerability Finding (class 2002) and Detection Finding for a
@@ -110,7 +115,9 @@ Phase 2, evidence plane (2027-04 to 2027-06).
   HMAC.
 - Verify signed evidence (SEF records in DSSE envelopes, hybrid Ed25519 +
   ML-DSA-87) on ingest. Verification is mandatory in the hub, optional in the
-  two extensions.
+  two extensions. The extensions ship signing in an optional `[sign]` extra
+  (`cryptography>=48`); the appliance requires it (operator decision,
+  2026-12-12).
 - Hub TLS at the proxy: hybrid X25519MLKEM768 now, ML-KEM-1024 when a CNSA
   2.0 mode is selected.
 - An optional signed push for remote extensions: an extension on another
@@ -127,8 +134,10 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
   a pack. *Check:* install and assess on a host with no network; a modified
   pack fails verification.
 - STIX 2.1 bundle export for exposure paths.
-- Bundling PhrourRepograph in the appliance waits on its licence decision; it
-  is proprietary while Photophore and ExploitGraph are Apache-2.0.
+- Bundle PhrourRepograph in the appliance under a written grant from its
+  licence holder (operator decision, 2026-12-12). It stays proprietary while
+  Photophore and ExploitGraph are Apache-2.0. Fix the manifest licence field
+  (Phase 0) first, so the hub reports the real terms.
 
 ## v0.1: exposure truth
 

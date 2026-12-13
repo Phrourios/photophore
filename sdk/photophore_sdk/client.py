@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import signing
+from . import signing, tlsclient
 
 PUSH_BATCH = 200
 MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
@@ -24,12 +24,13 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0):
+def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0,
+               context=None):
     req = urllib.request.Request(
         url, data=body, method="POST",
         headers={**headers, "Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=context) as r:
         return r.status, json.loads(r.read() or b"{}")
 
 
@@ -40,13 +41,16 @@ class Client:
     can call `send()` on every run and never lose an event to a hub outage.
     """
 
-    def __init__(self, hub_url: str, sensor: str, key_file, outbox_file=None):
+    def __init__(self, hub_url: str, sensor: str, key_file, outbox_file=None,
+                 ca_file=None):
         self.hub_url = hub_url.rstrip("/")
         self.sensor = sensor
         self.key_file = Path(key_file)
+        self.ca_file = ca_file
         self.outbox_file = (Path(outbox_file) if outbox_file
                             else self.key_file.parent / f"{sensor}.outbox.jsonl")
         self.outbox_file.parent.mkdir(parents=True, exist_ok=True)
+        self.context = tlsclient.context_for(self.hub_url, ca_file)
 
     # ------------------------------------------------------------- events
 
@@ -149,7 +153,12 @@ class Client:
         `sender(url, body, headers)` returns `(status, result)`; tests pass a
         stub. Returns counts and what still waits in the outbox.
         """
-        sender = sender or _http_send
+        if sender is None:
+            context = self.context
+
+            def sender(url, body, headers):
+                return _http_send(url, body, headers, context=context)
+
         url = f"{self.hub_url}/ingest/v1/events"
         sent = 0
         rejected = 0

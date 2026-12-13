@@ -64,6 +64,33 @@ Out of scope:
 - Findings in third-party services the instance calls (Have I Been Pwned,
   DNS resolvers). Report those to the service.
 
+## Transport encryption
+
+TLS is off by default. When the operator sets `PHOTOPHORE_TLS_CERT` and
+`PHOTOPHORE_TLS_KEY`, the ingest app and the hub serve TLS 1.3 only and a
+TLS 1.2 client is refused.
+
+- The certificate comes from `scripts/photophore_ca.py`: a local ECDSA P-384
+  CA and P-384 server certificates with hostname and IP SANs, 397 days at
+  most. Keys are mode 0600.
+- Sensors with an `https://` hub URL verify the certificate chain and the
+  hostname against `sensor.ca_file`. A wrong CA or a wrong hostname fails the
+  push.
+- A sensor refuses `http://` to a non-loopback hub unless
+  `sensor.allow_plaintext = true` is set, and logs a warning when it does.
+- The per-batch HMAC is unchanged and stays the authentication layer. TLS is
+  encryption and server authentication under it.
+
+Post-quantum status, as measured on 2026-12-12 on Python 3.14.8 with OpenSSL
+3.6.5: `openssl s_client` negotiated the hybrid group `X25519MLKEM768`.
+The certificate signature is classical ECDSA P-384. Python 3.14 does not
+expose the negotiated group to the server, so the server logs the protocol
+and cipher, not the group.
+
+Not covered: mutual TLS, client certificates, certificate revocation, and a
+rekey or expiry alarm. The HMAC key is still stored by the hub. No
+independent review or benchmark of this path exists yet.
+
 ## Safe harbor
 
 Good-faith research that follows this policy, avoids privacy violations and
