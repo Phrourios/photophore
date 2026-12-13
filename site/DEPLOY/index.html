@@ -1799,11 +1799,13 @@ database. See docs/SECURITY.md, "Key wrapping and rotation".</p>
   working for 24 hours while you update the sensor.</li>
 </ul>
 <h2 id="first-run">First run<a class="headerlink" href="#first-run" title="Permanent link">&para;</a></h2>
-<p>The setup page at <code>/setup</code> creates the admin account, once, and asks for
-the setup token the hub printed. New passwords need at least 15 characters.</p>
-<p>Until the admin account exists, <code>/setup</code> is claimable by anyone who can reach
-the instance. On a tailnet that means anyone on your tailnet. Close the window
-fast.</p>
+<p>The setup page at <code>/setup</code> creates the admin account, once. It asks for the
+setup token that the hub writes to its log at start while no admin exists:</p>
+<pre><code class="language-sh">journalctl --user -u photophore | grep 'setup token'
+</code></pre>
+<p>The hub keeps only a hash of the token and prints a new one at each start
+until the admin account exists. Without the token, <code>/setup</code> refuses. New
+passwords need at least 15 characters.</p>
 <h2 id="tls-between-sensors-and-the-hub-optional">TLS between sensors and the hub (optional)<a class="headerlink" href="#tls-between-sensors-and-the-hub-optional" title="Permanent link">&para;</a></h2>
 <p>Plain HTTP stays the default so an existing install keeps working. To stop
 sensor batches crossing the LAN in cleartext, give both server processes a

@@ -81,12 +81,16 @@ database. See docs/SECURITY.md, "Key wrapping and rotation".
 
 ## First run
 
-The setup page at `/setup` creates the admin account, once, and asks for
-the setup token the hub printed. New passwords need at least 15 characters.
+The setup page at `/setup` creates the admin account, once. It asks for the
+setup token that the hub writes to its log at start while no admin exists:
 
-Until the admin account exists, `/setup` is claimable by anyone who can reach
-the instance. On a tailnet that means anyone on your tailnet. Close the window
-fast.
+```sh
+journalctl --user -u photophore | grep 'setup token'
+```
+
+The hub keeps only a hash of the token and prints a new one at each start
+until the admin account exists. Without the token, `/setup` refuses. New
+passwords need at least 15 characters.
 
 ## TLS between sensors and the hub (optional)
 

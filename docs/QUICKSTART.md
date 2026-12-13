@@ -63,8 +63,7 @@ Start the hub with the launcher the installer printed:
 
 Both options bind the hub to `127.0.0.1:8420`. Open
 `http://127.0.0.1:8420/setup` and create the admin account. New passwords
-need at least 15 characters. The setup page
-is claimable by anyone who can reach it, so finish it now.
+need at least 15 characters.
 
 The hub prints a one-time setup token in its log each time it starts while
 no admin exists. Paste it into the setup page. Find it with
