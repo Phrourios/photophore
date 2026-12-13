@@ -1,0 +1,42 @@
+[Unit]
+Description=Photophore Wazuh bridge heartbeat and outbox drain
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Wazuh's Integrator runs the alert path as root, so the state directory is
+# root-owned. This timer uses the same account to keep the outbox writable.
+User=root
+Group=root
+WorkingDirectory=/opt/photophore-wazuh
+Environment=PYTHONPATH=/opt/photophore-wazuh:/opt/photophore-wazuh/sdk
+ExecStart=/opt/photophore-wazuh/venv/bin/python -m photophore_wazuh --config /etc/photophore-wazuh/wazuh.toml heartbeat
+Nice=10
+CPUQuota=10%
+MemoryMax=128M
+TasksMax=16
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallFilter=@system-service
+UMask=0077
+ReadWritePaths=/var/lib/photophore-wazuh
+
+[Install]
+WantedBy=multi-user.target

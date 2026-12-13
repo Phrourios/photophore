@@ -1,0 +1,457 @@
+"""Wazuh bridge: mapping, filters, dedupe, TTL, outbox and hostile input.
+
+Offline only. No live Wazuh and no hub: every test passes a stub sender and
+a fixture alert.
+"""
+
+import io
+import json
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "sensors" / "wazuh"))
+
+from photophore_wazuh import __main__ as bridge  # noqa: E402
+from photophore_wazuh import parse, state  # noqa: E402
+
+KEY_VALUE = "hub-secret-value-123"
+MARKER = "TOPSECRET-FULL-LOG-MARKER"
+
+
+def make_alert(**over):
+    alert = {
+        "timestamp": "2026-12-12T16:50:00.000+0000",
+        "rule": {
+            "id": "5710",
+            "level": 10,
+            "description": "sshd: Attempt to login using a non-existent user",
+            "groups": ["syslog", "sshd", "authentication_failed"],
+        },
+        "agent": {"id": "001", "name": "web-01", "ip": "10.0.0.21"},
+        "manager": {"name": "wazuh"},
+        "full_log": f"{MARKER} password=do-not-store",
+        "data": {"srcip": "203.0.113.9", "command": MARKER},
+    }
+    for key, value in over.items():
+        if key in ("rule", "agent") and isinstance(value, dict):
+            alert[key] = {**alert[key], **value}
+        else:
+            alert[key] = value
+    return alert
+
+
+def write_config(tmp_path, **wazuh):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    key = tmp_path / "key"
+    key.write_text(KEY_VALUE + "\n", encoding="utf-8")
+    state_dir = tmp_path / "state"
+    lines = [
+        "[sensor]",
+        'name = "wazuh-1"',
+        'hub_url = "http://127.0.0.1:8421"',
+        f'key_file = "{key}"',
+        f'state_dir = "{state_dir}"',
+        f'max_outbox = {json.dumps(wazuh.pop("max_outbox", 20000))}',
+        "",
+        "[wazuh]",
+    ]
+    options = {"min_level": 7, "high_level": 12, **wazuh}
+    lines += [f"{name} = {json.dumps(value)}" for name, value in options.items()]
+    path = tmp_path / "wazuh.toml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path, state_dir
+
+
+class Hub:
+    """Stub for photophore_sdk.Client.send(sender)."""
+
+    def __init__(self, status=200, fail=False):
+        self.status = status
+        self.fail = fail
+        self.batches = []
+        self.headers = []
+
+    def __call__(self, url, body, headers):
+        self.headers.append(headers)
+        if self.fail:
+            raise OSError("connection refused")
+        events = json.loads(body)["events"]
+        self.batches.append(events)
+        return self.status, {"accepted": len(events)}
+
+    @property
+    def events(self):
+        return [event for batch in self.batches for event in batch]
+
+    def of(self, kind):
+        return [event for event in self.events if event["kind"] == kind]
+
+
+def alert_run(config, hub, alert=None, now=None):
+    raw = json.dumps(make_alert() if alert is None else alert).encode()
+    return bridge.main(["--config", str(config), "alert"], stdin=io.BytesIO(raw),
+                       sender=hub, now=now)
+
+
+def test_valid_alert_maps_one_finding(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub) == 0
+    findings = hub.of("ext.finding")
+    assert len(findings) == 1
+    event = findings[0]
+    assert event["v"] == 1 and event["sensor_id"] == "wazuh-1"
+    assert event["target"] == "web-01"
+    assert event["severity"] == "medium"
+    assert event["summary"].startswith("Wazuh: sshd: Attempt to login")
+    assert event["data"]["code"] == "wazuh-5710"
+    assert event["data"]["title"] == event["summary"]
+    assert "Review Wazuh rule 5710 at level 10" in event["data"]["fix"]
+    assert set(event["data"]) == {"code", "title", "fix"}
+    assert all("\n" not in value for value in event["data"].values())
+
+
+def test_level_filter_and_high_severity(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub, make_alert(rule={"id": "1", "level": 6}), now=1) == 0
+    assert hub.events == []
+    assert alert_run(config, hub, make_alert(rule={"id": "2", "level": 7}), now=2) == 0
+    assert hub.of("ext.finding")[0]["severity"] == "medium"
+    assert alert_run(config, hub, make_alert(rule={"id": "3", "level": 12}), now=3) == 0
+    assert hub.of("ext.finding")[1]["severity"] == "high"
+
+
+@pytest.mark.parametrize("wazuh,expected", [
+    ({"include_groups": ["sshd"]}, True),
+    ({"include_groups": ["syscheck"]}, False),
+    ({"exclude_groups": ["sshd"]}, False),
+    ({"exclude_groups": ["syscheck"]}, True),
+    ({"include_agents": ["web-01"]}, True),
+    ({"include_agents": ["001"]}, True),
+    ({"include_agents": ["other"]}, False),
+    ({"exclude_agents": ["web-01"]}, False),
+    ({"include_rules": ["5710"]}, True),
+    ({"include_rules": ["5711"]}, False),
+    ({"exclude_agents": ["001"], "include_groups": ["sshd"]}, False),
+])
+def test_filters(tmp_path, wazuh, expected):
+    config, _ = write_config(tmp_path, **wazuh)
+    hub = Hub()
+    assert alert_run(config, hub) == 0
+    assert bool(hub.of("ext.finding")) is expected
+
+
+def test_dedupe_then_refresh(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub, now=1000) == 0
+    assert alert_run(config, hub, now=1001) == 0
+    assert len(hub.of("ext.finding")) == 1
+    assert alert_run(config, hub, now=1000 + 3599) == 0
+    assert len(hub.of("ext.finding")) == 1
+    assert alert_run(config, hub, now=1000 + 3600) == 0
+    assert len(hub.of("ext.finding")) == 2
+    data = state.load(tmp_path / "state" / "wazuh-state.json")
+    row = data["open"]["001|5710"]
+    assert row["last_sent"] == 4600 and row["first_seen"] == 1000
+
+
+def test_ttl_clear_only_when_enabled(tmp_path):
+    config, state_dir = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub, now=10) == 0
+    data = state.load(state_dir / "wazuh-state.json")
+    data["open"]["001|5711"] = {"agent": "001", "agent_name": "web-01", "rule": "5711",
+                                "code": "wazuh-5711", "target": "web-01",
+                                "first_seen": 0, "last_sent": 0}
+    state.save(state_dir / "wazuh-state.json", data)
+    assert alert_run(config, hub, now=7200) == 0
+    assert hub.of("ext.clear") == []
+
+    ttl_config, ttl_dir = write_config(tmp_path / "ttl", clear_after_h=1)
+    ttl_hub = Hub()
+    assert alert_run(ttl_config, ttl_hub, now=10) == 0
+    data = state.load(ttl_dir / "wazuh-state.json")
+    data["open"]["001|5711"] = {"agent": "001", "agent_name": "web-01", "rule": "5711",
+                                "code": "wazuh-5711", "target": "web-01",
+                                "first_seen": 0, "last_sent": 0}
+    state.save(ttl_dir / "wazuh-state.json", data)
+    assert alert_run(ttl_config, ttl_hub, now=7200) == 0
+    clears = ttl_hub.of("ext.clear")
+    assert len(clears) == 1
+    assert clears[0]["target"] == "web-01" and clears[0]["data"]["code"] == "wazuh-5711"
+    assert "001|5711" not in state.load(ttl_dir / "wazuh-state.json")["open"]
+    assert "001|5710" in state.load(ttl_dir / "wazuh-state.json")["open"]
+
+
+def test_explicit_clear_command(tmp_path, capsys):
+    config, state_dir = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub) == 0
+    argv = ["--config", str(config), "clear", "--agent", "web-01", "--rule", "5710"]
+    assert bridge.main(argv, sender=hub) == 0
+    clears = hub.of("ext.clear")
+    assert len(clears) == 1 and clears[0]["target"] == "web-01"
+    assert "001|5710" not in state.load(state_dir / "wazuh-state.json")["open"]
+    assert bridge.main(argv, sender=hub) == 0
+    assert len(hub.of("ext.clear")) == 2
+    assert "no open state entry" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("raw", [
+    b"{not json",
+    b"[]",
+    b'"text"',
+    b"\xff\xfe\x00",
+    b"[" * 200_000 + b"]" * 200_000,
+    b'{"rule": ' + b"9" * (parse.MAX_ALERT_BYTES + 10),
+])
+def test_malformed_input_is_dropped(tmp_path, capsys, raw):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert bridge.main(["--config", str(config), "alert"], stdin=io.BytesIO(raw),
+                       sender=hub, now=1) == 2
+    assert hub.events == []
+    err = capsys.readouterr().err
+    assert err.startswith("photophore-wazuh: bad alert")
+    assert err.count("\n") == 1
+    assert MARKER not in err and KEY_VALUE not in err
+
+
+def test_full_log_never_leaves(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    alert = make_alert()
+    alert["rule"]["description"] = ""
+    assert alert_run(config, hub, alert, now=1) == 0
+    blob = json.dumps(hub.events)
+    assert MARKER not in blob and "password" not in blob
+    assert "full_log" not in blob
+    assert hub.of("ext.finding")[0]["summary"] == "Wazuh: rule matched"
+
+
+def test_control_characters_are_stripped(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    alert = make_alert(rule={"description": "bad \x1b[31mred\x07\r\nnext"},
+                       agent={"name": "web\x00-01\t"})
+    assert alert_run(config, hub, alert) == 0
+    event = hub.of("ext.finding")[0]
+    for text in (event["summary"], event["target"], event["data"]["code"]):
+        assert not any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text)
+
+
+def test_field_sizes_are_bounded(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    alert = make_alert(rule={"id": "9" * 500, "description": "A" * 10_000},
+                       agent={"name": "n" * 5_000})
+    assert alert_run(config, hub, alert) == 0
+    event = hub.of("ext.finding")[0]
+    assert len(event["summary"]) <= 200
+    assert len(event["target"]) <= 256
+    assert len(event["data"]["code"]) <= 64
+    assert event["data"]["code"].startswith("wazuh-9")
+
+
+def test_manager_alert_gets_a_target(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    alert = make_alert(agent={"id": "000", "name": "", "ip": ""})
+    assert alert_run(config, hub, alert) == 0
+    assert hub.of("ext.finding")[0]["target"] == "wazuh-manager"
+
+
+def test_key_is_never_printed(tmp_path, capsys):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert alert_run(config, hub, now=1) == 0
+    assert alert_run(config, hub, make_alert(rule={"id": "5711"}), now=2) == 0
+    assert hub.of("ext.finding")
+    assert KEY_VALUE not in json.dumps(hub.headers)
+    failing = Hub(fail=True)
+    assert alert_run(config, failing, make_alert(rule={"id": "5712"}), now=3) == 1
+    out, err = capsys.readouterr()
+    assert KEY_VALUE not in out + err
+
+
+def test_missing_or_empty_key_file(tmp_path, capsys):
+    config, _ = write_config(tmp_path)
+    key = tmp_path / "key"
+    key.unlink()
+    assert alert_run(config, Hub()) == 2
+    err = capsys.readouterr().err
+    assert "key_file" in err and str(key) in err and KEY_VALUE not in err
+    key.write_text("", encoding="utf-8")
+    assert alert_run(config, Hub()) == 2
+    assert "is empty" in capsys.readouterr().err
+
+
+def test_hub_outage_keeps_the_event_then_push_drains(tmp_path):
+    config, state_dir = write_config(tmp_path)
+    assert alert_run(config, Hub(fail=True), now=1) == 1
+    outbox = state_dir / "outbox.jsonl"
+    assert outbox.exists() and len(outbox.read_text().splitlines()) == 1
+    hub = Hub()
+    assert bridge.main(["--config", str(config), "push"], sender=hub) == 0
+    assert [event["data"]["code"] for event in hub.of("ext.finding")] == ["wazuh-5710"]
+    assert outbox.read_text() == ""
+
+
+def test_outbox_is_capped(tmp_path):
+    config, state_dir = write_config(tmp_path, max_outbox=1)
+    hub = Hub(fail=True)
+    for index, rule in enumerate(("5710", "5711", "5712")):
+        assert alert_run(config, hub, make_alert(rule={"id": rule}), now=index + 1) == 1
+    lines = (state_dir / "outbox.jsonl").read_text().splitlines()
+    assert len(lines) == 1
+    assert json.loads(lines[0])["data"]["code"] == "wazuh-5712"
+
+
+def test_state_and_outbox_modes(tmp_path):
+    config, state_dir = write_config(tmp_path)
+    assert alert_run(config, Hub(), now=1) == 0
+    assert (state_dir.stat().st_mode & 0o777) == 0o700
+    for name in ("wazuh-state.json", "outbox.jsonl", "wazuh.lock"):
+        assert ((state_dir / name).stat().st_mode & 0o777) == 0o600
+
+
+def test_failed_state_write_exits_3(tmp_path, monkeypatch, capsys):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+
+    def boom(path, value):
+        raise state.StateError("state file is read-only")
+
+    monkeypatch.setattr(bridge.state, "save", boom)
+    assert alert_run(config, hub) == 3
+    assert hub.events == []
+    assert "state error" in capsys.readouterr().err
+
+
+def test_save_to_read_only_dir_raises_state_error(tmp_path):
+    if os.geteuid() == 0:
+        pytest.skip("root ignores directory permissions")
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        with pytest.raises(state.StateError):
+            state.save(locked / "state.json", {"version": 1, "open": {}})
+    finally:
+        locked.chmod(0o700)
+
+
+def test_corrupt_state_is_quarantined(tmp_path):
+    config, state_dir = write_config(tmp_path)
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (state_dir / "wazuh-state.json").write_text("{broken", encoding="utf-8")
+    hub = Hub()
+    assert alert_run(config, hub, now=1) == 0
+    assert len(hub.of("ext.finding")) == 1
+    assert (state_dir / "wazuh-state.corrupt").exists()
+
+
+def test_alert_file_argument(tmp_path):
+    config, _ = write_config(tmp_path)
+    path = tmp_path / "alert.json"
+    path.write_text(json.dumps(make_alert()), encoding="utf-8")
+    hub = Hub()
+    assert bridge.main(["--config", str(config), "alert", str(path)], sender=hub,
+                       now=1) == 0
+    assert len(hub.of("ext.finding")) == 1
+
+
+def test_heartbeat_sends_health(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    assert bridge.main(["--config", str(config), "heartbeat"], sender=hub) == 0
+    assert len(hub.of("sensor.health")) == 1
+
+
+def test_clear_requires_agent_and_rule(tmp_path, capsys):
+    config, _ = write_config(tmp_path)
+    assert bridge.main(["--config", str(config), "clear"], sender=Hub()) == 2
+    assert "clear needs --agent and --rule" in capsys.readouterr().err
+
+
+def test_usage_error_for_flags_on_alert(tmp_path, capsys):
+    config, _ = write_config(tmp_path)
+    assert bridge.main(["--config", str(config), "alert", "--agent", "x"], sender=Hub()) == 2
+    assert "belong to the clear command" in capsys.readouterr().err
+
+
+def test_state_write_refuses_a_symlink_target(tmp_path):
+    target = tmp_path / "target"
+    target.write_text("keep", encoding="utf-8")
+    (tmp_path / "state.json.tmp").symlink_to(target)
+    with pytest.raises(state.StateError):
+        state.save(tmp_path / "state.json", {"version": 1, "open": {}})
+    assert target.read_text(encoding="utf-8") == "keep"
+
+
+def test_outbox_trim_caps_the_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(state, "MAX_OUTBOX_BYTES", 400)
+    outbox = tmp_path / "outbox.jsonl"
+    rows = [json.dumps({"event_id": str(index), "pad": "x" * 50}) for index in range(40)]
+    outbox.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    state.trim_outbox(outbox, 3)
+    kept = outbox.read_text(encoding="utf-8").splitlines()
+    assert len(kept) == 3
+    assert [json.loads(line)["event_id"] for line in kept] == ["37", "38", "39"]
+
+
+def test_oversized_state_is_quarantined(tmp_path, monkeypatch):
+    monkeypatch.setattr(state, "MAX_STATE_BYTES", 64)
+    path = tmp_path / "wazuh-state.json"
+    path.write_text(json.dumps({"version": 1, "open": {"k": "x" * 100}}), encoding="utf-8")
+    assert state.load(path) == {"version": 1, "open": {}}
+    assert (tmp_path / "wazuh-state.corrupt").exists()
+
+
+def test_bidi_and_zero_width_characters_are_stripped(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    alert = make_alert(rule={"description": "safe\u202eevil\u200btext\ufeff"})
+    assert alert_run(config, hub, alert) == 0
+    title = hub.of("ext.finding")[0]["summary"]
+    assert title == "Wazuh: safeeviltext"
+
+
+def test_clear_sanitises_operator_agent_text(tmp_path):
+    config, _ = write_config(tmp_path)
+    hub = Hub()
+    argv = ["--config", str(config), "clear", "--agent", "web\x1b[2J-01", "--rule", "5710"]
+    assert bridge.main(argv, sender=hub) == 0
+    clear_event = hub.of("ext.clear")[0]
+    assert clear_event["target"] == "web[2J-01"
+    assert "\x1b" not in json.dumps(clear_event)
+
+
+def test_bad_config_shapes_exit_2(tmp_path, capsys):
+    key = tmp_path / "key"
+    key.write_text(KEY_VALUE, encoding="utf-8")
+    body = "\n".join([
+        'wazuh = "not a table"',
+        "[sensor]",
+        'name = "wazuh-1"',
+        'hub_url = "http://127.0.0.1:8421"',
+        f'key_file = "{key}"',
+        f'state_dir = "{tmp_path / "state"}"',
+    ])
+    path = tmp_path / "wazuh.toml"
+    path.write_text(body + "\n", encoding="utf-8")
+    assert bridge.main(["--config", str(path), "push"], sender=Hub()) == 2
+    err = capsys.readouterr().err
+    assert "[wazuh] must be a table" in err and KEY_VALUE not in err
+
+
+def test_a_refresh_shorter_than_high_level_is_refused(tmp_path, capsys):
+    config, _ = write_config(tmp_path, min_level=12, high_level=7)
+    assert bridge.main(["--config", str(config), "push"], sender=Hub()) == 2
+    assert "at or above min_level" in capsys.readouterr().err
