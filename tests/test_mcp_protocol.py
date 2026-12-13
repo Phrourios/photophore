@@ -47,6 +47,9 @@ BASE_TOOLS = {
     "audit_status",
     "integration_status",
 }
+# Valid arguments per pair tool, so a gating test fails on the pair state and
+# not on argument checks.
+PAIR_ARGS = {"evidence_chain": {"vuln_id": "GHSA-0000-0000-0000"}}
 PAIR_TOOLS = {
     "asset_drift": "photophore+repograph",
     "network_advisories": "photophore+exploitgraph",
@@ -188,8 +191,10 @@ def test_legacy_plain_requests_are_served_without_handshake(seeded_dir):
     assert result["isError"] is False
     assert "resultType" not in result  # the era marker is modern only
     payload = json.loads(tool_text(result))
-    assert payload["engine"].startswith("photophore")
-    assert VERSION in payload["engine"]
+    engine = payload["engine"]
+    engine_text = json.dumps(engine) if isinstance(engine, dict) else str(engine)
+    assert "photophore" in engine_text
+    assert VERSION in engine_text
     assert isinstance(payload["not_checked"], list)
 
 
@@ -313,10 +318,11 @@ def test_pair_tools_absent_with_schema_but_no_runs(seeded_dir):
 def test_inactive_pair_tool_call_names_state_and_next_step(seeded_dir, name, pair_id):
     from app.integrations import pairs
 
-    result = call_tool(name)["result"]
+    result = call_tool(name, PAIR_ARGS.get(name))["result"]
     assert result["isError"] is True
     text = tool_text(result)
     assert "Traceback" not in text
+    assert pair_id in text
     # The answer says why: the pair state and the next step, never a clean empty list.
     assert any(state in text for state in (pairs.READY, pairs.MISSING))
     assert "next_step" in text or "next step" in text.lower()
