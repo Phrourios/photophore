@@ -80,7 +80,26 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     agent_findings: list[dict] = []
     agent_delta = {"added": 0, "changed": 0, "removed": 0}
     if cfg.agent_watch:
-        agent_files, agent_error = agentcfg.scan(cfg)
+        agent_files, agent_error, agent_issues = agentcfg.scan(cfg)
+        for issue in agent_issues:
+            if issue["kind"] == "size":
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "medium", issue["path"],
+                    f"Agent skill file is too large to hash: {issue['path']}",
+                    {"code": "agent-file-too-large", "path": issue["path"],
+                     "size": issue["size"], "limit": issue["limit"],
+                     "fix": "Move the file out of the skill directory or reduce it below "
+                            "the limit, then review the skill."},
+                ))
+            elif issue["kind"] == "count":
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "medium", issue["path"],
+                    f"Agent watch stopped at the file cap: {issue['path']}",
+                    {"code": "agent-watch-capped", "path": issue["path"],
+                     "limit": issue["limit"],
+                     "fix": "Raise agent_watch_max or reduce the number of watched "
+                            "skill files."},
+                ))
         previous = agentcfg.load(Path(cfg.state_dir))
         if previous is not None:
             delta = agentcfg.diff(previous, agent_files)
