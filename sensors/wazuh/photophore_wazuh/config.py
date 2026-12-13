@@ -7,10 +7,17 @@ log line.
 import errno
 import os
 import stat
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
+
+try:
+    from photophore_sdk import tlsclient
+except ImportError:  # running from the repository checkout
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "sdk"))
+    from photophore_sdk import tlsclient
 
 MAX_LIST = 100
 NAME_ALLOWED = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
@@ -27,6 +34,8 @@ class Config:
     key_file: Path
     state_dir: Path
     max_outbox: int = 20_000
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     min_level: int = 7
     high_level: int = 12
     include_groups: tuple = ()
@@ -137,6 +146,11 @@ def load(path: str | Path) -> Config:
         raise ConfigError("sensor.hub_url must not carry credentials")
     if parts.query or parts.fragment:
         raise ConfigError("sensor.hub_url must not carry a query or fragment")
+    allow_plaintext = bool(sensor.get("allow_plaintext", False))
+    try:
+        tlsclient.check_hub_url(hub_url, allow_plaintext)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
 
     key_file = _absolute(sensor["key_file"], "sensor.key_file")
     raw = _read_key(key_file)
@@ -165,6 +179,8 @@ def load(path: str | Path) -> Config:
         state_dir=_absolute(sensor.get("state_dir", "/var/lib/photophore-wazuh"),
                             "sensor.state_dir"),
         max_outbox=max_outbox,
+        hub_ca_file=_absolute(sensor["ca_file"], "sensor.ca_file") if sensor.get("ca_file") else None,
+        allow_plaintext=allow_plaintext,
         min_level=min_level,
         high_level=high_level,
         include_groups=_strings(wazuh, "include_groups"),

@@ -217,7 +217,8 @@ def main(argv=None) -> int:
         cfg = configmod.load(args.config)
         ensure_state_dir(cfg.state_dir)
         hub = HubClient(cfg.hub_url, cfg.sensor_name, cfg.key_file,
-                        outbox_file=cfg.state_dir / state.OUTBOX_NAME)
+                        outbox_file=cfg.state_dir / state.OUTBOX_NAME,
+                        ca_file=cfg.hub_ca_file)
         if args.command == "push":
             result = hub.send()
             dropped = trim_outbox(hub.outbox_file, cfg.max_outbox)

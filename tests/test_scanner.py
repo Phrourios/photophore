@@ -298,7 +298,7 @@ def test_config_load_and_limits(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-key-value\n")
     key.chmod(0o600)
-    base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
+    base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nallow_plaintext=true\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
            '[scope]\ninclude=["192.168.1.0/24"]\ndeny=["192.168.1.66"]\n'
     p = tmp_path / "c.toml"
     p.write_text(base + "[scan]\ntiming=3\n")
@@ -316,7 +316,7 @@ def test_config_load_and_limits(tmp_path):
 def test_key_file_must_be_owner_only(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-key-value\n")
-    base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
+    base = f'[sensor]\nname="scanner-1"\nhub_url="http://192.168.1.10:8421/"\nallow_plaintext=true\nkey_file="{key}"\nstate_dir="{tmp_path}"\n' \
            '[scope]\ninclude=["192.168.1.0/24"]\n'
     p = tmp_path / "c.toml"
     p.write_text(base + "[scan]\ntiming=3\n")

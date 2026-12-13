@@ -4,7 +4,9 @@
 
 [sensor]
 name = "wazuh-1"                                  # as registered on the hub's Sensors page (kind ext)
-hub_url = "http://192.168.1.10:8421"              # the ingest app, not the hub UI
+hub_url = "https://192.168.1.10:8421"              # the ingest app, not the hub UI
+ca_file = "/etc/photophore-wazuh/hub-ca.pem"   # CA certificate from scripts/photophore_ca.py
+# allow_plaintext = true   # keep sending over http on the LAN (not recommended)
 key_file = "/etc/photophore-wazuh/key"            # hub sensor key from the Sensors page; mode 600
 state_dir = "/var/lib/photophore-wazuh"           # state, lock and outbox; mode 700
 max_outbox = 20000                                # events kept while the hub is away
