@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from .. import integrations as integ
 from .. import platform_store as store
 from ..integrations import manifest as integ_manifest
+from ..integrations import pairs as pairmod
 from ..auth import check_csrf
 from ..main import TEMPLATES
 from .platform import _admin
@@ -24,21 +25,25 @@ FILES = {
 
 
 def _page(request, auth, **extra):
-    cards = []
+    cards, statuses, runs = [], {}, {}
     for name, mod in integ.REGISTRY.items():
         cfg = integ.settings_for(auth.conn, name)
         try:
             status = mod.status(auth.conn, cfg)
         except Exception as exc:  # show the problem, keep the page up
             status = {"available": False, "reason": f"{type(exc).__name__}: {exc}"[:300]}
+        statuses[name] = status
+        runs[name] = store.last_integration_run(auth.conn, name)
         files = [f for f, path in FILES.get(name, {}).items() if Path(path(cfg)).is_file()]
         cards.append({"name": name, "title": mod.TITLE, "description": mod.DESCRIPTION, "status": status,
                       "manifest": integ_manifest.describe(name),
                       "settings": [(k, cfg[k], d, h) for k, (d, h) in mod.SETTINGS.items()],
                       "host_settings": [(integ.env_key(name, k), cfg[k], h)
                                         for k, (d, h) in getattr(mod, "HOST_SETTINGS", {}).items()],
-                      "last": store.last_integration_run(auth.conn, name), "files": files})
-    ctx = {"auth": auth, "csrf": auth.csrf(), "cards": cards}
+                      "last": runs[name], "files": files})
+    pair_features = pairmod.evaluate(statuses.get("repograph", {}), statuses.get("exploitgraph", {}),
+                                     runs.get("repograph"), runs.get("exploitgraph"))
+    ctx = {"auth": auth, "csrf": auth.csrf(), "cards": cards, "pairs": pair_features}
     ctx.update(extra)
     return TEMPLATES.TemplateResponse(request, "integrations.html", ctx)
 

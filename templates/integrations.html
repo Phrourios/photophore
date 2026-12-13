@@ -8,6 +8,26 @@
 {% if osv_note %}<p class="card">{{ osv_note }}</p>{% endif %}
 {% if ran %}<p class="card">Sync of <span class="mono">{{ ran.name }}</span> finished: <span class="badge {{ 'ok' if ran.status == 'ok' else 'pending' if ran.status in ('inputs-only', 'unavailable') else 'error' }}">{{ ran.status }}</span></p>{% endif %}
 
+{% if pairs %}
+<section class="pair-panel">
+  <h2>Pair features</h2>
+  <p class="muted">Each pair turns on one named feature. A feature turns active only after its file exists and a run succeeds.</p>
+  <div class="pair-grid">
+  {% for p in pairs %}
+    <div class="pair {{ 'is-active' if p.state == 'active' }}">
+      <div class="pair-head">
+        <span class="mono">{{ p.pair }}</span>
+        <span class="badge {{ 'ok' if p.state == 'active' else 'pending' if p.state == 'ready' else 'skipped' }}">{{ p.state }}</span>
+      </div>
+      <p class="pair-feature">{{ p.feature }}</p>
+      <p class="mono">{{ p.number }} {{ p.unit }}</p>
+      {% if p.next_step %}<p class="muted">{{ p.next_step }}</p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% for c in cards %}
 <div class="card">
   <h2>{{ c.title }}

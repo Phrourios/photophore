@@ -12,14 +12,34 @@ files and its own keyless sensor row.
 | PhrourRepograph | Builds a code and infrastructure graph, maps changes to tests and records observations | Full code graph and reach document |
 | ExploitGraph | Answers, per advisory, whether a vulnerable package is installed or reachable | Full assess run from an SBOM, OSV file and optional services file |
 
-## Pair matrix
+## What each pair turns on
 
-| Pair | Contract | What it adds |
-|---|---|---|
-| Photophore + Repograph | `repograph.md` | Photophore writes `observed-inventory.json`; Repograph imports it. Repograph's graph and ping map feed host and advisory events. |
-| Photophore + ExploitGraph | `exploitgraph.md` | Photophore writes packages, services and OSV inputs; ExploitGraph returns matches and a SEF record. |
-| Repograph + ExploitGraph | `exploitgraph-bridge.md` in both repositories | Repograph writes a reach document; ExploitGraph adds code evidence. No hub needed. |
-| All three | The same two files | Repograph reach goes to ExploitGraph, and both results go to Photophore. Each hop can be removed. |
+Every pair turns on one named feature. The integrations page shows the same
+four entries above the per-tool cards. A feature is active only on evidence:
+the file it needs exists and the run that writes it succeeded. Configuration
+alone never turns a feature on.
+
+| Pair | Feature | Evidence that turns it on | Number shown |
+|---|---|---|---|
+| Photophore + Repograph | Observed inventory and asset drift | A successful Repograph sync wrote `observed-inventory.json`; the same sync raises `asset.down` and `asset.unlisted` events | Observed hosts exported |
+| Photophore + ExploitGraph | Network advisory matching | A successful ExploitGraph sync wrote `assess.json` and the SEF record; matches arrive as `vuln.match` events | Advisories matched |
+| Repograph + ExploitGraph | Code evidence on advisories | The run read the reach document (`--repograph reach.json`) and at least 1 finding carries a positive `code_evidence` level | Findings with code evidence |
+| All three | Evidence chain | A `vuln.match` event carries the network classification, a positive code evidence level and the SEF record hash (`record_sha256`) | Events with the full evidence chain |
+
+Each entry is `active`, `ready` or `missing`. `missing` means a tool or a
+configured file is absent, such as `PHOTOPHORE_EXPLOITGRAPH_REACH_PATH`.
+`ready` means the parts are in place but no run has produced the evidence yet,
+or the reach document reports no call path from an endpoint
+(`code_evidence` is `not-covered`). The entry then names the next step.
+
+The contracts:
+
+| Pair | Contract |
+|---|---|
+| Photophore + Repograph | `repograph.md` |
+| Photophore + ExploitGraph | `exploitgraph.md` |
+| Repograph + ExploitGraph | `exploitgraph-bridge.md` in both repositories |
+| All three | The same two files |
 
 ## Rules that keep it modular
 

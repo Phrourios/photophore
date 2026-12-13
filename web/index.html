@@ -374,17 +374,22 @@
           
           <tr>
             <th scope="row">Photophore + Repograph</th>
-            <td>Photophore writes observed-inventory.json and Repograph imports it. The Repograph graph and ping map feed host and advisory events.</td>
+            <td>Turns on Observed inventory and asset drift. Photophore writes observed-inventory.json and Repograph imports it. The graph and ping map raise asset.down and asset.unlisted events. The hub shows the hosts exported.</td>
           </tr>
           
           <tr>
             <th scope="row">Photophore + ExploitGraph</th>
-            <td>Photophore writes packages, services and OSV inputs. ExploitGraph returns matches and a SEF record.</td>
+            <td>Turns on Network advisory matching. Photophore writes packages and services, ExploitGraph matches observed versions against the OSV feed, and the hub records vuln.match events and the SEF record. It shows the advisories matched.</td>
           </tr>
           
           <tr>
             <th scope="row">Repograph + ExploitGraph</th>
-            <td>Repograph writes a reach document and ExploitGraph adds code evidence. No hub is needed.</td>
+            <td>Turns on Code evidence on advisories. Repograph writes a reach document, ExploitGraph reads it and adds a code evidence level to each finding. The hub shows the findings with code evidence. No hub is needed for the assess run itself.</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">All three</th>
+            <td>Turns on Evidence chain. A vuln.match event carries the network classification, a positive code evidence level and the SEF record hash, so one finding ties the network to the code. The hub shows the events with the full chain.</td>
           </tr>
           
         </tbody>

@@ -1662,3 +1662,48 @@ summary:hover {
     transition: none !important;
   }
 }
+
+/* Pair feature panel on the integrations page. */
+
+.pair-panel {
+  margin: 0 0 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.pair-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pair {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.pair.is-active {
+  border-color: var(--ok);
+}
+
+.pair-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pair-feature {
+  margin: 6px 0;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .pair-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
