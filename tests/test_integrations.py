@@ -170,8 +170,11 @@ def test_build_inputs(client):
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6"), (22, "ssh", "OpenSSH", "9.6p1"),
                                  (8080, "http", "Golang net/http server", "")]})
     pkgs, svcs, unmapped = eg.build_inputs(conn)
-    assert pkgs == {"packages": [{"name": "github.com/ollama/ollama", "version": "0.12.6"},
-                                 {"name": "openssh", "version": "9.6p1"}]}
+    assert pkgs == {"packages": [
+        {"name": "github.com/ollama/ollama", "version": "0.12.6", "ecosystem": "Go",
+         "purl": "pkg:golang/github.com/ollama/ollama@0.12.6"},
+        {"name": "openssh", "version": "9.6p1"},
+    ]}
     entry = {s["entry_points"][0]: s["packages"] for s in svcs["services"]}
     assert entry["http://192.168.1.20:11434"] == ["github.com/ollama/ollama"]
     assert entry["http://192.168.1.20:8080"] == [] and unmapped == ["Golang net/http server"]
@@ -209,6 +212,75 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     ev = kinds(conn, "integ-exploitgraph")
     assert ev == [("vuln.match", "high", "http://192.168.1.20:11434")]
     assert eg.sync(conn, cfg, runner=runner)["events"] == 0  # same match is not raised twice
+
+
+def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    cfg = {"osv_path": str(osv), "command": "exploit-graph"}
+    trace = {
+        "observed": {"name": "github.com/ollama/ollama", "version": "0.12.6", "ecosystem": "Go",
+                     "purl": "x" * 5000},
+        "advisory": {"id": "GHSA-ollama-1"},
+        "matching": {"method": "ecosystem", "fallback": False, "ecosystem_missing": False,
+                     "missing_on": [], "entries": []},
+        "comparisons": [{
+            "package": "github.com/ollama/ollama", "ecosystem": "Go", "purl": None,
+            "listed_versions": {"count": 0, "matched": False},
+            "ranges": [{"type": "SEMVER", "result": "in-range", "steps": [
+                {"event": "introduced", "bound": "0", "observed": "0.12.6", "comparison": "any version",
+                 "evaluated": True, "result": True, "active": True},
+                {"event": "fixed", "bound": "0.13.0", "observed": "0.12.6", "comparison": "observed >= bound",
+                 "evaluated": True, "result": False, "active": True}]}],
+            "verdict": "in-range", "reason": "r" * 5000,
+        }],
+        "verdict": "in-range", "reason": "r" * 5000, "comparator": "dotted-token",
+        "pad": ["y" * 5000] * 200,
+    }
+
+    def runner(args, **kw):
+        result = {"counts": {"reachable": 1}, "findings": [
+            {"classification": "reachable", "severity": "high", "vuln_id": "GHSA-ollama-1",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"], "match_trace": trace}]}
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    out = eg.sync(conn, cfg, runner=runner)
+    assert out["events"] == 1
+    assert out["traces"] == {"present": 1, "missing": 0, "omitted": 0}
+    assert "note" not in out
+    row = conn.execute("SELECT data FROM events WHERE kind='vuln.match' ORDER BY id DESC LIMIT 1").fetchone()
+    data = json.loads(row[0])
+    copied = data["match_trace"]
+    assert copied["observed"]["purl"] == "x" * eg.TRACE_TEXT
+    assert copied["advisory"]["id"] == "GHSA-ollama-1"
+    assert copied["verdict"] == "in-range"
+    assert copied["comparisons"][0]["ranges"][0]["steps"][0]["event"] == "introduced"
+    assert len(json.dumps(data, separators=(",", ":"), sort_keys=True).encode()) <= store.MAX_DATA_BYTES
+
+
+def test_older_result_without_trace_still_raises_the_event(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    cfg = {"osv_path": str(osv), "command": "exploit-graph"}
+
+    def runner(args, **kw):
+        result = {"counts": {"reachable": 1}, "findings": [
+            {"classification": "reachable", "severity": "high", "vuln_id": "GHSA-ollama-1",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"]}]}
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    out = eg.sync(conn, cfg, runner=runner)
+    assert out["events"] == 1
+    assert out["traces"] == {"present": 0, "missing": 1, "omitted": 0}
+    assert "older ExploitGraph" in out["note"]
+    row = conn.execute("SELECT data FROM events WHERE kind='vuln.match' ORDER BY id DESC LIMIT 1").fetchone()
+    assert "match_trace" not in json.loads(row[0])
 
 
 def test_reach_document_adds_code_evidence(client, tmp_path):

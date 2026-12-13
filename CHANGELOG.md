@@ -11,6 +11,14 @@ follow [Semantic Versioning](https://semver.org/).
 - Read-only MCP stdio server, `python -m app.mcp`, for both MCP eras
   (2026-07-28 and 2025-11-25). Pair tools appear only when their pair is
   active. See `docs/MCP.md`.
+- ExploitGraph bridge: `packages.json` carries `ecosystem` and `purl` for a
+  package with a known ecosystem, so ExploitGraph can match by purl or
+  ecosystem instead of by name alone. An older ExploitGraph ignores both keys.
+- ExploitGraph bridge: each `vuln.match` event carries the finding's
+  `match_trace` (observed package, advisory, every version comparison, the
+  verdict and the comparator limit), clipped to the event body limit. A result
+  from an ExploitGraph without the trace still raises the event, and the run
+  summary carries a note.
 
 ## [0.2.0] - 2026-12-12
 
