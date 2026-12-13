@@ -10,6 +10,9 @@ Group=photophore
 WorkingDirectory=/opt/photophore
 EnvironmentFile=/etc/photophore/photophore.env
 ExecStart=/opt/photophore/.venv/bin/python scripts/run_alerts.py
+# Unprivileged hub on loopback: it needs no kernel capabilities.
+CapabilityBoundingSet=
+AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

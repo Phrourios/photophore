@@ -12,6 +12,9 @@ EnvironmentFile=/etc/photophore/photophore.env
 ExecStart=/opt/photophore/.venv/bin/python scripts/run_ingest.py
 Restart=on-failure
 RestartSec=5
+# Unprivileged hub on loopback: it needs no kernel capabilities.
+CapabilityBoundingSet=
+AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

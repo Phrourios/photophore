@@ -9,6 +9,9 @@ Group=photophore
 WorkingDirectory=/opt/photophore
 EnvironmentFile=/etc/photophore/photophore.env
 ExecStart=/opt/photophore/.venv/bin/python scripts/backup.py --out /var/lib/photophore/backups --keep 7
+# Unprivileged hub on loopback: it needs no kernel capabilities.
+CapabilityBoundingSet=
+AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
