@@ -23,6 +23,15 @@ CREATE TABLE IF NOT EXISTS sessions (
   ua TEXT
 );
 
+CREATE TABLE IF NOT EXISTS login_failures (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL,
+  ip TEXT NOT NULL,
+  ts TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_failures_username ON login_failures(username, ts);
+CREATE INDEX IF NOT EXISTS idx_login_failures_ip ON login_failures(ip, ts);
+
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),

@@ -58,6 +58,6 @@
   <p class="muted">Nothing dropped yet.</p>
   {% endif %}
 </div>
-<script>const CSRF = "{{ csrf }}"; const KDF_ITERS = {{ kdf_iters }};</script>
+<script nonce="{{ request.state.csp_nonce }}">const CSRF = "{{ csrf }}"; const KDF_ITERS = {{ kdf_iters }};</script>
 <script type="module" src="/static/js/drop.js"></script>
 {% endblock %}

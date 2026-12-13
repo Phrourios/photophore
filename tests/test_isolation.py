@@ -1,12 +1,13 @@
 from app import db as dbmod
-from tests.conftest import csrf_of
+from tests.conftest import csrf_of, setup_token
 from tests.helpers import make_user
 
 
 def _setup(client):
     client.post(
         "/setup",
-        data={"username": "admin", "password": "correct horse battery", "confirm": "correct horse battery"},
+        data={"username": "admin", "password": "correct horse battery",
+              "confirm": "correct horse battery", "token": setup_token(client)},
         follow_redirects=False,
     )
 

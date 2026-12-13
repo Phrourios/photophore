@@ -12,10 +12,20 @@ HOST = "127.0.0.1"
 PORT = int(os.environ.get("PHOTOPHORE_PORT", "8420"))
 
 SESSION_COOKIE = "photophore_session"
-SESSION_DAYS = 30
+SECURE_SESSION_COOKIE = "__Host-photophore_session"
+# Set PHOTOPHORE_HTTPS=1 when the hub itself terminates TLS. The request
+# scheme is checked too, so a reverse proxy that sets X-Forwarded-Proto works.
+HTTPS_ONLY = os.environ.get("PHOTOPHORE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+SESSION_IDLE_USER_MINUTES = 15
+SESSION_IDLE_ADMIN_MINUTES = 10
+SESSION_ABSOLUTE_HOURS = 12
 BCRYPT_ROUNDS = 12
 
-MIN_PASSWORD_LEN = 10
+# Login throttle: lock after this many failures inside the window.
+LOGIN_MAX_FAILURES = 10
+LOGIN_WINDOW_MINUTES = 15
+
+MIN_PASSWORD_LEN = 15
 USERNAME_RE = r"^[a-z0-9_.-]{3,32}$"
 
 # Drop limits

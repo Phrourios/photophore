@@ -6,7 +6,11 @@
   <h1>Set up this instance</h1>
   <p class="muted">One account, created once. This becomes the admin.</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <p class="muted">Paste the one-time setup token printed in the server log at startup (journal or container log).</p>
   <form method="post" action="/setup">
+    <label>Setup token
+      <input type="text" name="token" autocomplete="off" spellcheck="false" required autofocus>
+    </label>
     <label>Username
       <input type="text" name="username" value="{{ username if username is defined else '' }}" autocomplete="username" required autofocus>
     </label>

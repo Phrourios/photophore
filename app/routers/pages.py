@@ -1,12 +1,15 @@
 """Pages: setup, login, register, logout, dashboard."""
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .. import config, db as dbmod
 from .. import platform_store as store
 from .. import findings as findings_mod
-from ..auth import (Auth, change_password, check_csrf, create_session, create_user,
-                    csrf_ok, delete_session, valid_username)
+from ..auth import (Auth, authenticate, change_password, check_csrf, clear_login_failures,
+                    clear_session_cookie, clear_setup_token, client_ip, create_session,
+                    create_user, csrf_ok, delete_session, locked_usernames, login_locked,
+                    record_login_failure, request_session_token, set_session_cookie,
+                    unlock_username, valid_username, verify_setup_token)
 from ..main import TEMPLATES
 
 router = APIRouter()
@@ -35,26 +38,33 @@ def setup_page(request: Request):
 
 
 @router.post("/setup", response_class=HTMLResponse)
-def setup_post(request: Request, username: str = Form(...), password: str = Form(...), confirm: str = Form(...)):
+def setup_post(request: Request, username: str = Form(...), password: str = Form(...),
+               confirm: str = Form(...), token: str = Form("")):
     auth = Auth(request)
     if not _first_run(auth.conn):
         return RedirectResponse("/login", status_code=303)
     error = None
-    if not valid_username(username):
+    if not verify_setup_token(auth.conn, token):
+        error = "Setup token is wrong. It is printed once in the server log at startup."
+    elif not valid_username(username):
         error = "Username must be 3-32 chars: a-z, 0-9, dot, underscore, dash."
     elif len(password) < config.MIN_PASSWORD_LEN:
         error = f"Password must be at least {config.MIN_PASSWORD_LEN} characters."
     elif password != confirm:
         error = "Passwords do not match."
     if error:
-        return TEMPLATES.TemplateResponse(request, "setup.html", {"csrf": "", "error": error, "username": username})
+        return TEMPLATES.TemplateResponse(
+            request, "setup.html", {"csrf": "", "error": error, "username": username}
+        )
 
     create_user(auth.conn, username, password, is_admin=1)
     dbmod.set_setting(auth.conn, "first_run_done", "1")
+    clear_setup_token(auth.conn)
     # log the new admin straight in
-    token = create_session(auth.conn, auth.conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()["id"], request.headers.get("user-agent", ""))
+    token_row = auth.conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
+    session_token = create_session(auth.conn, token_row["id"], request.headers.get("user-agent", ""))
     resp = RedirectResponse("/dashboard", status_code=303)
-    resp.set_cookie(config.SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=config.SESSION_DAYS * 86400)
+    set_session_cookie(resp, request, session_token)
     return resp
 
 
@@ -70,17 +80,30 @@ def login_page(request: Request):
 
 @router.post("/login", response_class=HTMLResponse)
 def login_post(request: Request, username: str = Form(...), password: str = Form(...)):
-    from ..auth import authenticate
-
     auth = Auth(request)
     if _first_run(auth.conn):
         return RedirectResponse("/setup", status_code=303)
+    ip = client_ip(request)
+    locked = login_locked(auth.conn, username, ip)
+    # Run the hash check even when locked, so a locked reply takes the same time.
     user = authenticate(auth.conn, username, password)
+    if locked:
+        minutes = config.LOGIN_WINDOW_MINUTES
+        return TEMPLATES.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "error": f"Too many failed sign-in attempts. Try again in {minutes} minutes, or ask an admin to unlock the account.",
+                "username": username,
+            },
+        )
     if user is None:
+        record_login_failure(auth.conn, username, ip)
         return TEMPLATES.TemplateResponse(request, "login.html", {"error": "Wrong username or password.", "username": username})
+    clear_login_failures(auth.conn, username, ip)
     token = create_session(auth.conn, user["id"], request.headers.get("user-agent", ""))
     resp = RedirectResponse("/dashboard", status_code=303)
-    resp.set_cookie(config.SESSION_COOKIE, token, httponly=True, samesite="lax", max_age=config.SESSION_DAYS * 86400)
+    set_session_cookie(resp, request, token)
     return resp
 
 
@@ -91,9 +114,9 @@ def logout(request: Request, csrf: str = Form("")):
         return RedirectResponse("/login", status_code=303)
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return HTMLResponse("CSRF check failed.", status_code=403)
-    delete_session(auth.conn, request.cookies.get(config.SESSION_COOKIE, ""))
+    delete_session(auth.conn, request_session_token(request))
     resp = RedirectResponse("/login", status_code=303)
-    resp.delete_cookie(config.SESSION_COOKIE)
+    clear_session_cookie(resp, request)
     return resp
 
 
@@ -136,7 +159,8 @@ async def change_password_route(request: Request):
         return JSONResponse({"error": "csrf"}, status_code=403)
     body = await request.json()
     ok, err = change_password(
-        auth.conn, auth.user_id, body.get("current") or "", body.get("new") or ""
+        auth.conn, auth.user_id, body.get("current") or "", body.get("new") or "",
+        keep_session_id=auth.session["session_id"],
     )
     if not ok:
         return JSONResponse({"error": err}, status_code=400)
@@ -180,5 +204,20 @@ def dashboard(request: Request):
             "finding_sev": finding_sev,
             "egress_hosts": config.EGRESS_ALLOWLIST,
             "browser_egress": config.BROWSER_EGRESS,
+            "locked_users": locked_usernames(conn) if auth.is_admin else [],
         },
     )
+
+
+@router.post("/admin/unlock")
+def admin_unlock(request: Request, username: str = Form(...), csrf: str = Form("")):
+    """Clear the login throttle for one username. Admin only."""
+    auth = Auth(request)
+    if auth.session is None:
+        return RedirectResponse("/login", status_code=303)
+    if not auth.is_admin:
+        return Response(status_code=404)
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return HTMLResponse("CSRF check failed.", status_code=403)
+    unlock_username(auth.conn, username)
+    return RedirectResponse("/dashboard", status_code=303)
