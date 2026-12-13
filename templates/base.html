@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Photophore{% endblock %}</title>
+<link rel="icon" href="/static/icons/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050d1a">
 <link rel="stylesheet" href="/static/css/app.css">
+<script src="/static/js/pwa.js" defer></script>
 </head>
 {% set signed_in = auth is defined and auth and auth.session %}
 <body class="{{ 'is-app' if signed_in else 'is-auth' }}">

@@ -72,6 +72,7 @@ nav:
       - Agent and swarm defense: AGENT-SWARM.md
       - Security policy: SECURITY.md
       - Onion service: ONION.md
+      - Install as an app: PWA.md
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
