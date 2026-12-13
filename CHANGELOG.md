@@ -4,9 +4,90 @@ All notable changes to Photophore are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - 0.1.0
+## [Unreleased]
 
-First public release. Nothing below is released yet.
+## [0.2.0] - 2026-12-12
+
+Security hardening release. It starts the Phase 0 production work: sessions,
+TLS, secrets at rest, audit, backups and the supply chain. Read the upgrade
+notes before you update a live install or a sensor.
+
+### Upgrade notes
+
+- Sensors: set every sensor key file to mode 0600. A sensor now refuses a
+  key file that group or others can read.
+- Sensors: a sensor refuses a plain `http://` hub URL that is not loopback.
+  Switch it to `https://` with `ca_file`, or set `allow_plaintext = true`.
+- Hub: the first start creates a key-encryption key (KEK) at
+  `~/.config/photophore/hub.kek`, `PHOTOPHORE_KEK_FILE` or
+  `$CREDENTIALS_DIRECTORY/photophore.kek`, and wraps every stored secret.
+  Back up `data/` before you update, and back up the KEK apart from the
+  database. The migration only goes one way.
+- Hub: admin sessions end after 10 idle minutes and user sessions after 15;
+  every session ends after 12 hours. Over TLS the cookie is renamed to
+  `__Host-photophore_session`, so users sign in once more.
+- Hub: a new install prints a one-time setup token to the server log, and
+  `/setup` asks for it.
+- New and changed passwords need 15 characters. Existing passwords still
+  work.
+
+### Security
+
+- Content-Security-Policy with a per-request script nonce,
+  `frame-ancestors 'none'`, nosniff, `Referrer-Policy: no-referrer`,
+  Permissions-Policy and COOP on every response. HSTS goes out over TLS
+  only.
+- Sign-in lockout after 10 failures in 15 minutes per username, plus a
+  per-IP limit for non-loopback clients. Admins can unlock an account.
+- Native TLS 1.3 for ingest and the hub with `PHOTOPHORE_TLS_CERT` and
+  `PHOTOPHORE_TLS_KEY`, and a local CA tool, `scripts/photophore_ca.py`.
+  On OpenSSL 3.5 or later the key exchange is hybrid X25519MLKEM768. All six
+  sensors accept `https://` hub URLs with a pinned `ca_file`.
+- Secrets at rest: sensor keys, the CSRF server secret and user secrets are
+  wrapped with AES-256-GCM under a KEK that lives outside the database.
+  `scripts/keys.py status` and `rewrap`.
+- Sensor key rotation from the sensors page, with a 24-hour overlap for the
+  old key.
+- Tamper-evident audit log: 18 admin and account actions in a SHA-256
+  hash chain, with SQLite triggers that refuse UPDATE and DELETE, an admin
+  page at `/audit`, and `scripts/audit_verify.py`.
+- Encrypted backups to a recipient key the hub cannot read: hybrid X25519
+  plus ML-KEM-768, HKDF-SHA-384 and chunked AES-256-GCM.
+  `scripts/backup.py keygen` and `scripts/restore.py`.
+- Sensor key files go through one SDK reader that refuses symlinks,
+  non-regular files and group or other permission bits.
+- Drops: one atomic statement claims a download slot, and new drops use
+  600,000 PBKDF2 iterations. Old drops keep their stored count.
+- Appliance systemd units drop all capabilities and add
+  `SystemCallArchitectures=native` and `ProtectProc=invisible`. The backup
+  unit has no IP network.
+
+### Supply chain
+
+- `requirements.lock.txt` and `requirements-dev.lock.txt` pin every
+  package with sha256 hashes, and the image installs with
+  `--require-hashes`.
+- New `security.yml` workflow: pip-audit on the lock, Ruff bandit rules on
+  `app/` and `sensors/`, and gitleaks over the full history.
+
+### Console and integrations
+
+- New console design: a compact sidebar with line icons, an overview with
+  one readout strip, a sensor chain, a findings queue and a privacy index,
+  and card rows for findings, alerts and events on phones and tablets.
+- Installable app: favicon, app icons, a web app manifest and a service
+  worker that caches static files only and never caches a page or an API
+  response.
+- The integrations page shows the four pair features: observed inventory
+  and asset drift (Photophore and Repograph), network advisory matching
+  (Photophore and ExploitGraph), code evidence on advisories (Repograph and
+  ExploitGraph), and the evidence chain (all three). `vuln.match` events
+  carry the code evidence level and the SEF record hash.
+- Prometheus and Wazuh bridges as out-of-process `ext` sensors.
+
+## [0.1.0] - 2026-12-12
+
+First public release.
 
 ### Privacy modules
 

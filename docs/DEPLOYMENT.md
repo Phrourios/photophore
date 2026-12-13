@@ -110,7 +110,7 @@ One compose file for the hub and the ingest app. Sensors stay native.
 Build locally with `docker compose build`, or pull the published image
 `docker.io/ttindall/photophore` by tag. The published-image file is
 `deploy/docker/compose.published.yaml`; it has no build section and defaults
-to tag `0.1.0`. Host networking, ports, backup and rollback are documented in
+to tag `0.2.0`. Host networking, ports, backup and rollback are documented in
 `deploy/docker/README.md`. Health checks cover the login page and the ingest
 port.
 
@@ -131,8 +131,8 @@ Registry decision, 2026-12-12: the operator chose Docker Hub under
 The image is published on 2026-12-12:
 
 ```sh
-sudo docker pull docker.io/ttindall/photophore:0.1.0
-sudo PHOTOPHORE_TAG=0.1.0 docker compose -f deploy/docker/compose.published.yaml up -d
+sudo docker pull docker.io/ttindall/photophore:0.2.0
+sudo PHOTOPHORE_TAG=0.2.0 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
 The multi-arch index digest is

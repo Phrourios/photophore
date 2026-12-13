@@ -21,7 +21,7 @@
 #         A wildcard (0.0.0.0, ::) or a public address is refused at start.
 #         Never forward this port from the internet.
 #
-# Pin the version: PHOTOPHORE_TAG=0.1.0 in `.env` or the environment.
+# Pin the version: PHOTOPHORE_TAG=0.2.0 in `.env` or the environment.
 # `latest` exists but a fixed version makes rollback and support possible.
 #
 # Sensors run natively, not in this compose file. The scanner needs raw
@@ -40,7 +40,7 @@
 name: photophore
 
 x-common: &common
-  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-0.1.0}
+  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-0.2.0}
   network_mode: host
   user: "10001:10001"
   read_only: true

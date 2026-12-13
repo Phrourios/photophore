@@ -21,9 +21,10 @@ Free and open source under Apache-2.0. The project home is
 
 ## Status
 
-Pre-release, working toward 0.1.0. The v0.1 scope is exposure truth:
-findings, AI service checks, host checks and decoy tool-call logging. It is in
-progress, not released.
+Pre-release. The current release is 0.2.0 (2026-12-12). The v0.1 scope is
+exposure truth: findings, AI service checks, host checks and decoy tool-call
+logging. 0.2.0 adds the first production hardening. No deployment target is
+called production yet.
 
 See the [roadmap](ROADMAP.md) for the phases, the
 [blueprint](BLUEPRINT.md) for the v0.1 status on 2026-12-12, and the
