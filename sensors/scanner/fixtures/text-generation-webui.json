@@ -1,0 +1,64 @@
+{
+  "check": "text-generation-webui",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v1/model",
+        "status": 200,
+        "json": {
+          "model_name": "textgen-model"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "data": [
+            {
+              "id": "textgen-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "text-generation-webui",
+      "version": "",
+      "auth": "none",
+      "models": [
+        "textgen-model"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v1/model",
+        "status": 200,
+        "json": {
+          "model": "textgen-model"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "data": [
+            {
+              "id": "textgen-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}

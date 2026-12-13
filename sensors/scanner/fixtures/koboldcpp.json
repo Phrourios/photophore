@@ -1,0 +1,58 @@
+{
+  "check": "koboldcpp",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/extra/version",
+        "status": 200,
+        "json": {
+          "result": "KoboldCpp",
+          "version": "1.90"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/info",
+        "status": 200,
+        "json": {
+          "result": "KoboldCpp",
+          "version": "1.90"
+        }
+      }
+    ],
+    "expect": {
+      "service": "koboldcpp",
+      "version": "1.90",
+      "auth": "none",
+      "models": [],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/extra/version",
+        "status": 200,
+        "json": {
+          "result": "Other Server",
+          "version": "1.90"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/info",
+        "status": 200,
+        "json": {
+          "result": "Other Server",
+          "version": "1.90"
+        }
+      }
+    ],
+    "expect": null
+  }
+}

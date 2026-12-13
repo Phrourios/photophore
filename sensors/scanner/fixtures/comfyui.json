@@ -1,0 +1,45 @@
+{
+  "check": "comfyui",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/system_stats",
+        "status": 200,
+        "json": {
+          "system": {
+            "comfyui_version": "0.3.60"
+          },
+          "devices": [
+            {}
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "comfyui",
+      "version": "0.3.60",
+      "auth": "none",
+      "models": [],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/system_stats",
+        "status": 200,
+        "json": {
+          "system": {
+            "comfyui_version": "0.3.60"
+          }
+        }
+      }
+    ],
+    "expect": null
+  }
+}
