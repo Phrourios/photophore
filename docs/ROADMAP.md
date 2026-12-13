@@ -1,6 +1,7 @@
 # Roadmap
 
-Status: v0.1 in progress, 2026-12-12. Dates are targets for a small team,
+Status: v0.1 in progress, 2026-12-12. Release 0.2.0, the first production
+hardening, shipped 2026-12-12. Dates are targets for a small team,
 not promises. The detailed phase plan and exit criteria are in
 [BLUEPRINT.md](BLUEPRINT.md).
 
@@ -58,8 +59,8 @@ and write files through the contracts in `docs/integrations/`, never each
 other's databases. PhrourRepograph freezes its own `observe` probe and reads
 the observed inventory instead; ExploitGraph owns advisory refresh.
 
-The joins are where the value is. The pair features on the integrations page
-(work in progress on `feat/pair-unlocks`) are the first version of these:
+The joins are where the value is. The pair features on the integrations
+page, shipped in release 0.2.0, are the first version of these:
 
 | Join | Gives |
 |---|---|
@@ -85,6 +86,12 @@ matching through ExploitGraph and those bugs make it wrong.
   can never rate a finding high. Fill `exposure` from WAN port-forward data in
   the UniFi and OPNsense sensors. *Check:* a forwarded port yields
   `exposure: internet` and a high ExploitGraph finding.
+
+Dated note 2026-12-12: the security half of Phase 0 shipped in release 0.2.0:
+sessions and lockout, response headers, native TLS 1.3, secrets at rest under
+a KEK, the tamper-evident audit log, encrypted backups and the pinned supply
+chain. The gate status and what is still open are in
+[PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
 Phase 1, with v0.2 (2027-01 to 2027-03).
 
@@ -123,6 +130,13 @@ Phase 2, evidence plane (2027-04 to 2027-06).
 - An optional signed push for remote extensions: an extension on another
   host registers as an `ext` sensor and pushes outputs through the ingest
   gate. No shared database.
+
+Dated note 2026-12-12: the keys-sealed-at-rest step shipped in release 0.2.0,
+as AES-256-GCM wrapping under a KEK (`app/keystore.py`). Sensor keys stay
+HMAC-SHA256 wrapped at rest; the hybrid Ed25519 + ML-DSA-65 step is not
+planned for them. Hub TLS is native now: release 0.2.0 serves TLS 1.3 with
+hybrid X25519MLKEM768 on OpenSSL 3.5 or later, so "at the proxy" is no longer
+the only path.
 
 Phase 3, toward v1.0 (2027-07 to 2027-12).
 
