@@ -140,13 +140,14 @@ def load_private_key(path: Path) -> dict:
     return data
 
 
-def _derive_file_key(salt: bytes, x_shared: bytes, ml_shared: bytes | None) -> bytes:
-    hkdf = HKDF(
-        algorithm=hashes.SHA384(),
-        length=32,
-        salt=salt,
-        info=b"photophore-backup-v1 file key",
-    )
+def _derive_file_key(salt: bytes, x_shared: bytes, ml_shared: bytes | None,
+                     eph_public: bytes, kem_ciphertext: bytes | None, key_id: str) -> bytes:
+    # The info string binds the key to this file's ephemeral X25519 key, its
+    # ML-KEM ciphertext and the recipient, so each KEM output only counts with
+    # the exact transcript that produced it.
+    info = (b"photophore-backup-v1 file key|" + eph_public + b"|"
+            + (kem_ciphertext or b"") + b"|" + key_id.encode())
+    hkdf = HKDF(algorithm=hashes.SHA384(), length=32, salt=salt, info=info)
     return hkdf.derive(x_shared + (ml_shared or b""))
 
 
@@ -166,7 +167,8 @@ def _encrypt_stream(src: Path, dst: Path, recipient: dict) -> dict:
         ml_shared, ml_ct = ml_pub.encapsulate()
 
     salt = os.urandom(32)
-    file_key = _derive_file_key(salt, x_shared, ml_shared)
+    file_key = _derive_file_key(salt, x_shared, ml_shared,
+                                eph.public_key().public_bytes_raw(), ml_ct, recipient["key_id"])
     header = {
         "version": VERSION,
         "alg": {"kem": recipient["kem"], "kdf": KDF_NAME, "aead": AEAD_NAME,
@@ -242,7 +244,11 @@ def decrypt_file(src: Path, dst: Path, key_data: dict) -> dict:
             ml_priv = classes[0].from_seed_bytes(
                 bytes.fromhex(key_data["mlkem768_private"]))
             ml_shared = ml_priv.decapsulate(bytes.fromhex(header["kem_ciphertext"]))
-        file_key = _derive_file_key(bytes.fromhex(header["salt"]), x_shared, ml_shared)
+        ct_hex = header.get("kem_ciphertext")
+        file_key = _derive_file_key(bytes.fromhex(header["salt"]), x_shared, ml_shared,
+                                    bytes.fromhex(header["ephemeral_public"]),
+                                    bytes.fromhex(ct_hex) if ct_hex else None,
+                                    str(header["key_id"]))
 
         aead = AESGCM(file_key)
         index = 0
