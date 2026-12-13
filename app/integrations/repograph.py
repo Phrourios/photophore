@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .. import config
 from .. import platform_store as store
+from ..version import VERSION
 
 NAME = "repograph"
 TITLE = "PhrourRepograph"
@@ -84,7 +85,7 @@ def observed_inventory(conn) -> dict:
     ).fetchone()
     return {
         "schema": INVENTORY_SCHEMA, "schema_version": INVENTORY_VERSION,
-        "generator": {"name": "photophore", "version": "0.1.0"},
+        "generator": {"name": "photophore", "version": VERSION},
         "site": "home", "observed_at": row[0],
         "provenance": "observed",
         "hosts": [{

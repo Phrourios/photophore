@@ -81,8 +81,8 @@ not in a lab working tree. Do not push until every step passes.
 ## 5. Version and changelog
 
 - Set the release version in `pyproject.toml` and in the README badge or text.
-- Move the changelog entry from `## [Unreleased] - 0.1.0` to
-  `## [0.1.0] - YYYY-MM-DD`, with the actual release date.
+- Move the changelog entry from `## [Unreleased]` to
+  `## [X.Y.Z] - YYYY-MM-DD`, with the actual release date.
 - Check that the version in `pyproject.toml`, the tag and the changelog agree.
 
 ## 6. Signed release

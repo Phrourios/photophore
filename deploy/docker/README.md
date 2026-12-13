@@ -43,7 +43,7 @@ this path. Use Linux with Docker Engine.
 ## Pull
 
 ```sh
-docker pull docker.io/ttindall/photophore:0.1.0
+docker pull docker.io/ttindall/photophore:0.2.0
 ```
 
 Pin a version. `latest` also exists, but a fixed version makes upgrade,
@@ -56,7 +56,7 @@ the pulled image.
 
 ```sh
 cd /path/to/photophore
-PHOTOPHORE_TAG=0.1.0 docker compose -f deploy/docker/compose.published.yaml up -d
+PHOTOPHORE_TAG=0.2.0 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
 The file sets a named volume `photophore_photophore-data` at `/data`, a
@@ -77,7 +77,7 @@ docker run -d --name photophore-hub \
   --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges:true \
   --restart unless-stopped \
-  docker.io/ttindall/photophore:0.1.0
+  docker.io/ttindall/photophore:0.2.0
 ```
 
 The ingest app, on loopback for sensors on this host:
@@ -91,7 +91,7 @@ docker run -d --name photophore-ingest \
   -e PHOTOPHORE_INGEST_BIND=127.0.0.1 \
   -e PHOTOPHORE_INGEST_PORT=8421 \
   --restart unless-stopped \
-  docker.io/ttindall/photophore:0.1.0 \
+  docker.io/ttindall/photophore:0.2.0 \
   python scripts/run_ingest.py
 ```
 
@@ -153,7 +153,9 @@ PHOTOPHORE_TAG=0.1.0 docker compose -f deploy/docker/compose.published.yaml up -
 ```
 
 A rollback works only when the older tag expects the current schema. If the
-upgrade changed the schema, restore the backup from step 1 instead.
+upgrade changed the schema, restore the backup from step 1 instead. 0.2.0
+wraps every stored secret on first start, so a rollback from 0.2.0 to 0.1.0
+always needs the pre-upgrade backup.
 
 ## Support status
 
@@ -185,7 +187,7 @@ the signal. See `sensors/*/README.md`.
 Build locally:
 
 ```sh
-sudo docker build -t docker.io/ttindall/photophore:0.1.0 .
+sudo docker build -t docker.io/ttindall/photophore:0.2.0 .
 ```
 
 Push both architectures from a logged-in Docker client:
