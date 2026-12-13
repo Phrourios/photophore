@@ -115,8 +115,9 @@ def test_containerfile_base_pinned_and_non_root():
     assert users, "no USER line"
     last = users[-1].split(":")[0]
     assert last not in ("0", "root")
-    # pytest stays out of the runtime image
-    assert "grep -v '^pytest'" in text
+    # pytest stays out of the runtime image: the image installs the
+    # runtime lock, and tests/test_supply_chain.py proves it has no pytest.
+    assert "pip install --require-hashes -r requirements.lock.txt" in text
     assert "PHOTOPHORE_DATA=/data" in text
 
 
