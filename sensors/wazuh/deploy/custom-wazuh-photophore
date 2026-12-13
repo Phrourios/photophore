@@ -1,0 +1,16 @@
+#!/bin/sh
+# Wazuh Integrator entry point for the Photophore Wazuh bridge.
+#
+# Wazuh calls this script as:
+#   custom-wazuh-photophore <alert_file> <api_key> <hook_url>
+# The API key and hook URL are not used. The bridge reads its own config and
+# never receives a secret on its command line.
+#
+# Install at /var/ossec/integrations/custom-wazuh-photophore, owned by
+# root:wazuh, mode 0750. See README.md.
+set -eu
+umask 077
+PYTHONPATH=/opt/photophore-wazuh:/opt/photophore-wazuh/sdk
+export PYTHONPATH
+exec /opt/photophore-wazuh/venv/bin/python -m photophore_wazuh \
+    --config /etc/photophore-wazuh/wazuh.toml alert "${1:-}"
