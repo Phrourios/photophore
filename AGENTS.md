@@ -202,8 +202,9 @@ may be refused; it is not a promise.
   merged on 2026-12-12. OPNsense, dnswatch, the telemetry page and NAS
   packaging are not shipped. The plan is
   `research/2026-12-12-product-ecosystem-plan.md`.
-- The Docker image is public as `docker.io/ttindall/photophore:0.1.0` and
-  `:latest`, multi-arch, with SBOM and provenance. Cosign signing and the
+- Release 0.2.0 shipped on 2026-12-12 (tag `v0.2.0`). The Docker image is
+  public as `docker.io/ttindall/photophore:0.2.0` and `:latest`, multi-arch,
+  with SBOM and provenance. Cosign signing and the
   backup and restore drills are still pending.
 - The public source repository is `Phrourios/photophore` on GitHub. Forgejo
   remains the source of truth.

@@ -539,6 +539,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../STORAGE/" class="md-nav__link">
         
   
@@ -659,6 +687,34 @@
     
   
     Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
   
 
     
@@ -802,6 +858,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -984,10 +1096,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pair-matrix" class="md-nav__link">
+  <a href="#what-each-pair-turns-on" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pair matrix
+        What each pair turns on
       
     </span>
   </a>
@@ -1366,10 +1478,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#pair-matrix" class="md-nav__link">
+  <a href="#what-each-pair-turns-on" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Pair matrix
+        What each pair turns on
       
     </span>
   </a>
@@ -1463,35 +1575,76 @@ files and its own keyless sensor row.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="pair-matrix">Pair matrix<a class="headerlink" href="#pair-matrix" title="Permanent link">&para;</a></h2>
+<h2 id="what-each-pair-turns-on">What each pair turns on<a class="headerlink" href="#what-each-pair-turns-on" title="Permanent link">&para;</a></h2>
+<p>Every pair turns on one named feature. The integrations page shows the same
+four entries above the per-tool cards. A feature is active only on evidence:
+the file it needs exists and the run that writes it succeeded. Configuration
+alone never turns a feature on.</p>
+<table>
+<thead>
+<tr>
+<th>Pair</th>
+<th>Feature</th>
+<th>Evidence that turns it on</th>
+<th>Number shown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photophore + Repograph</td>
+<td>Observed inventory and asset drift</td>
+<td>A successful Repograph sync wrote <code>observed-inventory.json</code>; the same sync raises <code>asset.down</code> and <code>asset.unlisted</code> events</td>
+<td>Observed hosts exported</td>
+</tr>
+<tr>
+<td>Photophore + ExploitGraph</td>
+<td>Network advisory matching</td>
+<td>A successful ExploitGraph sync wrote <code>assess.json</code> and the SEF record; matches arrive as <code>vuln.match</code> events</td>
+<td>Advisories matched</td>
+</tr>
+<tr>
+<td>Repograph + ExploitGraph</td>
+<td>Code evidence on advisories</td>
+<td>The run read the reach document (<code>--repograph reach.json</code>) and at least 1 finding carries a positive <code>code_evidence</code> level</td>
+<td>Findings with code evidence</td>
+</tr>
+<tr>
+<td>All three</td>
+<td>Evidence chain</td>
+<td>A <code>vuln.match</code> event carries the network classification, a positive code evidence level and the SEF record hash (<code>record_sha256</code>)</td>
+<td>Events with the full evidence chain</td>
+</tr>
+</tbody>
+</table>
+<p>Each entry is <code>active</code>, <code>ready</code> or <code>missing</code>. <code>missing</code> means a tool or a
+configured file is absent, such as <code>PHOTOPHORE_EXPLOITGRAPH_REACH_PATH</code>.
+<code>ready</code> means the parts are in place but no run has produced the evidence yet,
+or the reach document reports no call path from an endpoint
+(<code>code_evidence</code> is <code>not-covered</code>). The entry then names the next step.</p>
+<p>The contracts:</p>
 <table>
 <thead>
 <tr>
 <th>Pair</th>
 <th>Contract</th>
-<th>What it adds</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Photophore + Repograph</td>
 <td><code>repograph.md</code></td>
-<td>Photophore writes <code>observed-inventory.json</code>; Repograph imports it. Repograph's graph and ping map feed host and advisory events.</td>
 </tr>
 <tr>
 <td>Photophore + ExploitGraph</td>
 <td><code>exploitgraph.md</code></td>
-<td>Photophore writes packages, services and OSV inputs; ExploitGraph returns matches and a SEF record.</td>
 </tr>
 <tr>
 <td>Repograph + ExploitGraph</td>
 <td><code>exploitgraph-bridge.md</code> in both repositories</td>
-<td>Repograph writes a reach document; ExploitGraph adds code evidence. No hub needed.</td>
 </tr>
 <tr>
 <td>All three</td>
 <td>The same two files</td>
-<td>Repograph reach goes to ExploitGraph, and both results go to Photophore. Each hop can be removed.</td>
 </tr>
 </tbody>
 </table>

@@ -539,6 +539,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../STORAGE/" class="md-nav__link">
         
   
@@ -659,6 +687,34 @@
     
   
     Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
   
 
     
@@ -802,6 +858,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1266,6 +1378,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#voice" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1436,6 +1559,17 @@
     <span class="md-ellipsis">
       
         Do not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icons
       
     </span>
   </a>
@@ -1623,6 +1757,19 @@ line because its output is advisory and never blocking.</p>
 <li>Do not use the lure cyan on more than one element per view.</li>
 <li>Do not write the name in lowercase or with a camel case variant; it is
   <code>Photophore</code> in prose and <code>PHOTOPHORE</code> as the wordmark.</li>
+</ul>
+<h2 id="icons">Icons<a class="headerlink" href="#icons" title="Permanent link">&para;</a></h2>
+<p><code>favicon.svg</code> is the one source for every app icon. <code>scripts/build_icons.sh</code>
+renders the favicon (16, 32 and 48 in one <code>favicon.ico</code>), the SVG favicon, the
+180 px touch icon and the 192, 512 and maskable 512 PNGs into <code>static/icons/</code>.
+It also copies a 512 px PNG to <code>deploy/community-scripts/photophore.png</code> and
+the touch icon to <code>web/assets/</code>.</p>
+<ul>
+<li>The mark is the short line and the lure dot on base <code>#050d1a</code>.</li>
+<li>The maskable icon keeps the mark inside the 80 percent safe zone, on the
+  same base color, so Android can mask it without cropping the mark.</li>
+<li>The console theme color is <code>#050d1a</code>, the same value as the base.</li>
+<li>Do not change an icon by hand. Change <code>favicon.svg</code> and run the script.</li>
 </ul>
 <h2 id="voice">Voice<a class="headerlink" href="#voice" title="Permanent link">&para;</a></h2>
 <p>Calm and technical. Short sentences. Say what happens and the number. No hype
