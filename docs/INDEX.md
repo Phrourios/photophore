@@ -17,6 +17,7 @@ read DESIGN and PLATFORM before you change code.
 | [PWA.md](PWA.md) | Install the hub as an app: manifest, icons and the service worker. |
 | [STORAGE.md](STORAGE.md) | What is stored, what is thrown away, and the 4 GB budget. |
 | [SDK.md](SDK.md) | External integrations: the event contract and the Python client. |
+| [SARIF.md](SARIF.md) | Export findings as SARIF 2.1.0 for other scanning tools. |
 | [ROADMAP.md](ROADMAP.md) | Phases, targets and what the project will not build. |
 | [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) | Phase 0 gates and their status, with the evidence for each. |
 | [AGENT-SWARM.md](AGENT-SWARM.md) | What agent swarms change, what Photophore sees, and what it does not. |
