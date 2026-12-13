@@ -121,12 +121,73 @@ systemctl start photophore-scanner     # one run now
 journalctl -u photophore-scanner
 ```
 
+## Verifying checks with fixtures
+
+Every check needs a positive and a negative fixture. The verifier runs both
+cases offline; it never opens a socket.
+
+```sh
+PYTHONPATH=sensors/scanner python3 -m photophore_scanner verify-checks \
+  --checks-dir sensors/scanner/checks --fixtures-dir sensors/scanner/fixtures
+```
+
+It prints one line per check with the positive, negative and coverage
+result, and exits `0` only when every check is covered and both cases pass.
+A check without a fixture fails. So does a fixture that names a different
+service, version, auth state, model list, finding set or MCP tool set, and a
+check path that the positive routes do not serve.
+
+Each check in `checks/*.toml` names its fixture with a `fixture` key. The
+fixture lives at `fixtures/<fixture>.json`:
+
+```json
+{
+  "check": "<fixture key>",
+  "positive": {
+    "routes": [
+      {"method": "GET", "path": "/", "status": 404, "body": "404 page not found", "content_type": "text/plain"}
+    ],
+    "expect": {"service": "...", "version": "...", "auth": "...", "models": [], "findings": [], "mcp_tools": []}
+  },
+  "negative": {"routes": [], "expect": null}
+}
+```
+
+A route matches an exact method and path. It can use `json` instead of
+`body`; the loader serialises it and sets `application/json`. A `POST`
+route adds `"rpc": "initialize"` or `"rpc": "tools/list"` to match the
+JSON-RPC method in the request body. An unknown `GET` path answers 404
+and an unknown `POST` answers nothing. `expect` compares findings as a set
+of codes, models as a list, and `mcp_tools` as a set of tool names.
+
+The negative case must make the check produce no service. Change the
+identify shape, not only a version string.
+
+| Fixture key | Check |
+|---|---|
+| `llama-swap` | llama-swap |
+| `open-webui` | Open WebUI |
+| `ollama` | Ollama |
+| `comfyui` | ComfyUI |
+| `lm-studio` | LM Studio |
+| `koboldcpp` | koboldcpp |
+| `localai` | LocalAI |
+| `text-generation-webui` | text-generation-webui |
+| `llama.cpp-server` | llama.cpp server |
+| `vllm` | vLLM |
+| `mcp-http-405` | MCP over HTTP, streamable transport refusing GET |
+| `mcp-http-sse` | MCP over HTTP, SSE transport without auth |
+| `mcp-http-sse-auth` | MCP over HTTP, SSE transport requiring auth |
+| `openai-compatible` | generic OpenAI-compatible API |
+
 ## Adding a check
 
 Add a `[[check]]` block to a file in `checks/`. Use read-only GET paths
 only; a test fails on paths that look like they generate, pull, load or
 free anything. Put a specific check before a generic one: the first
-`identify` that matches wins.
+`identify` that matches wins. Add a `fixture` key and a positive and
+negative fixture under `fixtures/`; the test suite fails a check without
+one.
 
 `identify` matches a 200 JSON object by `json_keys` or `json_equals`. It
 can also match without a JSON body: `status` takes one code or a list

@@ -1,0 +1,66 @@
+{
+  "check": "vllm",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/version",
+        "status": 200,
+        "json": {
+          "version": "0.9.0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "vllm-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "vllm",
+      "version": "0.9.0",
+      "auth": "none",
+      "models": [
+        "vllm-model"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/version",
+        "status": 200,
+        "json": {
+          "version": "3.6.0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "models": [
+            {
+              "id": "vllm-model"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}

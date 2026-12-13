@@ -1,0 +1,51 @@
+{
+  "check": "lm-studio",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v0/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "lmstudio-community/qwen",
+              "type": "llm"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "lm-studio",
+      "version": "",
+      "auth": "none",
+      "models": [
+        "lmstudio-community/qwen"
+      ],
+      "findings": [
+        "no-auth"
+      ],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v0/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "models": [
+            {
+              "id": "lmstudio-community/qwen"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": null
+  }
+}
