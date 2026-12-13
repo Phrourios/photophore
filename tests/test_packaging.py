@@ -83,8 +83,18 @@ def test_security_and_readme_share_the_official_domain():
     assert {a.split("@")[1] for a in readme} == {a.split("@")[1] for a in security}
 
 
-def test_changelog_has_unreleased_010():
-    assert re.search(r"^## \[Unreleased\] - 0\.1\.0$", read("CHANGELOG.md"), re.M)
+def test_changelog_has_a_dated_section_for_the_hub_version():
+    version = re.search(r'^VERSION = "([^"]+)"', read("app/version.py"), re.M).group(1)
+    changelog = read("CHANGELOG.md")
+    assert re.search(r"^## \[Unreleased\]$", changelog, re.M)
+    assert re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M)
+
+
+def test_pyproject_and_sensors_match_the_hub_version():
+    version = re.search(r'^VERSION = "([^"]+)"', read("app/version.py"), re.M).group(1)
+    assert re.search(rf'^version = "{re.escape(version)}"$', read("pyproject.toml"), re.M)
+    for init in sorted(Path(ROOT, "sensors").glob("*/photophore_*/__init__.py")):
+        assert f'__version__ = "{version}"' in init.read_text(), init
 
 
 # --- CI -----------------------------------------------------------------
