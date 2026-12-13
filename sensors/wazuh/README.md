@@ -41,10 +41,15 @@ install -d -m 0755 /opt/photophore-wazuh
 cp -r photophore_wazuh /opt/photophore-wazuh/
 cp -r ../../sdk /opt/photophore-wazuh/sdk
 /usr/bin/python3 -m venv /opt/photophore-wazuh/venv
+chown -R root:root /opt/photophore-wazuh
 install -m 0750 deploy/custom-wazuh-photophore \
     /var/ossec/integrations/custom-wazuh-photophore
 chown root:wazuh /var/ossec/integrations/custom-wazuh-photophore
 ```
+
+`/opt/photophore-wazuh` is root-owned and not writable by the service. The
+only writable path is `/var/lib/photophore-wazuh`, named in the unit's
+`ReadWritePaths`.
 
 Add this block inside `<ossec_config>` in `/var/ossec/etc/ossec.conf`:
 
@@ -81,17 +86,18 @@ systemctl daemon-reload
 systemctl enable --now photophore-wazuh-heartbeat.timer
 ```
 
-The timer sends `sensor.health` every five minutes and drains the outbox, so
-a hub outage heals at the next tick without waiting for an alert. The unit
-sets `PYTHONPATH=/opt/photophore-wazuh:/opt/photophore-wazuh/sdk`; the
-Integrator wrapper sets the same path.
+The timer sends `sensor.health`, applies an enabled `clear_after_h`, and
+drains the outbox every five minutes, so a hub outage heals and a TTL clear
+runs without waiting for a new alert. The unit sets
+`PYTHONPATH=/opt/photophore-wazuh:/opt/photophore-wazuh/sdk`; the Integrator
+wrapper sets the same path.
 
 ## Commands
 
 ```
 python3 -m photophore_wazuh --config ... alert [FILE]   # FILE or stdin
 python3 -m photophore_wazuh --config ... push           # outbox only
-python3 -m photophore_wazuh --config ... heartbeat      # sensor.health, then push
+python3 -m photophore_wazuh --config ... heartbeat      # TTL clears, health, push
 python3 -m photophore_wazuh --config ... clear --agent NAME --rule ID
 ```
 
@@ -130,10 +136,12 @@ Wazuh has no universal recovery event. A rule match is not a state machine,
 so the bridge does not clear a finding when no alert arrives.
 
 - `clear_after_h` (default `0`, disabled) resolves an open finding after that
-  many hours without a send. Risk: a dead or disconnected agent stops
-  sending, and its real finding would be cleared with no proof that the
-  condition is gone. Leave it at `0` unless you want time-boxed findings, and
-  treat a TTL clear as "not seen recently", not "resolved".
+  many hours without a send. The expiry runs on every alert and on every
+  heartbeat, so it works when no new alert arrives. Risk: a dead or
+  disconnected agent stops sending, and its real finding would be cleared
+  with no proof that the condition is gone. Leave it at `0` unless you want
+  time-boxed findings, and treat a TTL clear as "not seen recently", not
+  "resolved".
 - `clear --agent NAME --rule ID` clears immediately. It is the only clear
   that follows an operator decision.
 
@@ -143,8 +151,9 @@ so the bridge does not clear a finding when no alert arrives.
   exit 2.
 - One finding per agent and rule. Two agents with the same name and different
   ids are still one hub finding, because the hub keys on target and code.
-- The outbox keeps at most `max_outbox` events (default 20000) and drops the
-  oldest first.
+- The outbox keeps at most `max_outbox` events (default 20000). When it is
+  full the oldest findings go first, so a queued `ext.clear` survives a hub
+  outage; only clears are dropped when nothing else is left.
 - Filters match exactly and are case-sensitive. Agent filters test
   `agent.name` and `agent.id`; group filters test `rule.groups`; rule filters
   test `rule.id`.
@@ -155,11 +164,10 @@ so the bridge does not clear a finding when no alert arrives.
 
 Every field in the alert is untrusted, including rule, agent and group text.
 
-- Only seven alert fields are read. Every string is stripped of control
-  characters and capped. A value of the wrong type is ignored, never
-  stringified, so a nested object cannot leak into a title or code.
-  Zero-width and bidi control characters are removed with the C0 controls, so
-  alert text cannot reorder the hub UI.
+- Only seven alert fields are read. Every string is stripped of the Unicode
+  `Cc` and `Cf` categories and the line and paragraph separators, then capped.
+  A value of the wrong type is ignored, never stringified, so a nested object
+  cannot leak into a title or code.
 - The rule id is reduced to a safe character set before it becomes part of
   a finding code or a state key.
 - Input is read with a size cap and parsed once. Deeply nested JSON raises
@@ -167,17 +175,25 @@ Every field in the alert is untrusted, including rule, agent and group text.
   log line.
 - Errors name the file or path that failed. They never print the hub key,
   the alert body or a rule description.
-- State and outbox live in a `0700` directory as `0600` files. Writes are
-  atomic through a temp file opened with `O_NOFOLLOW`, so a planted symlink
-  fails instead of redirecting a root write. The SDK's outbox is set back to
-  `0600` after each push.
-- Each state transaction holds an exclusive `flock`, because Wazuh starts one
-  process per alert and several can run at once.
+- State and outbox live in a `0700` directory as `0600` files. Reads and
+  writes use `O_NOFOLLOW`, so a symlinked state file, lock, outbox, state
+  directory or alert file is refused with exit 2 or 3 and one short line. The
+  SDK's outbox is set back to `0600` after each push.
+- Every command holds one exclusive `flock` for its whole transaction,
+  including the hub push. Wazuh starts one process per alert and the timer
+  adds another, so the SDK outbox has a single writer and events cannot be
+  lost or the file torn. The lock is never nested.
 - The script gets no secret on its command line. The hub key is read from
-  its own `0600` file at send time.
+  its own file at send time, must be mode `0600` or stricter, and must be at
+  most 4096 bytes.
+- An SDK failure during push, such as a key file removed after load, returns
+  exit 1 with one line and no traceback.
 - A corrupt state file is moved to `wazuh-state.corrupt` and the bridge
-  carries on. A state write failure returns exit 3 and sends nothing for that
+  carries on. Open rows are capped at 5000; the oldest are dropped with a
+  short log. A state write failure returns exit 3 and sends nothing for that
   alert.
+- Residual risk: the SDK's outbox append follows a symlink. The `0700`
+  root-owned state directory is the control that keeps a symlink out of it.
 
 ## Tests
 
@@ -186,8 +202,11 @@ Every field in the alert is untrusted, including rule, agent and group text.
     -m pytest -q tests/test_wazuh_bridge.py
 ```
 
-45 tests pass on 2026-12-12. They cover mapping, levels, filters, dedupe and
-refresh, TTL clear, explicit clear, malformed and oversized input, config errors, control
-characters, bidi characters, field caps, `full_log` exclusion, key leakage, outbox cap and
-drain, file modes, a failed state write, a symlink target and a corrupt state
-file. Fixtures only; no network.
+59 tests pass on 2026-12-12. They cover mapping, levels, filters, dedupe and
+refresh, TTL clear on an alert and on a heartbeat, explicit clear, malformed
+and oversized input, config errors, key length and mode, control and C1
+characters, line separators, field caps, `full_log` exclusion, key leakage,
+outbox cap and drain, clear preservation, file modes, a failed state write,
+symlinked state, outbox, state directory and alert file, a corrupt and an
+oversized state file, the row cap, locking under four concurrent alerts, and
+a closed descriptor when `flock` fails. Fixtures only; no network.

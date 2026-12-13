@@ -10,6 +10,9 @@ Integrator writes one alert file per match and passes its path as argv[1]
 (see README). The command never raises on bad input: it logs one short line
 to stderr and returns a documented exit code.
 
+Every command holds one state lock for its whole transaction, including the
+hub push, so the SDK outbox has a single writer.
+
 Exit codes: 0 handled, 1 hub push failed, 2 bad input or config, 3 state
 file could not be read or written.
 """
@@ -44,10 +47,21 @@ def _client(cfg) -> Client:
 
 
 def _push(client: Client, sender=None) -> int:
-    result = client.send(sender)
-    # The SDK rewrites the outbox through a fresh temp file, which loses our
-    # mode, so put 0600 back after every send.
-    state.secure(client.outbox_file)
+    """Send the outbox. Caller holds the state lock. Never raises."""
+    if os.path.islink(client.outbox_file):
+        _error("push failed (outbox is a symlink)")
+        return EXIT_STATE
+    try:
+        result = client.send(sender)
+        # The SDK rewrites the outbox through a fresh temp file, which loses
+        # our mode, so put 0600 back after every send.
+        state.secure(client.outbox_file)
+    except state.StateError as exc:
+        _error(f"push failed ({exc})")
+        return EXIT_STATE
+    except (OSError, ValueError, TypeError) as exc:
+        _error(f"push failed ({type(exc).__name__})")
+        return EXIT_PUSH
     if result.get("error") or result.get("status"):
         _error(f"hub push failed; {result.get('pending', 0)} events wait in the outbox")
         return EXIT_PUSH
@@ -62,6 +76,21 @@ def _last_sent(entry):
         return float(entry.get("last_sent"))
     except (TypeError, ValueError):
         return None
+
+
+def _expire(cfg, data: dict, client: Client, now: float, keep: str = "") -> int:
+    """Clear open rows past the TTL. Caller holds the lock. Returns a count."""
+    if not cfg.clear_after_h:
+        return 0
+    rows = data.setdefault("open", {})
+    cleared = 0
+    for key, old in parse.expired(data, now, cfg.clear_after_h * 3600, keep=keep):
+        target, code = old.get("target"), old.get("code")
+        if isinstance(target, str) and isinstance(code, str) and target and code:
+            client.clear(target, code)
+        rows.pop(key, None)
+        cleared += 1
+    return cleared
 
 
 def handle_alert(cfg, raw: bytes, now=None, sender=None) -> int:
@@ -91,48 +120,50 @@ def handle_alert(cfg, raw: bytes, now=None, sender=None) -> int:
                 if not isinstance(first, (int, float)) or isinstance(first, bool):
                     first = now
                 rows[mapped["key"]] = parse.entry_for(mapped, now, first)
-            if cfg.clear_after_h:
-                for key, old in parse.expired(data, now, cfg.clear_after_h * 3600,
-                                              keep=mapped["key"]):
-                    target, code = old.get("target"), old.get("code")
-                    if isinstance(target, str) and isinstance(code, str) and target and code:
-                        client.clear(target, code)
-                    rows.pop(key, None)
+            _expire(cfg, data, client, now, keep=mapped["key"])
             state.save(cfg.state_file, data)
             state.secure(client.outbox_file)
             state.trim_outbox(client.outbox_file, cfg.max_outbox)
+            code = _push(client, sender)
     except (state.StateError, OSError) as exc:
         _error(f"state error ({exc}); alert not sent")
         return EXIT_STATE
-    return _push(client, sender)
+    return code
 
 
-def heartbeat(cfg, sender=None) -> int:
+def heartbeat(cfg, sender=None, now=None) -> int:
+    now = time.time() if now is None else float(now)
     try:
         client = _client(cfg)
-        client.health()
-        state.secure(client.outbox_file)
-        state.trim_outbox(client.outbox_file, cfg.max_outbox)
+        with state.lock(cfg.state_dir):
+            data = state.load(cfg.state_file)
+            if _expire(cfg, data, client, now):
+                state.save(cfg.state_file, data)
+            client.health()
+            state.secure(client.outbox_file)
+            state.trim_outbox(client.outbox_file, cfg.max_outbox)
+            code = _push(client, sender)
     except (state.StateError, OSError) as exc:
         _error(f"state error ({exc}); heartbeat not sent")
         return EXIT_STATE
-    return _push(client, sender)
+    return code
 
 
 def push(cfg, sender=None) -> int:
     try:
         client = _client(cfg)
-    except OSError as exc:
+        with state.lock(cfg.state_dir):
+            code = _push(client, sender)
+    except (state.StateError, OSError) as exc:
         _error(f"state error ({exc}); nothing pushed")
         return EXIT_STATE
-    return _push(client, sender)
+    return code
 
 
 def clear(cfg, agent: str, rule: str, sender=None) -> int:
     """Resolve one agent and rule now. Sends a clear even without state."""
     agent = parse.clean(agent)
-    rule = (rule or "").strip()
-    rule_id = parse.rule_text(rule)
+    rule_id = parse.rule_text((rule or "").strip())
     if not agent or not rule_id:
         _error("clear needs --agent and --rule")
         return EXIT_INPUT
@@ -143,28 +174,39 @@ def clear(cfg, agent: str, rule: str, sender=None) -> int:
             rows = data.setdefault("open", {})
             matches = [key for key, entry in rows.items()
                        if isinstance(entry, dict) and entry.get("rule") == rule_id
-                       and agent in {entry.get("agent"), entry.get("agent_name"),
-                                     entry.get("target")}]
-            if matches:
-                for key in matches:
-                    entry = rows.pop(key)
-                    target, code = entry.get("target"), entry.get("code")
-                    if isinstance(target, str) and isinstance(code, str) and target and code:
-                        client.clear(target, code)
-            else:
+                       and agent in _strings(entry)]
+            sent = 0
+            for key in matches:
+                entry = rows.pop(key)
+                target, code = entry.get("target"), entry.get("code")
+                if isinstance(target, str) and isinstance(code, str) and target and code:
+                    client.clear(target, code)
+                    sent += 1
+            fallback = not matches
+            if fallback:
                 client.clear(agent, f"wazuh-{rule_id}")
+                sent = 1
             state.save(cfg.state_file, data)
             state.secure(client.outbox_file)
             state.trim_outbox(client.outbox_file, cfg.max_outbox)
+            code = _push(client, sender)
     except (state.StateError, OSError) as exc:
         _error(f"state error ({exc}); clear not sent")
         return EXIT_STATE
-    code = _push(client, sender)
     if code == EXIT_OK:
-        count = len(matches)
-        print(f"photophore-wazuh: cleared {count} open finding(s)" if count
-              else "photophore-wazuh: no open state entry, sent the clear anyway")
+        if fallback:
+            print("photophore-wazuh: no open state entry, sent the clear anyway")
+        elif sent:
+            print(f"photophore-wazuh: cleared {sent} open finding(s)")
+        else:
+            print("photophore-wazuh: no usable state row, nothing cleared")
     return code
+
+
+def _strings(entry: dict) -> set:
+    """Only string identity fields; a corrupt row cannot make this unhashable."""
+    return {value for value in (entry.get("agent"), entry.get("agent_name"),
+                                entry.get("target")) if isinstance(value, str)}
 
 
 def _read_stdin(stream) -> bytes:
@@ -206,7 +248,7 @@ def main(argv=None, stdin=None, sender=None, now=None) -> int:
     if args.command == "push":
         return push(cfg, sender)
     if args.command == "heartbeat":
-        return heartbeat(cfg, sender)
+        return heartbeat(cfg, sender, now=now)
     if args.command == "clear":
         return clear(cfg, args.agent, args.rule, sender)
 

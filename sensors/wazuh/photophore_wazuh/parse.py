@@ -8,7 +8,10 @@ set of fields, strips control characters, caps every string and never copies
 No network and no clock here. The caller passes the time, so tests are
 deterministic.
 """
+import errno
 import json
+import os
+import unicodedata
 from pathlib import Path
 
 MAX_ALERT_BYTES = 1024 * 1024
@@ -25,11 +28,10 @@ TITLE_PREFIX = "Wazuh: "
 FIX = ("Review Wazuh rule {rule} at level {level} for this agent in the Wazuh "
        "dashboard, then confirm or dismiss the alert there.")
 
-# C0 controls, DEL, zero-width and bidi controls: a rule description could
-# otherwise reorder or hide text in the hub UI.
-_CN = dict.fromkeys(list(range(0x20)) + [0x7F] + list(range(0x200B, 0x2010))
-                    + list(range(0x202A, 0x202F)) + list(range(0x2066, 0x206A))
-                    + [0xFEFF])
+# Cc (C0, DEL, C1), Cf (zero-width and bidi) and the line and paragraph
+# separators. A rule description could otherwise hide or reorder text in the
+# hub UI, or split one title across lines.
+_DROP = frozenset(("Cc", "Cf", "Zl", "Zp"))
 _SAFE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-")
 
 
@@ -41,7 +43,8 @@ def _text(value, limit: int) -> str:
     """A bounded, control-free string. Never stringifies a dict or a list."""
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         return ""
-    return str(value).translate(_CN).strip()[:limit]
+    text = "".join(ch for ch in str(value) if unicodedata.category(ch) not in _DROP)
+    return text.strip()[:limit]
 
 
 def clean(value, limit: int = MAX_TARGET) -> str:
@@ -61,7 +64,7 @@ def _level(rule: dict):
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -99,12 +102,26 @@ def load_alert(raw: bytes) -> dict:
 
 
 def read_alert_file(path) -> bytes:
-    """Read at most MAX_ALERT_BYTES plus one, so a huge file cannot fill RAM."""
+    """Read at most MAX_ALERT_BYTES plus one without following a symlink."""
     try:
-        with open(Path(path), "rb") as handle:
-            raw = handle.read(MAX_ALERT_BYTES + 1)
+        fd = os.open(Path(path), os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise AlertError(f"alert file {path} is a symlink") from None
+        raise AlertError(f"alert file could not be read ({exc.strerror})") from None
+    chunks, remaining = [], MAX_ALERT_BYTES + 1
+    try:
+        while remaining > 0:
+            chunk = os.read(fd, remaining)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
     except OSError as exc:
         raise AlertError(f"alert file could not be read ({exc.strerror})") from None
+    finally:
+        os.close(fd)
+    raw = b"".join(chunks)
     if len(raw) > MAX_ALERT_BYTES:
         raise AlertError(f"alert larger than {MAX_ALERT_BYTES} bytes")
     return raw

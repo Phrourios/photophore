@@ -4,6 +4,7 @@ The hub key is read once at load to prove it is there and non-empty. The
 value is not kept in this object and never goes into state, the outbox or a
 log line.
 """
+import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,10 @@ from urllib.parse import urlsplit
 
 MAX_LIST = 100
 NAME_ALLOWED = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+
+
+class ConfigError(ValueError):
+    """The config file is missing a value or holds a bad one."""
 
 
 @dataclass(frozen=True)
@@ -42,39 +47,62 @@ class Config:
 def _absolute(value, field: str) -> Path:
     path = Path(str(value))
     if not path.is_absolute():
-        raise ValueError(f"{field} must be an absolute path")
+        raise ConfigError(f"{field} must be an absolute path")
     return path
 
 
 def _strings(section: dict, key: str) -> tuple:
     value = section.get(key, [])
     if not isinstance(value, list):
-        raise ValueError(f"wazuh.{key} must be a list")
+        raise ConfigError(f"wazuh.{key} must be a list")
     if any(isinstance(v, bool) or not isinstance(v, (str, int)) for v in value):
-        raise ValueError(f"wazuh.{key} must hold strings")
+        raise ConfigError(f"wazuh.{key} must hold strings")
     items = tuple(str(v).strip() for v in value if str(v).strip())
     if len(items) > MAX_LIST:
-        raise ValueError(f"wazuh.{key} has more than {MAX_LIST} entries")
+        raise ConfigError(f"wazuh.{key} has more than {MAX_LIST} entries")
     return items
 
 
 def _int(section: dict, key: str, default: int, low: int, high: int) -> int:
     value = section.get(key, default)
     if isinstance(value, bool):
-        raise ValueError(f"wazuh.{key} must be a number")
+        raise ConfigError(f"wazuh.{key} must be a number")
     try:
         value = int(value)
     except (TypeError, ValueError):
-        raise ValueError(f"wazuh.{key} must be a number") from None
+        raise ConfigError(f"wazuh.{key} must be a number") from None
     if not low <= value <= high:
-        raise ValueError(f"wazuh.{key} must be {low} to {high}")
+        raise ConfigError(f"wazuh.{key} must be {low} to {high}")
     return value
+
+
+def _read_key(path: Path) -> bytes:
+    """Read the key without keeping it. Owner-only mode is enforced."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError as exc:
+        raise ConfigError(f"key_file {path} could not be read ({exc.strerror})") from None
+    try:
+        if os.fstat(fd).st_mode & 0o077:
+            raise ConfigError(f"key_file {path} must be mode 0600 or stricter")
+        chunks, remaining = [], 4097
+        while remaining > 0:
+            chunk = os.read(fd, remaining)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
+    except OSError as exc:
+        raise ConfigError(f"key_file {path} could not be read ({exc.strerror})") from None
+    finally:
+        os.close(fd)
 
 
 def _name(value) -> str:
     name = str(value or "").strip()
     if not name or len(name) > 64 or any(ch not in NAME_ALLOWED for ch in name):
-        raise ValueError("sensor.name must be 1 to 64 letters, digits, dot, dash or underscore")
+        raise ConfigError("sensor.name must be 1 to 64 letters, digits, dot, dash or underscore")
     return name
 
 
@@ -83,37 +111,39 @@ def load(path: str | Path) -> Config:
     sensor = data.get("sensor")
     wazuh = data.get("wazuh", {})
     if not isinstance(sensor, dict):
-        raise ValueError("[sensor] is required")
+        raise ConfigError("[sensor] is required")
     if not isinstance(wazuh, dict):
-        raise ValueError("[wazuh] must be a table")
+        raise ConfigError("[wazuh] must be a table")
     for field in ("name", "hub_url", "key_file"):
         if not sensor.get(field):
-            raise ValueError(f"sensor.{field} is required")
+            raise ConfigError(f"sensor.{field} is required")
 
     hub_url = str(sensor["hub_url"]).rstrip("/")
     parts = urlsplit(hub_url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError("sensor.hub_url must be an http or https URL")
+        raise ConfigError("sensor.hub_url must be an http or https URL")
     if parts.username or parts.password:
-        raise ValueError("sensor.hub_url must not carry credentials")
+        raise ConfigError("sensor.hub_url must not carry credentials")
     if parts.query or parts.fragment:
-        raise ValueError("sensor.hub_url must not carry a query or fragment")
+        raise ConfigError("sensor.hub_url must not carry a query or fragment")
 
     key_file = _absolute(sensor["key_file"], "sensor.key_file")
+    raw = _read_key(key_file)
+    if len(raw) > 4096:
+        raise ConfigError(f"key_file {key_file} is longer than 4096 bytes")
     try:
-        with open(key_file, encoding="utf-8") as handle:
-            value = handle.read(4096).strip()
-    except OSError as exc:
-        raise ValueError(f"key_file {key_file} could not be read ({exc.strerror})") from None
+        value = raw.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        raise ConfigError(f"key_file {key_file} is not UTF-8") from None
     if not value:
-        raise ValueError(f"key_file {key_file} is empty")
+        raise ConfigError(f"key_file {key_file} is empty")
     del value  # never keep a copy of the key in the config object
 
     max_outbox = _int(sensor, "max_outbox", 20_000, 1, 200_000)
     min_level = _int(wazuh, "min_level", 7, 0, 16)
     high_level = _int(wazuh, "high_level", 12, 0, 16)
     if high_level < min_level:
-        raise ValueError("wazuh.high_level must be at or above min_level")
+        raise ConfigError("wazuh.high_level must be at or above min_level")
     refresh_s = _int(wazuh, "refresh_s", 3600, 1, 604_800)
     clear_after_h = _int(wazuh, "clear_after_h", 0, 0, 8760)
 
