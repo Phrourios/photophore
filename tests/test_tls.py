@@ -197,3 +197,14 @@ def test_tlsclient_copies_match_the_sdk():
                    "scanner/photophore_scanner"):
         copy = ROOT / "sensors" / sensor / "tlsclient.py"
         assert copy.read_bytes() == canonical, f"{copy} drifted from the SDK copy"
+
+
+def test_tlsclient_copies_match_the_sdk():
+    # host, honeypot and scanner install without the SDK, so each carries a
+    # copy. The copies must stay byte-identical to the SDK module.
+    root = Path(__file__).resolve().parent.parent
+    sdk = (root / "sdk" / "photophore_sdk" / "tlsclient.py").read_bytes()
+    copies = sorted(root.glob("sensors/*/photophore_*/tlsclient.py"))
+    assert len(copies) == 3
+    for copy in copies:
+        assert copy.read_bytes() == sdk, f"{copy} differs from the SDK tlsclient.py"
