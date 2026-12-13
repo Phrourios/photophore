@@ -1,0 +1,44 @@
+# Ruff config for the security lint lane (.github/workflows/security.yml).
+# It selects only the bandit-style S rules on app/ and sensors/.
+#
+# The per-file ignores below are the current hits as of 2026-12-12, each
+# with its reason. Fix the code and delete the ignore in the same commit;
+# do not add new ignores without a reason.
+
+[lint]
+select = ["S"]
+
+[lint.per-file-ignores]
+# S105: the name of a settings key that holds a token hash, not a secret.
+# S608: the f-string builds a list of "?" placeholders; values are bound as parameters.
+"app/auth.py" = ["S105", "S608"]
+# S608: placeholder list built from an internal key list; values are bound as parameters.
+"app/findings.py" = ["S608"]
+# S105: the name of a settings key that holds a token hash, not a secret.
+# S608: placeholder list built from an id chunk; values are bound as parameters.
+"app/platform_store.py" = ["S105", "S608"]
+# S608: placeholder list built from an id chunk; values are bound as parameters.
+"app/rollups.py" = ["S608"]
+# S310: the sensor pushes to an http/https target URL from its own signed config.
+"sensors/honeypot/photophore_honeypot/outbox.py" = ["S310"]
+# S104: the string "0.0.0.0" describes a container's published port, not a bind.
+"sensors/host/photophore_host/collect.py" = ["S104"]
+# S104: wildcard-address check on a Docker publish address, not a bind.
+"sensors/host/photophore_host/docker.py" = ["S104"]
+# S310: the sensor pushes to an http/https target URL from its own signed config.
+"sensors/host/photophore_host/outbox.py" = ["S310"]
+# S310: the client calls an http/https Prometheus URL from its own config.
+"sensors/prometheus/photophore_prometheus/client.py" = ["S310"]
+# S112: a probe that fails is skipped on purpose; the loop continues to the next target.
+"sensors/scanner/photophore_scanner/native.py" = ["S112"]
+# S603: the command list is built in code from a fixed nmap invocation, no shell.
+# S314: the XML is nmap output from the scanner's own run, parsed with stdlib on purpose.
+"sensors/scanner/photophore_scanner/nmapscan.py" = ["S603", "S314"]
+# S310: the probe opens http/https URLs of targets it was told to scan.
+"sensors/scanner/photophore_scanner/probe.py" = ["S310"]
+# S310: the sensor pushes to an http/https target URL from its own config.
+"sensors/scanner/photophore_scanner/run.py" = ["S310"]
+# S310: the client calls an http/https UniFi Network API URL from its own config.
+"sensors/unifi/photophore_unifi/client.py" = ["S310"]
+# S310: the sensor pushes to an http/https target URL from its own config.
+"sensors/unifi/photophore_unifi/outbox.py" = ["S310"]

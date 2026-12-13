@@ -35,11 +35,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# pytest is a test dependency only; keep it out of the image.
-COPY requirements.txt .
-RUN grep -v '^pytest' requirements.txt > /tmp/requirements-run.txt \
-    && pip install -r /tmp/requirements-run.txt \
-    && rm /tmp/requirements-run.txt
+# Hash-pinned runtime lock. pytest lives in requirements-dev.lock.txt
+# and stays out of the image.
+COPY requirements.lock.txt .
+RUN pip install --require-hashes -r requirements.lock.txt
 
 # Runtime files only. `tests/`, `.git`, docs and local data stay out through
 # this list and .dockerignore.
