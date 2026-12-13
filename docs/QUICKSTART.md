@@ -65,6 +65,13 @@ Both options bind the hub to `127.0.0.1:8420`. Open
 `http://127.0.0.1:8420/setup` and create the admin account. The setup page
 is claimable by anyone who can reach it, so finish it now.
 
+The hub prints a one-time setup token in its log each time it starts while
+no admin exists. Paste it into the setup page. Find it with
+`journalctl --user -u photophore -o cat` for the user unit, or
+`podman logs <container>` for Compose. Only the token hash is stored, and
+the token is deleted after setup. A restart before setup prints a fresh
+token.
+
 ## 2. Ingest app (1 minute)
 
 The ingest app listens on `127.0.0.1:8421`. That is enough for sensors on

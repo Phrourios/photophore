@@ -51,6 +51,6 @@
 </div>
 {% endif %}
 
-<script>const CSRF = "{{ csrf }}";</script>
+<script nonce="{{ request.state.csp_nonce }}">const CSRF = "{{ csrf }}";</script>
 <script src="/static/js/scorecard.js"></script>
 {% endblock %}

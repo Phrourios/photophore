@@ -1,10 +1,11 @@
-from tests.conftest import csrf_of
+from tests.conftest import csrf_of, setup_token
 
 
 def _setup(client, username="admin", password="correct horse battery"):
     r = client.post(
         "/setup",
-        data={"username": username, "password": password, "confirm": password},
+        data={"username": username, "password": password, "confirm": password,
+              "token": setup_token(client)},
         follow_redirects=False,
     )
     assert r.status_code == 303
@@ -28,7 +29,8 @@ def test_setup_creates_admin_and_signs_in(client):
 def test_setup_rejects_short_password(client):
     r = client.post(
         "/setup",
-        data={"username": "admin", "password": "short", "confirm": "short"},
+        data={"username": "admin", "password": "short", "confirm": "short",
+              "token": setup_token(client)},
     )
     assert r.status_code == 200
     assert "at least" in r.text

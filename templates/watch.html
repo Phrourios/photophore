@@ -77,6 +77,6 @@
   </table>
 </div>
 {% endif %}
-<script>const CSRF = "{{ csrf }}";</script>
+<script nonce="{{ request.state.csp_nonce }}">const CSRF = "{{ csrf }}";</script>
 <script src="/static/js/watch.js"></script>
 {% endblock %}

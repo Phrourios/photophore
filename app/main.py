@@ -1,4 +1,6 @@
 """Photophore app factory."""
+import logging
+import secrets
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -9,10 +11,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import config, db as dbmod
-from .auth import server_secret
+from .auth import issue_setup_token, request_is_tls, server_secret
 
 BASE = Path(__file__).resolve().parent.parent
 TEMPLATES = Jinja2Templates(directory=str(BASE / "templates"))
+
+log = logging.getLogger("photophore.startup")
 
 
 def human_age(value) -> str:
@@ -41,11 +45,43 @@ def human_age(value) -> str:
 TEMPLATES.env.filters["age"] = human_age
 
 
+def _security_headers(request, response, nonce: str) -> None:
+    csp = (
+        "default-src 'self'; "
+        f"script-src 'self' 'nonce-{nonce}'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self'; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'none'; "
+        "frame-ancestors 'none'; "
+        "form-action 'self'"
+    )
+    response.headers["Content-Security-Policy"] = csp
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    if request_is_tls(request):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     dbmod.init_schema()
     conn = dbmod.get_conn()
     server_secret(conn)  # generate once, store in settings
+    token = issue_setup_token(conn)
+    if token is not None:
+        # Printed once per start while no admin exists. Only the hash is kept.
+        app.state.setup_token = token
+        log.warning(
+            "Photophore first-run setup token: %s  (open /setup and paste it; it is not shown again)",
+            token,
+        )
+    else:
+        app.state.setup_token = None
     yield
 
 
@@ -67,6 +103,15 @@ def create_app() -> FastAPI:
     app.include_router(watch.router)
     app.include_router(platform.router)
     app.include_router(integrations.router)
+
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        nonce = secrets.token_urlsafe(16)
+        request.state.csp_nonce = nonce
+        response = await call_next(request)
+        _security_headers(request, response, nonce)
+        return response
+
     return app
 
 
