@@ -206,7 +206,7 @@ def test_config_parses_native_switches_and_refuses_bad_limits(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-key-value\n")
     key.chmod(0o600)
-    base = (f'[sensor]\nname="s"\nhub_url="http://hub"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
+    base = (f'[sensor]\nname="s"\nhub_url="http://hub"\nallow_plaintext=true\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
             '[scope]\ninclude=["192.168.1.0/24"]\n')
     path = tmp_path / "c.toml"
     path.write_text(base + "[scan]\nnative=true\nnative_workers=32\nnative_timeout=0.4\n")

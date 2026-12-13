@@ -6,7 +6,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 
-from . import native, nmapscan, signing
+from . import native, nmapscan, signing, tlsclient
 from .checks import Checker, load_checks
 from .probe import Prober
 from .state import State, changes, snapshot
@@ -128,11 +128,12 @@ def run(cfg, run_nmap=None, prober=None, sender=None, log=print, discover=None) 
             "hosts": len(snap["hosts"]), "ai": len(snap["ai"]), "engine": meta.get("engine", "nmap")}
 
 
-def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0):
+def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0,
+               context=None):
     req = urllib.request.Request(url, data=body, method="POST",
                                  headers={**headers, "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=context) as r:
             return r.status, json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         return e.code, {}
@@ -141,7 +142,11 @@ def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0):
 def push(cfg, state: State, sender=None, log=print) -> int:
     """Send the outbox in signed batches. Stops at the first failure; the
     rest stays for the next run."""
-    sender = sender or _http_send
+    if sender is None:
+        context = tlsclient.context_for(cfg.hub_url, getattr(cfg, "hub_ca_file", None))
+
+        def sender(url, body, headers):
+            return _http_send(url, body, headers, context=context)
     url = f"{cfg.hub_url}/ingest/v1/events"
     sent = 0
     while True:

@@ -43,7 +43,8 @@ def _error(message: str) -> None:
 
 
 def _client(cfg) -> Client:
-    return Client(cfg.hub_url, cfg.sensor_name, cfg.key_file, outbox_file=cfg.outbox_file)
+    return Client(cfg.hub_url, cfg.sensor_name, cfg.key_file, outbox_file=cfg.outbox_file,
+                  ca_file=cfg.hub_ca_file)
 
 
 def _push(client: Client, sender=None) -> int:

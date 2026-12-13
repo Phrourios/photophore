@@ -4,6 +4,9 @@
 PHOTOPHORE_INGEST_BIND: 127.0.0.1 (default) or one LAN address. A wildcard
 (0.0.0.0, ::) or a public address is refused: the ingest app is never
 published to the internet. PHOTOPHORE_INGEST_PORT: default 8421.
+
+TLS: set PHOTOPHORE_TLS_CERT and PHOTOPHORE_TLS_KEY to serve TLS 1.3 only.
+Both must be set together. Without them the app keeps serving plain HTTP.
 """
 import ipaddress
 import os
@@ -35,13 +38,27 @@ def main() -> int:
     except ValueError as exc:
         print(f"run_ingest: refused: {exc}", file=sys.stderr)
         return 2
+
     import uvicorn
 
+    from app import tls
     from app.ingest import create_ingest_app
+
+    try:
+        files = tls.tls_files_from_env()
+    except tls.TlsConfigError as exc:
+        print(f"run_ingest: refused: {exc}", file=sys.stderr)
+        return 2
 
     # proxy_headers off: the client address must be the real peer, because
     # the per-sensor source allow list depends on it.
-    uvicorn.run(create_ingest_app(), host=bind, port=port, proxy_headers=False, server_header=False)
+    kwargs = dict(host=bind, port=port, proxy_headers=False, server_header=False)
+    if files:
+        cert, key = files
+        kwargs.update(ssl_certfile=cert, ssl_keyfile=key,
+                      ssl_context_factory=tls.uvicorn_context_factory)
+        print(f"run_ingest: TLS 1.3 on, certificate {cert}", file=sys.stderr)
+    uvicorn.Server(uvicorn.Config(create_ingest_app(), **kwargs)).run()
     return 0
 
 

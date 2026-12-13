@@ -2,7 +2,9 @@
 
 [sensor]
 name = "host-1"                                  # as registered on the hub's Sensors page (kind host)
-hub_url = "http://192.168.1.10:8421"             # the ingest app, not the hub UI
+hub_url = "https://192.168.1.10:8421"             # the ingest app, not the hub UI
+ca_file = "/etc/photophore-host-sensor/hub-ca.pem"   # CA certificate from scripts/photophore_ca.py
+# allow_plaintext = true   # keep sending over http on the LAN (not recommended)
 key_file = "/etc/photophore-host-sensor/key"     # the key the Sensors page showed once; mode 600
 state_dir = "/var/lib/photophore-host-sensor"
 

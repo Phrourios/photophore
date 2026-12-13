@@ -342,3 +342,124 @@ def test_sqlite_uri_cannot_be_bent(tmp_path):
         assert c.execute("SELECT name FROM sqlite_master").fetchone()[0] == "t"
         with pytest.raises(sqlite3.OperationalError):
             c.execute("CREATE TABLE y (x)")  # opened read only
+
+
+# ------------------------------------------------------------------ pair features
+
+def test_pairs_are_active_only_on_evidence():
+    from app.integrations import pairs
+
+    rg_st = {"available": True, "export_present": True}
+    eg_st = {"available": True, "osv_present": True, "reach_present": True, "record_present": True,
+             "evidence_chain": 3, "record_sha256": "ab" * 32}
+    rg_run = {"status": "ok", "summary": {"export": {"hosts": 59}}}
+    eg_run = {"status": "ok", "summary": {
+        "matches": ["a", "b"], "reach": True,
+        "counts": {"code_evidence": {"called-from-endpoint": 2, "not-covered": 1}}}}
+    out = pairs.evaluate(rg_st, eg_st, rg_run, eg_run)
+    assert [e["id"] for e in out] == ["photophore+repograph", "photophore+exploitgraph",
+                                      "repograph+exploitgraph", "all-three"]
+    assert all(e["state"] == "active" for e in out)
+    assert [e["number"] for e in out] == [59, 2, 3, 3]
+    assert out[2]["next_step"] == "2 of 3 have a code path from an endpoint."
+    assert out[0]["feature"] == "Observed inventory and asset drift"
+    assert out[3]["feature"] == "Evidence chain"
+
+
+def test_pairs_report_what_is_missing():
+    from app.integrations import pairs
+
+    out = pairs.evaluate({"available": False}, {"available": False}, None, None)
+    assert all(e["state"] == "missing" for e in out)
+    assert "PHOTOPHORE_REPOGRAPH_STORE_DIR" in out[0]["next_step"]
+    assert "PHOTOPHORE_EXPLOITGRAPH_COMMAND" in out[1]["next_step"]
+
+    eg_st = {"available": True, "osv_present": True, "reach_present": False, "record_present": False}
+    out = pairs.evaluate({"available": True, "export_present": False}, eg_st,
+                         None, {"status": "ok", "summary": {"matches": ["x"]}})
+    assert out[0]["state"] == "ready"  # store is there, no export yet
+    assert out[2]["state"] == "missing" and "PHOTOPHORE_EXPLOITGRAPH_REACH_PATH" in out[2]["next_step"]
+    assert out[3]["state"] == "ready"
+
+
+def test_pairs_not_covered_is_evidence_that_the_pair_ran():
+    from app.integrations import pairs
+
+    eg_st = {"available": True, "osv_present": True, "reach_present": True, "record_present": True,
+             "evidence_chain": 0, "record_sha256": "cd" * 32}
+    eg_run = {"status": "ok", "summary": {
+        "matches": ["a"], "reach": True, "counts": {"code_evidence": {"not-covered": 13}}}}
+    out = pairs.evaluate({"available": True, "export_present": True}, eg_st, None, eg_run)
+    assert out[1]["state"] == "active"
+    # Repograph checked the code and found no path: the pair ran, so it is active.
+    assert out[2]["state"] == "active" and out[2]["number"] == 13
+    assert "no code path" in out[2]["next_step"]
+    assert out[3]["state"] == "ready"  # no event carries the chain yet
+
+    # Reach file present but no levels returned: the pair did not produce evidence.
+    eg_run["summary"]["counts"] = {}
+    out = pairs.evaluate({"available": True, "export_present": True}, eg_st, None, eg_run)
+    assert out[2]["state"] == "ready" and out[2]["number"] == 0
+
+
+# ------------------------------------------------------------------ evidence chain
+
+def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    reach = tmp_path / "reach.json"
+    reach.write_text("{}")
+    cfg = {"osv_path": str(osv), "command": "exploit-graph", "reach_path": str(reach)}
+    record_body = '{"schema":"sef","version":"1.0"}'
+
+    def runner(args, **kw):
+        Path(args[args.index("--record") + 1]).write_text(record_body)
+        result = {"counts": {"code_evidence": {"called-from-endpoint": 1}}, "findings": [
+            {"classification": "reachable", "severity": "high", "vuln_id": "GHSA-1",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"],
+             "code_evidence": {"level": "called-from-endpoint"}},
+            {"classification": "reachable", "severity": "low", "vuln_id": "GHSA-2",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"],
+             "code_evidence": {"level": "not-covered"}}]}
+        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+
+    out = eg.sync(conn, cfg, runner=runner)
+    assert out["evidence_chain"] == 2
+    assert out["record_sha256"] == hashlib.sha256(record_body.encode()).hexdigest()
+    rows = [json.loads(r[0]) for r in conn.execute(
+        "SELECT data FROM events WHERE kind='vuln.match' ORDER BY id")]
+    by_vuln = {r["raw_vuln_id"]: r for r in rows}
+    assert by_vuln["GHSA-1"]["classification"] == "reachable"
+    assert by_vuln["GHSA-1"]["code_evidence"] == "called-from-endpoint"
+    assert by_vuln["GHSA-1"]["record_sha256"] == out["record_sha256"]
+    st = eg.status(conn, cfg)
+    assert by_vuln["GHSA-2"]["code_evidence"] == "not-covered"
+    assert st["record_present"] is True and st["evidence_chain"] == 2
+
+
+def test_asset_unlisted_for_a_host_missing_from_the_ping_map(client, tmp_path, monkeypatch):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(22, "ssh", "OpenSSH", "9.6p1")],
+                "192.168.1.99": [(80, "http", "nginx", "1.24.0")]})
+    d = repograph_store(tmp_path, {"192.168.1.20": ("workstation", "open")})
+    monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(d))
+    out = integ.run(conn, "repograph")
+    assert out["unlisted"] == ["192.168.1.99"]
+    row = conn.execute("SELECT target, data FROM events WHERE kind='asset.unlisted'").fetchone()
+    assert row["target"] == "192.168.1.99"
+    assert json.loads(row["data"]) == {"source": "scanner"}
+
+
+def test_page_shows_the_four_pair_features(admin_client, tmp_path, monkeypatch):
+    monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(tmp_path / "none"))
+    page = admin_client.get("/integrations")
+    assert page.status_code == 200
+    assert "Pair features" in page.text
+    for feature in ("Observed inventory and asset drift", "Network advisory matching",
+                    "Code evidence on advisories", "Evidence chain"):
+        assert feature in page.text
+    assert "PHOTOPHORE_REPOGRAPH_STORE_DIR" in page.text

@@ -11,9 +11,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 try:
+    from photophore_sdk import tlsclient
     from photophore_sdk.secretfile import read_secret_file
 except ImportError:  # SDK not on the path; use the copy this repo ships
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "sdk"))
+    from photophore_sdk import tlsclient
     from photophore_sdk.secretfile import read_secret_file
 
 MAX_KEY_BYTES = 8192
@@ -31,6 +33,8 @@ class Config:
     interval_s: int = 900
     verify_tls: bool = True
     ca_file: Path | None = None
+    hub_ca_file: Path | None = None
+    allow_plaintext: bool = False
     timeout_s: float = 15.0
     max_outbox: int = 20_000
     top_n: int = 20
@@ -74,9 +78,13 @@ def load(path: str | Path) -> Config:
     if not 1.0 <= timeout_s <= 120.0:
         raise ValueError("timeout_s must be 1 to 120 seconds")
     ca_file = unifi.get("ca_file")
+    hub_url = sensor["hub_url"].rstrip("/")
+    allow_plaintext = bool(sensor.get("allow_plaintext", False))
+    tlsclient.check_hub_url(hub_url, allow_plaintext)
+    hub_ca_file = sensor.get("ca_file")
     cfg = Config(
         sensor_name=sensor["name"],
-        hub_url=sensor["hub_url"].rstrip("/"),
+        hub_url=hub_url,
         key=key,
         api_key=api_key,
         base_url=base_url,
@@ -86,6 +94,8 @@ def load(path: str | Path) -> Config:
         interval_s=interval,
         verify_tls=bool(unifi.get("verify_tls", True)),
         ca_file=_absolute(ca_file, "unifi.ca_file") if ca_file else None,
+        hub_ca_file=_absolute(hub_ca_file, "sensor.ca_file") if hub_ca_file else None,
+        allow_plaintext=allow_plaintext,
         timeout_s=timeout_s,
         max_outbox=int(sensor.get("max_outbox", 20_000)),
         top_n=top_n,
