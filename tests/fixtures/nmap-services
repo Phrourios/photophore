@@ -1,0 +1,8 @@
+# Synthetic nmap-services table for tests. Same three-column shape as the
+# real file (name, port/proto, frequency). Never read from the system.
+# Frequencies are made up so the expected top-N order is stable.
+http	80/tcp	0.484
+https	443/tcp	0.200
+ssh	22/tcp	0.182
+domain	53/udp	0.090
+ssh-alt	2222/tcp	0.001

@@ -66,6 +66,7 @@ nav:
       - Deployment plan: DEPLOYMENT.md
       - Install and run: DEPLOY.md
       - Release checklist: RELEASE.md
+      - Production readiness: PRODUCTION-READINESS.md
       - Storage: STORAGE.md
       - Roadmap: ROADMAP.md
       - Agent and swarm defense: AGENT-SWARM.md

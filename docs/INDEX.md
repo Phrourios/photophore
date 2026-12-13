@@ -16,6 +16,7 @@ read DESIGN and PLATFORM before you change code.
 | [STORAGE.md](STORAGE.md) | What is stored, what is thrown away, and the 4 GB budget. |
 | [SDK.md](SDK.md) | External integrations: the event contract and the Python client. |
 | [ROADMAP.md](ROADMAP.md) | Phases, targets and what the project will not build. |
+| [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) | Phase 0 gates and their status, with the evidence for each. |
 | [AGENT-SWARM.md](AGENT-SWARM.md) | What agent swarms change, what Photophore sees, and what it does not. |
 | [BLUEPRINT.md](BLUEPRINT.md) | Build plan, component map and exit criteria per phase. |
 | [ONION.md](ONION.md) | Optional Tor onion service, an operator decision. |
