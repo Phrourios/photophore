@@ -117,9 +117,25 @@ are for the optional nmap SYN scan.
 cd /opt/photophore-scanner
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.5
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml push
+python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml mcp-approve
 systemctl start photophore-scanner     # one run now
 journalctl -u photophore-scanner
 ```
+
+## Approving an MCP tool set
+
+`mcp-approve` pins the MCP tool set read in the last snapshot. With no
+option it pins every MCP server in the snapshot; `--target IP:PORT` pins
+one. `--by` records who approved it (default `operator`). Run a scan
+first: with no snapshot the command exits `2`.
+
+A pin stores a hash of each tool object and a hash per field (title,
+description, input and output schemas, annotations). When a pinned server
+later advertises a different set, every scan raises a high `scan.diff`
+event with `change: "mcp-rugpull"`. The event repeats on each run until
+the operator approves the new set, and its data names `approved_by` and
+`approved_at`. Without a pin, a change against the previous scan is one
+medium `mcp-tools-changed` event.
 
 ## Verifying checks with fixtures
 
@@ -201,11 +217,13 @@ MCP over HTTP (`mcp-http`) and a last generic OpenAI-compatible match.
 `mcp-http` has three shapes: a 405 with `Allow: POST` on `/mcp` (the
 streamable transport refuses GET), a 200 `text/event-stream` on `/sse`,
 and a 401 or 403 on `/sse`, which names the server but raises no finding.
-For an endpoint that is not pinned to authentication, the scanner sends one
-`initialize` and one `tools/list`, stores a hash per tool, and never calls a
-tool. If it gets a tool list, it raises a high finding: an unauthenticated MCP
-endpoint can execute tools. A change after the first list is one medium
-event. Ollama model names carry their digest, so a moved tag is a medium
+For an endpoint that is not pinned to authentication, the scanner reads the
+tool list once, stores a hash per tool, and never calls a tool. On a
+2026-07-28 server it sends one `tools/list` request, with the protocol
+version in `MCP-Protocol-Version` and the client identity in `_meta`. On an
+older server it sends `initialize` then `tools/list`. If it gets a tool
+list, it raises a high finding: an unauthenticated MCP endpoint can execute
+tools. Ollama model names carry their digest, so a moved tag is a medium
 event even when the name stays the same.
 Jan is not a separate check: its local API is the OpenAI and llama.cpp
 shape, so the last two checks cover it.

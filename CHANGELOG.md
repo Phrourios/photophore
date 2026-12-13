@@ -11,6 +11,20 @@ follow [Semantic Versioning](https://semver.org/).
 - Read-only MCP stdio server, `python -m app.mcp`, for both MCP eras
   (2026-07-28 and 2025-11-25). Pair tools appear only when their pair is
   active. See `docs/MCP.md`.
+- The scanner probes a 2026-07-28 MCP server with one `tools/list` request
+  and keeps the older `initialize` then `tools/list` path as a fallback.
+  `mcp-approve` pins the tool set it read; a later change raises a high
+  `scan.diff` event until the operator approves the new set. See
+  `docs/sensors/scanner.md`.
+- Scanner checks run against checked-in positive and negative fixtures.
+  `verify-checks` fails a check without both, and the suite fails a check
+  with no fixture. See `sensors/scanner/README.md`.
+- SARIF 2.1.0 export for findings, `python3 scripts/export_sarif.py`, with
+  severity, state and output options. The export reads the database and
+  never writes it. See `docs/SARIF.md`.
+- The host sensor hashes every file in a watched skill directory, not only
+  `SKILL.md`, and reports each added, changed or removed file as one medium
+  event. See `docs/sensors/host.md`.
 - ExploitGraph bridge: `packages.json` carries `ecosystem` and `purl` for a
   package with a known ecosystem, so ExploitGraph can match by purl or
   ecosystem instead of by name alone. An older ExploitGraph ignores both keys.

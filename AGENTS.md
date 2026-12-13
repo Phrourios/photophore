@@ -186,11 +186,16 @@ may be refused; it is not a promise.
 7. Stop any server you start. Do not run a long build in the main session
    when a subagent or a scheduled job can own it.
 
-## Current state, 2026-12-12
+## Current state, 2026-12-13
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
   first-party integrations are built. The suite is 1011 tests (2026-12-13); the smoke test
   finds six of six seeded exposures.
+- The 2026-12-13 integration stack merged scanner fixtures with an offline
+  verifier, SARIF export, the MCP 2026-07-28 probe with approved pins, the
+  agent-watch skill hashing and the ExploitGraph match trace. Its docs are
+  `docs/SARIF.md`, `docs/MCP.md`, `docs/sensors/scanner.md` and
+  `docs/integrations/exploitgraph.md`.
 - External monitor bridges added 2026-12-12: `sensors/prometheus/` reads
   target health and fixed PromQL checks, and `sensors/wazuh/` maps Wazuh
   Integrator alerts to findings. Both are out-of-process `ext` sensors,

@@ -1382,6 +1382,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../SARIF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../brand/BRAND/" class="md-nav__link">
         
   
@@ -1611,7 +1639,7 @@ see the endpoint.</p>
 <tr>
 <td>MCP tool list</td>
 <td>scanner</td>
-<td>The tools an endpoint advertises, hashed per tool, read without calling any tool</td>
+<td>The tools an endpoint advertises, each hashed as a full object, read without calling any tool</td>
 </tr>
 <tr>
 <td>Agent config hash</td>
@@ -1625,7 +1653,9 @@ see the endpoint.</p>
 </tr>
 </tbody>
 </table>
-<p>The scanner reads <code>initialize</code> and <code>tools/list</code> once. It never calls
+<p>On a 2026-07-28 server the scanner reads <code>tools/list</code> once, with the
+protocol version and client identity in the request headers and <code>_meta</code>.
+Older servers get <code>initialize</code> then <code>tools/list</code>. It never calls
 <code>tools/call</code>, so it cannot execute a tool while checking one. The host sensor
 sends a hash, a size and an mtime, not the file.</p>
 <h2 id="what-it-does-not-see">What it does not see<a class="headerlink" href="#what-it-does-not-see" title="Permanent link">&para;</a></h2>
