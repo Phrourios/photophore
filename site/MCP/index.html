@@ -1,0 +1,2130 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Safe local operations.">
+      
+      
+      
+        <link rel="canonical" href="https://docs.photophore.dev/MCP/">
+      
+      
+        <link rel="prev" href="../SDK/">
+      
+      
+        <link rel="next" href="../BLUEPRINT/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>MCP server - Photophore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Photophore">
+  <meta property="og:title" content="Photophore documentation">
+  <meta property="og:description" content="Deployment, sensors, connectors and the evidence model for safe local operations.">
+  <meta property="og:url" content="https://docs.photophore.dev/">
+  <meta property="og:image" content="https://docs.photophore.dev/brand/social-card.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Photophore documentation">
+  <meta name="twitter:description" content="Deployment, sensors, connectors and the evidence model for safe local operations.">
+  <meta name="twitter:image" content="https://docs.photophore.dev/brand/social-card.png">
+
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mcp-server" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <div class="ph-banner">
+    <span>Photophore documentation. Free and open source, Apache-2.0.</span>
+    <a class="ph-banner__link" href="https://photophore.dev/">Project home at photophore.dev</a>
+  </div>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://photophore.dev/" title="Photophore" class="md-header__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Photophore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              MCP server
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://photophore.dev/" title="Photophore" class="md-nav__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../brand/favicon.svg" alt="logo">
+
+    </a>
+    Photophore
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QUICKSTART/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PLATFORM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WHY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why not Security Onion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STORAGE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AGENT-SWARM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent and swarm defense
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ONION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensors
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sensors
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/scanner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/honeypot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TELEMETRY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/repograph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PhrourRepograph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integrations/exploitgraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ExploitGraph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SDK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#client-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-every-tool-result-carries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What every tool result carries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#photophore-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Photophore tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pair-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-never-returns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it never returns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLUEPRINT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DESIGN/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../brand/BRAND/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../README-SITE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building this site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#run-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#client-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-every-tool-result-carries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What every tool result carries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tools
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#photophore-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Photophore tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pair-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-never-returns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it never returns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="mcp-server">MCP server<a class="headerlink" href="#mcp-server" title="Permanent link">&para;</a></h1>
+<p>Photophore ships a read-only MCP server. An agent or an MCP client asks it
+about findings, sensors, events, the observed inventory, the audit chain and
+the integration pairs. The server reads the hub database and the files the
+hub already writes. It changes nothing.</p>
+<ul>
+<li>Module: <code>app/mcp.py</code>. Run it as <code>python -m app.mcp</code>.</li>
+<li>Transport: stdio. One JSON-RPC 2.0 message per line in, one per line out.
+  Stdout carries JSON-RPC only; diagnostics go to stderr.</li>
+<li>Data: the data dir in <code>PHOTOPHORE_DATA</code>, the same variable the hub reads.
+  The server opens <code>photophore.db</code> with SQLite <code>mode=ro</code>. A missing database
+  stays missing: the server never creates it.</li>
+<li>Network: none. The server opens no port and makes no outbound call.</li>
+</ul>
+<h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
+<p>From a checkout, with the hub's virtual environment:</p>
+<pre><code class="language-sh">PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp
+</code></pre>
+<p>Run it as the user that runs the hub. The hub keeps its database in WAL
+mode, and SQLite readers of a WAL database may need to open the <code>-shm</code> file
+next to it, even with <code>mode=ro</code>. The server writes no data. The process ends
+at the end of stdin.</p>
+<p>A quick check by hand:</p>
+<pre><code class="language-sh">printf '%s\n' '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;server/discover&quot;}' \
+  | PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp
+</code></pre>
+<h2 id="client-configuration">Client configuration<a class="headerlink" href="#client-configuration" title="Permanent link">&para;</a></h2>
+<p>For Claude Desktop, Claude Code, pi and other clients that read an
+<code>mcpServers</code> file:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;photophore&quot;: {
+      &quot;command&quot;: &quot;/opt/photophore/.venv/bin/python&quot;,
+      &quot;args&quot;: [&quot;-m&quot;, &quot;app.mcp&quot;],
+      &quot;cwd&quot;: &quot;/opt/photophore&quot;,
+      &quot;env&quot;: {
+        &quot;PHOTOPHORE_DATA&quot;: &quot;/srv/photophore/data&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>Use absolute paths. A client that does not support <code>cwd</code> can set
+<code>PYTHONPATH</code> to the checkout in <code>env</code> instead. The server needs no key, no
+token and no hub login: file permissions on the data dir are the access
+control. Anyone who can start the server can read every finding, so give it
+only to an agent you would show the hub to.</p>
+<h2 id="protocol">Protocol<a class="headerlink" href="#protocol" title="Permanent link">&para;</a></h2>
+<p>The server speaks two MCP revisions on the same pipe.</p>
+<table>
+<thead>
+<tr>
+<th>Revision</th>
+<th>How a client uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-07-28</code> (modern)</td>
+<td>Stateless. Every request carries <code>_meta["io.modelcontextprotocol/protocolVersion"]</code>. <code>server/discover</code> answers first and lists the supported versions. Results carry <code>resultType: "complete"</code>; <code>server/discover</code> and <code>tools/list</code> carry <code>ttlMs</code> and <code>cacheScope: "private"</code>. <code>ping</code> and <code>initialize</code> are gone.</td>
+</tr>
+<tr>
+<td><code>2025-11-25</code> (legacy)</td>
+<td><code>initialize</code> negotiates the version. Plain requests without <code>_meta</code> are also served without a handshake, because every tool is a pure read.</td>
+</tr>
+</tbody>
+</table>
+<p>Errors:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modern request with an unknown version</td>
+<td><code>-32022</code> with <code>data.supported</code> and <code>data.requested</code></td>
+</tr>
+<tr>
+<td><code>initialize</code> with any version other than <code>2025-11-25</code></td>
+<td><code>-32602</code> with <code>data.supported</code></td>
+</tr>
+<tr>
+<td>Unknown method</td>
+<td><code>-32601</code></td>
+</tr>
+<tr>
+<td>A line that is not JSON</td>
+<td><code>-32700</code> with a <code>null</code> id</td>
+</tr>
+<tr>
+<td>A message that is not a JSON-RPC request</td>
+<td><code>-32600</code></td>
+</tr>
+<tr>
+<td>A notification (no <code>id</code>)</td>
+<td>No response</td>
+</tr>
+<tr>
+<td><code>tools/call</code> with an unknown tool name</td>
+<td><code>-32602</code></td>
+</tr>
+<tr>
+<td>A bad or unknown tool argument, a missing record, an inactive pair</td>
+<td>A normal result with <code>isError: true</code> and a message, never a traceback</td>
+</tr>
+</tbody>
+</table>
+<p>Cache times: <code>server/discover</code> may be kept for one hour. <code>tools/list</code> may be
+kept for one minute only, because the list grows when a pair turns active.</p>
+<h2 id="what-every-tool-result-carries">What every tool result carries<a class="headerlink" href="#what-every-tool-result-carries" title="Permanent link">&para;</a></h2>
+<p>Each tool result is a JSON object, as text in <code>content</code> and as
+<code>structuredContent</code>. Next to the tool's own fields it has:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine</code></td>
+<td><code>{"name": "photophore", "version": "0.2.0"}</code>, the hub version from <code>app/version.py</code></td>
+</tr>
+<tr>
+<td><code>data_age_seconds</code></td>
+<td>Seconds since the newest timestamp the answer used, or <code>null</code> when there is none</td>
+</tr>
+<tr>
+<td><code>not_checked</code></td>
+<td>What this answer did not cover. Read it: an empty findings list is not a clean bill while <code>not_checked</code> names a gap</td>
+</tr>
+</tbody>
+</table>
+<p>An error result has <code>error</code> (the message), <code>engine</code> and <code>not_checked</code>, plus
+fields that explain it, such as <code>state</code> and <code>next_step</code> for an inactive pair.</p>
+<p>Text that came from a scanned host, a sensor or the honeypot stays data.
+Control characters become visible <code>\xNN</code> escapes, long strings end in
+<code>[truncated]</code>, and values under secret-shaped keys (<code>key</code>, <code>token</code>,
+<code>password</code>, <code>session</code>, <code>webhook</code> and similar) read <code>[redacted]</code>. An event
+from the honeypot, or one with <code>raw_</code> fields, carries <code>"untrusted": true</code>.</p>
+<h2 id="tools">Tools<a class="headerlink" href="#tools" title="Permanent link">&para;</a></h2>
+<p>Every tool has <code>readOnlyHint: true</code>, <code>destructiveHint: false</code>,
+<code>idempotentHint: true</code> and <code>openWorldHint: false</code>. A <code>limit</code> argument
+defaults to 50 and accepts 1 to 500; a value outside that range is an error
+result, not a silent cap. An argument the tool does not know is an error
+result too.</p>
+<h3 id="photophore-tools">Photophore tools<a class="headerlink" href="#photophore-tools" title="Permanent link">&para;</a></h3>
+<p>These are always listed.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list_findings</code></td>
+<td><code>status</code> (<code>open</code> by default, <code>resolved</code>, <code>suppressed</code>, <code>all</code>), <code>severity</code> (<code>info</code>, <code>low</code>, <code>medium</code>, <code>high</code>), <code>limit</code></td>
+<td>Findings, highest severity first, with <code>total</code>, <code>returned</code> and <code>pending_events</code> (events not yet folded into findings)</td>
+</tr>
+<tr>
+<td><code>get_finding</code></td>
+<td><code>id</code> (required, integer)</td>
+<td>One finding with its evidence events</td>
+</tr>
+<tr>
+<td><code>list_sensors</code></td>
+<td><code>include_revoked</code> (boolean), <code>limit</code></td>
+<td>Sensors with <code>health</code> (<code>up</code>, <code>stale</code>, <code>never-seen</code>, <code>revoked</code>), <code>last_seen</code>, <code>accepted</code> and <code>rejected</code> batch counts and the last error. Never key material</td>
+</tr>
+<tr>
+<td><code>list_events</code></td>
+<td><code>kind</code> (an event kind), <code>since</code> (ISO 8601 UTC, such as <code>2026-12-12T00:00:00Z</code>), <code>limit</code></td>
+<td>Events, newest first, with <code>truncated</code> when more exist</td>
+</tr>
+<tr>
+<td><code>inventory</code></td>
+<td><code>limit</code></td>
+<td>Observed hosts and their open services from the latest scanner discovery run</td>
+</tr>
+<tr>
+<td><code>audit_status</code></td>
+<td>none</td>
+<td><code>intact</code>, <code>first_broken_id</code>, <code>rows</code> and <code>newest_ts</code> from the audit hash chain check</td>
+</tr>
+<tr>
+<td><code>integration_status</code></td>
+<td>none</td>
+<td>The four pair entries the integrations page shows, each with the tool it unlocks, and each integration's status and last run</td>
+</tr>
+</tbody>
+</table>
+<p>Example, <code>list_findings</code> with <code>{"severity": "high", "limit": 1}</code>:</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: &quot;open&quot;,
+  &quot;severity&quot;: &quot;high&quot;,
+  &quot;total&quot;: 3,
+  &quot;returned&quot;: 1,
+  &quot;pending_events&quot;: 0,
+  &quot;findings&quot;: [
+    {
+      &quot;id&quot;: 17,
+      &quot;kind&quot;: &quot;ai.exposure&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;state&quot;: &quot;open&quot;,
+      &quot;target&quot;: &quot;192.168.1.40:11434&quot;,
+      &quot;title&quot;: &quot;Ollama API answers without authentication&quot;,
+      &quot;fix&quot;: &quot;Bind Ollama to 127.0.0.1 or put an authenticating proxy in front of it.&quot;,
+      &quot;first_seen&quot;: &quot;2026-12-12T18:02:11Z&quot;,
+      &quot;last_seen&quot;: &quot;2026-12-12T21:40:03Z&quot;,
+      &quot;evidence_event_ids&quot;: [4410, 4502]
+    }
+  ],
+  &quot;engine&quot;: {&quot;name&quot;: &quot;photophore&quot;, &quot;version&quot;: &quot;0.2.0&quot;},
+  &quot;data_age_seconds&quot;: 412,
+  &quot;not_checked&quot;: [
+    &quot;hosts and services no sensor reported&quot;,
+    &quot;events the hub has not folded into findings yet (see pending_events; an admin page load folds them)&quot;
+  ]
+}
+</code></pre>
+<p>Example, one entry of <code>integration_status.pairs</code>:</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;photophore+exploitgraph&quot;,
+  &quot;pair&quot;: &quot;Photophore + ExploitGraph&quot;,
+  &quot;feature&quot;: &quot;Network advisory matching&quot;,
+  &quot;state&quot;: &quot;ready&quot;,
+  &quot;number&quot;: 0,
+  &quot;unit&quot;: &quot;advisories matched&quot;,
+  &quot;next_step&quot;: &quot;Run the ExploitGraph sync. It writes assess.json and the SEF record.&quot;,
+  &quot;tool&quot;: &quot;network_advisories&quot;
+}
+</code></pre>
+<h3 id="pair-tools">Pair tools<a class="headerlink" href="#pair-tools" title="Permanent link">&para;</a></h3>
+<p>A pair tool is listed in <code>tools/list</code> only while its pair is <code>active</code>, by
+the rule the integrations page uses (<code>app/integrations/pairs.py</code>). The
+server checks the state again on every call.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Pair</th>
+<th>Arguments</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_drift</code></td>
+<td>Photophore + Repograph</td>
+<td><code>limit</code></td>
+<td>Hosts in <code>observed-inventory.json</code> that Repograph does not list, Repograph hosts that were not observed, Repograph hosts that are down, and hub changes since the export</td>
+</tr>
+<tr>
+<td><code>network_advisories</code></td>
+<td>Photophore + ExploitGraph</td>
+<td><code>classification</code> (<code>reachable</code>, <code>installed</code>, <code>all</code>), <code>limit</code></td>
+<td>Advisories from <code>assess.json</code> with the observed host and service for each entry point, and the SEF record <code>sha256</code></td>
+</tr>
+<tr>
+<td><code>code_evidence</code></td>
+<td>Repograph + ExploitGraph</td>
+<td><code>level</code> (a code evidence level), <code>with_path</code> (boolean), <code>limit</code></td>
+<td>Advisories with their code evidence level, statement, confidence and code path from the reach-annotated <code>assess.json</code></td>
+</tr>
+<tr>
+<td><code>evidence_chain</code></td>
+<td>All three</td>
+<td><code>finding_id</code> (a <code>vuln.match</code> finding) or <code>vuln_id</code> (an advisory id); exactly one</td>
+<td>One chain: host and service, advisory, code path, the SEF record hash in the event and on disk, <code>links</code> per step and <code>complete</code></td>
+</tr>
+</tbody>
+</table>
+<p>Example, <code>evidence_chain</code> with <code>{"vuln_id": "GHSA-xxxx-xxxx-xxxx"}</code>,
+shortened:</p>
+<pre><code class="language-json">{
+  &quot;host_and_service&quot;: [
+    {&quot;entry_point&quot;: &quot;http://192.168.1.40:8000/&quot;, &quot;address&quot;: &quot;192.168.1.40&quot;, &quot;port&quot;: 8000,
+     &quot;host_observed&quot;: true, &quot;service&quot;: {&quot;port&quot;: 8000, &quot;service&quot;: &quot;http&quot;}}
+  ],
+  &quot;advisory&quot;: {&quot;vuln_id&quot;: &quot;GHSA-xxxx-xxxx-xxxx&quot;, &quot;package&quot;: &quot;example-lib&quot;,
+               &quot;installed_version&quot;: &quot;1.4.2&quot;, &quot;classification&quot;: &quot;reachable&quot;},
+  &quot;code_path&quot;: {&quot;level&quot;: &quot;called-from-endpoint&quot;, &quot;statement&quot;: &quot;...&quot;,
+                &quot;start&quot;: &quot;api/routes.py:handle&quot;, &quot;chain&quot;: [&quot;api/routes.py:handle&quot;, &quot;lib/parse.py:load&quot;]},
+  &quot;record&quot;: {&quot;file&quot;: &quot;assess.sef.json&quot;, &quot;sha256_in_event&quot;: &quot;3b1f...&quot;, &quot;sha256_on_disk&quot;: &quot;3b1f...&quot;,
+             &quot;match&quot;: true},
+  &quot;links&quot;: {&quot;host&quot;: true, &quot;service&quot;: true, &quot;advisory&quot;: true, &quot;code_path&quot;: true, &quot;record&quot;: true},
+  &quot;complete&quot;: true,
+  &quot;engine&quot;: {&quot;name&quot;: &quot;photophore&quot;, &quot;version&quot;: &quot;0.2.0&quot;},
+  &quot;data_age_seconds&quot;: 3600,
+  &quot;not_checked&quot;: [&quot;whether the vulnerable function can be triggered&quot;,
+                  &quot;hosts and services the scanner did not see&quot;]
+}
+</code></pre>
+<p>A direct call to a pair tool whose pair is not active returns an error
+result with the pair <code>state</code> and its <code>next_step</code>. It never returns an empty
+list that looks clean:</p>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;pair photophore+exploitgraph is not active, so this tool has no evidence to answer from&quot;,
+  &quot;pair&quot;: &quot;photophore+exploitgraph&quot;,
+  &quot;state&quot;: &quot;missing&quot;,
+  &quot;next_step&quot;: &quot;Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND.&quot;,
+  &quot;engine&quot;: {&quot;name&quot;: &quot;photophore&quot;, &quot;version&quot;: &quot;0.2.0&quot;},
+  &quot;not_checked&quot;: [&quot;the tool did not run, so nothing was checked&quot;]
+}
+</code></pre>
+<p>The server reads only files Photophore already writes or reads:
+<code>photophore.db</code>, <code>integrations/observed-inventory.json</code>, the Repograph
+<code>observations.db</code>, and <code>assess.json</code> and <code>assess.sef.json</code> in the
+ExploitGraph output folder. It never runs Repograph or ExploitGraph and never
+imports their packages.</p>
+<h2 id="what-it-never-returns">What it never returns<a class="headerlink" href="#what-it-never-returns" title="Permanent link">&para;</a></h2>
+<p>No tool returns these. <code>tests/test_mcp_tools.py</code> seeds each value into a
+database and searches every tool's output for it.</p>
+<ul>
+<li>sensor keys and retired keys;</li>
+<li>the key-encryption key (KEK) and every wrapped secret;</li>
+<li>webhook and alert URLs;</li>
+<li>session ids, CSRF tokens and other session rows;</li>
+<li>password hashes and the first-run setup token.</li>
+</ul>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Lists: default 50 rows, maximum 500. Nested lists inside one row stop at
+  50 items; strings stop at 1000 characters.</li>
+<li>Integration files larger than 32 MiB are not read.</li>
+<li>Read-only: no tool changes a finding, a sensor, a setting or a file. The
+  database opens with <code>mode=ro</code>.</li>
+<li>No live probe. Answers are as fresh as the last sensor push or sync; check
+  <code>data_age_seconds</code>. <code>list_findings</code> reads the findings table as it is;
+  <code>pending_events</code> says how many events wait for the next fold.</li>
+<li>One data dir, one hub. The server does not reach other hubs.</li>
+<li>Stdio only. There is no HTTP transport; do not expose the server on a
+  network.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../SDK/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Integration SDK">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Integration SDK
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../BLUEPRINT/" class="md-footer__link md-footer__link--next" aria-label="Next: Blueprint">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Blueprint
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Phrourios Security. Free and open source, Apache-2.0.
+    </div>
+  
+  <div class="ph-footer-links">
+    <a href="https://photophore.dev/">photophore.dev</a>
+    <a href="https://photophore.dev/">Source and install</a>
+  </div>
+  
+    <div class="ph-footer-made">
+      Built with
+      <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+        Material for MkDocs
+      </a>
+    </div>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.path", "navigation.top", "navigation.tracking", "navigation.footer", "navigation.instant", "toc.follow", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/table-wrap.js"></script>
+      
+    
+  </body>
+</html>
