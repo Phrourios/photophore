@@ -134,8 +134,10 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
   a pack. *Check:* install and assess on a host with no network; a modified
   pack fails verification.
 - STIX 2.1 bundle export for exposure paths.
-- Bundling PhrourRepograph in the appliance waits on its licence decision; it
-  is proprietary while Photophore and ExploitGraph are Apache-2.0.
+- Bundle PhrourRepograph in the appliance under a written grant from its
+  licence holder (operator decision, 2026-12-12). It stays proprietary while
+  Photophore and ExploitGraph are Apache-2.0. Fix the manifest licence field
+  (Phase 0) first, so the hub reports the real terms.
 
 ## v0.1: exposure truth
 
