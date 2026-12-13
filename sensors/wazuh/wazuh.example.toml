@@ -1,0 +1,25 @@
+# Photophore Wazuh bridge config. Copy to /etc/photophore-wazuh/wazuh.toml.
+# Wazuh's Integrator runs the bridge as root. Keep this file and the key
+# root-owned, mode 0600.
+
+[sensor]
+name = "wazuh-1"                                  # as registered on the hub's Sensors page (kind ext)
+hub_url = "http://192.168.1.10:8421"              # the ingest app, not the hub UI
+key_file = "/etc/photophore-wazuh/key"            # hub sensor key from the Sensors page; mode 600
+state_dir = "/var/lib/photophore-wazuh"           # state, lock and outbox; mode 700
+max_outbox = 20000                                # events kept while the hub is away
+
+[wazuh]
+min_level = 7            # alerts below this level are ignored (no low band by default)
+high_level = 12          # at or above this level the finding is high, else medium
+refresh_s = 3600         # re-send an open finding at most once per hour per agent and rule
+clear_after_h = 0        # 0 disables the TTL. See the README before you set it.
+
+# Filters. Empty means "no filter". Matching is exact and case-sensitive on
+# the Wazuh value. Agent filters match agent.name or agent.id; group filters
+# match rule.groups; rule filters match rule.id.
+include_groups = []
+exclude_groups = ["sca", "syscheck"]              # noise from file integrity and SCA checks
+include_agents = []                               # empty means every agent
+exclude_agents = []
+include_rules = []                                # empty means every rule at or above min_level

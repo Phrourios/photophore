@@ -82,7 +82,7 @@ file or SDK bridge, because MalCap is still a Phase 1 scanner.
 ## What is already true
 
 - The hub, ingest, scanner, host sensor, honeypot, findings, ledger and the
-  two integrations are built and tested. The suite is 618 tests and
+  two integrations are built and tested. The suite is 765 tests and
   `scripts/smoke.py` finds six of six seeded exposures.
 - The connector manifest and offline verifier merged on 2026-12-12. The SDK
   is installable as `photophore-sdk` 0.2.0. Existing event kinds and signing
@@ -92,6 +92,10 @@ file or SDK bridge, because MalCap is still a Phase 1 scanner.
 - The telemetry schema, rollup store and UniFi sensor merged on 2026-12-12,
   with offline fixtures. The OPNsense and dnswatch adapters and the telemetry
   page are not.
+- External monitor bridges were added on 2026-12-12: a read-only Prometheus
+  target-health bridge and a Wazuh Integrator bridge. Both are first-class
+  `ext` sensors with tests and no inbound port. No live Wazuh exists in this
+  lab, so that bridge has fixture tests only.
 - The native scanner slice merged on 2026-12-12 behind `scan.native = true`.
   It uses no nmap and no raw sockets. Advisory matching and credentialed Linux
   checks are not done.

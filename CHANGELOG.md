@@ -44,6 +44,12 @@ First public release. Nothing below is released yet.
   processes, secret variable names only (values never leave, and secret
   argv values are redacted), Docker published ports and UFW rules. Runs as
   root with three capabilities, read-only.
+- Prometheus bridge (`sensors/prometheus/`): read-only target health and
+  fixed PromQL checks, one finding per target or check identity, recovery
+  clears, bounded input and no inbound port.
+- Wazuh bridge (`sensors/wazuh/`): Wazuh Integrator alerts as `ext.finding`
+  events, per-agent and per-rule dedupe, optional TTL clear, an explicit
+  operator clear and a serialized outbox for concurrent alerts.
 - Honeypot sensor (`sensors/honeypot/`): decoy Ollama, OpenAI-style and LM
   Studio APIs, an MCP JSON-RPC endpoint with decoy tools, canaries, decoy
   keys, capped bodies, rate limits and a local outbox.

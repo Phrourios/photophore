@@ -1,0 +1,12 @@
+[Unit]
+Description=Photophore Wazuh bridge heartbeat timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+Unit=photophore-wazuh-heartbeat.service
+
+[Install]
+WantedBy=timers.target
