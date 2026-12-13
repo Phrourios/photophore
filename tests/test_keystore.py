@@ -308,6 +308,10 @@ def test_rotate_route_shows_the_key_once(admin_client):
     # A plain page load shows no key.
     r = admin_client.get("/sensors")
     assert "Copy this key into the sensor" not in r.text
+    audit = dbmod.get_conn().execute(
+        "SELECT target, detail FROM audit_log WHERE action='sensor.key_rotated'").fetchall()
+    assert [a["target"] for a in audit] == ["rot-page"]
+    assert "overlap_hours" in audit[0]["detail"]
 
 
 def test_rotate_route_needs_csrf_and_admin(client):
@@ -357,3 +361,16 @@ def test_keys_cli_status_and_rewrap(tmp_path, monkeypatch, kek, dbconn):
     keystore.reset()
     sensor = store.active_sensor(dbconn, "cli-1")
     assert isinstance(sensor["key"], str) and len(sensor["key"]) > 20
+
+def test_kek_create_leaves_no_temp_file_and_refuses_existing(tmp_path):
+    from app import keystore
+
+    path = tmp_path / "hub.kek"
+    first = keystore.create_kek(path)
+    assert path.read_bytes() == first
+    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    assert [p.name for p in tmp_path.iterdir()] == ["hub.kek"]
+    with pytest.raises(FileExistsError):
+        keystore.create_kek(path)
+    assert path.read_bytes() == first
+    assert [p.name for p in tmp_path.iterdir()] == ["hub.kek"]

@@ -60,11 +60,20 @@ def create_kek(path: Path | str) -> bytes:
     path = Path(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     kek = secrets.token_bytes(KEK_BYTES)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    # Write the whole key to a private temp file, then link it into place.
+    # link() fails when the target exists, so a second process that starts
+    # at the same moment never reads a half-written key.
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         os.write(fd, kek)
+        os.fsync(fd)
     finally:
         os.close(fd)
+    try:
+        os.link(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return kek
 
 

@@ -43,6 +43,7 @@ ACTIONS = (
     "setup.done",
     "sensor.created",
     "sensor.key_revoked",
+    "sensor.key_rotated",
     "finding.suppressed",
     "finding.resolved",
     "finding.reopened",

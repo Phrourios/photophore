@@ -107,6 +107,9 @@ def sensors_rotate(request: Request, sensor_pk: int, csrf: str = Form("")):
     except ValueError:
         return Response(status_code=404)
     sensor = store.get_sensor(auth.conn, sensor_pk)
+    audit_mod.record(auth.conn, auth.username, "sensor.key_rotated",
+                     sensor["name"] if sensor else str(sensor_pk),
+                     {"overlap_hours": store.ROTATE_OVERLAP_SECONDS // 3600}, client_ip(request))
     return _sensors_page(request, auth, new_key={
         "name": sensor["name"] if sensor else str(sensor_pk),
         "key": key,
