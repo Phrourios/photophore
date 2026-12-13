@@ -28,11 +28,13 @@ Four patterns matter for a local network:
 | Signal | Source | What it proves |
 |---|---|---|
 | AI service exposure | scanner | A model, agent console or MCP endpoint answers on this network, and whether it requires authentication |
-| MCP tool list | scanner | The tools an endpoint advertises, hashed per tool, read without calling any tool |
+| MCP tool list | scanner | The tools an endpoint advertises, each hashed as a full object, read without calling any tool |
 | Agent config hash | host sensor | An instruction, config or skill file was added, changed or removed; contents are never sent |
 | Decoy tool calls | decoy | An agent called a fake MCP tool or used a decoy key |
 
-The scanner reads `initialize` and `tools/list` once. It never calls
+On a 2026-07-28 server the scanner reads `tools/list` once, with the
+protocol version and client identity in the request headers and `_meta`.
+Older servers get `initialize` then `tools/list`. It never calls
 `tools/call`, so it cannot execute a tool while checking one. The host sensor
 sends a hash, a size and an mtime, not the file.
 
