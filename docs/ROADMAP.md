@@ -40,6 +40,96 @@ The v0.1 exposure work runs in parallel. Findings, the decoy and the scanner
 checks have shipped; the open v0.1 item is the soak, which is also a Phase 0
 gate. The v0.3 and v0.4 dates are targets and move with Phase 1.
 
+## Graph extensions: three truths, 2026-12-12
+
+An internal review of Photophore, ExploitGraph and PhrourRepograph set one
+truth per product. The review is internal and its text is not published.
+This section adds to the plan; it does not change the dates above.
+
+| Product | Owns | Question |
+|---|---|---|
+| Photophore | What is observed | What is running and exposed now, who touched it, what changed? |
+| PhrourRepograph | What is declared | What does the code and infrastructure do, and what does a change touch? |
+| ExploitGraph | What is assessed | Which known weaknesses can hurt this deployment, through which path, and what first? |
+
+Photophore stays the hub and the only component that sends a packet: the
+scanner, the host sensor, the decoys and the console. The other two read
+and write files through the contracts in `docs/integrations/`, never each
+other's databases. PhrourRepograph freezes its own `observe` probe and reads
+the observed inventory instead; ExploitGraph owns advisory refresh.
+
+The joins are where the value is. The pair features on the integrations page
+(work in progress on `feat/pair-unlocks`) are the first version of these:
+
+| Join | Gives |
+|---|---|
+| Photophore + PhrourRepograph | Drift: undeclared ports and services (`asset.unlisted`), declared services not seen |
+| Photophore + ExploitGraph | Advisories matched to what runs on live hosts, ranked by observed exposure and decoy contact |
+| ExploitGraph + PhrourRepograph | VEX justified by code reach; code paths attached to findings |
+| All three | Exposure path from an open port to a vulnerable function, with detection coverage and decoy contact on the same host |
+
+Every output carries a coverage block, so a missing partner shows as a named
+limit, never as a silent "not affected".
+
+### Hub work by phase
+
+Phase 0, before v0.1 (2027-01-05). ExploitGraph's own ecosystem and version
+range fixes are pulled forward to this date, because v0.1 lists advisory
+matching through ExploitGraph and those bugs make it wrong.
+
+- The integration manifest (`app/integrations/manifest.py`) hardcodes
+  `Apache-2.0` for both first-party integrations. Read the licence from each
+  integration module. *Check:* a test asserts PhrourRepograph reports its
+  real licence.
+- `build_inputs` sends every service as `exposure: internal`, so ExploitGraph
+  can never rate a finding high. Fill `exposure` from WAN port-forward data in
+  the UniFi and OPNsense sensors. *Check:* a forwarded port yields
+  `exposure: internet` and a high ExploitGraph finding.
+
+Phase 1, with v0.2 (2027-01 to 2027-03).
+
+- Move `PRODUCT_TO_PACKAGE` (20 entries, distro packages skipped) out of hub
+  code into an ExploitGraph data pack with CPE to purl; the hub passes product
+  and version strings. Pending an operator decision on who owns the map.
+  *Check:* the hub no longer holds the table.
+- Store the VEX status and the SSVC outcome on `vuln.match`, beside the
+  classification, code evidence level and record hash the pair work adds.
+- Export OCSF Vulnerability Finding (class 2002) and Detection Finding for a
+  SIEM. *Check:* a Wazuh or Splunk import of the export parses.
+- Add `exposure` (the zone) to `photophore.observed-inventory` 1.x.
+- Show one timeline from the three history files through a shared
+  `phrourios.change-event` envelope, without importing either product's code.
+
+Phase 2, evidence plane (2027-04 to 2027-06).
+
+- Sensor and extension event auth: HMAC-SHA-384 with keys sealed at rest now,
+  then hybrid Ed25519 + ML-DSA-65 so the hub holds public keys only. This
+  replaces the Ed25519-only proposal in
+  [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md): Ed25519 alone is not
+  post-quantum, and the near-term risk is key theft, not a quantum attack on
+  HMAC.
+- Verify signed evidence (SEF records in DSSE envelopes, hybrid Ed25519 +
+  ML-DSA-87) on ingest. Verification is mandatory in the hub, optional in the
+  two extensions.
+- Hub TLS at the proxy: hybrid X25519MLKEM768 now, ML-KEM-1024 when a CNSA
+  2.0 mode is selected.
+- An optional signed push for remote extensions: an extension on another
+  host registers as an `ext` sensor and pushes outputs through the ingest
+  gate. No shared database.
+
+Phase 3, toward v1.0 (2027-07 to 2027-12).
+
+- The exposure-to-function view. *Check:* a seeded scenario (forwarded port,
+  vulnerable Go package called from the endpoint, no rule for the technique,
+  decoy touched) returns SSVC Act.
+- Air-gapped data packs and an offline release bundle signed from an LMS or
+  SLH-DSA root; `update_osv` through the egress ledger becomes one way to build
+  a pack. *Check:* install and assess on a host with no network; a modified
+  pack fails verification.
+- STIX 2.1 bundle export for exposure paths.
+- Bundling PhrourRepograph in the appliance waits on its licence decision; it
+  is proprietary while Photophore and ExploitGraph are Apache-2.0.
+
 ## v0.1: exposure truth
 
 Target: 2027-01-05.

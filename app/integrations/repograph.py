@@ -98,7 +98,8 @@ def observed_inventory(conn) -> dict:
 
 def status(conn, cfg: dict) -> dict:
     graph_db, obs_db = _paths(cfg)
-    out = {"available": graph_db.exists(), "store_dir": str(graph_db.parent), "ui_url": cfg.get("ui_url", "")}
+    out = {"available": graph_db.exists(), "store_dir": str(graph_db.parent), "ui_url": cfg.get("ui_url", ""),
+           "export_present": export_path(cfg).is_file()}
     if not out["available"]:
         out["reason"] = f"no graph.db in {graph_db.parent}"
         return out
