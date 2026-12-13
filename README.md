@@ -18,12 +18,18 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Phrourios/phrour-repograph"><img alt="PhrourRepograph: optional companion repository" src="https://img.shields.io/badge/PhrourRepograph-optional_companion-3ce0cf?logo=github"></a>
+  <a href="https://github.com/Phrourios/ExploitGraph"><img alt="ExploitGraph: optional companion repository" src="https://img.shields.io/badge/ExploitGraph-optional_companion-3ce0cf?logo=github"></a>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#proof">Proof</a> ·
   <a href="#security">Security</a> ·
   <a href="#documentation">Documentation</a> ·
+  <a href="#related-repositories">Related repositories</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -126,7 +132,17 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 | [SARIF export](docs/SARIF.md) | Findings as SARIF 2.1.0 for CI dashboards and advisory pipelines |
 | [MCP server](docs/MCP.md) | The read-only stdio server, its tools and pair gating |
 | [Integration SDK](sdk/README.md) | External connectors, signing and the manifest |
+| [Support](SUPPORT.md) | Where to ask for help and what to include |
 | [Docs index](docs/INDEX.md) | Every guide in the repository |
+
+## Related repositories
+
+Both are optional. Photophore runs without them.
+
+| Repository | What it does |
+|---|---|
+| [PhrourRepograph](https://github.com/Phrourios/phrour-repograph) | Code and infrastructure graph. `import-observed` reads Photophore's inventory, and `reach --json` gives ExploitGraph the code chains. |
+| [ExploitGraph](https://github.com/Phrourios/ExploitGraph) | Package-level advisory matching. It reads Photophore's packages, services and OSV snapshot; Photophore raises `vuln.match` events from its assessment. |
 
 ## Development
 
