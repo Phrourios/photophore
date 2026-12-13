@@ -18,12 +18,18 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Phrourios/phrour-repograph"><img alt="PhrourRepograph: optional companion repository" src="https://img.shields.io/badge/PhrourRepograph-optional_companion-3ce0cf?logo=github"></a>
+  <a href="https://github.com/Phrourios/ExploitGraph"><img alt="ExploitGraph: optional companion repository" src="https://img.shields.io/badge/ExploitGraph-optional_companion-3ce0cf?logo=github"></a>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#proof">Proof</a> ·
   <a href="#security">Security</a> ·
   <a href="#documentation">Documentation</a> ·
+  <a href="#related-repositories">Related repositories</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -67,12 +73,12 @@ Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/
 |---|---|---|
 | **Exposure** | Scoped scans, AI fingerprints, auth state, model and MCP tool lists, version changes, host checks | Built |
 | **Deception** | Decoy LLM APIs, canaries, decoy keys, MCP tool-call logging, enforced egress rules | Built |
-| **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log | Built |
+| **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log, SARIF export | Built |
 | **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people in the house | Built |
-| **Extensions** | Read-only Prometheus and Wazuh bridges; file contracts for ExploitGraph and PhrourRepograph | Built |
+| **Extensions** | Read-only Prometheus and Wazuh bridges; a read-only MCP server; file contracts for ExploitGraph and PhrourRepograph | Built |
 | **Analyst** | Local model digests over findings, advisory only | Planned |
 
-The scanner records auth state, version and model lists, and raises drift events between runs. It does not capture packets and does not need a mirror port. Version to advisory matching runs through ExploitGraph.
+The scanner records auth state, version and model lists, and raises drift events between runs. It does not capture packets and does not need a mirror port. It reads an MCP endpoint's tool list once with `tools/list`, never calls a tool, and compares the list against an approved pin. Version to advisory matching runs through ExploitGraph, and each match carries the full comparison trace.
 
 The decoy answers as an Ollama, OpenAI-style or LM Studio API. It records sessions, canaries and decoy keys. It never runs, evaluates or fetches attacker input, and stores only capped text in `raw_*` fields.
 
@@ -88,7 +94,7 @@ Photophore is one hub and a set of sensors.
 - **Ingest.** A small app on one private address. It accepts `POST /ingest/v1/events` and `GET /metrics`, and returns 404 for every other path. It writes through one store module.
 - **Sensors.** The scanner, decoy, host check, Prometheus bridge and Wazuh bridge. Each holds its own config and signing key. Each keeps a local outbox, so a hub restart loses nothing. A sensor sends signed events one way and exposes no API to the hub.
 
-The hub never executes third-party code. Scanner probes are read-only GET requests, with one JSON-RPC `initialize` and `tools/list` read for MCP. The decoy never runs, evaluates or fetches attacker input. The hub is one process, the database is SQLite, and the idle target is under 1 GB.
+The hub never executes third-party code. Scanner probes are read-only GET requests, with one JSON-RPC `tools/list` read for MCP on a 2026-07-28 server, or `initialize` then `tools/list` on an older one. The decoy never runs, evaluates or fetches attacker input. The hub is one process, the database is SQLite, and the idle target is under 1 GB.
 
 ![How Photophore fits together](docs/brand/architecture.svg)
 
@@ -98,6 +104,7 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and uses 41 MB for the hub.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
 - The full suite has 1011 tests (2026-12-13). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 
 ## Security
@@ -122,8 +129,20 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 | [Deployment](docs/DEPLOYMENT.md) | Docker, Debian, Raspberry Pi and Proxmox paths |
 | [Roadmap](docs/ROADMAP.md) | Phases, targets and what the project will not build |
 | [Agent and swarm defense](docs/AGENT-SWARM.md) | What agent swarms change, and what Photophore sees |
+| [SARIF export](docs/SARIF.md) | Findings as SARIF 2.1.0 for CI dashboards and advisory pipelines |
+| [MCP server](docs/MCP.md) | The read-only stdio server, its tools and pair gating |
 | [Integration SDK](sdk/README.md) | External connectors, signing and the manifest |
+| [Support](SUPPORT.md) | Where to ask for help and what to include |
 | [Docs index](docs/INDEX.md) | Every guide in the repository |
+
+## Related repositories
+
+Both are optional. Photophore runs without them.
+
+| Repository | What it does |
+|---|---|
+| [PhrourRepograph](https://github.com/Phrourios/phrour-repograph) | Code and infrastructure graph. `import-observed` reads Photophore's inventory, and `reach --json` gives ExploitGraph the code chains. |
+| [ExploitGraph](https://github.com/Phrourios/ExploitGraph) | Package-level advisory matching. It reads Photophore's packages, services and OSV snapshot; Photophore raises `vuln.match` events from its assessment. |
 
 ## Development
 
@@ -151,7 +170,7 @@ Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## Project status
 
-Photophore is pre-1.0. Release `0.2.0` is tagged (2026-12-12). The hub, ingest app, scanner, decoy, host sensor, findings, alerts, privacy modules and the Prometheus and Wazuh bridges are built. The analyst, the TrueNAS app and the Synology package are planned. The Proxmox helper is a local test pair; it is not in the community-scripts catalog. APIs and the schema may change before 1.0.
+Photophore is pre-1.0. Release `0.2.0` is tagged (2026-12-12). The hub, ingest app, scanner, decoy, host sensor, findings, alerts, privacy modules, the Prometheus and Wazuh bridges, the read-only MCP server and SARIF export are built. The analyst, the TrueNAS app and the Synology package are planned. The Proxmox helper is a local test pair; it is not in the community-scripts catalog. APIs and the schema may change before 1.0.
 
 ## License
 

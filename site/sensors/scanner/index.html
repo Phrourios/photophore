@@ -941,6 +941,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#approving-an-mcp-tool-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approving an MCP tool set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-checks-with-fixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying checks with fixtures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-a-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1421,6 +1443,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../SARIF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../brand/BRAND/" class="md-nav__link">
         
   
@@ -1617,6 +1667,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#approving-an-mcp-tool-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approving an MCP tool set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-checks-with-fixtures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying checks with fixtures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-a-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1776,14 +1848,127 @@ are for the optional nmap SYN scan.</p>
 <pre><code class="language-sh">cd /opt/photophore-scanner
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.5
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml push
+python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml mcp-approve
 systemctl start photophore-scanner     # one run now
 journalctl -u photophore-scanner
 </code></pre>
+<h2 id="approving-an-mcp-tool-set">Approving an MCP tool set<a class="headerlink" href="#approving-an-mcp-tool-set" title="Permanent link">&para;</a></h2>
+<p><code>mcp-approve</code> pins the MCP tool set read in the last snapshot. With no
+option it pins every MCP server in the snapshot; <code>--target IP:PORT</code> pins
+one. <code>--by</code> records who approved it (default <code>operator</code>). Run a scan
+first: with no snapshot the command exits <code>2</code>.</p>
+<p>A pin stores a hash of each tool object and a hash per field (title,
+description, input and output schemas, annotations). When a pinned server
+later advertises a different set, every scan raises a high <code>scan.diff</code>
+event with <code>change: "mcp-rugpull"</code>. The event repeats on each run until
+the operator approves the new set, and its data names <code>approved_by</code> and
+<code>approved_at</code>. Without a pin, a change against the previous scan is one
+medium <code>mcp-tools-changed</code> event.</p>
+<h2 id="verifying-checks-with-fixtures">Verifying checks with fixtures<a class="headerlink" href="#verifying-checks-with-fixtures" title="Permanent link">&para;</a></h2>
+<p>Every check needs a positive and a negative fixture. The verifier runs both
+cases offline; it never opens a socket.</p>
+<pre><code class="language-sh">PYTHONPATH=sensors/scanner python3 -m photophore_scanner verify-checks \
+  --checks-dir sensors/scanner/checks --fixtures-dir sensors/scanner/fixtures
+</code></pre>
+<p>It prints one line per check with the positive, negative and coverage
+result, and exits <code>0</code> only when every check is covered and both cases pass.
+A check without a fixture fails. So does a fixture that names a different
+service, version, auth state, model list, finding set or MCP tool set, and a
+check path that the positive routes do not serve.</p>
+<p>Each check in <code>checks/*.toml</code> names its fixture with a <code>fixture</code> key. The
+fixture lives at <code>fixtures/&lt;fixture&gt;.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;check&quot;: &quot;&lt;fixture key&gt;&quot;,
+  &quot;positive&quot;: {
+    &quot;routes&quot;: [
+      {&quot;method&quot;: &quot;GET&quot;, &quot;path&quot;: &quot;/&quot;, &quot;status&quot;: 404, &quot;body&quot;: &quot;404 page not found&quot;, &quot;content_type&quot;: &quot;text/plain&quot;}
+    ],
+    &quot;expect&quot;: {&quot;service&quot;: &quot;...&quot;, &quot;version&quot;: &quot;...&quot;, &quot;auth&quot;: &quot;...&quot;, &quot;models&quot;: [], &quot;findings&quot;: [], &quot;mcp_tools&quot;: []}
+  },
+  &quot;negative&quot;: {&quot;routes&quot;: [], &quot;expect&quot;: null}
+}
+</code></pre>
+<p>A route matches an exact method and path. It can use <code>json</code> instead of
+<code>body</code>; the loader serialises it and sets <code>application/json</code>. A <code>POST</code>
+route adds <code>"rpc": "initialize"</code> or <code>"rpc": "tools/list"</code> to match the
+JSON-RPC method in the request body. An unknown <code>GET</code> path answers 404
+and an unknown <code>POST</code> answers nothing. <code>expect</code> compares findings as a set
+of codes, models as a list, and <code>mcp_tools</code> as a set of tool names.</p>
+<p>The negative case must make the check produce no service. Change the
+identify shape, not only a version string.</p>
+<table>
+<thead>
+<tr>
+<th>Fixture key</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llama-swap</code></td>
+<td>llama-swap</td>
+</tr>
+<tr>
+<td><code>open-webui</code></td>
+<td>Open WebUI</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td>Ollama</td>
+</tr>
+<tr>
+<td><code>comfyui</code></td>
+<td>ComfyUI</td>
+</tr>
+<tr>
+<td><code>lm-studio</code></td>
+<td>LM Studio</td>
+</tr>
+<tr>
+<td><code>koboldcpp</code></td>
+<td>koboldcpp</td>
+</tr>
+<tr>
+<td><code>localai</code></td>
+<td>LocalAI</td>
+</tr>
+<tr>
+<td><code>text-generation-webui</code></td>
+<td>text-generation-webui</td>
+</tr>
+<tr>
+<td><code>llama.cpp-server</code></td>
+<td>llama.cpp server</td>
+</tr>
+<tr>
+<td><code>vllm</code></td>
+<td>vLLM</td>
+</tr>
+<tr>
+<td><code>mcp-http-405</code></td>
+<td>MCP over HTTP, streamable transport refusing GET</td>
+</tr>
+<tr>
+<td><code>mcp-http-sse</code></td>
+<td>MCP over HTTP, SSE transport without auth</td>
+</tr>
+<tr>
+<td><code>mcp-http-sse-auth</code></td>
+<td>MCP over HTTP, SSE transport requiring auth</td>
+</tr>
+<tr>
+<td><code>openai-compatible</code></td>
+<td>generic OpenAI-compatible API</td>
+</tr>
+</tbody>
+</table>
 <h2 id="adding-a-check">Adding a check<a class="headerlink" href="#adding-a-check" title="Permanent link">&para;</a></h2>
 <p>Add a <code>[[check]]</code> block to a file in <code>checks/</code>. Use read-only GET paths
 only; a test fails on paths that look like they generate, pull, load or
 free anything. Put a specific check before a generic one: the first
-<code>identify</code> that matches wins.</p>
+<code>identify</code> that matches wins. Add a <code>fixture</code> key and a positive and
+negative fixture under <code>fixtures/</code>; the test suite fails a check without
+one.</p>
 <p><code>identify</code> matches a 200 JSON object by <code>json_keys</code> or <code>json_equals</code>. It
 can also match without a JSON body: <code>status</code> takes one code or a list
 instead of the default 200, <code>content_type_contains</code> needs a substring in
@@ -1795,11 +1980,13 @@ MCP over HTTP (<code>mcp-http</code>) and a last generic OpenAI-compatible match
 <code>mcp-http</code> has three shapes: a 405 with <code>Allow: POST</code> on <code>/mcp</code> (the
 streamable transport refuses GET), a 200 <code>text/event-stream</code> on <code>/sse</code>,
 and a 401 or 403 on <code>/sse</code>, which names the server but raises no finding.
-For an endpoint that is not pinned to authentication, the scanner sends one
-<code>initialize</code> and one <code>tools/list</code>, stores a hash per tool, and never calls a
-tool. If it gets a tool list, it raises a high finding: an unauthenticated MCP
-endpoint can execute tools. A change after the first list is one medium
-event. Ollama model names carry their digest, so a moved tag is a medium
+For an endpoint that is not pinned to authentication, the scanner reads the
+tool list once, stores a hash per tool, and never calls a tool. On a
+2026-07-28 server it sends one <code>tools/list</code> request, with the protocol
+version in <code>MCP-Protocol-Version</code> and the client identity in <code>_meta</code>. On an
+older server it sends <code>initialize</code> then <code>tools/list</code>. If it gets a tool
+list, it raises a high finding: an unauthenticated MCP endpoint can execute
+tools. Ollama model names carry their digest, so a moved tag is a medium
 event even when the name stays the same.
 Jan is not a separate check: its local API is the OpenAI and llama.cpp
 shape, so the last two checks cover it.</p>

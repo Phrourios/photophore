@@ -1135,6 +1135,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#live-verification-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live verification (2026-12-12)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-the-bridge-does-not-do" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1360,6 +1371,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../SARIF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../brand/BRAND/" class="md-nav__link">
         
   
@@ -1488,6 +1527,17 @@
     <span class="md-ellipsis">
       
         Direction 2: Photophore to Repograph (the observed inventory)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#live-verification-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live verification (2026-12-12)
       
     </span>
   </a>
@@ -1653,6 +1703,24 @@ the graph:</p>
 for host and port, 0.8 for service (banners can lie). A re-import replaces
 all <code>*:observed:*</code> nodes and their edges, so a host that left the network
 leaves the graph. An import never opens a network connection.</p>
+<h2 id="live-verification-2026-12-12">Live verification (2026-12-12)<a class="headerlink" href="#live-verification-2026-12-12" title="Permanent link">&para;</a></h2>
+<p>Both directions were exercised with the real Photophore code, not fixtures:</p>
+<ul>
+<li>Photophore 0.1.0 (Python 3.14.8 venv) ran its own ingest and hub on loopback, and its real
+  scanner over <code>127.0.0.1/32</code> with <code>privileged = false</code>, pointed at the six smoke AI servers on
+  high ports (<code>extra_ports</code>). nmap 7.992.</li>
+<li>Discovery found 56 ports on one host; the AI checks identified 6 of 6 services; 19 signed
+  events were accepted by the ingest app.</li>
+<li><code>integrations.repograph.sync</code> wrote <code>observed-inventory.json</code> (schema 1.0, <code>observed_at</code> set):
+  1 host, 7 ports (the six fake AI services plus sshd on 22).</li>
+<li><code>import-observed</code> into a copy of the live store: 1 host, 7 ports, 7 services, 14 edges,
+  nothing skipped. A second import gave the same counts (idempotent), and
+  <code>query --kind host</code> returns <code>host:observed:127.0.0.1</code> with <code>observed_at</code>.</li>
+<li>Egress: <code>strace -f -e trace=connect</code> around the Photophore sync and around <code>import-observed</code>
+  showed zero AF_INET connects on both sides.</li>
+</ul>
+<p>Not covered: a sensor on another host (the HMAC push ran over loopback), MAC and vendor fields
+(loopback has none), a service-version banner, and Windows or macOS.</p>
 <h2 id="what-the-bridge-does-not-do">What the bridge does not do<a class="headerlink" href="#what-the-bridge-does-not-do" title="Permanent link">&para;</a></h2>
 <p>It does not probe anything, run code, or test a vulnerability. Repograph's own
 <code>observe</code> stays its own TCP probe of the operator's named targets; the
