@@ -47,19 +47,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets: cache first, then fill the cache from the network.
+  // Static assets: network first, cache as the offline copy. A hub update
+  // changes CSS and JS under the same path, so a cache-first worker would keep
+  // serving the old files until someone bumps CACHE by hand.
   if (url.pathname.startsWith("/static/")) {
     event.respondWith(
-      caches.match(request).then((hit) => {
-        if (hit) return hit;
-        return fetch(request).then((response) => {
+      fetch(request)
+        .then((response) => {
           if (response.ok && response.type === "basic") {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
-        });
-      })
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }

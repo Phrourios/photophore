@@ -126,7 +126,7 @@ def create_app() -> FastAPI:
         return FileResponse(
             BASE / "static" / "sw.js",
             media_type="text/javascript",
-            headers={"Service-Worker-Allowed": "/"},
+            headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
         )
 
     @app.middleware("http")

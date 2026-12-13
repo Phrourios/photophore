@@ -110,3 +110,12 @@ def test_csp_allows_own_worker_and_blocks_third_party_scripts(client):
     assert "http" not in script_src
     assert "*" not in script_src.split()
     assert "object-src 'none'" in csp
+
+
+def test_service_worker_fetches_static_from_network_first(client):
+    r = client.get("/sw.js")
+    assert r.headers.get("cache-control") == "no-cache"
+    body = r.text
+    static_branch = body.split('url.pathname.startsWith("/static/")')[1]
+    # fetch() comes before the cache lookup, so a hub update reaches the browser.
+    assert static_branch.index("fetch(request)") < static_branch.index("caches.match(request)")

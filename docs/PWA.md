@@ -21,6 +21,11 @@ The worker (`/sw.js`, served from the site root) caches only static assets
 under `/static/`: CSS, the registration script and icons. It never caches an
 HTML page, an API response or anything that carries a session.
 
+Static files also go to the network first; the cache holds an offline copy.
+A hub update changes CSS and JS under the same paths, so the browser picks
+them up on the next load. The hub serves `/sw.js` with `Cache-Control:
+no-cache`, so a new worker reaches the browser too.
+
 Navigations go to the network first. If the hub is unreachable, the browser
 shows a static notice that says the hub cannot be reached. Cached pages are
 not shown on purpose, because the console must not serve stale data.
