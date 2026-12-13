@@ -15,6 +15,20 @@ does not fit a home or a small team, and what Photophore does instead.
 - They run side by side. Photophore never needs packets, and Security Onion
   never sees AI process state. Each covers what the other cannot.
 
+## The scope decision, 2026-12-12
+
+An internal production-path review of this repository settled the question
+this page answers. Photophore is not a general replacement for Security
+Onion. It is the light small-site appliance below the Security Onion floor:
+one small box, under 2 GB with the packs on where that is practical, and
+no mirror port required. Above that floor, Security Onion is the better
+tool, and this page says why.
+
+The review is internal to the project. The scope choice is ours. We make no
+new claim here about Security Onion and no claim that Photophore is ready
+for production; the Phase 0 gates are listed in
+[PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+
 ## What Security Onion does better
 
 | Area | Security Onion 3.5 (2026-12-08) | Photophore |

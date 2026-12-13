@@ -4,6 +4,42 @@ Status: v0.1 in progress, 2026-12-12. Dates are targets for a small team,
 not promises. The detailed phase plan and exit criteria are in
 [BLUEPRINT.md](BLUEPRINT.md).
 
+## Scope and sequence, 2026-12-12
+
+An internal production-path review of this repository set the scope and the
+near-term order below. The review is internal and its text is not published.
+This section adds to the plan; it does not delete past dates.
+
+**What Photophore is for.** AI exposure, deception and the privacy modules
+stay the wedge. A small-site network security monitoring pack becomes the
+second pillar: Suricata alerts, Zeek or flow metadata, DNS context, beacon
+scoring and Sigma, all on open engines that run beside the hub.
+
+**The target box.** One small box, under 2 GB resident with the packs on
+where that is practical, and no mirror port required. Flow and DNS come
+from the router, the DNS filter or the existing UniFi sensor; a tap is an
+option, not a requirement.
+
+**Not doing.** Full SOC parity, full PCAP forensics with PCAP pivot, Strelka
+file analysis and multi-gigabit sensor grids. Those recreate the 24 GB floor
+and stay with Security Onion or Malcolm. The full list stays under
+[Not doing](#not-doing).
+
+**Sequence.** Production foundations and the network evidence plane now
+come before agent-swarm and broad correlation work:
+
+1. Phase 0, production foundations. The gates and their status are in
+   [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+2. Phase 1, network evidence: the store, the Suricata pack, the no-tap
+   path, beacon scoring, and the decoy plus scan plus flow correlation.
+3. Phase 2, beta: Sigma compiler, rules UI, hunt, OIDC, signed releases.
+4. Phase 3, agent layer and swarm signals, the work now written as v0.3 and
+   v0.4 below.
+
+The v0.1 exposure work runs in parallel. Findings, the decoy and the scanner
+checks have shipped; the open v0.1 item is the soak, which is also a Phase 0
+gate. The v0.3 and v0.4 dates are targets and move with Phase 1.
+
 ## v0.1: exposure truth
 
 Target: 2027-01-05.
@@ -37,6 +73,9 @@ fit in 32 GB; the false-positive rate is measured on a 7-day home capture;
 upgrading from v0.1 keeps all data.
 
 ## v0.3: agent and model layer
+
+Dated note 2026-12-12: this phase starts after Phase 1, the network evidence
+plane, exits. The work below is unchanged and its target date is a target.
 
 Target: 2027-06-30.
 
@@ -95,6 +134,12 @@ Stated here so the answer stays consistent:
 - No LLM Guard (archived in May 2025).
 - No claim of full packet forensics. That is Security Onion's job, and it
   does it well.
+- No full SOC parity: no PCAP pivot, no Strelka file analysis, no
+  multi-gigabit sensor grid, no compliance reporting console (2026-12-12).
+- No packet store of our own. The optional pack runs Suricata as a separate
+  process or container and sends signed metadata.
+- No claim of readiness before the Phase 0 gates in
+  [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) pass.
 
 ## Why these choices
 

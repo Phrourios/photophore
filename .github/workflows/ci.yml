@@ -44,5 +44,15 @@ jobs:
       - name: Check that node is present
         run: node --version
 
+      # The scanner tests must not read the host nmap database; they use
+      # tests/fixtures/nmap-services instead. This keeps the suite green on
+      # a host with no nmap installed.
+      - name: Tests do not read the system nmap database
+        run: |
+          if grep -rn --include='*.py' '/usr/share/nmap' tests/; then
+            echo "A test reads the system nmap database; use tests/fixtures/nmap-services." >&2
+            exit 1
+          fi
+
       - name: Run tests
         run: python -m pytest -q -rs
