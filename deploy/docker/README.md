@@ -4,13 +4,17 @@ This page covers the published Docker image and the Docker Compose path. The
 image is `docker.io/ttindall/photophore`. It holds the hub and the ingest
 app. Sensors are separate.
 
-Status 2026-12-12 22:54 UTC: published. The image is public at
-`docker.io/ttindall/photophore:0.1.0` and `:latest`. The multi-arch index
+Status 2026-12-13 04:27 UTC: published. The image is public at
+`docker.io/ttindall/photophore:0.2.0` and `:latest`. The multi-arch index
 digest is
-`sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`
-(linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
-The image is not signed with cosign yet. Pull, run and alternate-port checks
-passed on 2026-12-12.
+`sha256:85c13f3809311e376005d0237250fc6164fc9a0bd1d2d77a18e9b9be68a936a5`
+(linux/amd64 and linux/arm64), built from tag `v0.2.0` (`baa8457`). SBOM and
+provenance attestations are attached. The image is not signed with cosign
+yet. A pull and an alternate-port run on 2026-12-12 answered `/login` and
+`/manifest.webmanifest`, sent the CSP header and logged no traceback.
+
+The 0.1.0 image stays on Docker Hub with index digest
+`sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
 
 ## What is in the image
 

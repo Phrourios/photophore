@@ -541,6 +541,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../STORAGE/" class="md-nav__link">
         
   
@@ -629,6 +657,45 @@
       On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#scope-and-sequence-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope and sequence, 2026-12-12
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graph-extensions-three-truths-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Graph extensions: three truths, 2026-12-12
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Graph extensions: three truths, 2026-12-12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hub-work-by-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub work by phase
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#v01-exposure-truth" class="md-nav__link">
@@ -800,6 +867,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -930,6 +1025,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1377,6 +1528,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#scope-and-sequence-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope and sequence, 2026-12-12
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#graph-extensions-three-truths-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Graph extensions: three truths, 2026-12-12
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Graph extensions: three truths, 2026-12-12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hub-work-by-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub work by phase
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v01-exposure-truth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1480,6 +1670,168 @@
 <p>Status: v0.1 in progress, 2026-12-12. Dates are targets for a small team,
 not promises. The detailed phase plan and exit criteria are in
 <a href="../BLUEPRINT/">BLUEPRINT.md</a>.</p>
+<h2 id="scope-and-sequence-2026-12-12">Scope and sequence, 2026-12-12<a class="headerlink" href="#scope-and-sequence-2026-12-12" title="Permanent link">&para;</a></h2>
+<p>An internal production-path review of this repository set the scope and the
+near-term order below. The review is internal and its text is not published.
+This section adds to the plan; it does not delete past dates.</p>
+<p><strong>What Photophore is for.</strong> AI exposure, deception and the privacy modules
+stay the wedge. A small-site network security monitoring pack becomes the
+second pillar: Suricata alerts, Zeek or flow metadata, DNS context, beacon
+scoring and Sigma, all on open engines that run beside the hub.</p>
+<p><strong>The target box.</strong> One small box, under 2 GB resident with the packs on
+where that is practical, and no mirror port required. Flow and DNS come
+from the router, the DNS filter or the existing UniFi sensor; a tap is an
+option, not a requirement.</p>
+<p><strong>Not doing.</strong> Full SOC parity, full PCAP forensics with PCAP pivot, Strelka
+file analysis and multi-gigabit sensor grids. Those recreate the 24 GB floor
+and stay with Security Onion or Malcolm. The full list stays under
+<a href="#not-doing">Not doing</a>.</p>
+<p><strong>Sequence.</strong> Production foundations and the network evidence plane now
+come before agent-swarm and broad correlation work:</p>
+<ol>
+<li>Phase 0, production foundations. The gates and their status are in
+   <a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>.</li>
+<li>Phase 1, network evidence: the store, the Suricata pack, the no-tap
+   path, beacon scoring, and the decoy plus scan plus flow correlation.</li>
+<li>Phase 2, beta: Sigma compiler, rules UI, hunt, OIDC, signed releases.</li>
+<li>Phase 3, agent layer and swarm signals, the work now written as v0.3 and
+   v0.4 below.</li>
+</ol>
+<p>The v0.1 exposure work runs in parallel. Findings, the decoy and the scanner
+checks have shipped; the open v0.1 item is the soak, which is also a Phase 0
+gate. The v0.3 and v0.4 dates are targets and move with Phase 1.</p>
+<h2 id="graph-extensions-three-truths-2026-12-12">Graph extensions: three truths, 2026-12-12<a class="headerlink" href="#graph-extensions-three-truths-2026-12-12" title="Permanent link">&para;</a></h2>
+<p>An internal review of Photophore, ExploitGraph and PhrourRepograph set one
+truth per product. The review is internal and its text is not published.
+This section adds to the plan; it does not change the dates above.</p>
+<table>
+<thead>
+<tr>
+<th>Product</th>
+<th>Owns</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photophore</td>
+<td>What is observed</td>
+<td>What is running and exposed now, who touched it, what changed?</td>
+</tr>
+<tr>
+<td>PhrourRepograph</td>
+<td>What is declared</td>
+<td>What does the code and infrastructure do, and what does a change touch?</td>
+</tr>
+<tr>
+<td>ExploitGraph</td>
+<td>What is assessed</td>
+<td>Which known weaknesses can hurt this deployment, through which path, and what first?</td>
+</tr>
+</tbody>
+</table>
+<p>Photophore stays the hub and the only component that sends a packet: the
+scanner, the host sensor, the decoys and the console. The other two read
+and write files through the contracts in <code>docs/integrations/</code>, never each
+other's databases. PhrourRepograph freezes its own <code>observe</code> probe and reads
+the observed inventory instead; ExploitGraph owns advisory refresh.</p>
+<p>The joins are where the value is. The pair features on the integrations page
+(work in progress on <code>feat/pair-unlocks</code>) are the first version of these:</p>
+<table>
+<thead>
+<tr>
+<th>Join</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photophore + PhrourRepograph</td>
+<td>Drift: undeclared ports and services (<code>asset.unlisted</code>), declared services not seen</td>
+</tr>
+<tr>
+<td>Photophore + ExploitGraph</td>
+<td>Advisories matched to what runs on live hosts, ranked by observed exposure and decoy contact</td>
+</tr>
+<tr>
+<td>ExploitGraph + PhrourRepograph</td>
+<td>VEX justified by code reach; code paths attached to findings</td>
+</tr>
+<tr>
+<td>All three</td>
+<td>Exposure path from an open port to a vulnerable function, with detection coverage and decoy contact on the same host</td>
+</tr>
+</tbody>
+</table>
+<p>Every output carries a coverage block, so a missing partner shows as a named
+limit, never as a silent "not affected".</p>
+<h3 id="hub-work-by-phase">Hub work by phase<a class="headerlink" href="#hub-work-by-phase" title="Permanent link">&para;</a></h3>
+<p>Phase 0, before v0.1 (2027-01-05). ExploitGraph's own ecosystem and version
+range fixes are pulled forward to this date, because v0.1 lists advisory
+matching through ExploitGraph and those bugs make it wrong.</p>
+<ul>
+<li>The integration manifest (<code>app/integrations/manifest.py</code>) hardcodes
+  <code>Apache-2.0</code> for both first-party integrations. Read the licence from each
+  integration module. <em>Check:</em> a test asserts PhrourRepograph reports its
+  real licence.</li>
+<li><code>build_inputs</code> sends every service as <code>exposure: internal</code>, so ExploitGraph
+  can never rate a finding high. Fill <code>exposure</code> from WAN port-forward data in
+  the UniFi and OPNsense sensors. <em>Check:</em> a forwarded port yields
+  <code>exposure: internet</code> and a high ExploitGraph finding.</li>
+</ul>
+<p>Phase 1, with v0.2 (2027-01 to 2027-03).</p>
+<ul>
+<li>Move <code>PRODUCT_TO_PACKAGE</code> (20 entries, distro packages skipped) out of hub
+  code into an ExploitGraph data pack with CPE to purl; the hub passes product
+  and version strings. ExploitGraph owns the map (operator decision,
+  2026-12-12).
+  <em>Check:</em> the hub no longer holds the table.</li>
+<li>Code evidence may lower an ExploitGraph finding to <code>installed-not-reached</code>
+  only when PhrourRepograph reports full coverage for that ecosystem and
+  package; it never raises one (operator decision, 2026-12-12). The finding
+  page shows which rule applied.</li>
+<li>Store the VEX status and the SSVC outcome on <code>vuln.match</code>, beside the
+  classification, code evidence level and record hash the pair work adds.</li>
+<li>Export OCSF Vulnerability Finding (class 2002) and Detection Finding for a
+  SIEM. <em>Check:</em> a Wazuh or Splunk import of the export parses.</li>
+<li>Add <code>exposure</code> (the zone) to <code>photophore.observed-inventory</code> 1.x.</li>
+<li>Show one timeline from the three history files through a shared
+  <code>phrourios.change-event</code> envelope, without importing either product's code.</li>
+</ul>
+<p>Phase 2, evidence plane (2027-04 to 2027-06).</p>
+<ul>
+<li>Sensor and extension event auth: HMAC-SHA-384 with keys sealed at rest now,
+  then hybrid Ed25519 + ML-DSA-65 so the hub holds public keys only. This
+  replaces the Ed25519-only proposal in
+  <a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>: Ed25519 alone is not
+  post-quantum, and the near-term risk is key theft, not a quantum attack on
+  HMAC.</li>
+<li>Verify signed evidence (SEF records in DSSE envelopes, hybrid Ed25519 +
+  ML-DSA-87) on ingest. Verification is mandatory in the hub, optional in the
+  two extensions. The extensions ship signing in an optional <code>[sign]</code> extra
+  (<code>cryptography&gt;=48</code>); the appliance requires it (operator decision,
+  2026-12-12).</li>
+<li>Hub TLS at the proxy: hybrid X25519MLKEM768 now, ML-KEM-1024 when a CNSA
+  2.0 mode is selected.</li>
+<li>An optional signed push for remote extensions: an extension on another
+  host registers as an <code>ext</code> sensor and pushes outputs through the ingest
+  gate. No shared database.</li>
+</ul>
+<p>Phase 3, toward v1.0 (2027-07 to 2027-12).</p>
+<ul>
+<li>The exposure-to-function view. <em>Check:</em> a seeded scenario (forwarded port,
+  vulnerable Go package called from the endpoint, no rule for the technique,
+  decoy touched) returns SSVC Act.</li>
+<li>Air-gapped data packs and an offline release bundle signed from an LMS or
+  SLH-DSA root; <code>update_osv</code> through the egress ledger becomes one way to build
+  a pack. <em>Check:</em> install and assess on a host with no network; a modified
+  pack fails verification.</li>
+<li>STIX 2.1 bundle export for exposure paths.</li>
+<li>Bundle PhrourRepograph in the appliance under a written grant from its
+  licence holder (operator decision, 2026-12-12). It stays proprietary while
+  Photophore and ExploitGraph are Apache-2.0. Fix the manifest licence field
+  (Phase 0) first, so the hub reports the real terms.</li>
+</ul>
 <h2 id="v01-exposure-truth">v0.1: exposure truth<a class="headerlink" href="#v01-exposure-truth" title="Permanent link">&para;</a></h2>
 <p>Target: 2027-01-05.</p>
 <ul>
@@ -1509,6 +1861,8 @@ clean 7-day soak.</p>
 fit in 32 GB; the false-positive rate is measured on a 7-day home capture;
 upgrading from v0.1 keeps all data.</p>
 <h2 id="v03-agent-and-model-layer">v0.3: agent and model layer<a class="headerlink" href="#v03-agent-and-model-layer" title="Permanent link">&para;</a></h2>
+<p>Dated note 2026-12-12: this phase starts after Phase 1, the network evidence
+plane, exits. The work below is unchanged and its target date is a target.</p>
 <p>Target: 2027-06-30.</p>
 <ul>
 <li>osquery pack for host inventory.</li>
@@ -1561,6 +1915,12 @@ alert each, and the detection logic explained in the evidence record.</p>
 <li>No LLM Guard (archived in May 2025).</li>
 <li>No claim of full packet forensics. That is Security Onion's job, and it
   does it well.</li>
+<li>No full SOC parity: no PCAP pivot, no Strelka file analysis, no
+  multi-gigabit sensor grid, no compliance reporting console (2026-12-12).</li>
+<li>No packet store of our own. The optional pack runs Suricata as a separate
+  process or container and sends signed metadata.</li>
+<li>No claim of readiness before the Phase 0 gates in
+  <a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a> pass.</li>
 </ul>
 <h2 id="why-these-choices">Why these choices<a class="headerlink" href="#why-these-choices" title="Permanent link">&para;</a></h2>
 <p>See <a href="../WHY/">WHY.md</a> for the plain comparison with Security Onion, and

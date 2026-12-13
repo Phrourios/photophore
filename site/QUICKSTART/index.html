@@ -717,6 +717,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../STORAGE/" class="md-nav__link">
         
   
@@ -837,6 +865,34 @@
     
   
     Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
   
 
     
@@ -980,6 +1036,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1611,7 +1723,7 @@ directory is <code>~/.local/share/photophore/data</code>; use <code>--data-dir</
 elsewhere. Running it again is safe.</p>
 <p>If the script stops because Python modules are missing, install them once
 into its venv or give it a wheel directory, then run it again:</p>
-<pre><code class="language-sh">~/.local/share/photophore/venv/bin/pip install -r requirements.txt
+<pre><code class="language-sh">~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
 ./scripts/install.sh --port 8420                       # or PHOTOPHORE_WHEELHOUSE=/path/to/wheels
 </code></pre>
 <p>Start the hub with the launcher the installer printed:</p>
@@ -1622,6 +1734,12 @@ into its venv or give it a wheel directory, then run it again:</p>
 <p>Both options bind the hub to <code>127.0.0.1:8420</code>. Open
 <code>http://127.0.0.1:8420/setup</code> and create the admin account. The setup page
 is claimable by anyone who can reach it, so finish it now.</p>
+<p>The hub prints a one-time setup token in its log each time it starts while
+no admin exists. Paste it into the setup page. Find it with
+<code>journalctl --user -u photophore -o cat</code> for the user unit, or
+<code>podman logs &lt;container&gt;</code> for Compose. Only the token hash is stored, and
+the token is deleted after setup. A restart before setup prints a fresh
+token.</p>
 <h2 id="2-ingest-app-1-minute">2. Ingest app (1 minute)<a class="headerlink" href="#2-ingest-app-1-minute" title="Permanent link">&para;</a></h2>
 <p>The ingest app listens on <code>127.0.0.1:8421</code>. That is enough for sensors on
 this box.</p>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../DEPLOY/">
       
       
-        <link rel="next" href="../STORAGE/">
+        <link rel="next" href="../PRODUCTION-READINESS/">
       
       
         
@@ -651,10 +651,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#8-refreshing-the-dependency-locks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Refreshing the dependency locks
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -800,6 +839,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -930,6 +997,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1453,6 +1576,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#8-refreshing-the-dependency-locks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Refreshing the dependency locks
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1549,8 +1683,8 @@ not in a lab working tree. Do not push until every step passes.</p>
 <h2 id="5-version-and-changelog">5. Version and changelog<a class="headerlink" href="#5-version-and-changelog" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Set the release version in <code>pyproject.toml</code> and in the README badge or text.</li>
-<li>Move the changelog entry from <code>## [Unreleased] - 0.1.0</code> to
-  <code>## [0.1.0] - YYYY-MM-DD</code>, with the actual release date.</li>
+<li>Move the changelog entry from <code>## [Unreleased]</code> to
+  <code>## [X.Y.Z] - YYYY-MM-DD</code>, with the actual release date.</li>
 <li>Check that the version in <code>pyproject.toml</code>, the tag and the changelog agree.</li>
 </ul>
 <h2 id="6-signed-release">6. Signed release<a class="headerlink" href="#6-signed-release" title="Permanent link">&para;</a></h2>
@@ -1582,6 +1716,41 @@ not in a lab working tree. Do not push until every step passes.</p>
 <li>Pull the public image and start it once. If a step fails, mark the release
   as a draft and fix it before you announce.</li>
 </ul>
+<h2 id="8-refreshing-the-dependency-locks">8. Refreshing the dependency locks<a class="headerlink" href="#8-refreshing-the-dependency-locks" title="Permanent link">&para;</a></h2>
+<p>The container and CI install from the hash-pinned locks, never from
+<code>requirements.txt</code>. Refresh them when you add or bump a dependency.</p>
+<ol>
+<li>Set the new exact versions in <code>requirements-input.txt</code> (runtime) and
+   <code>pytest-input.txt</code> (dev).</li>
+<li>Regenerate both locks:</li>
+</ol>
+<p><code>sh
+   uv pip compile requirements-input.txt --generate-hashes \
+       --python-platform linux --python-version 3.13 \
+       -o requirements.lock.txt
+   uv pip compile requirements-input.txt pytest-input.txt --generate-hashes \
+       --python-platform linux --python-version 3.13 \
+       -o requirements-dev.lock.txt</code></p>
+<ol>
+<li>Update the lower bounds in <code>requirements.txt</code> to match.</li>
+<li>Prove the locks install:</li>
+</ol>
+<p><code>sh
+   uv venv --seed --python 3.13 /tmp/photophore-lockcheck
+   /tmp/photophore-lockcheck/bin/python -m pip install --require-hashes \
+       -r requirements.lock.txt
+   /tmp/photophore-lockcheck/bin/python -m pip install --require-hashes \
+       -r requirements-dev.lock.txt
+   rm -rf /tmp/photophore-lockcheck</code></p>
+<ol>
+<li>Audit the new set before you commit:</li>
+</ol>
+<p><code>sh
+   pip-audit -r requirements.lock.txt</code></p>
+<ol>
+<li>Run the full test suite, then commit the locks, the input files and
+   <code>requirements.txt</code> together. Never edit a lock by hand.</li>
+</ol>
 
 
 
@@ -1634,13 +1803,13 @@ not in a lab working tree. Do not push until every step passes.</p>
         
         
           
-          <a href="../STORAGE/" class="md-footer__link md-footer__link--next" aria-label="Next: Storage">
+          <a href="../PRODUCTION-READINESS/" class="md-footer__link md-footer__link--next" aria-label="Next: Production readiness">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Storage
+                Production readiness
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -591,6 +591,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#key-encryption-key-kek" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key-encryption key (KEK)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#first-run" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -598,6 +609,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tls-between-sensors-and-the-hub-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS between sensors and the hub (optional)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TLS between sensors and the hub (optional)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#post-quantum-key-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Post-quantum key exchange
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -680,6 +719,34 @@
     
   
     Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
   
 
     
@@ -833,6 +900,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -963,6 +1058,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1454,6 +1605,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#key-encryption-key-kek" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key-encryption key (KEK)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#first-run" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1461,6 +1623,34 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tls-between-sensors-and-the-hub-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS between sensors and the hub (optional)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TLS between sensors and the hub (optional)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#post-quantum-key-exchange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Post-quantum key exchange
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1553,7 +1743,7 @@
 <pre><code class="language-sh">git clone &lt;this repo&gt; ~/projects/photophore   # or wherever
 cd ~/projects/photophore
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q      # should be all green
 </code></pre>
 <h2 id="run-as-a-service">Run as a service<a class="headerlink" href="#run-as-a-service" title="Permanent link">&para;</a></h2>
@@ -1582,6 +1772,32 @@ systemctl --user enable --now photophore
 <p>Open <code>https://&lt;machine&gt;.&lt;tailnet&gt;.ts.net:8420</code>. Check <code>tailscale serve status</code>
 afterwards. Never bind the app to a public interface and never put it behind a
 public reverse proxy.</p>
+<h2 id="key-encryption-key-kek">Key-encryption key (KEK)<a class="headerlink" href="#key-encryption-key-kek" title="Permanent link">&para;</a></h2>
+<p>Since 2026-12-12 the hub wraps its secrets (sensor keys, the CSRF server
+secret, per-user secrets) under a key-encryption key that lives outside the
+database. See docs/SECURITY.md, "Key wrapping and rotation".</p>
+<ul>
+<li>User install: the hub creates <code>~/.config/photophore/hub.kek</code> with mode
+  0600 on first start. Nothing to configure. The file must not sit in the
+  same folder as the database; the default keeps it in <code>~/.config</code>.</li>
+<li>Appliance or system install: set <code>PHOTOPHORE_KEK_FILE=/etc/photophore/hub.kek</code>
+  in the service unit (or the environment), create the file once with
+  <code>openssl rand -hex 32 | xxd -r -p &gt; /etc/photophore/hub.kek</code>, then
+  <code>chmod 600</code> and <code>chown</code> it to the service user. The hub refuses to start
+  when the mode lets group or other in.</li>
+<li>systemd-creds: when the unit sets <code>LoadCredential=photophore.kek:...</code>,
+  systemd provides <code>$CREDENTIALS_DIRECTORY/photophore.kek</code> and the hub
+  prefers it over both paths above.</li>
+<li>Back up the KEK file with your encrypted backup setup, separate from
+  <code>data/</code>. Without the KEK file the database opens but no secret in it does:
+  a lost KEK means rotating every sensor key and resetting user secrets.</li>
+<li>Move a host or suspect a KEK leak? Run
+  <code>.venv/bin/python scripts/keys.py rewrap &lt;old&gt; &lt;new&gt;</code>, then replace the
+  file the service points at and restart. <code>scripts/keys.py status</code> counts
+  wrapped and plaintext values and never prints a key.</li>
+<li>Rotate a sensor key from the Sensors page (admin). The old key keeps
+  working for 24 hours while you update the sensor.</li>
+</ul>
 <h2 id="first-run">First run<a class="headerlink" href="#first-run" title="Permanent link">&para;</a></h2>
 <p>The setup page at <code>/setup</code> creates the admin account, once. If the operator
 bootstrapped the instance for you, the initial password lives in
@@ -1590,6 +1806,47 @@ on the dashboard, then delete that file.</p>
 <p>Until the admin account exists, <code>/setup</code> is claimable by anyone who can reach
 the instance. On a tailnet that means anyone on your tailnet. Close the window
 fast.</p>
+<h2 id="tls-between-sensors-and-the-hub-optional">TLS between sensors and the hub (optional)<a class="headerlink" href="#tls-between-sensors-and-the-hub-optional" title="Permanent link">&para;</a></h2>
+<p>Plain HTTP stays the default so an existing install keeps working. To stop
+sensor batches crossing the LAN in cleartext, give both server processes a
+certificate from a local CA:</p>
+<pre><code class="language-sh">.venv/bin/python scripts/photophore_ca.py init
+.venv/bin/python scripts/photophore_ca.py issue --name hub \
+    --dns photophore.local --ip 192.168.1.10
+</code></pre>
+<p>The second command prints the four file paths. Add the <code>--dns</code> and <code>--ip</code>
+values that sensors use to reach the box. Certificates last 397 days at most;
+reissue before then with <code>issue --name hub ... --force</code>.</p>
+<p>Start both processes with the certificate and key. Both variables must be
+set together, or the process refuses to start:</p>
+<pre><code class="language-sh">export PHOTOPHORE_TLS_CERT=$PWD/data/tls/hub.crt.pem
+export PHOTOPHORE_TLS_KEY=$PWD/data/tls/hub.key.pem
+export PHOTOPHORE_HTTPS=1          # hub only: Secure session cookies
+.venv/bin/python scripts/run_hub.py
+export PHOTOPHORE_INGEST_BIND=192.168.1.10
+.venv/bin/python scripts/run_ingest.py
+</code></pre>
+<p>Both listeners then accept TLS 1.3 only; a TLS 1.2 client is refused. The
+server logs one line per TLS connection with the protocol and cipher.</p>
+<p>Copy <code>data/tls/ca.crt.pem</code> to every sensor and point its hub URL at
+<code>https://</code>:</p>
+<pre><code class="language-toml">[sensor]
+hub_url = &quot;https://192.168.1.10:8421&quot;
+ca_file = &quot;/etc/photophore-host-sensor/hub-ca.pem&quot;
+</code></pre>
+<p>Sensors verify the certificate and hostname against that CA file. They
+refuse <code>http://</code> to a non-loopback hub unless the config also sets
+<code>sensor.allow_plaintext = true</code>, and they log a warning when it does. The
+per-batch HMAC stays in place: TLS is a second layer under it.</p>
+<h3 id="post-quantum-key-exchange">Post-quantum key exchange<a class="headerlink" href="#post-quantum-key-exchange" title="Permanent link">&para;</a></h3>
+<p>OpenSSL 3.5 and later offer the hybrid group X25519MLKEM768 by default, so
+the handshake is post-quantum once TLS is on. Measured on 2026-12-12 on this
+host (Python 3.14.8, OpenSSL 3.6.5): <code>openssl s_client</code> against
+<code>scripts/run_ingest.py</code> negotiated <code>X25519MLKEM768</code>. The certificate
+signature stays classical (ECDSA P-384). Python 3.14 does not expose the
+negotiated group to the server, so the server logs the protocol and cipher;
+<code>SSLSocket.group()</code> arrives in Python 3.15. The HMAC on every batch is the
+second, symmetric authentication layer that a quantum computer cannot forge.</p>
 <h2 id="ingest-app-sensors">Ingest app (sensors)<a class="headerlink" href="#ingest-app-sensors" title="Permanent link">&para;</a></h2>
 <p>Sensors send signed events to a second process, apart from the hub. Run it
 only when you have a sensor. It shares <code>data/photophore.db</code> with the hub.</p>
@@ -1600,6 +1857,8 @@ only when you have a sensor. It shares <code>data/photophore.db</code> with the 
   box, or one private LAN address for sensors on other hosts. <code>0.0.0.0</code>,
   <code>::</code> and public addresses are refused at start.</li>
 <li><code>PHOTOPHORE_INGEST_PORT</code>: default <code>8421</code>.</li>
+<li><code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code>: optional TLS 1.3, see the
+  section above.</li>
 <li>Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.</li>
 <li>Prometheus: make a token on the Sensors page, then scrape
@@ -1633,14 +1892,27 @@ WantedBy=default.target
 Without a key the run skips email targets and says so.</p>
 <h2 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h2>
 <p><code>data/</code> holds <code>photophore.db</code> and <code>drops/</code>. The database holds accounts, session
-hashes, and your HIBP API key if you set one. Drop blobs are ciphertext.
-Treat <code>data/</code> as sensitive and back it up with your own encrypted setup
-(restic, age, whatever you trust). Photophore ships no backup service.</p>
+hashes, and your HIBP API key if you set one. Drop blobs are ciphertext, and
+the secrets in the database are wrapped, but the wrap is only as strong as
+the KEK file outside it (see "Key-encryption key (KEK)" above). Treat <code>data/</code>
+as sensitive.</p>
+<p><code>scripts/backup.py</code> makes a consistent copy and checks it. Set
+<code>PHOTOPHORE_BACKUP_RECIPIENT</code> to a recipient public key to encrypt each backup
+to a key the hub cannot read. Generate the pair with
+<code>python3 scripts/backup.py keygen --out DIR</code>, keep <code>recipient.key</code> off the hub,
+and restore with <code>scripts/restore.py --key recipient.key FILE --out PATH</code>.
+The appliance timer runs the backup daily. See <code>docs/STORAGE.md</code> for the
+commands and the monthly restore drill.</p>
+<p>The backup holds wrapped secrets, not the KEK. Back up the KEK file apart
+from the database, in your own encrypted store. A restored database without
+its KEK opens, but every sensor then needs a new key.</p>
+<p>Without a recipient the script writes a plain copy (mode 0600) and warns on
+stderr. Keep your own encrypted setup (restic, age) if you prefer.</p>
 <h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
 <pre><code class="language-sh">systemctl --user stop photophore
 cd ~/projects/photophore
 git pull
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q
 systemctl --user start photophore
 </code></pre>

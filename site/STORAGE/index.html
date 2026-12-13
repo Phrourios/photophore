@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://docs.photophore.dev/STORAGE/">
       
       
-        <link rel="prev" href="../RELEASE/">
+        <link rel="prev" href="../PRODUCTION-READINESS/">
       
       
         <link rel="next" href="../ROADMAP/">
@@ -538,6 +538,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -669,6 +697,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups-and-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups and restore
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Backups and restore">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#make-a-key-pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Make a key pair
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#turn-encryption-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Turn encryption on
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monthly-restore-drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monthly restore drill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#open-questions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -787,6 +876,34 @@
     
   
     Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
   
 
     
@@ -930,6 +1047,62 @@
     
   
     Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
   
 
     
@@ -1443,6 +1616,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backups-and-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups and restore
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Backups and restore">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#make-a-key-pair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Make a key pair
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#turn-encryption-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Turn encryption on
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Restore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#monthly-restore-drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monthly restore drill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#open-questions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1611,6 +1845,61 @@ short window, with a hard cap, and removes it after.</p>
 <li><strong>Disk guard.</strong> A free-space check before writes. Under 500 MB free, the
    hub stops rollups, keeps findings, and raises one finding about the disk.</li>
 </ol>
+<h2 id="backups-and-restore">Backups and restore<a class="headerlink" href="#backups-and-restore" title="Permanent link">&para;</a></h2>
+<p>The appliance timer <code>photophore-backup.timer</code> runs <code>scripts/backup.py</code> daily.
+The script uses the SQLite backup API, checks the copy with
+<code>PRAGMA integrity_check</code>, then encrypts it when a recipient key is set.</p>
+<p>Encryption is to a recipient public key. The hub writes backups, but it
+cannot read them back. The scheme is hybrid: X25519 plus ML-KEM-768 key
+agreement, HKDF-SHA-384 for the file key, then AES-256-GCM in 1 MiB chunks.
+The chunk index and a final flag are authenticated with each chunk, so a
+flipped byte, a truncated file or a reordered chunk fails to decrypt.</p>
+<p>When the installed <code>cryptography</code> lacks ML-KEM (OpenSSL older than 3.5),
+keys are X25519 only. The header records the algorithm names, so a later
+key profile stays readable.</p>
+<h3 id="make-a-key-pair">Make a key pair<a class="headerlink" href="#make-a-key-pair" title="Permanent link">&para;</a></h3>
+<pre><code class="language-sh">python3 scripts/backup.py keygen --out ~/photophore-backup-keys
+</code></pre>
+<p>This writes two files:</p>
+<ul>
+<li><code>recipient.pub</code> (mode 0644). Copy it to the hub, for example
+  <code>/etc/photophore/backup-recipient.pub</code>. It is safe to keep on the hub.</li>
+<li><code>recipient.key</code> (mode 0600). Keep it off the hub: a password manager, an
+  offline disk or a different machine. Without it no backup can be restored.</li>
+</ul>
+<p>The key id in both files links a backup to its key. Keep old private keys
+while backups made with them still exist.</p>
+<h3 id="turn-encryption-on">Turn encryption on<a class="headerlink" href="#turn-encryption-on" title="Permanent link">&para;</a></h3>
+<p>Set the recipient in the appliance env file:</p>
+<pre><code class="language-sh">PHOTOPHORE_BACKUP_RECIPIENT=/etc/photophore/backup-recipient.pub
+</code></pre>
+<p>Then run the service once:</p>
+<pre><code class="language-sh">systemctl start photophore-backup.service
+</code></pre>
+<p>Backups become <code>photophore-&lt;time&gt;.db.enc</code>. With no recipient set, the script
+writes a plain copy as before and prints a warning to stderr. Rotation with
+<code>--keep</code> counts both <code>.db</code> and <code>.db.enc</code> files.</p>
+<h3 id="restore">Restore<a class="headerlink" href="#restore" title="Permanent link">&para;</a></h3>
+<pre><code class="language-sh">python3 scripts/restore.py --key ~/photophore-backup-keys/recipient.key \
+  /var/lib/photophore/backups/photophore-20261212T034000000000Z.db.enc \
+  --out /var/lib/photophore/photophore.db
+</code></pre>
+<p>The script refuses to overwrite an existing <code>--out</code> unless <code>--force</code> is
+given. It decrypts to a temporary file, runs <code>PRAGMA integrity_check</code>, then
+renames. A wrong key, a damaged file or a truncated file exits 1 and writes
+nothing.</p>
+<h3 id="monthly-restore-drill">Monthly restore drill<a class="headerlink" href="#monthly-restore-drill" title="Permanent link">&para;</a></h3>
+<p>Once a month, restore the newest backup to a scratch path, open it and check
+a table:</p>
+<pre><code class="language-sh">python3 scripts/restore.py --key ~/photophore-backup-keys/recipient.key \
+  &quot;$(ls -t /var/lib/photophore/backups/*.db.enc | head -1)&quot; \
+  --out /tmp/photophore-drill.db
+python3 -c &quot;import sqlite3; c=sqlite3.connect('/tmp/photophore-drill.db'); \
+print(c.execute('select count(*) from findings').fetchone()[0])&quot;
+rm /tmp/photophore-drill.db
+</code></pre>
+<p>Record the date and the row count. A backup that has never been restored is
+an untested backup. <code>tests/test_backup_enc.py</code> runs the same steps in CI.</p>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Rollup cardinality on a real home network: how many domains per device per
@@ -1656,7 +1945,7 @@ short window, with a hard cap, and removes it after.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../RELEASE/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Release checklist">
+          <a href="../PRODUCTION-READINESS/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Production readiness">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1666,7 +1955,7 @@ short window, with a hard cap, and removes it after.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Release checklist
+                Production readiness
               </div>
             </div>
           </a>
