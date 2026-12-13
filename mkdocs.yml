@@ -85,6 +85,7 @@ nav:
       - PhrourRepograph: integrations/repograph.md
       - ExploitGraph: integrations/exploitgraph.md
       - Integration SDK: SDK.md
+      - MCP server: MCP.md
   - Reference:
       - Blueprint: BLUEPRINT.md
       - Design: DESIGN.md

@@ -15,6 +15,8 @@ select = ["S"]
 # S608: placeholder list built from an internal key list; values are bound as parameters.
 "app/findings.py" = ["S608"]
 # S105: the name of a settings key that holds a token hash, not a secret.
+# S608: placeholder list built from evidence event ids; values are bound as parameters.
+"app/mcp.py" = ["S608"]
 # S608: placeholder list built from an id chunk; values are bound as parameters.
 "app/platform_store.py" = ["S105", "S608"]
 # S608: placeholder list built from an id chunk; values are bound as parameters.
