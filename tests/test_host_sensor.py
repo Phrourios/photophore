@@ -271,7 +271,7 @@ def test_config_load(tmp_path):
     key.chmod(0o600)
     path = tmp_path / "host.toml"
     path.write_text(
-        f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\n'
+        f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nallow_plaintext=true\nkey_file="{key}"\n'
         f'state_dir="{tmp_path}"\n'
         f'[host]\ninterval_s=300\ndocker=false\ndocker_socket="/run/docker.sock"\n'
         f'ufw=false\nai_ports=[11434, 8000]\n'
@@ -290,7 +290,7 @@ def test_key_file_must_be_owner_only(tmp_path):
     key.write_text("secret-value\n")
     path = tmp_path / "host.toml"
     path.write_text(
-        f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nkey_file="{key}"\n'
+        f'[sensor]\nname="host-1"\nhub_url="http://192.168.1.10:8421/"\nallow_plaintext=true\nkey_file="{key}"\n'
         f'state_dir="{tmp_path}"\n'
     )
     key.chmod(0o600)

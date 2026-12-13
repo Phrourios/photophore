@@ -299,7 +299,7 @@ def test_config_load_and_bind(tmp_path):
     key.chmod(0o600)
     digest = hashlib.sha256(DECOY.encode()).hexdigest()
     p = tmp_path / "h.toml"
-    p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
+    p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nallow_plaintext=true\nkey_file="{key}"\nstate_dir="{tmp_path}"\n'
                  f'[honeypot]\nbind="192.168.1.77"\nports={{"11434"="ollama","1234"="lmstudio"}}\n'
                  f'decoy_keys=[{{sha256="{digest}", label="env"}}]\n')
     cfg = load(p)
@@ -315,7 +315,7 @@ def test_key_file_must_be_owner_only(tmp_path):
     key = tmp_path / "key"
     key.write_text("secret-value\n")
     p = tmp_path / "h.toml"
-    p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nkey_file="{key}"\nstate_dir="{tmp_path}"\n')
+    p.write_text(f'[sensor]\nname="pot-1"\nhub_url="http://192.168.1.10:8421"\nallow_plaintext=true\nkey_file="{key}"\nstate_dir="{tmp_path}"\n')
     key.chmod(0o600)
     assert load(p).key == "secret-value"
     key.chmod(0o644)
