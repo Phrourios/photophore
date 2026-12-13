@@ -81,14 +81,16 @@ database. See docs/SECURITY.md, "Key wrapping and rotation".
 
 ## First run
 
-The setup page at `/setup` creates the admin account, once. If the operator
-bootstrapped the instance for you, the initial password lives in
-`~/.config/photophore/admin-init.txt` on the server: sign in, change the password
-on the dashboard, then delete that file.
+The setup page at `/setup` creates the admin account, once. It asks for the
+setup token that the hub writes to its log at start while no admin exists:
 
-Until the admin account exists, `/setup` is claimable by anyone who can reach
-the instance. On a tailnet that means anyone on your tailnet. Close the window
-fast.
+```sh
+journalctl --user -u photophore | grep 'setup token'
+```
+
+The hub keeps only a hash of the token and prints a new one at each start
+until the admin account exists. Without the token, `/setup` refuses. New
+passwords need at least 15 characters.
 
 ## TLS between sensors and the hub (optional)
 
@@ -214,7 +216,7 @@ as sensitive.
 `scripts/backup.py` makes a consistent copy and checks it. Set
 `PHOTOPHORE_BACKUP_RECIPIENT` to a recipient public key to encrypt each backup
 to a key the hub cannot read. Generate the pair with
-`python3 scripts/backup.py keygen --out DIR`, keep `recipient.key` off the hub,
+`python3 scripts/backup.py --keygen DIR`, keep `recipient.key` off the hub,
 and restore with `scripts/restore.py --key recipient.key FILE --out PATH`.
 The appliance timer runs the backup daily. See `docs/STORAGE.md` for the
 commands and the monthly restore drill.

@@ -1799,13 +1799,13 @@ database. See docs/SECURITY.md, "Key wrapping and rotation".</p>
   working for 24 hours while you update the sensor.</li>
 </ul>
 <h2 id="first-run">First run<a class="headerlink" href="#first-run" title="Permanent link">&para;</a></h2>
-<p>The setup page at <code>/setup</code> creates the admin account, once. If the operator
-bootstrapped the instance for you, the initial password lives in
-<code>~/.config/photophore/admin-init.txt</code> on the server: sign in, change the password
-on the dashboard, then delete that file.</p>
-<p>Until the admin account exists, <code>/setup</code> is claimable by anyone who can reach
-the instance. On a tailnet that means anyone on your tailnet. Close the window
-fast.</p>
+<p>The setup page at <code>/setup</code> creates the admin account, once. It asks for the
+setup token that the hub writes to its log at start while no admin exists:</p>
+<pre><code class="language-sh">journalctl --user -u photophore | grep 'setup token'
+</code></pre>
+<p>The hub keeps only a hash of the token and prints a new one at each start
+until the admin account exists. Without the token, <code>/setup</code> refuses. New
+passwords need at least 15 characters.</p>
 <h2 id="tls-between-sensors-and-the-hub-optional">TLS between sensors and the hub (optional)<a class="headerlink" href="#tls-between-sensors-and-the-hub-optional" title="Permanent link">&para;</a></h2>
 <p>Plain HTTP stays the default so an existing install keeps working. To stop
 sensor batches crossing the LAN in cleartext, give both server processes a
@@ -1899,7 +1899,7 @@ as sensitive.</p>
 <p><code>scripts/backup.py</code> makes a consistent copy and checks it. Set
 <code>PHOTOPHORE_BACKUP_RECIPIENT</code> to a recipient public key to encrypt each backup
 to a key the hub cannot read. Generate the pair with
-<code>python3 scripts/backup.py keygen --out DIR</code>, keep <code>recipient.key</code> off the hub,
+<code>python3 scripts/backup.py --keygen DIR</code>, keep <code>recipient.key</code> off the hub,
 and restore with <code>scripts/restore.py --key recipient.key FILE --out PATH</code>.
 The appliance timer runs the backup daily. See <code>docs/STORAGE.md</code> for the
 commands and the monthly restore drill.</p>

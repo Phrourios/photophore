@@ -106,7 +106,7 @@ key profile stays readable.
 ### Make a key pair
 
 ```sh
-python3 scripts/backup.py keygen --out ~/photophore-backup-keys
+python3 scripts/backup.py --keygen ~/photophore-backup-keys
 ```
 
 This writes two files:

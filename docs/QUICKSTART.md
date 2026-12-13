@@ -62,8 +62,8 @@ Start the hub with the launcher the installer printed:
 `~/.config/photophore/env`; the launchers read that file.
 
 Both options bind the hub to `127.0.0.1:8420`. Open
-`http://127.0.0.1:8420/setup` and create the admin account. The setup page
-is claimable by anyone who can reach it, so finish it now.
+`http://127.0.0.1:8420/setup` and create the admin account. New passwords
+need at least 15 characters.
 
 The hub prints a one-time setup token in its log each time it starts while
 no admin exists. Paste it into the setup page. Find it with
@@ -158,8 +158,8 @@ address in that case, and set `hub_url` to the hub's private LAN address.
 - Events page: `scan.run` for each phase, `scan.host` for hosts found on
   the first run, and `ai.exposure` for AI services that answer without
   authentication.
-- Findings page: open findings with severity, evidence and an acknowledge
-  action.
+- Findings page: open findings with severity, evidence and a resolve or
+  suppress action.
 - Scan ledger: every probe run, with target, ports, check and end time.
 
 Any AI service on the LAN that answers without auth is worth a look. Move

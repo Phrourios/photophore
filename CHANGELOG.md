@@ -53,7 +53,7 @@ notes before you update a live install or a sensor.
   page at `/audit`, and `scripts/audit_verify.py`.
 - Encrypted backups to a recipient key the hub cannot read: hybrid X25519
   plus ML-KEM-768, HKDF-SHA-384 and chunked AES-256-GCM.
-  `scripts/backup.py keygen` and `scripts/restore.py`.
+  `scripts/backup.py --keygen DIR` and `scripts/restore.py`.
 - Sensor key files go through one SDK reader that refuses symlinks,
   non-regular files and group or other permission bits.
 - Drops: one atomic statement claims a download slot, and new drops use

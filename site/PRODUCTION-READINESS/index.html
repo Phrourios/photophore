@@ -624,6 +624,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#phase-0-progress-release-020-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 progress, release 0.2.0, 2026-12-12
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1455,6 +1466,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#phase-0-progress-release-020-2026-12-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 progress, release 0.2.0, 2026-12-12
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1497,7 +1519,7 @@ output or a published measurement. Nothing on this page is a promise.</p>
 <td>Hermetic tests</td>
 <td>A test that reads the host's files or network fails on a clean machine and hides real breaks</td>
 <td>Not done</td>
-<td>The scanner no longer reads the host's <code>/usr/share/nmap/nmap-services</code>: a checked-in table in <code>tests/fixtures/nmap-services</code> replaced it on 2026-12-12, and <code>tests/test_scanner_native.py</code> passes with <code>/usr/share/nmap</code> empty. The rest of the gate, lint, type check, SAST and dependency audit, is open.</td>
+<td>The scanner no longer reads the host's <code>/usr/share/nmap/nmap-services</code>: a checked-in table in <code>tests/fixtures/nmap-services</code> replaced it on 2026-12-12, and <code>tests/test_scanner_native.py</code> passes with <code>/usr/share/nmap</code> empty. The <code>security.yml</code> workflow added 2026-12-12 runs pip-audit on the lock, ruff bandit rules on <code>app/</code> and <code>sensors/</code>, and gitleaks over the full history. Lint and type check are still open.</td>
 </tr>
 <tr>
 <td>Schema migrations</td>
@@ -1509,7 +1531,7 @@ output or a published measurement. Nothing on this page is a promise.</p>
 <td>TOTP, TLS and sensor key protection</td>
 <td>The hub holds the site map and every sensor key</td>
 <td>Not done</td>
-<td>Auth is a local username and password with an admin flag. There is no TOTP and no OIDC. TLS comes from an outside proxy such as Tailscale serve. <code>sensor_keys.key</code> stores the sensor HMAC key in plaintext SQLite.</td>
+<td>TLS is native since 0.2.0: <code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code> serve TLS 1.3 only on the hub and the ingest app, with <code>scripts/photophore_ca.py</code> as the local CA tool. Sensor keys are wrapped at rest under a KEK since 0.2.0 (<code>app/keystore.py</code>). There is still no TOTP and no OIDC. See the dated note below.</td>
 </tr>
 <tr>
 <td>Seven-day soak</td>
@@ -1529,8 +1551,10 @@ output or a published measurement. Nothing on this page is a promise.</p>
   the previous release and checks the rows survive.</li>
 <li><strong>TOTP, TLS and keys.</strong> TOTP enrolment for admin accounts, TLS on the hub
   listener by default with a <code>Secure</code> session cookie, and sensor keys
-  encrypted at rest or replaced by Ed25519 so the hub holds public keys
-  only.</li>
+  encrypted at rest. Release 0.2.0 delivered the native TLS listener and
+  the encrypted-at-rest keys; TOTP and a default-on TLS listener are open.
+  Sensor keys stay HMAC-SHA256 wrapped under the KEK; no Ed25519
+  replacement is planned (see the dated note in ROADMAP.md).</li>
 <li><strong>Seven-day soak.</strong> Seven days on one small box with seeded exposures,
   with measured resident memory, disk use, alert counts and false
   positives published in the repository.</li>
@@ -1540,6 +1564,31 @@ output or a published measurement. Nothing on this page is a promise.</p>
 code looks finished. The next section to fill is the one a release needs
 first; today that is the soak, because the v0.1 exit criteria already name
 it.</p>
+<h2 id="phase-0-progress-release-020-2026-12-12">Phase 0 progress, release 0.2.0, 2026-12-12<a class="headerlink" href="#phase-0-progress-release-020-2026-12-12" title="Permanent link">&para;</a></h2>
+<p>Dated note. Release 0.2.0 finished these pieces of the Phase 0 work:</p>
+<ul>
+<li>Sessions: 10-minute idle timeout for admins, 15 for users, 12 hours
+  absolute; the session cookie is renamed over TLS (<code>app/auth.py</code>).</li>
+<li>Sign-in lockout after 10 failures in 15 minutes, per username and per
+  non-loopback IP, with an admin unlock.</li>
+<li>Security response headers on every response, including a CSP nonce and
+  HSTS over TLS (<code>app/main.py</code>).</li>
+<li>Native TLS 1.3 for the hub and the ingest app, with a local CA tool and
+  sensor <code>ca_file</code> support.</li>
+<li>Secrets at rest: sensor keys, the CSRF server secret and user secrets
+  wrapped with AES-256-GCM under a KEK outside the database
+  (<code>app/keystore.py</code>, <code>scripts/keys.py</code>), plus sensor key rotation with a
+  24-hour overlap.</li>
+<li>Tamper-evident audit log: a SHA-256 hash chain, SQLite triggers that
+  refuse UPDATE and DELETE, the <code>/audit</code> page and
+  <code>scripts/audit_verify.py</code>.</li>
+<li>Encrypted backups to a recipient key the hub cannot read
+  (<code>scripts/backup.py --keygen</code>, <code>scripts/restore.py</code>).</li>
+<li>Supply chain: hash-pinned <code>requirements.lock.txt</code> files installed with
+  <code>--require-hashes</code>, and the <code>security.yml</code> workflow.</li>
+</ul>
+<p>Still open in this phase: TOTP, numbered migrations with a
+<code>PRAGMA user_version</code>, lint and type check, and the 7-day soak.</p>
 
 
 

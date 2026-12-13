@@ -1670,7 +1670,7 @@ not in a lab working tree. Do not push until every step passes.</p>
 <li>Build the image:</li>
 </ul>
 <p><code>sh
-  podman build -t photophore:0.1.0 -f Containerfile .</code></p>
+  podman build -t photophore:X.Y.Z -f Containerfile .</code></p>
 <ul>
 <li>Run it through <code>compose.yaml</code> and check:</li>
 <li>the hub answers on <code>127.0.0.1:8420</code>;</li>
@@ -1692,8 +1692,8 @@ not in a lab working tree. Do not push until every step passes.</p>
 <li>Create a signed annotated tag with a maintainer key:</li>
 </ul>
 <p><code>sh
-  git tag -s -a v0.1.0 -m "Photophore 0.1.0"
-  git tag -v v0.1.0</code></p>
+  git tag -s -a vX.Y.Z -m "Photophore X.Y.Z"
+  git tag -v vX.Y.Z</code></p>
 <ul>
 <li>Build the image for the release and sign its digest with cosign:</li>
 </ul>

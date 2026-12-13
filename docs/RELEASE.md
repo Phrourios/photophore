@@ -67,7 +67,7 @@ not in a lab working tree. Do not push until every step passes.
 - Build the image:
 
   ```sh
-  podman build -t photophore:0.1.0 -f Containerfile .
+  podman build -t photophore:X.Y.Z -f Containerfile .
   ```
 
 - Run it through `compose.yaml` and check:
@@ -90,8 +90,8 @@ not in a lab working tree. Do not push until every step passes.
 - Create a signed annotated tag with a maintainer key:
 
   ```sh
-  git tag -s -a v0.1.0 -m "Photophore 0.1.0"
-  git tag -v v0.1.0
+  git tag -s -a vX.Y.Z -m "Photophore X.Y.Z"
+  git tag -v vX.Y.Z
   ```
 
 - Build the image for the release and sign its digest with cosign:

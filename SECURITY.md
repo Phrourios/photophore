@@ -1,19 +1,20 @@
 # Security policy
 
 Photophore holds private data (drops, watch lists, API keys) and reads
-input from the network on purpose (the ingest app, and later the honeypot).
+input from the network on purpose (the ingest app and the honeypot).
 A flaw in Photophore can expose a household. Please report problems
 privately.
 
 ## Supported versions
 
-Photophore has no release yet. Until 0.1.0, only the `main` branch gets
-fixes. After 0.1.0, the latest minor release gets fixes.
+The latest minor release gets fixes. Updated 2026-12-12: 0.1.0 and 0.2.0
+have shipped, so this section no longer describes a project with no release.
 
 | Version | Supported |
 |---|---|
+| `0.2.x` | Yes |
 | `main` | Yes |
-| Older commits | No |
+| Older releases | No |
 
 ## Report a vulnerability
 
@@ -92,6 +93,38 @@ rekey or expiry alarm. The per-batch HMAC key is stored by the hub, wrapped
 under the KEK (see "Key wrapping and rotation", added 2026-12-12). No
 independent review or benchmark of this path exists yet.
 
+## Security response headers
+
+Added in 0.2.0. Every hub response carries, from `app/main.py`:
+
+- Content-Security-Policy with a per-request script nonce: `default-src
+  'self'`, `script-src 'self' 'nonce-...'`, `object-src 'none'`,
+  `base-uri 'none'`, `frame-ancestors 'none'`, `form-action 'self'`,
+  `worker-src 'self'` and `manifest-src 'self'`. `connect-src` is `'self'`
+  plus the browser egress hosts the UI announces (the HIBP prefix lookup).
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()` and
+  `Cross-Origin-Opener-Policy: same-origin`.
+- Strict-Transport-Security over TLS only, max-age one year.
+
+## Sessions, lockout and passwords
+
+Added in 0.2.0. Numbers live in `app/config.py`.
+
+- Admin sessions end after 10 idle minutes, user sessions after 15. Every
+  session ends 12 hours after it starts. Sessions store only a SHA-256
+  hash of the token.
+- Over TLS the session cookie is renamed to `__Host-photophore_session`
+  and gets the `Secure` flag, so users sign in once more after the upgrade.
+  The cookie stays HttpOnly with SameSite=Lax.
+- Sign-in lockout: 10 failures in 15 minutes lock a username. Non-loopback
+  clients also get a per-IP limit, because behind tailscale serve every
+  client arrives from loopback and a per-IP lock there would lock out the
+  admin too. Admins can unlock an account; unlocking clears the account's
+  failure rows and the rows from its client IPs.
+- New and changed passwords need at least 15 characters. Existing
+  passwords still work. Hashes are bcrypt at cost 12.
+
 ## Key wrapping and rotation
 
 Added 2026-12-12. NIST SC-12, SC-28, IA-5(2). The hub stores three kinds of
@@ -126,9 +159,28 @@ sits in the database.
   to a new KEK file in one transaction, for a KEK leak or a host move.
 
 Not covered: no TPM and no HSM binding (systemd-creds is the strongest
-binding available today), and no encrypted backups yet (see docs/DEPLOY.md,
-"Backups"). The wrap protects the database file only while the KEK file stays
-secret: an attacker who reads both files can open every value.
+binding available today). The wrap protects the database file only while the
+KEK file stays secret: an attacker who reads both files can open every value.
+Backups do not contain the KEK; see "Encrypted backups" below.
+
+## Encrypted backups
+
+Added in 0.2.0. `scripts/backup.py` makes a consistent SQLite copy, checks
+it with `PRAGMA integrity_check`, and encrypts it when a recipient key is
+set with `PHOTOPHORE_BACKUP_RECIPIENT` or `--recipient`. Generate the pair
+with `scripts/backup.py --keygen DIR`; keep `recipient.key` off the hub.
+
+The scheme is hybrid X25519 plus ML-KEM-768 key agreement, HKDF-SHA-384 for
+the file key, then AES-256-GCM in 1 MiB chunks. The chunk index and a final
+flag are authenticated with each chunk, so a flipped byte, a truncated file
+or a reordered chunk fails to decrypt. The hub writes backups but cannot
+read them back. `scripts/restore.py` restores with the private key and runs
+`PRAGMA integrity_check` before it renames the result into place.
+
+A backup without its KEK opens but holds no readable secret: every sensor
+then needs a new key. Back up the KEK file apart from the database, in your
+own encrypted store. Full commands and the monthly restore drill are in
+docs/STORAGE.md.
 
 ## Safe harbor
 
@@ -144,9 +196,9 @@ The hub keeps a tamper-evident log of admin and account actions
 
 What is recorded: sign-in success and failure, account lockout and admin
 unlock, logout, password change, user created, first-run setup, sensor
-created and sensor key revoked, finding suppressed, resolved, reopened or
-unsuppressed, retention changes, integration settings saved, and
-user-started integration runs. Each row holds a UTC timestamp, the actor,
+created, sensor key revoked and sensor key rotated, finding suppressed,
+resolved, reopened or unsuppressed, retention changes, integration settings
+saved, and user-started integration runs. Each row holds a UTC timestamp, the actor,
 the action, the target, a capped JSON detail field, and the client IP.
 
 Integrity:
@@ -159,7 +211,7 @@ Integrity:
 - `python3 scripts/audit_verify.py` re-walks the chain and prints the row
   count and the last hash. Exit 0 means intact, 1 broken, 2 a usage error.
 - Admins read the newest 200 rows at `/audit`, with the chain state and the
-  last hash. The same check runs on every page load.
+  last hash. The chain check runs each time the `/audit` page loads.
 
 Secrets never enter the log: callers pass names, counts and states only,
 and `record()` masks detail values under keys named password, token, key or

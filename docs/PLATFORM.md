@@ -1,7 +1,7 @@
 # Photophore platform design
 
-Status: approved 2026-12-12. Roadmap steps 2 (hub, ingest app) and 3 (scanner
-sensor) are built; the honeypot is next. `DESIGN.md` stays the contract for the privacy modules; this note
+Status: approved 2026-12-12. Roadmap steps 2 to 5 are built: hub, ingest
+app, scanner, honeypot and the two integrations. `DESIGN.md` stays the contract for the privacy modules; this note
 adds the network, deception and local AI parts and the rules they follow.
 
 ## Decisions (2026-12-12)
@@ -153,7 +153,9 @@ One JSON object per event, sent in batches:
   The hub refuses a timestamp older than 300 seconds or a reused nonce.
 - The hub cannot store the key hashed, because HMAC needs the key itself.
   Keys sit in `sensor_keys` in the instance database, like `user_secrets`,
-  and this is documented.
+  and this is documented. Since 0.2.0 both tables store wrapped values
+  under the KEK (`app/keystore.py`); a copied database holds no readable
+  secret.
 
 ## Scanner sensor (v0.1)
 

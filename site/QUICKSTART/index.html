@@ -1732,8 +1732,8 @@ into its venv or give it a wheel directory, then run it again:</p>
 <p><code>--port</code> and the default data directory are recorded in
 <code>~/.config/photophore/env</code>; the launchers read that file.</p>
 <p>Both options bind the hub to <code>127.0.0.1:8420</code>. Open
-<code>http://127.0.0.1:8420/setup</code> and create the admin account. The setup page
-is claimable by anyone who can reach it, so finish it now.</p>
+<code>http://127.0.0.1:8420/setup</code> and create the admin account. New passwords
+need at least 15 characters.</p>
 <p>The hub prints a one-time setup token in its log each time it starts while
 no admin exists. Paste it into the setup page. Find it with
 <code>journalctl --user -u photophore -o cat</code> for the user unit, or
@@ -1801,8 +1801,8 @@ address in that case, and set <code>hub_url</code> to the hub's private LAN addr
 <li>Events page: <code>scan.run</code> for each phase, <code>scan.host</code> for hosts found on
   the first run, and <code>ai.exposure</code> for AI services that answer without
   authentication.</li>
-<li>Findings page: open findings with severity, evidence and an acknowledge
-  action.</li>
+<li>Findings page: open findings with severity, evidence and a resolve or
+  suppress action.</li>
 <li>Scan ledger: every probe run, with target, ports, check and end time.</li>
 </ul>
 <p>Any AI service on the LAN that answers without auth is worth a look. Move
