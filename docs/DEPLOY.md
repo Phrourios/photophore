@@ -209,9 +209,22 @@ Without a key the run skips email targets and says so.
 hashes, and your HIBP API key if you set one. Drop blobs are ciphertext, and
 the secrets in the database are wrapped, but the wrap is only as strong as
 the KEK file outside it (see "Key-encryption key (KEK)" above). Treat `data/`
-as sensitive and back it up with your own encrypted setup (restic, age,
-whatever you trust), and back up the KEK file in the same encrypted set.
-Photophore ships no backup service.
+as sensitive.
+
+`scripts/backup.py` makes a consistent copy and checks it. Set
+`PHOTOPHORE_BACKUP_RECIPIENT` to a recipient public key to encrypt each backup
+to a key the hub cannot read. Generate the pair with
+`python3 scripts/backup.py keygen --out DIR`, keep `recipient.key` off the hub,
+and restore with `scripts/restore.py --key recipient.key FILE --out PATH`.
+The appliance timer runs the backup daily. See `docs/STORAGE.md` for the
+commands and the monthly restore drill.
+
+The backup holds wrapped secrets, not the KEK. Back up the KEK file apart
+from the database, in your own encrypted store. A restored database without
+its KEK opens, but every sensor then needs a new key.
+
+Without a recipient the script writes a plain copy (mode 0600) and warns on
+stderr. Keep your own encrypted setup (restic, age) if you prefer.
 
 ## Updates
 
