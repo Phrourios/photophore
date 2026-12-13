@@ -1734,8 +1734,10 @@
 
 <h1 id="deployment-plan">Deployment plan<a class="headerlink" href="#deployment-plan" title="Permanent link">&para;</a></h1>
 <p>Status: proposal, 2026-12-12. This note covers how people install Photophore,
-on which hardware, and in which order we build the paths. Nothing here is
-released yet.</p>
+on which hardware, and in which order we build the paths.</p>
+<p>Dated note 2026-12-12: the repository is public and release 0.2.0 is tagged.
+The Docker image is published on Docker Hub. The Proxmox helper, the TrueNAS
+app and the Synology package are not supported targets yet.</p>
 <h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">&para;</a></h2>
 <p>One product, several install paths, one support matrix. A beta tester on
 Proxmox, Docker, a Raspberry Pi 5 or plain Debian must reach the same hub,
@@ -1979,6 +1981,9 @@ a host timer: <code>docker compose run --rm hub python scripts/backup.py</code>.
 <p>The copy holds the hub database only. Drop file blobs under <code>data/drops/</code>
 are not included: back up that directory separately if you use Drop, and
 remember the drop keys are never stored on the server.</p>
+<p>Set <code>PHOTOPHORE_BACKUP_RECIPIENT</code> to encrypt each backup to a recipient key
+the hub cannot read. The commands, the restore drill and the monthly check
+are in <a href="../STORAGE/">STORAGE.md</a>, "Backups and restore".</p>
 <h2 id="beta-program">Beta program<a class="headerlink" href="#beta-program" title="Permanent link">&para;</a></h2>
 <p>Gate to open the beta:</p>
 <ul>
@@ -2007,7 +2012,9 @@ remember the drop keys are never stored on the server.</p>
 <li>Pi: run the appliance install on Debian arm64, measure idle RAM, publish
    the measured number.</li>
 <li>Docs: one page per path, each with the access option it uses.</li>
-<li>Publish the repository, tag 0.1.0, then open the Proxmox PR.</li>
+<li>Publish the repository, tag the release, then open the Proxmox PR.
+   Done 2026-12-12 for the first two: the repository is public and 0.2.0
+   is tagged. The Proxmox PR waits for the helper script.</li>
 </ol>
 <h2 id="decisions">Decisions<a class="headerlink" href="#decisions" title="Permanent link">&para;</a></h2>
 <ul>

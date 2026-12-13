@@ -1765,8 +1765,8 @@
 
 
 <h1 id="photophore-platform-design">Photophore platform design<a class="headerlink" href="#photophore-platform-design" title="Permanent link">&para;</a></h1>
-<p>Status: approved 2026-12-12. Roadmap steps 2 (hub, ingest app) and 3 (scanner
-sensor) are built; the honeypot is next. <code>DESIGN.md</code> stays the contract for the privacy modules; this note
+<p>Status: approved 2026-12-12. Roadmap steps 2 to 5 are built: hub, ingest
+app, scanner, honeypot and the two integrations. <code>DESIGN.md</code> stays the contract for the privacy modules; this note
 adds the network, deception and local AI parts and the rules they follow.</p>
 <h2 id="decisions-2026-12-12">Decisions (2026-12-12)<a class="headerlink" href="#decisions-2026-12-12" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1928,7 +1928,9 @@ plain LAN and a honeypot that is cut off from the rest.</p>
   The hub refuses a timestamp older than 300 seconds or a reused nonce.</li>
 <li>The hub cannot store the key hashed, because HMAC needs the key itself.
   Keys sit in <code>sensor_keys</code> in the instance database, like <code>user_secrets</code>,
-  and this is documented.</li>
+  and this is documented. Since 0.2.0 both tables store wrapped values
+  under the KEK (<code>app/keystore.py</code>); a copied database holds no readable
+  secret.</li>
 </ul>
 <h2 id="scanner-sensor-v01">Scanner sensor (v0.1)<a class="headerlink" href="#scanner-sensor-v01" title="Permanent link">&para;</a></h2>
 <ul>

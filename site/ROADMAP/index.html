@@ -1667,7 +1667,8 @@
 
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h1>
-<p>Status: v0.1 in progress, 2026-12-12. Dates are targets for a small team,
+<p>Status: v0.1 in progress, 2026-12-12. Release 0.2.0, the first production
+hardening, shipped 2026-12-12. Dates are targets for a small team,
 not promises. The detailed phase plan and exit criteria are in
 <a href="../BLUEPRINT/">BLUEPRINT.md</a>.</p>
 <h2 id="scope-and-sequence-2026-12-12">Scope and sequence, 2026-12-12<a class="headerlink" href="#scope-and-sequence-2026-12-12" title="Permanent link">&para;</a></h2>
@@ -1735,8 +1736,8 @@ scanner, the host sensor, the decoys and the console. The other two read
 and write files through the contracts in <code>docs/integrations/</code>, never each
 other's databases. PhrourRepograph freezes its own <code>observe</code> probe and reads
 the observed inventory instead; ExploitGraph owns advisory refresh.</p>
-<p>The joins are where the value is. The pair features on the integrations page
-(work in progress on <code>feat/pair-unlocks</code>) are the first version of these:</p>
+<p>The joins are where the value is. The pair features on the integrations
+page, shipped in release 0.2.0, are the first version of these:</p>
 <table>
 <thead>
 <tr>
@@ -1779,6 +1780,11 @@ matching through ExploitGraph and those bugs make it wrong.</p>
   the UniFi and OPNsense sensors. <em>Check:</em> a forwarded port yields
   <code>exposure: internet</code> and a high ExploitGraph finding.</li>
 </ul>
+<p>Dated note 2026-12-12: the security half of Phase 0 shipped in release 0.2.0:
+sessions and lockout, response headers, native TLS 1.3, secrets at rest under
+a KEK, the tamper-evident audit log, encrypted backups and the pinned supply
+chain. The gate status and what is still open are in
+<a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>.</p>
 <p>Phase 1, with v0.2 (2027-01 to 2027-03).</p>
 <ul>
 <li>Move <code>PRODUCT_TO_PACKAGE</code> (20 entries, distro packages skipped) out of hub
@@ -1817,6 +1823,12 @@ matching through ExploitGraph and those bugs make it wrong.</p>
   host registers as an <code>ext</code> sensor and pushes outputs through the ingest
   gate. No shared database.</li>
 </ul>
+<p>Dated note 2026-12-12: the keys-sealed-at-rest step shipped in release 0.2.0,
+as AES-256-GCM wrapping under a KEK (<code>app/keystore.py</code>). Sensor keys stay
+HMAC-SHA256 wrapped at rest; the hybrid Ed25519 + ML-DSA-65 step is not
+planned for them. Hub TLS is native now: release 0.2.0 serves TLS 1.3 with
+hybrid X25519MLKEM768 on OpenSSL 3.5 or later, so "at the proxy" is no longer
+the only path.</p>
 <p>Phase 3, toward v1.0 (2027-07 to 2027-12).</p>
 <ul>
 <li>The exposure-to-function view. <em>Check:</em> a seeded scenario (forwarded port,

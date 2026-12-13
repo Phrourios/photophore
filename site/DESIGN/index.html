@@ -1818,7 +1818,9 @@ here first.</p>
    through <code>tailscale serve</code> only. No public bind, ever. The ingest app is a
    separate process with its own bind rule, described in <code>docs/PLATFORM.md</code>.</li>
 <li><strong>Secrets at rest.</strong> Drop ciphertext sits in <code>data/drops/</code> with mode 600.
-   Session tokens are stored hashed. Passwords are bcrypt.</li>
+   Session tokens are stored hashed. Passwords are bcrypt. Sensor keys, the
+   CSRF server secret and per-user secrets are wrapped with AES-256-GCM
+   under a key-encryption key outside the database (<code>app/keystore.py</code>).</li>
 </ol>
 <h2 id="what-photophore-does-not-protect-against">What Photophore does not protect against<a class="headerlink" href="#what-photophore-does-not-protect-against" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1866,17 +1868,26 @@ here first.</p>
 <li><code>settings(key, value)</code>. Instance-level: <code>hibp_api_key</code> (optional, per user
   it is stored in <code>user_secrets</code>), <code>allow_register</code>, <code>first_run_done</code></li>
 <li><code>user_secrets(user_id, name, value)</code>. Holds per-user API keys (HIBP). Mode of
-  storage is the instance database; documented, not hidden.</li>
+  storage is the instance database, wrapped under the KEK; documented, not
+  hidden.</li>
 </ul>
 <h2 id="auth">Auth<a class="headerlink" href="#auth" title="Permanent link">&para;</a></h2>
 <ul>
-<li>bcrypt password hashes (cost 12).</li>
+<li>bcrypt password hashes (cost 12). New and changed passwords need at least
+  15 characters.</li>
 <li>Session: 32 random bytes in an HttpOnly, SameSite=Lax cookie; only the
-  SHA-256 hash is stored. 30-day expiry, renewed on use.</li>
+  SHA-256 hash is stored. Admin sessions end after 10 idle minutes, user
+  sessions after 15, and every session ends after 12 hours. Over TLS the
+  cookie is renamed to <code>__Host-photophore_session</code> and gets the <code>Secure</code>
+  flag.</li>
+<li>Sign-in lockout: 10 failures in 15 minutes lock a username, plus a per-IP
+  limit for non-loopback clients. Admins can unlock an account.</li>
 <li>CSRF: every state-changing POST carries a per-session token checked by the
-  server. SameSite=Lax is the first layer, the token the second.</li>
+  server. SameSite=Lax is the first layer, the token the second. The server
+  secret behind the token is wrapped under the KEK.</li>
 <li>Registration is off by default (<code>allow_register=false</code>). First run creates
-  the admin account through a one-time setup page.</li>
+  the admin account through the <code>/setup</code> page, which asks for the one-time
+  setup token the hub prints to its log.</li>
 </ul>
 <h2 id="egress-policy">Egress policy<a class="headerlink" href="#egress-policy" title="Permanent link">&para;</a></h2>
 <p><code>app/egress.py</code> exposes one function, <code>fetch(user_id, host, purpose, ...)</code>:</p>
@@ -1932,8 +1943,9 @@ pass. The dashboard stores the latest audit and its per-check detail.</p>
 <li><strong>Key link</strong> (default): the key travels in the URL fragment
     (<code>/drop/&lt;token&gt;#&lt;key&gt;</code>), which browsers never send to a server. The
     server stores ciphertext only and never sees the key.</li>
-<li><strong>Password link</strong>: PBKDF2-SHA256 (200k iterations, random salt stored
-    with the drop) derives the key from the password on both ends. No
+<li><strong>Password link</strong>: PBKDF2-SHA256 (600,000 iterations for new drops; old
+    drops keep their stored count; random salt stored with the drop) derives
+    the key from the password on both ends. No
     verifier is stored: the AES-GCM auth tag proves the password, so weak
     passwords are guessable offline only by whoever holds the ciphertext,
     which is the same exposure any encrypted archive has. Strong passwords
@@ -1972,8 +1984,11 @@ pass. The dashboard stores the latest audit and its per-check detail.</p>
   allow list depends on them). Data lives in the <code>photophore-data</code> volume.</li>
 <li>Optional Tor onion service: documented in <code>docs/ONION.md</code>, not enabled
   without operator sign-off.</li>
-<li>Data directory <code>data/</code> is gitignored. Back it up with the operator's own
-  restic/age setup; Photophore adds no backup service of its own.</li>
+<li>Data directory <code>data/</code> is gitignored. <code>scripts/backup.py</code> makes a
+  consistent, checked copy of the database and encrypts it when
+  <code>PHOTOPHORE_BACKUP_RECIPIENT</code> is set; <code>scripts/restore.py</code> reads it back
+  with the recipient key. Back up the KEK file apart from the database.
+  Commands and the restore drill are in <code>docs/STORAGE.md</code>.</li>
 </ul>
 <h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
 <ul>
