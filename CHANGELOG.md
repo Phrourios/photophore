@@ -8,6 +8,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ExploitGraph owns the product-to-package map. The sync writes the observed
+  product and version text to `observed-products.json` and calls
+  `exploit-graph map-products`; the 20-entry `PRODUCT_TO_PACKAGE` table, the
+  ecosystem map and the version cleaner are removed from hub code. The sync
+  summary records the pack version and hash under `product_map`. An
+  ExploitGraph without `map-products` leaves the sync at `inputs-only` with a
+  reason. See `docs/integrations/exploitgraph.md`.
 - PhrourRepograph integration reads Repograph's declared inventory
   (`declared-inventory.json` in the store folder, schema
   `phrour-repograph.declared-inventory` 1.x) and then never opens `graph.db`.
