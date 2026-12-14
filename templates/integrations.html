@@ -39,6 +39,9 @@
 
   {% if c.name == 'repograph' and c.status.graph %}
   <p class="mono">{{ c.status.graph.repositories }} repositories, {{ c.status.graph.nodes }} nodes, {{ c.status.graph.edges }} edges, {{ c.status.graph.dependencies }} dependencies, {{ c.status.graph.advisories }} advisories{% if c.status.observations %}; ping map {{ c.status.observations.up }}/{{ c.status.observations.targets }} hosts up{% endif %}</p>
+  <p class="muted">Source: <span class="mono">{{ 'declared-inventory.json' if c.status.source == 'declared' else c.status.source }}</span>{% if c.status.declared %}, {{ c.status.declared.bindings }} declared host binding(s){% if c.status.declared.iac_not_read %}; not read: {{ c.status.declared.iac_not_read | join(', ') }}{% endif %}{% endif %}</p>
+  {% if c.status.declared_note %}<p class="error">{{ c.status.declared_note }}</p>{% endif %}
+  {% if c.last and c.last.summary.undeclared_total is defined %}<p class="mono">port drift: {{ c.last.summary.undeclared_total }} open port(s) not declared, {{ c.last.summary.declared_not_seen_total }} declared binding(s) not seen</p>{% elif c.last and c.last.summary.port_drift %}<p class="muted">port drift {{ c.last.summary.port_drift }}</p>{% endif %}
   {% if c.status.ui_url %}<p><a href="{{ c.status.ui_url }}">Open Repograph</a></p>{% endif %}
   {% endif %}
   {% if c.name == 'exploitgraph' %}

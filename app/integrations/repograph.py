@@ -1,8 +1,11 @@
 """PhrourRepograph integration: the code and infrastructure graph.
 
-Reads Repograph's store read-only (graph.db, observations.db) and writes one
-file Repograph can import: the observed inventory (schema
-photophore.observed-inventory 1.0, see docs/integrations/repograph.md).
+Reads Repograph's declared inventory (declared-inventory.json, schema
+phrour-repograph.declared-inventory 1.x) when the store folder holds one, and
+then never opens graph.db. Without that file it falls back to reading the
+store read-only (graph.db). observations.db, the frozen ping map, is read
+when present. It writes one file Repograph can import: the observed inventory
+(schema photophore.observed-inventory 1.0, see docs/integrations/repograph.md).
 Photophore never imports Repograph code; the two meet only in these files.
 """
 import json
@@ -16,8 +19,11 @@ from ..version import VERSION
 
 NAME = "repograph"
 TITLE = "PhrourRepograph"
-DESCRIPTION = ("Code and infrastructure graph. Photophore reads its graph and ping-map observations, "
-               "and writes an observed inventory it can import.")
+DESCRIPTION = ("Code and infrastructure graph. Photophore reads its declared inventory and ping-map "
+               "observations, and writes an observed inventory it can import.")
+# PhrourRepograph is proprietary; Photophore may bundle an unmodified copy under
+# the written grant in PhrourRepograph's LICENSE. The manifest reports its terms.
+LICENSE = "LicenseRef-Proprietary"
 # Editable on the web page: nothing that names a file or a command.
 SETTINGS = {
     "ui_url": ("", "Link to the Repograph UI (optional, http or https)"),
@@ -25,10 +31,18 @@ SETTINGS = {
 # Host settings: only from the environment (PHOTOPHORE_REPOGRAPH_<KEY>), so a
 # web session can never point the hub at another file.
 HOST_SETTINGS = {
-    "store_dir": ("~/.local/share/phrour-repograph/store", "Folder that holds graph.db and observations.db"),
+    "store_dir": ("~/.local/share/phrour-repograph/store",
+                  "Folder that holds declared-inventory.json, graph.db and observations.db"),
 }
 INVENTORY_SCHEMA = "photophore.observed-inventory"
 INVENTORY_VERSION = "1.0"
+DECLARED_FILE = "declared-inventory.json"  # written by `phrour-repograph up` or `declared --out`
+DECLARED_SCHEMA = "phrour-repograph.declared-inventory"
+MAX_DECLARED_BYTES = 16 * 1024 * 1024
+# Compose wildcard bind addresses, compared as text; nothing here binds a socket.
+WILDCARD_ADDRESSES = ("0.0.0.0", "::", "", "*")  # noqa: S104
+MAX_DRIFT_EVENTS = 100  # per sync; the summary keeps the full count
+MAX_DRIFT_LIST = 1000
 
 
 def _ro(path: Path) -> sqlite3.Connection:
@@ -41,6 +55,93 @@ def _ro(path: Path) -> sqlite3.Connection:
 def _paths(cfg: dict) -> tuple[Path, Path]:
     base = Path(cfg["store_dir"])
     return base / "graph.db", base / "observations.db"
+
+
+def declared_path(cfg: dict) -> Path:
+    return Path(cfg["store_dir"]) / DECLARED_FILE
+
+
+def read_declared(path: Path) -> tuple[dict | None, str | None]:
+    """(document, None) for a usable declared inventory, else (None, why not).
+
+    The file is a partner's output: size-capped, schema-checked, and refused on
+    any major version but 1, so a later contract cannot be half-read.
+    """
+    if not path.is_file():
+        return None, None
+    try:
+        if path.stat().st_size > MAX_DECLARED_BYTES:
+            return None, f"{DECLARED_FILE} is larger than {MAX_DECLARED_BYTES} bytes"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"{DECLARED_FILE} is not readable JSON: {type(exc).__name__}"
+    if not isinstance(doc, dict) or doc.get("schema") != DECLARED_SCHEMA:
+        return None, f"{DECLARED_FILE} is not a {DECLARED_SCHEMA} document"
+    version = doc.get("schema_version")
+    if not isinstance(version, str) or version.split(".")[0] != "1":
+        return None, f"{DECLARED_FILE} has schema_version {str(version)[:20]!r}; this hub reads 1.x"
+    return doc, None
+
+
+def _int(value) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def declared_counts(doc: dict) -> dict:
+    """The same shape as graph_stats, from the declared file's store-wide counts."""
+    c = doc.get("counts") if isinstance(doc.get("counts"), dict) else {}
+    keys = ("nodes", "edges", "repositories", "files", "dependencies", "endpoints", "advisories",
+            "hosts", "services")
+    return {k: _int(c.get(k)) or 0 for k in keys}
+
+
+def declared_bindings(doc: dict) -> list[dict]:
+    """Every host binding with a host port, as plain text fields."""
+    out = []
+    for repo in doc.get("repos") or []:
+        if not isinstance(repo, dict):
+            continue
+        for b in repo.get("bindings") or []:
+            if not isinstance(b, dict) or _int(b.get("host_port")) is None:
+                continue
+            src = b.get("source") if isinstance(b.get("source"), dict) else {}
+            out.append({
+                "repo": str(repo.get("repo") or "")[:200],
+                "address": str(b.get("address") or "")[:64],
+                "port": b["host_port"],
+                "protocol": str(b.get("protocol") or "tcp")[:8],
+                "service": str(b.get("service") or "")[:120],
+                "source": f"{str(src.get('path') or '')[:300]}:{_int(src.get('line')) or ''}".rstrip(":"),
+            })
+    return sorted(out, key=lambda b: (b["address"], b["port"], b["repo"], b["source"]))
+
+
+def _loopback(address: str) -> bool:
+    return address.startswith("127.") or address in ("::1", "localhost")
+
+
+def port_drift(hosts: list[dict], bindings: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(open ports no binding declares, bindings no scanned host answers on).
+
+    A binding on a wildcard address can be any host, so it covers that port on
+    every host. A loopback binding is never visible to a network scan, so it
+    covers only an observed loopback address and is never reported as not seen.
+    Only TCP: the scanner reports TCP ports.
+    """
+    tcp = [b for b in bindings if b["protocol"] == "tcp"]
+    undeclared = []
+    seen: set[int] = set()
+    for h in hosts:
+        for p in h["ports"]:
+            match = [i for i, b in enumerate(tcp) if b["port"] == p["port"]
+                     and (b["address"] in WILDCARD_ADDRESSES or b["address"] == h["address"])]
+            if match:
+                seen.update(match)
+            else:
+                undeclared.append({"address": h["address"], "port": p["port"],
+                                   "service": p["service"], "product": p["product"]})
+    not_seen = [b for i, b in enumerate(tcp) if i not in seen and not _loopback(b["address"])]
+    return undeclared, not_seen
 
 
 def export_path(cfg: dict) -> Path:
@@ -97,14 +198,33 @@ def observed_inventory(conn) -> dict:
     }
 
 
+def _declared_summary(doc: dict) -> dict:
+    store_block = doc.get("store") if isinstance(doc.get("store"), dict) else {}
+    coverage = doc.get("coverage") if isinstance(doc.get("coverage"), dict) else {}
+    return {
+        "schema_version": str(doc.get("schema_version"))[:20],
+        "store_sha256": str(store_block.get("content_sha256") or "")[:64],
+        "bindings": len(declared_bindings(doc)),
+        "iac_not_read": [str(x)[:80] for x in (coverage.get("iac_not_read") or [])[:20]],
+    }
+
+
 def status(conn, cfg: dict) -> dict:
     graph_db, obs_db = _paths(cfg)
-    out = {"available": graph_db.exists(), "store_dir": str(graph_db.parent), "ui_url": cfg.get("ui_url", ""),
-           "export_present": export_path(cfg).is_file()}
+    doc, note = read_declared(declared_path(cfg))
+    out = {"available": doc is not None or graph_db.exists(), "store_dir": str(graph_db.parent),
+           "ui_url": cfg.get("ui_url", ""), "export_present": export_path(cfg).is_file(),
+           "source": "declared" if doc is not None else ("graph.db" if graph_db.exists() else "none")}
+    if note:
+        out["declared_note"] = note
     if not out["available"]:
-        out["reason"] = f"no graph.db in {graph_db.parent}"
+        out["reason"] = f"no {DECLARED_FILE} or graph.db in {graph_db.parent}"
         return out
-    out["graph"] = graph_stats(graph_db)
+    if doc is not None:
+        out["graph"] = declared_counts(doc)
+        out["declared"] = _declared_summary(doc)
+    else:
+        out["graph"] = graph_stats(graph_db)
     if obs_db.exists():
         obs = latest_observations(obs_db)
         out["observations"] = {"run": obs["run"], "targets": len(obs["targets"]),
@@ -114,11 +234,16 @@ def status(conn, cfg: dict) -> dict:
 
 def sync(conn, cfg: dict) -> dict:
     graph_db, obs_db = _paths(cfg)
-    if not graph_db.exists():
-        return {"_status": "unavailable", "reason": f"no graph.db in {graph_db.parent}"}
+    doc, note = read_declared(declared_path(cfg))
+    if doc is None and not graph_db.exists():
+        reason = note or f"no {DECLARED_FILE} or graph.db in {graph_db.parent}"
+        return {"_status": "unavailable", "reason": reason}
     prev = (store.last_integration_run(conn, NAME) or {}).get("summary", {})
     events: list[tuple] = []
-    summary: dict = {"graph": graph_stats(graph_db)}
+    summary: dict = {"source": "declared" if doc is not None else "graph.db",
+                     "graph": declared_counts(doc) if doc is not None else graph_stats(graph_db)}
+    if note:
+        summary["declared_note"] = note
 
     # Hosts the ping map says stopped answering, or came back.
     down: list[str] = []
@@ -147,12 +272,36 @@ def sync(conn, cfg: dict) -> dict:
                        {"source": "scanner"}))
     summary["unlisted"] = unlisted
 
-    # Advisories linked in the code graph (from ExploitGraph import-findings).
-    adv = advisories(graph_db)
-    for key in sorted(set(adv) - set(prev.get("advisories", []))):
-        events.append(("vuln.match", "medium", key[:256], "advisory linked in the Repograph code graph",
-                       {"source": "repograph", "raw_name": str(adv[key])[:500]}))
-    summary["advisories"] = sorted(adv)
+    if doc is not None:
+        # Declared versus observed, port by port, from the declared file alone.
+        bindings = declared_bindings(doc)
+        summary["declared"] = _declared_summary(doc)
+        if not bindings:
+            summary["port_drift"] = "off: the declared inventory holds no host bindings"
+        else:
+            undeclared, not_seen = port_drift(store.current_inventory(conn), bindings)
+            keys = [f"{u['address']}:{u['port']}" for u in undeclared]
+            fresh = [u for u, k in zip(undeclared, keys) if k not in set(prev.get("undeclared_ports", []))]
+            for u in fresh[:MAX_DRIFT_EVENTS]:
+                events.append(("asset.unlisted", "low", f"{u['address']}:{u['port']}",
+                               "open port that no indexed infrastructure file declares",
+                               {"source": "declared", "address": u["address"], "port": u["port"],
+                                "service": str(u["service"] or "")[:120],
+                                "product": str(u["product"] or "")[:120]}))
+            summary["undeclared_ports"] = keys[:MAX_DRIFT_LIST]
+            summary["undeclared_total"] = len(keys)
+            summary["declared_not_seen"] = not_seen[:MAX_DRIFT_LIST]
+            summary["declared_not_seen_total"] = len(not_seen)
+            if len(fresh) > MAX_DRIFT_EVENTS:
+                summary["drift_events_capped"] = len(fresh) - MAX_DRIFT_EVENTS
+    else:
+        # Advisories linked in the code graph (from ExploitGraph import-findings).
+        # With the declared file the hub reads advisories from ExploitGraph only.
+        adv = advisories(graph_db)
+        for key in sorted(set(adv) - set(prev.get("advisories", []))):
+            events.append(("vuln.match", "medium", key[:256], "advisory linked in the Repograph code graph",
+                           {"source": "repograph", "raw_name": str(adv[key])[:500]}))
+        summary["advisories"] = sorted(adv)
 
     # The file Repograph imports.
     path = export_path(cfg)
