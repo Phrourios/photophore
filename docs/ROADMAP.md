@@ -81,7 +81,14 @@ matching through ExploitGraph and those bugs make it wrong.
 - The integration manifest (`app/integrations/manifest.py`) hardcodes
   `Apache-2.0` for both first-party integrations. Read the licence from each
   integration module. *Check:* a test asserts PhrourRepograph reports its
-  real licence.
+  real licence. *Done 2026-12-14:* each module sets `LICENSE`;
+  `tests/test_repograph_declared.py` checks `LicenseRef-Proprietary` and
+  `Apache-2.0`.
+- Read PhrourRepograph's declared inventory instead of `graph.db`, and turn
+  it into port drift (added 2026-12-14). *Check:* with the file present the
+  sync never opens `graph.db`, and an undeclared open port raises one
+  `asset.unlisted`. *Done 2026-12-14:* rules in
+  `docs/integrations/repograph.md`; `graph.db` is the fallback.
 - `build_inputs` sends every service as `exposure: internal`, so ExploitGraph
   can never rate a finding high. Fill `exposure` from WAN port-forward data in
   the UniFi and OPNsense sensors. *Check:* a forwarded port yields

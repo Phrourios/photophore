@@ -15,6 +15,15 @@ follow [Semantic Versioning](https://semver.org/).
   summary records the pack version and hash under `product_map`. An
   ExploitGraph without `map-products` leaves the sync at `inputs-only` with a
   reason. See `docs/integrations/exploitgraph.md`.
+- PhrourRepograph integration reads Repograph's declared inventory
+  (`declared-inventory.json` in the store folder, schema
+  `phrour-repograph.declared-inventory` 1.x) and then never opens `graph.db`.
+  It compares open ports with the declared Compose host bindings: an open
+  port no file declares raises `asset.unlisted` with target `ADDRESS:PORT`,
+  and a binding no scanned host answers on is listed in the sync summary and
+  in the `asset_drift` MCP tool. With no bindings in the file, port drift is
+  off and says so. A bad or unknown-major file is refused with its reason,
+  and `graph.db` stays the fallback. See `docs/integrations/repograph.md`.
 
 - Read-only MCP stdio server, `python -m app.mcp`, for both MCP eras
   (2026-07-28 and 2025-11-25). Pair tools appear only when their pair is
@@ -41,6 +50,12 @@ follow [Semantic Versioning](https://semver.org/).
   verdict and the comparator limit), clipped to the event body limit. A result
   from an ExploitGraph without the trace still raises the event, and the run
   summary carries a note.
+
+### Fixed
+
+- The integration manifest reported `Apache-2.0` for both first-party
+  integrations. Each module now states its own licence, so PhrourRepograph
+  reports `LicenseRef-Proprietary`.
 
 ## [0.2.0] - 2026-12-12
 

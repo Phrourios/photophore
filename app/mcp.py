@@ -627,7 +627,18 @@ def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
     added, _ = cap(live - exported)
     removed, _ = cap(exported - live)
     run = runs.get("repograph") or {}
+    summary = run.get("summary") if isinstance(run.get("summary"), dict) else {}
+    if "undeclared_total" in summary:
+        not_seen = [b for b in summary.get("declared_not_seen") or [] if isinstance(b, dict)]
+        ports = {"state": "on", "undeclared": _safe(list(summary.get("undeclared_ports") or [])[:limit]),
+                 "undeclared_total": summary.get("undeclared_total"),
+                 "declared_not_seen": _safe(not_seen[:limit]),
+                 "declared_not_seen_total": summary.get("declared_not_seen_total")}
+    else:
+        ports = {"state": summary.get("port_drift") or "off: no declared-inventory.json at the last sync"}
+        not_checked.append("open ports against declared host bindings (needs Repograph's declared inventory)")
     return _result({
+        "declared_port_drift": ports,
         "export": {"observed_at": export.get("observed_at"), "hosts": len(exported),
                    "sha256": _sha256(_export_file())},
         "repograph_observations": {"run": _safe(obs_run), "targets": len(listed)},

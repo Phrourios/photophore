@@ -46,7 +46,8 @@ def describe(name: str) -> dict:
         "events": list(EVENTS.get(name, ())),
         "requires_hub": f">={VERSION}",
         "description": module.DESCRIPTION,
-        "license": "Apache-2.0",
+        # Each integration module states its own terms (PhrourRepograph is proprietary).
+        "license": module.LICENSE,
         "settings_schema": _settings_schema(module),
         "first_party": True,
     }
