@@ -155,21 +155,47 @@ def test_integration_rows_cannot_ingest_and_kinds_are_hub_only(client):
 
 # ------------------------------------------------------------------ exploitgraph
 
-def test_mapping_and_versions():
-    assert eg.package_for("ollama") == "github.com/ollama/ollama"
-    assert eg.package_for("OpenSSH") == "openssh"
-    assert eg.package_for("nginx 1.24") == "nginx"
-    assert eg.package_for("Golang net/http server") is None
-    assert eg.clean_version("9.6p1 Ubuntu 3ubuntu13.5") == "9.6p1"
-    assert eg.clean_version("v257") == "257"
-    assert eg.clean_version("") is None and eg.clean_version("unknown") is None
+# A map-products answer as ExploitGraph's product-map pack gives it (exploitgraph
+# tests/test_products.py pins the pack). The hub holds no table of its own.
+MAPPING = {
+    "schema": "exploitgraph.product-mapping", "schema_version": "1.0",
+    "pack": {"name": "product-map", "version": "2026.12.14", "sha256": "ab" * 32},
+    "items": [
+        {"product": "Golang net/http server", "version": "", "package": None, "reason": "no entry in the product map"},
+        {"product": "OpenSSH", "version": "9.6p1", "package": {"name": "openssh", "version": "9.6p1"}},
+        {"product": "ollama", "version": "0.12.6", "package": {
+            "name": "github.com/ollama/ollama", "version": "0.12.6", "ecosystem": "Go",
+            "purl": "pkg:golang/github.com/ollama/ollama@0.12.6"}},
+    ],
+    "unmapped": ["Golang net/http server"],
+}
+
+
+def with_map(runner=None, mapping=MAPPING):
+    """A fake runner that answers map-products and hands every other call to RUNNER."""
+    def run(args, **kw):
+        if "map-products" in args:
+            assert "shell" not in kw
+            return subprocess.CompletedProcess(args, 0, json.dumps(mapping), "")
+        return runner(args, **kw)
+    return run
+
+
+def test_hub_holds_no_product_table(client):
+    for name in ("PRODUCT_TO_PACKAGE", "PACKAGE_ECOSYSTEM", "package_for", "clean_version"):
+        assert not hasattr(eg, name), name
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6"), (22, "ssh", "OpenSSH", "9.6p1"),
+                                 (8080, "http", "", "")]})
+    assert eg.observed_products(conn) == {"products": [
+        {"product": "OpenSSH", "version": "9.6p1"}, {"product": "ollama", "version": "0.12.6"}]}
 
 
 def test_build_inputs(client):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6"), (22, "ssh", "OpenSSH", "9.6p1"),
                                  (8080, "http", "Golang net/http server", "")]})
-    pkgs, svcs, unmapped = eg.build_inputs(conn)
+    pkgs, svcs, unmapped = eg.build_inputs(conn, MAPPING)
     assert pkgs == {"packages": [
         {"name": "github.com/ollama/ollama", "version": "0.12.6", "ecosystem": "Go",
          "purl": "pkg:golang/github.com/ollama/ollama@0.12.6"},
@@ -178,6 +204,36 @@ def test_build_inputs(client):
     entry = {s["entry_points"][0]: s["packages"] for s in svcs["services"]}
     assert entry["http://192.168.1.20:11434"] == ["github.com/ollama/ollama"]
     assert entry["http://192.168.1.20:8080"] == [] and unmapped == ["Golang net/http server"]
+    # without a mapping every service is still listed, with no packages
+    pkgs, svcs, _ = eg.build_inputs(conn)
+    assert pkgs == {"packages": []} and len(svcs["services"]) == 3
+
+
+def test_old_exploitgraph_without_map_products_is_named(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+
+    def old(args, **kw):
+        return subprocess.CompletedProcess(args, 2, "", "exploit-graph: error: argument command: invalid choice: 'map-products'")
+
+    out = eg.sync(conn, {"osv_path": str(osv), "command": "exploit-graph"}, runner=old)
+    assert out["_status"] == "inputs-only" and "0.3.0" in out["reason"]
+    assert (eg.out_dir({}) / "observed-products.json").is_file()
+
+
+def test_sync_records_the_product_map_pack(client, tmp_path):
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+
+    def assess(args, **kw):
+        return subprocess.CompletedProcess(args, 0, json.dumps({"counts": {}, "findings": []}), "")
+
+    out = eg.sync(conn, {"osv_path": str(osv), "command": "exploit-graph"}, runner=with_map(assess))
+    assert out["product_map"] == {"version": "2026.12.14", "sha256": "ab" * 32}
 
 
 def test_inputs_only_without_tool_or_feed(client, tmp_path, monkeypatch):
@@ -205,13 +261,13 @@ def test_fake_runner_matches_become_events(client, tmp_path):
             {"classification": "unknown", "vuln_id": "GHSA-2", "package": "p"}]}
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    out = eg.sync(conn, cfg, runner=runner)
+    out = eg.sync(conn, cfg, runner=with_map(runner))
     assert seen["args"][:2] == ["exploit-graph", "assess"] and "shell" not in seen["kw"]
     assert out["events"] == 1
     store.record_integration_run(conn, "exploitgraph", store.now_iso(), "ok", out)
     ev = kinds(conn, "integ-exploitgraph")
     assert ev == [("vuln.match", "high", "http://192.168.1.20:11434")]
-    assert eg.sync(conn, cfg, runner=runner)["events"] == 0  # same match is not raised twice
+    assert eg.sync(conn, cfg, runner=with_map(runner))["events"] == 0  # same match is not raised twice
 
 
 def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
@@ -247,7 +303,7 @@ def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
              "entry_points": ["http://192.168.1.20:11434"], "match_trace": trace}]}
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    out = eg.sync(conn, cfg, runner=runner)
+    out = eg.sync(conn, cfg, runner=with_map(runner))
     assert out["events"] == 1
     assert out["traces"] == {"present": 1, "missing": 0, "omitted": 0}
     assert "note" not in out
@@ -275,7 +331,7 @@ def test_older_result_without_trace_still_raises_the_event(client, tmp_path):
              "entry_points": ["http://192.168.1.20:11434"]}]}
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    out = eg.sync(conn, cfg, runner=runner)
+    out = eg.sync(conn, cfg, runner=with_map(runner))
     assert out["events"] == 1
     assert out["traces"] == {"present": 0, "missing": 1, "omitted": 0}
     assert "older ExploitGraph" in out["note"]
@@ -306,7 +362,7 @@ def test_reach_document_adds_code_evidence(client, tmp_path):
                                 "code_evidence": {"level": "called-from-endpoint"}}]}
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    out = eg.sync(conn, cfg, runner=runner)
+    out = eg.sync(conn, cfg, runner=with_map(runner))
     assert "--repograph" in seen["args"] and str(reach) in seen["args"]
     assert out["reach"] is True
     assert out["counts"]["code_evidence"]["called-from-endpoint"] == 1
@@ -380,8 +436,8 @@ def test_update_osv_goes_through_the_ledger(client, tmp_path):
     def factory(**kw):
         return httpx.Client(transport=httpx.MockTransport(handler), **kw)
 
-    cfg = {"osv_path": "", "command": ""}
-    out = eg.update_osv(conn, cfg, admin["id"], client_factory=factory)
+    cfg = {"osv_path": "", "command": "exploit-graph"}
+    out = eg.update_osv(conn, cfg, admin["id"], client_factory=factory, runner=with_map())
     assert out["queried"] == 1 and out["vulns"] == 1 and out["skipped"] == ["openssh"]
     assert sent == [{"version": "0.12.6", "package": {"name": "github.com/ollama/ollama", "ecosystem": "Go"}}]
     assert "192.168.1" not in json.dumps(sent)  # no addresses leave
@@ -499,7 +555,7 @@ def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_
              "code_evidence": {"level": "not-covered"}}]}
         return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
 
-    out = eg.sync(conn, cfg, runner=runner)
+    out = eg.sync(conn, cfg, runner=with_map(runner))
     assert out["evidence_chain"] == 2
     assert out["record_sha256"] == hashlib.sha256(record_body.encode()).hexdigest()
     rows = [json.loads(r[0]) for r in conn.execute(

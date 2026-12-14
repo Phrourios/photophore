@@ -8,6 +8,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ExploitGraph owns the product-to-package map. The sync writes the observed
+  product and version text to `observed-products.json` and calls
+  `exploit-graph map-products`; the 20-entry `PRODUCT_TO_PACKAGE` table, the
+  ecosystem map and the version cleaner are removed from hub code. The sync
+  summary records the pack version and hash under `product_map`. An
+  ExploitGraph without `map-products` leaves the sync at `inputs-only` with a
+  reason. See `docs/integrations/exploitgraph.md`.
+
 - Read-only MCP stdio server, `python -m app.mcp`, for both MCP eras
   (2026-07-28 and 2025-11-25). Pair tools appear only when their pair is
   active. See `docs/MCP.md`.

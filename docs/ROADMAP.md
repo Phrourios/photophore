@@ -100,6 +100,10 @@ Phase 1, with v0.2 (2027-01 to 2027-03).
   and version strings. ExploitGraph owns the map (operator decision,
   2026-12-12).
   *Check:* the hub no longer holds the table.
+  *Done 2026-12-14:* the hub writes `observed-products.json` and calls
+  ExploitGraph's `map-products`; the table, the ecosystem map and the version
+  cleaner are gone from hub code, and a test asserts it. No CPE yet: that
+  comes with a later pack version.
 - Code evidence may lower an ExploitGraph finding to `installed-not-reached`
   only when PhrourRepograph reports full coverage for that ecosystem and
   package; it never raises one (operator decision, 2026-12-12). The finding

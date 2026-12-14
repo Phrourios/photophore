@@ -76,6 +76,9 @@ def _exploitgraph_run(conn, tmp_path, monkeypatch):
     monkeypatch.setenv("PHOTOPHORE_EXPLOITGRAPH_REACH_PATH", str(reach))
 
     def runner(args, **kw):  # stands in for ExploitGraph; the MCP server never runs it
+        if "map-products" in args:
+            from tests.test_integrations import MAPPING
+            return subprocess.CompletedProcess(args, 0, json.dumps(MAPPING), "")
         Path(args[args.index("--record") + 1]).write_text(RECORD_BODY)
         result = {"counts": {"reachable": 2, "code_evidence": {"called-from-endpoint": 1, "not-covered": 1}},
                   "findings": [
