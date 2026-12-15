@@ -77,6 +77,11 @@ if ALERT_WEBHOOK:
         "alert webhook (PHOTOPHORE_ALERT_WEBHOOK)",
     )
 
+# Optional alert channel config (TOML, mode 0640 or stricter). The file
+# holds no secrets: each secret is named by a *_file key. Channel hosts join
+# EGRESS_ALLOWLIST from that file only (app/alert_channels).
+ALERT_CHANNELS = os.environ.get("PHOTOPHORE_ALERT_CHANNELS", "").strip()
+
 # Browser egress the UI must announce before making (host, purpose).
 BROWSER_EGRESS = {
     "api.pwnedpasswords.com": "Password breach lookup: only a 5-char SHA-1 prefix is sent (k-anonymity). No password leaves your browser.",
