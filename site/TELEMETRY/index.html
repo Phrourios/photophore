@@ -340,6 +340,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../QUICKSTART/" class="md-nav__link">
         
   
@@ -1482,6 +1510,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../integrations/hypervisors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hypervisors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../integrations/strix/" class="md-nav__link">
         
   
@@ -1730,6 +1786,65 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1737,14 +1852,98 @@
   
   
     <li class="md-nav__item">
-      <a href="../SECURITY/" class="md-nav__link">
+      <a href="../design/ai-integrity/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Security policy
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
   
 
     
@@ -1785,10 +1984,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
             
   
   
@@ -1806,8 +2005,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1888,6 +2087,34 @@
     
   
     Building this site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
   
 
     
@@ -2143,6 +2370,12 @@ id suffix or a new kind.</p>
 <td>source</td>
 <td><code>dim.action</code>, <code>dim.signature</code>, <code>dim.category</code>, <code>dim.dest</code></td>
 </tr>
+<tr>
+<td><code>net.portforward</code></td>
+<td>unifi, opnsense</td>
+<td><code>wan:&lt;proto&gt;/&lt;wan port&gt;-&gt;&lt;lan ip&gt;:&lt;lan port&gt;</code></td>
+<td><code>dim.lan_ip</code>, <code>dim.lan_port</code>, <code>dim.wan_port</code>, <code>dim.proto</code>, <code>dim.enabled</code>, <code>dim.name</code>, <code>dim.state</code>; state, not a rollup (added 2026-12-15)</td>
+</tr>
 </tbody>
 </table>
 <p>Sensors and the kinds they may send:</p>
@@ -2156,11 +2389,11 @@ id suffix or a new kind.</p>
 <tbody>
 <tr>
 <td><code>unifi</code></td>
-<td><code>net.flow.rollup</code>, <code>ai.egress</code>, <code>net.health</code>, <code>net.device</code>, <code>net.client</code>, <code>net.alert</code>, <code>sensor.health</code></td>
+<td><code>net.flow.rollup</code>, <code>ai.egress</code>, <code>net.health</code>, <code>net.device</code>, <code>net.client</code>, <code>net.alert</code>, <code>sensor.health</code>, <code>net.portforward</code></td>
 </tr>
 <tr>
 <td><code>opnsense</code></td>
-<td><code>net.flow.rollup</code>, <code>ai.egress</code>, <code>net.dns.rollup</code>, <code>web.category.rollup</code>, <code>net.health</code>, <code>net.device</code>, <code>net.alert</code>, <code>sensor.health</code></td>
+<td><code>net.flow.rollup</code>, <code>ai.egress</code>, <code>net.dns.rollup</code>, <code>web.category.rollup</code>, <code>net.health</code>, <code>net.device</code>, <code>net.alert</code>, <code>sensor.health</code>, <code>net.portforward</code></td>
 </tr>
 <tr>
 <td><code>dnswatch</code></td>
@@ -2171,6 +2404,11 @@ id suffix or a new kind.</p>
 <p>A sensor key for one kind cannot send another kind's events. The gate is
 <code>KINDS_BY_SENSOR</code> in <code>app/platform_store.py</code>, and the ingest app still
 applies it.</p>
+<p><code>net.portforward</code> is the exposure lane (<code>EXPOSURE_EVENT_KINDS</code>), not a rollup kind: it never
+enters <code>net_rollups</code>. A sensor sends one event per forward on first sight, on change, once every
+20 hours while unchanged (so a 1-day event retention cannot drop it), and with <code>dim.state: gone</code>
+when it disappears. The hub reads the latest event per forward; the ExploitGraph sync turns an
+enabled TCP forward into <code>exposure: internet</code> for that host and port.</p>
 <p>Every rollup carries <code>data.schema</code> (<code>photophore.&lt;kind&gt;/1</code>), <code>data.window</code>
 (<code>seconds</code>, and <code>start</code>/<code>end</code> when the sensor knows them) and
 <code>data.provenance</code> (<code>source</code>, <code>method</code>). <code>summary</code> is fixed sensor text and

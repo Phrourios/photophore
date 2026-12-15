@@ -13,7 +13,7 @@ from [Storage design](STORAGE.md).
   256 MB LXC. The scanner unit sets `MemoryMax=256M` and `CPUQuota=50%`.
 - Appliance LXC validation (2026-12-12): 1 core, 512 MB, 4 GB disk. Hub
   used 41 MB, the whole container 89 MB, with no sensors.
-- Test suite: 1307 tests, collected 2026-12-15. The full run is recorded
+- Test suite: 1443 tests, collected 2026-12-15. The full run is recorded
   in the project checks.
 
 These are the only measured numbers on this page. Every other row is an
@@ -26,10 +26,10 @@ hub. **Estimate** is a planning figure that no load test has checked yet.
 
 | Deployment | CPU | RAM | Disk | Retention | Basis | Note |
 |---|---|---|---|---|---|---|
-| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap | Measured: hub 179 MB with 3 sensors, day 1, in a 2-core, 1 GB LXC | Home lab and first install |
-| Hub, 1 to 10 sources | 2 cores | 2 GB | 16 GB | 180 days, 2 GB cap | Estimate, from the measured row | Room for a few more sensors and code nodes |
+| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap (planned) | Measured: hub 179 MB with 3 sensors, day 1, in a 2-core, 1 GB LXC | Home lab and first install |
+| Hub, 1 to 10 sources | 2 cores | 2 GB | 16 GB | 180 days, 2 GB cap (planned) | Estimate, from the measured row | Room for a few more sensors and code nodes |
 | Hub, 10 to 50 sources | 4 cores | 4 GB | 32 GB | 180 days; 90-day rollups | Estimate | Alert bursts and code node pushes. SQLite has one writer |
-| Hub, 50 to 250 sources | 8 cores | 8 GB | 64 GB | 180 days, 2 GB cap | Estimate | Watch the ingest rate and disk use |
+| Hub, 50 to 250 sources | 8 cores | 8 GB | 64 GB | 180 days, 2 GB cap (planned) | Estimate | Watch the ingest rate and disk use |
 | Hub, 250 sources and up | 16 cores | 16 GB or more | 128 GB or more | 180 days | Estimate | One hub per site. Multi-site is not designed yet |
 
 Each sensor host is separate from the hub budget:
@@ -47,14 +47,15 @@ RAM and ingest rates at each source count.
 
 | Data | Default | Budget |
 |---|---|---|
-| Hub database: findings, events, snapshots, ledger | 180 days, capped at 2 GB | 100 to 300 MB for a year at 1,000 events a day |
+| Hub database: findings, events, snapshots, ledger | 180 days, capped at 2 GB (planned) | 100 to 300 MB for a year at 1,000 events a day |
 | DNS and flow rollups (planned) | 90 days, hourly rows, top-N per device | 100 to 400 MB |
 | Decoy captures | 30 days, fields only, capped | 10 to 50 MB |
 | Evidence on demand | 15 minutes, 200 MB, auto-deleted | 0 by default |
 | Packet capture | Off by default | Operator's own budget |
 
-The installer warns at 75 percent disk use. The hub stops writing before
-it fills the disk; it never corrupts the database.
+The 2 GB database cap, the installer warning at 75 percent disk use and
+the stop-writing path on a full disk are planned, not implemented. See
+[Storage design](STORAGE.md) for the proposal.
 
 ## Choose a box
 
