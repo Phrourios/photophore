@@ -75,7 +75,7 @@
   <h2>Members</h2>
   <a class="quiet-link" href="/fleet?view=advanced">Full table</a>
 </div>
-<div class="sensor-chain">
+<div class="sensor-chain fleet-chain">
   {% for m in members if m.state != 'revoked' %}
   <div class="sensor-cell">
     <span class="sensor-top">
@@ -91,7 +91,7 @@
 <div class="section-head">
   <h2>Members</h2>
 </div>
-<div class="tablewrap">
+<div class="tablewrap fleet-chain">
 <table>
   <thead><tr><th>Name</th><th>Group</th><th>Role</th><th>Team</th><th>State</th><th>Last seen</th><th>Host</th><th>Versions</th><th>Sources</th><th>Accepted</th><th>Refused</th><th>Last refusal</th><th></th></tr></thead>
   <tbody>
@@ -137,7 +137,7 @@
   <h2>Join tokens</h2>
 </div>
 {% if tokens %}
-<div class="tablewrap">
+<div class="tablewrap fleet-chain">
 <table>
   <thead><tr><th>Role</th><th>Team</th><th>Label</th><th>Sources</th><th>Made</th><th>By</th><th>State</th><th>Node</th><th></th></tr></thead>
   <tbody>

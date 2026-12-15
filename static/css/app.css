@@ -1706,6 +1706,7 @@ summary:hover {
   .pair-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
 /* Audit log page (tamper-evident audit log). */
 
@@ -1753,6 +1754,10 @@ summary:hover {
 .viewswitch a[aria-current="page"] {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+.fleet-chain {
+  margin-bottom: 28px;
 }
 
 .viewswitch a:focus-visible {

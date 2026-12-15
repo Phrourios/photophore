@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Fleet step 1, node identity (`docs/FLEET.md`): one-time join tokens
+  (hash stored, single use, expiry, source allow list), `POST
+  /ingest/v1/join` on the ingest app, pending nodes whose batches get 403
+  until an admin approves them, `node.heartbeat` with tool versions, and a
+  Fleet page with a basic and an advanced view that lists sensors, nodes and
+  integrations. The SDK adds `photophore_sdk node join` and `node
+  heartbeat`. Additive: no existing event kind, sensor kind or route
+  changed.
+
 ## [0.3.0] - 2026-12-14
 
 ### Upgrade notes
@@ -19,15 +30,6 @@ follow [Semantic Versioning](https://semver.org/).
   `scripts/migrate.py export` then `import`; see `deploy/standalone/README.md`.
 
 ### Added
-
-- Fleet step 1, node identity (`docs/FLEET.md`): one-time join tokens
-  (hash stored, single use, expiry, source allow list), `POST
-  /ingest/v1/join` on the ingest app, pending nodes whose batches get 403
-  until an admin approves them, `node.heartbeat` with tool versions, and a
-  Fleet page with a basic and an advanced view that lists sensors, nodes and
-  integrations. The SDK adds `photophore_sdk node join` and `node
-  heartbeat`. Additive: no existing event kind, sensor kind or route
-  changed.
 
 - Standalone stack, the first fleet role (`deploy/standalone/`): the hub,
   ingest and an alert loop from the published image, with ExploitGraph
