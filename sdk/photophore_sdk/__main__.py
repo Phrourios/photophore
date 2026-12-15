@@ -3,9 +3,12 @@
     python3 -m photophore_sdk send --hub URL --sensor NAME --key-file PATH \
         finding --target T --code C --title X --fix Y
     python3 -m photophore_sdk verify connector.json --json
+    PHOTOPHORE_JOIN_TOKEN=ppj_... python3 -m photophore_sdk node join --hub URL --name NAME
+    python3 -m photophore_sdk node heartbeat
 """
 import argparse
 import json
+import os
 import sys
 
 from . import __version__
@@ -42,7 +45,46 @@ def build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify", help="validate a connector manifest and its file hashes")
     verify.add_argument("path", help="path to connector.json")
     verify.add_argument("--json", action="store_true", help="print a machine-readable result")
+
+    node = sub.add_parser("node", help="join a hub as a fleet node, or send a heartbeat")
+    node_sub = node.add_subparsers(dest="node_cmd", required=True)
+    nj = node_sub.add_parser("join", help="trade a one-time join token for a node key")
+    nj.add_argument("--hub", required=True, help="ingest URL, for example https://hub.lan:8421")
+    nj.add_argument("--name", required=True, help="node name: 3 to 32 of a-z, 0-9 and -")
+    nj.add_argument("--token-file", default=None,
+                    help="file with the join token (default: PHOTOPHORE_JOIN_TOKEN)")
+    nj.add_argument("--ca-file", default=None, help="the hub's CA certificate for https")
+    nj.add_argument("--config-dir", default=None, help="default ~/.config/photophore-node")
+    nj.add_argument("--allow-plaintext", action="store_true",
+                    help="accept http to a LAN hub (cleartext; not recommended)")
+    nh = node_sub.add_parser("heartbeat", help="send one node.heartbeat")
+    nh.add_argument("--config-dir", default=None)
     return p
+
+
+def _node(args) -> int:
+    from . import node as node_mod
+
+    try:
+        if args.node_cmd == "join":
+            if args.token_file:
+                token = open(args.token_file, encoding="utf-8").read().strip()
+            else:
+                token = os.environ.get("PHOTOPHORE_JOIN_TOKEN", "").strip()
+            if not token:
+                print("no join token: set PHOTOPHORE_JOIN_TOKEN or pass --token-file", file=sys.stderr)
+                return 2
+            result = node_mod.join(args.hub, token, args.name, ca_file=args.ca_file,
+                                   config_dir=args.config_dir, allow_plaintext=args.allow_plaintext)
+        else:
+            result = node_mod.heartbeat(config_dir=args.config_dir)
+    except (node_mod.NodeError, ValueError, OSError) as exc:
+        print(f"node: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    if args.node_cmd == "heartbeat":
+        return 0 if result.get("pending", 0) == 0 and "error" not in result and "status" not in result else 1
+    return 0
 
 
 def _verify(path: str, as_json: bool) -> int:
@@ -70,6 +112,8 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "verify":
         return _verify(args.path, args.json)
+    if args.command == "node":
+        return _node(args)
 
     client = Client(args.hub, args.sensor, args.key_file, outbox_file=args.outbox)
 

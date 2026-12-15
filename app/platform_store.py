@@ -143,7 +143,38 @@ CREATE TABLE IF NOT EXISTS net_rollups (
 );
 CREATE INDEX IF NOT EXISTS idx_net_rollups_window ON net_rollups(window_start);
 CREATE INDEX IF NOT EXISTS idx_net_rollups_kind ON net_rollups(kind, window_start);
-
+-- Fleet (additive, 2026-12-14): one-time join tokens and the nodes that
+-- used them. A node is a sensor row of kind 'node' plus one fleet_nodes row;
+-- its batches are refused until an admin approves it
+-- (research/2026-12-14-fleet-architecture.md).
+CREATE TABLE IF NOT EXISTS fleet_join_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
+  token_hash TEXT UNIQUE NOT NULL,
+  role TEXT NOT NULL,
+  team TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL DEFAULT '',
+  allowed_sources TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  created_by TEXT NOT NULL DEFAULT '',
+  expires_at REAL NOT NULL,
+  used_at TEXT,
+  sensor_pk INTEGER REFERENCES sensors(id),
+  revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS fleet_nodes (
+  sensor_pk INTEGER PRIMARY KEY REFERENCES sensors(id),
+  role TEXT NOT NULL,
+  team TEXT NOT NULL DEFAULT '',
+  hostname TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  joined_from TEXT NOT NULL DEFAULT '',
+  joined_at TEXT NOT NULL,
+  approved_at TEXT,
+  approved_by TEXT,
+  last_heartbeat REAL,
+  heartbeat TEXT NOT NULL DEFAULT '{}'
+);
 """
 
 SENSOR_KINDS = (
@@ -166,6 +197,18 @@ EVENT_KINDS = (
     "host.inventory", "host.exposure", "sensor.health",
     "ext.finding", "ext.clear",
 ) + TELEMETRY_EVENT_KINDS
+# Fleet lane (additive, 2026-12-14).
+FLEET_EVENT_KINDS = ("node.heartbeat",)
+EVENT_KINDS = EVENT_KINDS + FLEET_EVENT_KINDS
+# A node row is made by the join route, never by the Sensors form, so the
+# kind is not in SENSOR_KINDS.
+NODE_SENSOR_KIND = "node"
+NODE_ROLES = ("code", "review", "sensor", "relay")
+NODE_HEARTBEAT_S = 300
+JOIN_TOKEN_PREFIX = "ppj_"
+JOIN_TOKEN_MAX_HOURS = 168
+TEAM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$")
+MAX_HEARTBEAT_VERSIONS = 20
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
@@ -184,6 +227,8 @@ KINDS_BY_SENSOR = {
     "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
                  "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
+    # Fleet nodes (code, review) send heartbeats only, and only once approved.
+    "node": ("node.heartbeat", "sensor.health"),
 }
 # Kinds only an integration may write (never accepted from the ingest app).
 INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
@@ -267,11 +312,12 @@ def parse_sources(text: str) -> list[str]:
     return out
 
 
-def register_sensor(conn, name: str, kind: str, label: str, sources: list[str], interval_s: int) -> str:
+def register_sensor(conn, name: str, kind: str, label: str, sources: list[str], interval_s: int,
+                    kinds=SENSOR_KINDS, commit: bool = True) -> str:
     """Create a sensor and return its key. The key is shown to the admin once."""
     if not SENSOR_NAME_RE.match(name):
         raise ValueError("name: 3 to 32 of a-z, 0-9 and -, starting with a letter or digit")
-    if kind not in SENSOR_KINDS:
+    if kind not in kinds:
         raise ValueError("unknown sensor kind")
     if not 60 <= interval_s <= 86400:
         raise ValueError("interval must be 60 to 86400 seconds")
@@ -287,7 +333,8 @@ def register_sensor(conn, name: str, kind: str, label: str, sources: list[str], 
         "INSERT INTO sensor_keys (sensor_pk, key, created_at) VALUES (?,?,?)",
         (cur.lastrowid, keystore.get_store().wrap(key, f"sensor_key:{cur.lastrowid}"), now_iso()),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
     return key
 
 
@@ -508,6 +555,8 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
         result["accepted"] += 1
         if clean["kind"] in TELEMETRY_EVENT_KINDS:
             accepted_rollups.append(clean)
+        if clean["kind"] == "node.heartbeat":
+            record_heartbeat(conn, sensor["id"], clean["data"], commit=False)
         run = clean.get("scan_run")
         if run:
             conn.execute(
@@ -920,3 +969,146 @@ def maybe_prune(conn, now: float | None = None) -> int:
     _put_setting(conn, PRUNE_STATE_SETTING, str(now))
     conn.commit()
     return pruned
+
+
+# ---------------------------------------------------------------- fleet
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_join_token(conn, role: str, team: str, label: str, sources: list[str],
+                      hours: int, created_by: str = "", now: float | None = None) -> str:
+    """Make a one-time join token and return it once. Only its hash is kept."""
+    if role not in NODE_ROLES:
+        raise ValueError("unknown node role")
+    team = team.strip()
+    if team and not TEAM_RE.match(team):
+        raise ValueError("team: up to 40 letters, digits, space, dot, dash or underscore")
+    if not 1 <= int(hours) <= JOIN_TOKEN_MAX_HOURS:
+        raise ValueError(f"expiry must be 1 to {JOIN_TOKEN_MAX_HOURS} hours")
+    if not sources:
+        raise ValueError("at least one source address is needed")
+    now = time.time() if now is None else now
+    token = JOIN_TOKEN_PREFIX + secrets.token_urlsafe(24)
+    conn.execute(
+        "INSERT INTO fleet_join_tokens (site_id, token_hash, role, team, label, allowed_sources, "
+        "created_at, created_by, expires_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        (SITE_ID, _token_hash(token), role, team, label.strip()[:80], json.dumps(sources),
+         now_iso(), created_by[:64], now + int(hours) * 3600),
+    )
+    conn.commit()
+    return token
+
+
+def list_join_tokens(conn):
+    return conn.execute(
+        "SELECT t.*, s.name AS node_name FROM fleet_join_tokens t "
+        "LEFT JOIN sensors s ON s.id=t.sensor_pk WHERE t.site_id=? ORDER BY t.id DESC",
+        (SITE_ID,),
+    ).fetchall()
+
+
+def revoke_join_token(conn, token_pk: int) -> None:
+    conn.execute(
+        "UPDATE fleet_join_tokens SET revoked_at=? WHERE id=? AND used_at IS NULL AND revoked_at IS NULL",
+        (now_iso(), token_pk),
+    )
+    conn.commit()
+
+
+def _clip(value, limit: int) -> str:
+    text = value if isinstance(value, str) else ""
+    return _CTRL_RE.sub("", text)[:limit]
+
+
+def redeem_join_token(conn, token: str, name: str, hostname: str, address: str,
+                      now: float | None = None) -> dict:
+    """Use a join token: make a pending node and return its name and key.
+
+    Raises ValueError with a reason for the hub's log; the ingest app sends
+    the caller a generic answer. A failed attempt does not use the token.
+    """
+    now = time.time() if now is None else now
+    if not isinstance(token, str) or not token.startswith(JOIN_TOKEN_PREFIX) or len(token) > 100:
+        raise ValueError("malformed token")
+    row = conn.execute(
+        "SELECT * FROM fleet_join_tokens WHERE token_hash=?", (_token_hash(token),)
+    ).fetchone()
+    if row is None:
+        raise ValueError("unknown token")
+    if row["revoked_at"] or row["used_at"]:
+        raise ValueError("token already used or revoked")
+    if row["expires_at"] <= now:
+        raise ValueError("token expired")
+    if not source_allowed(row, address):
+        raise ValueError(f"join from {address[:45]} is outside the token's sources")
+    ip = ipaddress.ip_address(address)
+    own = [f"{ip}/{ip.max_prefixlen}"]
+    key = register_sensor(conn, name, NODE_SENSOR_KIND, row["label"] or row["role"], own,
+                          NODE_HEARTBEAT_S, kinds=(NODE_SENSOR_KIND,), commit=False)
+    sensor_pk = conn.execute("SELECT id FROM sensors WHERE name=?", (name,)).fetchone()["id"]
+    conn.execute(
+        "INSERT INTO fleet_nodes (sensor_pk, role, team, hostname, status, joined_from, joined_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (sensor_pk, row["role"], row["team"], _clip(hostname, 64), "pending", str(ip), now_iso()),
+    )
+    cur = conn.execute(
+        "UPDATE fleet_join_tokens SET used_at=?, sensor_pk=? WHERE id=? AND used_at IS NULL",
+        (now_iso(), sensor_pk, row["id"]),
+    )
+    if cur.rowcount != 1:  # another join won the race
+        conn.rollback()
+        raise ValueError("token already used or revoked")
+    conn.commit()
+    return {"sensor": name, "key": key, "status": "pending", "role": row["role"],
+            "team": row["team"], "heartbeat_s": NODE_HEARTBEAT_S}
+
+
+def node_status(conn, sensor_pk: int) -> str | None:
+    row = conn.execute("SELECT status FROM fleet_nodes WHERE sensor_pk=?", (sensor_pk,)).fetchone()
+    return row["status"] if row else None
+
+
+def approve_node(conn, sensor_pk: int, by: str) -> bool:
+    cur = conn.execute(
+        "UPDATE fleet_nodes SET status='approved', approved_at=?, approved_by=? "
+        "WHERE sensor_pk=? AND status='pending'",
+        (now_iso(), by[:64], sensor_pk),
+    )
+    conn.commit()
+    return cur.rowcount == 1
+
+
+def revoke_node(conn, sensor_pk: int) -> None:
+    """Reject a pending node or revoke an approved one; its key is deleted."""
+    conn.execute("UPDATE fleet_nodes SET status='revoked' WHERE sensor_pk=?", (sensor_pk,))
+    revoke_sensor(conn, sensor_pk)
+
+
+def record_heartbeat(conn, sensor_pk: int, data: dict, commit: bool = True) -> None:
+    """Keep the newest heartbeat: hostname and tool versions, clipped."""
+    versions = data.get("versions") if isinstance(data.get("versions"), dict) else {}
+    clean = {
+        "versions": {_clip(k, 40): _clip(v, 64) for k, v in list(versions.items())[:MAX_HEARTBEAT_VERSIONS]
+                     if isinstance(k, str) and isinstance(v, str)},
+        "platform": _clip(data.get("platform"), 80),
+        "sdk": _clip(data.get("sdk"), 20),
+    }
+    hostname = _clip(data.get("hostname"), 64)
+    conn.execute(
+        "UPDATE fleet_nodes SET last_heartbeat=?, heartbeat=?, "
+        "hostname=CASE WHEN ?<>'' THEN ? ELSE hostname END WHERE sensor_pk=?",
+        (time.time(), json.dumps(clean, sort_keys=True), hostname, hostname, sensor_pk),
+    )
+    if commit:
+        conn.commit()
+
+
+def list_nodes(conn):
+    return conn.execute(
+        "SELECT n.*, s.name, s.label, s.allowed_sources, s.interval_s, s.last_seen, s.accepted, "
+        "s.rejected, s.last_error, s.last_error_at, s.revoked_at FROM fleet_nodes n "
+        "JOIN sensors s ON s.id=n.sensor_pk WHERE s.site_id=? ORDER BY n.joined_at",
+        (SITE_ID,),
+    ).fetchall()
