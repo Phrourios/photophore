@@ -16,6 +16,9 @@ follow [Semantic Versioning](https://semver.org/).
 - Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
   `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
   secret name.
+- `install-appliance.sh` rewrote `/etc/photophore/photophore.env` on every run, so an upgrade
+  dropped TLS, webhook and other settings and the sensors lost the hub. A rerun now keeps the
+  file and its values, and changes only a key given as a flag.
 - Host sensor README: a wildcard listener or publish on a non-AI port is not a finding; two table
   rows said it was. UniFi README: the install steps copy `photophore_sdk`, which the sensor imports.
 

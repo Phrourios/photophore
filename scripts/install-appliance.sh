@@ -26,13 +26,14 @@ PORT=8420
 DATA_DIR=/var/lib/photophore
 SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WHEELS=""
+SET_KEYS=""   # env keys given as flags on this run
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --ingest-bind) INGEST_BIND=${2:?}; shift 2 ;;
-    --ingest-port) INGEST_PORT=${2:?}; shift 2 ;;
-    --port) PORT=${2:?}; shift 2 ;;
-    --data) DATA_DIR=${2:?}; shift 2 ;;
+    --ingest-bind) INGEST_BIND=${2:?}; SET_KEYS+=" PHOTOPHORE_INGEST_BIND"; shift 2 ;;
+    --ingest-port) INGEST_PORT=${2:?}; SET_KEYS+=" PHOTOPHORE_INGEST_PORT"; shift 2 ;;
+    --port) PORT=${2:?}; SET_KEYS+=" PHOTOPHORE_PORT"; shift 2 ;;
+    --data) DATA_DIR=${2:?}; SET_KEYS+=" PHOTOPHORE_DATA"; shift 2 ;;
     --source) SOURCE=${2:?}; shift 2 ;;
     --offline) WHEELS=${2:?}; shift 2 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
@@ -59,11 +60,14 @@ if not addr.is_private or addr.is_loopback:
 PY
 }
 
-if [ -z "$INGEST_BIND" ] && [ -f /etc/photophore/photophore.env ]; then
-  # Keep the address from the first install.
+if [ -f /etc/photophore/photophore.env ]; then
+  # An upgrade keeps the values from the first install unless a flag is given.
   # shellcheck disable=SC1091
   . /etc/photophore/photophore.env
-  INGEST_BIND=${PHOTOPHORE_INGEST_BIND:-}
+  case " $SET_KEYS " in *" PHOTOPHORE_INGEST_BIND "*) ;; *) INGEST_BIND=${PHOTOPHORE_INGEST_BIND:-$INGEST_BIND} ;; esac
+  case " $SET_KEYS " in *" PHOTOPHORE_INGEST_PORT "*) ;; *) INGEST_PORT=${PHOTOPHORE_INGEST_PORT:-$INGEST_PORT} ;; esac
+  case " $SET_KEYS " in *" PHOTOPHORE_PORT "*) ;; *) PORT=${PHOTOPHORE_PORT:-$PORT} ;; esac
+  case " $SET_KEYS " in *" PHOTOPHORE_DATA "*) ;; *) DATA_DIR=${PHOTOPHORE_DATA:-$DATA_DIR} ;; esac
 fi
 [ -n "$INGEST_BIND" ] || die "first run needs --ingest-bind <LAN address>"
 validate_bind "$INGEST_BIND" || die "--ingest-bind is not a private LAN address: $INGEST_BIND"
@@ -104,13 +108,34 @@ fi
 
 say "configuration"
 umask 027
-cat > /etc/photophore/photophore.env <<EOF
+ENV_FILE=/etc/photophore/photophore.env
+if [ ! -f "$ENV_FILE" ]; then
+  cat > "$ENV_FILE" <<EOF
 # Written by install-appliance.sh. Edit, then restart the services.
 PHOTOPHORE_DATA=$DATA_DIR
 PHOTOPHORE_PORT=$PORT
 PHOTOPHORE_INGEST_BIND=$INGEST_BIND
 PHOTOPHORE_INGEST_PORT=$INGEST_PORT
 EOF
+else
+  # An upgrade keeps the file: TLS, webhook and other lines stay. Only a key
+  # given as a flag on this run changes.
+  set_env_key() {
+    local key=$1 value=$2 tmp
+    tmp=$(mktemp /etc/photophore/.env.XXXXXX)
+    awk -v k="$key" -v v="$value" 'BEGIN{done=0} $0 ~ "^"k"=" {print k"="v; done=1; next} {print} END{if(!done) print k"="v}' "$ENV_FILE" > "$tmp"
+    mv "$tmp" "$ENV_FILE"
+  }
+  for key in $SET_KEYS; do
+    case $key in
+      PHOTOPHORE_DATA) set_env_key "$key" "$DATA_DIR" ;;
+      PHOTOPHORE_PORT) set_env_key "$key" "$PORT" ;;
+      PHOTOPHORE_INGEST_BIND) set_env_key "$key" "$INGEST_BIND" ;;
+      PHOTOPHORE_INGEST_PORT) set_env_key "$key" "$INGEST_PORT" ;;
+    esac
+  done
+  say "kept $ENV_FILE${SET_KEYS:+ (updated:$SET_KEYS)}"
+fi
 chown root:photophore /etc/photophore/photophore.env
 chmod 0640 /etc/photophore/photophore.env
 
