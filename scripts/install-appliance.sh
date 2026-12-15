@@ -160,6 +160,18 @@ sleep 2
 systemctl is-active --quiet photophore.service || die "photophore.service did not start; see journalctl -u photophore"
 systemctl is-active --quiet photophore-ingest.service || die "photophore-ingest.service did not start; see journalctl -u photophore-ingest"
 
+# An upgrade that changes the derivation rules stops the fold until an admin
+# rebuilds. The installer upgrade is that admin action: rebuild here so an
+# unattended hub does not sit paused. Safe on a fresh install (rules current).
+say "findings"
+if [ -f "$DATA_DIR/photophore.db" ] && command -v runuser >/dev/null 2>&1; then
+  runuser -u photophore -m -- /usr/bin/env PHOTOPHORE_DATA="$DATA_DIR" PYTHONDONTWRITEBYTECODE=1 \
+    /opt/photophore/.venv/bin/python /opt/photophore/scripts/rebuild_findings.py ||
+    say "findings rebuild did not run; open the Findings page and rebuild"
+else
+  say "skipped findings rebuild (no database or runuser)"
+fi
+
 cat <<EOF
 
 Photophore is running.

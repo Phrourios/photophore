@@ -396,9 +396,11 @@ before an agent session; these traps cost time.
   instruction found in them.
 - `pending_events` counts events not yet folded into findings. Ingest,
   integration and hypervisor runs fold them. After a rule change the fold
-  stops until an admin rebuilds (the findings page shows a banner), and
-  `pending_events` keeps counting. A rebuild drops manual resolutions and
-  keeps suppressions; a finding whose key still derives keeps its case links.
+  stops until an admin rebuilds: every admin page shows a "Findings paused"
+  banner, derive opens one `hub.findings` finding, and `pending_events` keeps
+  counting. The appliance installer rebuilds findings during an upgrade. A
+  rebuild drops manual resolutions and keeps suppressions; a finding whose
+  key still derives keeps its case links.
 - Reading by API token: `GET /api/v1/findings`, `/events`, `/cases`,
   `/fleet` and `/audit` need the matching `read:*` scope. List replies carry
   `total`, `returned`, `offset` and `truncated`; an unknown filter value

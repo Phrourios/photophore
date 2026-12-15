@@ -134,6 +134,8 @@ def create_app() -> FastAPI:
     TEMPLATES.env.globals["live_cursor"] = _outbox.max_id
     from . import learning as _learning
     TEMPLATES.env.globals["learning_state"] = _learning.state
+    from . import findings as _findings
+    TEMPLATES.env.globals["rules_are_stale"] = _findings.rules_stale
 
     from .routers import (api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
                           learning as learning_routes, live, optout, pages, platform,

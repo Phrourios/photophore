@@ -28,10 +28,27 @@ def test_stale_rules_stop_the_fold(admin_client):
     _event(conn)
     result = findings.derive(conn)
     assert result["stale"] is True
-    assert conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0] == 0
+    rows = conn.execute("SELECT kind, state, severity FROM findings").fetchall()
+    assert [(r["kind"], r["state"], r["severity"]) for r in rows] == [
+        ("hub.findings", "open", "high")]
+    assert conn.execute(
+        "SELECT COUNT(*) FROM findings WHERE kind='ai.exposure'").fetchone()[0] == 0
 
-    page = admin_client.get("/findings").text
-    assert "Derivation rules changed" in page and "Rebuild findings now" in page
+    # The banner and rebuild action reach every admin page, not just /findings.
+    for path in ("/dashboard", "/alerts", "/findings", "/sensors"):
+        page = admin_client.get(path).text
+        assert "Findings paused" in page and "Rebuild findings now" in page
+
+    # Repeated derive calls keep one self-check finding and do not alert again.
+    alerts_before = len(alerts.list_alerts(conn))
+    findings.derive(conn)
+    assert conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0] == 1
+    assert len(alerts.list_alerts(conn)) == alerts_before
+
+    # Rebuild clears the self-check row and folds the event again.
+    findings.rebuild(conn)
+    kinds = [r["kind"] for r in conn.execute("SELECT kind FROM findings")]
+    assert kinds == ["ai.exposure"]
 
 
 def test_rebuild_replays_and_sends_no_alerts(admin_client):
@@ -39,10 +56,13 @@ def test_rebuild_replays_and_sends_no_alerts(admin_client):
     _old_rules(conn)
     _event(conn)
     csrf = csrf_of(admin_client)
+    alerts_before = len(alerts.list_alerts(conn))
     r = admin_client.post("/findings/rebuild", data={"csrf": csrf}, follow_redirects=False)
     assert r.status_code == 303
     assert conn.execute("SELECT COUNT(*) FROM findings WHERE state='open'").fetchone()[0] == 1
-    assert alerts.list_alerts(conn) == []
+    after = alerts.list_alerts(conn)
+    assert len(after) == alerts_before
+    assert all(a["kind"] != "ai.exposure" for a in after)
     assert findings.rules_stale(conn) is False
 
 

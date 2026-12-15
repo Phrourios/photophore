@@ -245,7 +245,13 @@ git pull
 .venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q
 systemctl --user start photophore
+.venv/bin/python scripts/rebuild_findings.py   # only if the release changed the derivation rules
 ```
+
+The appliance installer (`scripts/install-appliance.sh`) runs the rebuild
+itself after an upgrade. A manual hub keeps the old findings paused until
+`scripts/rebuild_findings.py` runs, or an admin presses "Rebuild findings
+now" on the Findings page (every admin page shows the paused banner).
 
 ## Install with an AI agent (secondary)
 

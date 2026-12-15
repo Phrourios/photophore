@@ -96,6 +96,7 @@ def test_never_normal_table_covers_every_class_and_no_learnable_class():
     assert names == {
         "exposure.internet", "web.secret-exposed", "ai.no-auth", "pot.hit",
         "vuln.validated", "sensor.key-failure", "audit.chain-broken",
+        "findings.paused",
     }
     samples = [
         ("scan.diff", "port-open", {"exposure": "internet"}, "exposure.internet"),
@@ -113,6 +114,7 @@ def test_never_normal_table_covers_every_class_and_no_learnable_class():
         ("sensor.health", "ok", {"tamper": True}, "sensor.key-failure"),
         ("sensor.tamper", "", {}, "sensor.key-failure"),
         ("audit.chain", "broken", {}, "audit.chain-broken"),
+        ("hub.findings", "rules-stale", {}, "findings.paused"),
     ]
     for kind, code, data, expected in samples:
         assert learning.never_normal_rule(kind, code, data) == expected, (kind, code, data)

@@ -1,0 +1,29 @@
+<style>
+.rules-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 40px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: 500 12px/1.4 var(--sans);
+}
+.rules-banner .rules-banner-text { color: var(--text); }
+.rules-banner button {
+  margin-left: auto;
+  font: 500 12px/1.4 var(--sans);
+}
+@media (max-width: 720px) {
+  .rules-banner { padding: 8px 20px; }
+  .rules-banner button { margin-left: 0; }
+}
+</style>
+<div class="rules-banner" role="alert">
+  <span class="rules-banner-text"><strong>Findings paused.</strong> Derivation rules changed. New events are not folded into findings until you rebuild.</span>
+  <form method="post" action="/findings/rebuild" class="inline">
+    <input type="hidden" name="csrf" value="{{ auth.csrf() }}">
+    <button type="submit">Rebuild findings now</button>
+  </form>
+</div>
