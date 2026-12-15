@@ -80,7 +80,8 @@ deleted at once. Revoke an unused token in the advanced view.
 
 ## Code node (step 2)
 
-A code node is a developer or build machine with PhrourRepograph. It pushes
+A code node is a developer or build machine with PhrourRepograph 0.4.0 or
+later (the first release with `declared`). It pushes
 two kinds of derived document. Source code never leaves the machine.
 
 | Kind | From | Name |
