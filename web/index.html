@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://photophore.dev/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <meta name="theme-color" content="#0a0f11">
+  <meta name="theme-color" content="#05080d">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Photophore: safe local operations">
   <meta property="og:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
@@ -21,6 +21,8 @@
   <meta name="twitter:title" content="Photophore: safe local operations">
   <meta name="twitter:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
   <meta name="twitter:image" content="https://photophore.dev/assets/social-card.png">
+  <link rel="preload" href="/fonts/SpaceGrotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/GeistMono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/site.css">
   <link rel="stylesheet" href="/styles/sections.css">
@@ -31,22 +33,19 @@
   <div class="wrap">
     <a class="brand" href="/" aria-label="Photophore home">
       <svg viewBox="0 0 36 16" aria-hidden="true" focusable="false">
-        <rect x="0" y="7" width="20" height="2" rx="1" fill="#e6ecec"></rect>
-        <circle cx="29" cy="8" r="5.25" fill="none" stroke="#4fd6cf" stroke-width="1.75"></circle>
-        <circle cx="29" cy="8" r="1.75" fill="#4fd6cf"></circle>
+        <rect x="0" y="7" width="20" height="2" rx="1" fill="#e6eef5"></rect>
+        <circle cx="29" cy="8" r="5.25" fill="none" stroke="#e6eef5" stroke-width="1.75"></circle>
+        <circle cx="29" cy="8" r="1.75" fill="#e6eef5"></circle>
       </svg>
       <span class="wordmark">Photophore</span>
     </a>
     <nav class="nav" aria-label="Primary">
       <a href="#sees">What it sees</a>
-      <a href="#deployment">Deployment</a>
-      <a href="#sizing">Hardware</a>
+      <a href="#swarm">Agents</a>
       <a href="#integrations">Integrations</a>
       <a href="#proof">Proof</a>
-      <a href="#install">Install</a>
-      <a href="#status">Status</a>
       <a href="https://docs.photophore.dev">Docs</a>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme">Light</button>
+      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.4.0rc1</span></a>
     </nav>
   </div>
 </header>
@@ -54,238 +53,423 @@
   <nav class="rail" aria-label="Page sections" data-rail>
   <p class="rail-title">Sections</p>
   <ol class="rail-list">
-    
+
     <li>
       <a href="#sees" data-section="sees">
         <span class="rail-num">01</span>
         <span class="rail-label">What it sees</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#swarm" data-section="swarm">
         <span class="rail-num">02</span>
         <span class="rail-label">Agents</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#deployment" data-section="deployment">
         <span class="rail-num">03</span>
         <span class="rail-label">Deployment</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#sizing" data-section="sizing">
         <span class="rail-num">04</span>
         <span class="rail-label">Hardware</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#integrations" data-section="integrations">
         <span class="rail-num">05</span>
         <span class="rail-label">Integrations</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#proof" data-section="proof">
         <span class="rail-num">06</span>
         <span class="rail-label">Proof</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#install" data-section="install">
         <span class="rail-num">07</span>
         <span class="rail-label">Install</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#status" data-section="status">
         <span class="rail-num">08</span>
         <span class="rail-label">Status</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#docs" data-section="docs">
         <span class="rail-num">09</span>
         <span class="rail-label">Docs</span>
       </a>
     </li>
-    
+
   </ol>
   <div class="rail-track" aria-hidden="true"><span class="rail-fill" data-rail-fill></span></div>
 </nav>
 <nav class="section-index" aria-label="Page sections" aria-describedby="section-index-note">
   <p class="sr-only" id="section-index-note">Jump to a section</p>
   <ol>
-    
+
     <li>
       <a href="#sees" data-section="sees">
         <span class="index-num">01</span>
         <span>What it sees</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#swarm" data-section="swarm">
         <span class="index-num">02</span>
         <span>Agents</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#deployment" data-section="deployment">
         <span class="index-num">03</span>
         <span>Deployment</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#sizing" data-section="sizing">
         <span class="index-num">04</span>
         <span>Hardware</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#integrations" data-section="integrations">
         <span class="index-num">05</span>
         <span>Integrations</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#proof" data-section="proof">
         <span class="index-num">06</span>
         <span>Proof</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#install" data-section="install">
         <span class="index-num">07</span>
         <span>Install</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#status" data-section="status">
         <span class="index-num">08</span>
         <span>Status</span>
       </a>
     </li>
-    
+
     <li>
       <a href="#docs" data-section="docs">
         <span class="index-num">09</span>
         <span>Docs</span>
       </a>
     </li>
-    
+
   </ol>
 </nav>
 
   <main id="main">
-    <section class="hero">
-  <div class="wrap">
+    <section id="hero" class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>See what your local network exposes, and what changed.</h1>
+      <h1 id="hero-title">See what your local network exposes, and what changed.</h1>
       <p class="lede">It finds exposed AI services, records decoy touches, and shows what changed since the last scan.</p>
       <p class="hero-line">Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.</p>
-      <div class="install-command">
-        <p class="command-caption">From the source checkout</p>
-        <div class="command">
-          <code id="install-cmd">./scripts/install.sh</code>
-          <button class="copy" type="button" data-copy="#install-cmd">Copy</button>
+      <div class="install-tabs" data-tabs>
+        <p class="command-caption">Install Photophore</p>
+        <div class="tab-list" role="tablist" aria-label="Install paths">
+
+          <button class="tab-button" type="button" role="tab" id="tab-source" aria-controls="panel-source" aria-selected="true" tabindex="0" data-tab="source">Source clone</button>
+
+          <button class="tab-button" type="button" role="tab" id="tab-compose" aria-controls="panel-compose" aria-selected="false" tabindex="-1" data-tab="compose">Compose</button>
+
+          <button class="tab-button" type="button" role="tab" id="tab-debian" aria-controls="panel-debian" aria-selected="false" tabindex="-1" data-tab="debian">Debian and Pi 5</button>
+
         </div>
+
+        <div class="tab-panel" id="panel-source" role="tabpanel" aria-labelledby="tab-source" data-tab-panel="source">
+          <div class="command">
+            <code id="cmd-source">git clone https://github.com/Phrourios/photophore.git ~/photophore && cd ~/photophore</code>
+            <button class="copy" type="button" data-copy="#cmd-source">Copy</button>
+          </div>
+          <p class="tab-note">From the quickstart. Then run the installer or Compose from the checkout.</p>
+        </div>
+
+        <div class="tab-panel" id="panel-compose" role="tabpanel" aria-labelledby="tab-compose" data-tab-panel="compose" hidden>
+          <div class="command">
+            <code id="cmd-compose">docker compose -f deploy/docker/compose.published.yaml up -d</code>
+            <button class="copy" type="button" data-copy="#cmd-compose">Copy</button>
+          </div>
+          <p class="tab-note">From the source checkout. Pulls the published multi-arch image and starts the hub and ingest on loopback.</p>
+        </div>
+
+        <div class="tab-panel" id="panel-debian" role="tabpanel" aria-labelledby="tab-debian" data-tab-panel="debian" hidden>
+          <div class="command">
+            <code id="cmd-debian">./scripts/install.sh --port 8420</code>
+            <button class="copy" type="button" data-copy="#cmd-debian">Copy</button>
+          </div>
+          <p class="tab-note">Run from the source checkout. The installer never uses sudo and never downloads; the first run stops to print the pinned pip step.</p>
+        </div>
+
       </div>
       <div class="hero-actions">
         <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
         <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
       </div>
-      <p class="hero-license">Free and open source, Apache-2.0. No telemetry.</p>
     </div>
-    <div class="hero-visual">
-      <svg viewBox="860 40 700 600" role="img" aria-labelledby="lure-title lure-desc" preserveAspectRatio="xMidYMid meet">
-  <title id="lure-title">Signals arriving at the Photophore hub</title>
-  <desc id="lure-desc">Three quiet sensor lines carry a travelling point into a central light. Rings pulse outward from the hub.</desc>
+    <div class="hero-visual" data-hub-state="healthy">
+      <svg viewBox="0 0 520 420" role="img" aria-labelledby="hub-title hub-desc" preserveAspectRatio="xMidYMid meet">
+  <title id="hub-title">Interactive Photophore sensor hub</title>
+  <desc id="hub-desc">Three sensor lines converge into the Photophore hub. Select scanner, host sensor or decoy to open its signed event preview. The idle hub shows a healthy read-only heartbeat of initialize and tools/list.</desc>
   <defs>
-    <radialGradient id="lure-glow">
-      <stop offset="0" stop-color="#4fd6cf" stop-opacity="0.55"></stop>
-      <stop offset="0.45" stop-color="#4fd6cf" stop-opacity="0.12"></stop>
-      <stop offset="1" stop-color="#4fd6cf" stop-opacity="0"></stop>
+    <radialGradient id="hub-glow">
+      <stop class="glow-stop" offset="0" stop-color="#38bdf8" stop-opacity="0.5"></stop>
+      <stop class="glow-stop" offset="0.45" stop-color="#38bdf8" stop-opacity="0.12"></stop>
+      <stop class="glow-stop" offset="1" stop-color="#38bdf8" stop-opacity="0"></stop>
     </radialGradient>
-    <filter id="lure-soft" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="6"></feGaussianBlur>
-    </filter>
-    <path id="lure-p1" d="M 900 180 C 1010 180, 1050 270, 1150 300"></path>
-    <path id="lure-p2" d="M 940 470 C 1030 470, 1060 380, 1150 340"></path>
-    <path id="lure-p3" d="M 1380 470 C 1310 470, 1260 400, 1210 350"></path>
+    <path id="path-scanner" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <path id="path-host" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <path id="path-decoy" d="M 88 324 C 180 324, 238 272, 314 226"></path>
   </defs>
 
-  <g>
-    <circle cx="1180" cy="320" r="252" fill="none" stroke="#1b3346" stroke-width="1"></circle>
-    <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"></circle>
-    <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"></circle>
+  <g aria-hidden="true">
+    <circle class="hub-ring" cx="360" cy="210" r="132"></circle>
+    <circle class="hub-ring" cx="360" cy="210" r="98"></circle>
+    <circle class="hub-ring" cx="360" cy="210" r="66"></circle>
+    <circle cx="360" cy="210" r="74" fill="url(#hub-glow)"></circle>
+    <circle class="hub-pulse" data-hub-pulse cx="360" cy="210" r="46"></circle>
+    <circle class="hub-core" cx="360" cy="210" r="8"></circle>
+    <text class="hub-label" data-hub-label x="360" y="360" text-anchor="middle">initialize · tools/list</text>
+  </g>
 
-    <g fill="none" stroke="#4fd6cf">
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"></animate>
-      </circle>
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" begin="2s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="2s" repeatCount="indefinite"></animate>
-      </circle>
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" begin="4s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="4s" repeatCount="indefinite"></animate>
-      </circle>
-    </g>
+  <g class="sensor-line" data-sensor="scanner" tabindex="0" role="button" aria-pressed="false" aria-label="Scanner sensor: show unauthenticated MCP finding on port 8080">
+    <path class="sensor-hit" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <path class="sensor-path" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <circle class="sensor-dot" cx="88" cy="96" r="5"></circle>
+    <text class="sensor-label" x="88" y="76" text-anchor="middle">scanner</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-scanner" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-scanner"></mpath></animateMotion>
+    </circle>
+  </g>
 
-    <circle cx="1180" cy="320" r="70" fill="url(#lure-glow)">
-      <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"></animate>
+  <g class="sensor-line" data-sensor="host" tabindex="0" role="button" aria-pressed="false" aria-label="Host sensor: show file-integrity drift on AGENTS.md and CLAUDE.md">
+    <path class="sensor-hit" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <path class="sensor-path" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <circle class="sensor-dot" cx="88" cy="210" r="5"></circle>
+    <text class="sensor-label" x="88" y="190" text-anchor="middle">host sensor</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-host" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-host"></mpath></animateMotion>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#4fd6cf">
-      <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"></animate>
-    </circle>
-    <circle cx="1180" cy="320" r="10" fill="#4fd6cf" filter="url(#lure-soft)" opacity="0.6">
-      <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"></animate>
-    </circle>
+  </g>
 
-    <g stroke="#27475f" stroke-width="1" fill="none">
-      <use href="#lure-p1"></use>
-      <use href="#lure-p2"></use>
-      <use href="#lure-p3"></use>
-    </g>
-    <g fill="#4fd6cf">
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#lure-p1"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"></animate>
-      </circle>
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="1.8s"><mpath href="#lure-p2"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="1.8s"></animate>
-      </circle>
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="3.1s"><mpath href="#lure-p3"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="3.1s"></animate>
-      </circle>
-    </g>
-    <g fill="#5d7686">
-      <circle cx="900" cy="180" r="2.5"></circle>
-      <circle cx="940" cy="470" r="2.5"></circle>
-      <circle cx="1380" cy="470" r="2.5"></circle>
-    </g>
+  <g class="sensor-line" data-sensor="decoy" tabindex="0" role="button" aria-pressed="false" aria-label="Decoy: show a rogue agent session hitting a canary MCP tool">
+    <path class="sensor-hit" d="M 88 324 C 180 324, 238 272, 314 226"></path>
+    <path class="sensor-path" d="M 88 324 C 180 324, 238 272, 314 226"></path>
+    <circle class="sensor-dot" cx="88" cy="324" r="5"></circle>
+    <text class="sensor-label" x="88" y="304" text-anchor="middle">decoy</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-decoy" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-decoy"></mpath></animateMotion>
+    </circle>
   </g>
 </svg>
 
+    </div>
+  </div>
+  <div class="wrap">
+    <ul class="spec-strip" aria-label="Product specification">
+
+      <li>Apache-2.0</li>
+
+      <li>Zero Telemetry</li>
+
+      <li>Loopback-Bound</li>
+
+      <li>SQLite</li>
+
+    </ul>
+  </div>
+  <div class="wrap">
+    <div class="payload-inspector" data-inspector>
+      <div class="inspector-head" aria-live="polite">
+        <span data-inspector-title>hub heartbeat · initialize · tools/list</span>
+        <span data-inspector-state class="live">read-only sensor heartbeat</span>
+      </div>
+      <div class="inspector-grid">
+        <div class="console-pane">
+          <p class="pane-bar"><span>console</span><span>read-only evidence</span></p>
+
+          <div class="sensor-panel" data-panel="scanner">
+            <div class="console-card">
+              <h3 class="console-title">mcp-http answered tools/list without authentication</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">ai.exposure · high</span>
+                <span class="badge badge-neutral">target 192.168.1.40:8080</span>
+                <span class="badge badge-anomaly">finding mcp-no-auth</span>
+              </div>
+              <dl class="kv">
+                <dt>data.service</dt><dd>mcp-http</dd>
+                <dt>data.finding</dt><dd class="anomaly">mcp-no-auth</dd>
+                <dt>mcp_protocol</dt><dd>tools/list (2026-07-28) or initialize then tools/list</dd>
+              </dl>
+              <ul class="heartbeat-log">
+                <li><span>initialize · older server path</span><span class="ok">ok</span></li>
+                <li><span>tools/list · read once</span><span class="ok">ok</span></li>
+                <li><span>tools/call</span><span class="anomaly">never invoked</span></li>
+              </ul>
+              <p class="console-meta"><span class="badge badge-healthy">tools/call: never invoked</span></p>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>hashed tools/list diff</span><span>scanner snapshot</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Hashed MCP tool list from the scanner snapshot</caption>
+                <thead>
+                  <tr><th scope="col">tool</th><th scope="col">mcp_tools</th><th scope="col">changed_fields</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>read_file</td><td>7c1f9a2e…</td><td>—</td></tr>
+                  <tr><td>http_get</td><td>0a9e5cd2…</td><td class="changed">description</td></tr>
+                  <tr><td>run_shell</td><td>d4b2710c…</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sensor-panel" data-panel="host" hidden>
+            <div class="console-card">
+              <h3 class="console-title">Agent instruction or config file changed</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">host.exposure · medium</span>
+                <span class="badge badge-neutral">host sensor</span>
+                <span class="badge badge-coral">agent-config-changed</span>
+              </div>
+              <dl class="kv">
+                <dt>data.code</dt><dd class="anomaly">agent-config-changed-c81e4a9d2f10</dd>
+                <dt>data.path</dt><dd>/home/agent/CLAUDE.md</dd>
+                <dt>data.previous_sha256</dt><dd>9f2c41d7a8e03b65f14c9d2a7e6b8c0f3a5d1e7b9c2f4a6d8e0b1c3f5a7d9e2b</dd>
+                <dt>data.sha256</dt><dd class="anomaly">c81e4a9d2f10b7e3c5a1d9f0e2b4c6a8d0f2e4b6c8a0d2f4e6b8a0c2d4f6e8b0</dd>
+              </dl>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>file-integrity drift</span><span>hash only</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Before and after SHA-256 hashes for watched agent files</caption>
+                <thead>
+                  <tr><th scope="col">path</th><th scope="col">previous_sha256</th><th scope="col">sha256</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>AGENTS.md</td><td>2b7790e4…</td><td class="changed">d4a0c2e6…</td></tr>
+                  <tr><td>CLAUDE.md</td><td>9f2c41d7…</td><td class="changed">c81e4a9d…</td></tr>
+                  <tr><td>contents</td><td colspan="2" class="null">null · never read into an event</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sensor-panel" data-panel="decoy" hidden>
+            <div class="console-card">
+              <h3 class="console-title">Rogue agent session hits a canary MCP tool</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">pot.hit · high</span>
+                <span class="badge badge-coral">decoy tool call attempted</span>
+                <span class="badge badge-neutral">source 192.168.1.77</span>
+              </div>
+              <dl class="kv">
+                <dt>data.route</dt><dd>/mcp</dd>
+                <dt>data.tool</dt><dd class="coral">read_file</dd>
+                <dt>data.arguments_count</dt><dd>2</dd>
+                <dt>data.port</dt><dd>11434</dd>
+                <dt>data.session</dt><dd>7f3c9a1e</dd>
+              </dl>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>pot.session · same source address</span><span>ports in 30 min</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Parallel source ports recorded in one honeypot session</caption>
+                <thead>
+                  <tr><th scope="col">field</th><th scope="col">value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>ports</td><td class="changed">[11434, 11435, 11436]</td></tr>
+                  <tr><td>tool_calls</td><td>3</td></tr>
+                  <tr><td>requests</td><td>14</td></tr>
+                  <tr><td>canary</td><td>pp3a9d7c2e1b4f</td></tr>
+                </tbody>
+              </table>
+              <p class="payload-note">The decoy tools <code>read_file</code>, <code>http_get</code> and <code>run_shell</code> return fixed strings and touch nothing.</p>
+            </div>
+          </div>
+        </div>
+        <div class="payload-pane">
+          <div class="pane-bar"><span>signed event preview</span><span data-payload-label>scanner</span></div>
+
+          <pre class="json" data-payload="scanner"><code>{
+  "kind": "ai.exposure",
+  "severity": "high",
+  "target": "192.168.1.40:8080",
+  "summary": "mcp-http answered tools/list without authentication",
+  "data": {
+    "service": "mcp-http",
+    "finding": "mcp-no-auth"
+  }
+}</code></pre>
+
+          <pre class="json" data-payload="host" hidden><code>{
+  "kind": "host.exposure",
+  "severity": "medium",
+  "target": "/home/agent/CLAUDE.md",
+  "summary": "Agent instruction or config file changed: /home/agent/CLAUDE.md",
+  "data": {
+    "code": "agent-config-changed-c81e4a9d2f10",
+    "path": "/home/agent/CLAUDE.md",
+    "previous_sha256": "9f2c41d7a8e03b65f14c9d2a7e6b8c0f3a5d1e7b9c2f4a6d8e0b1c3f5a7d9e2b",
+    "sha256": "c81e4a9d2f10b7e3c5a1d9f0e2b4c6a8d0f2e4b6c8a0d2f4e6b8a0c2d4f6e8b0",
+    "contents": <span class="j-null">null</span>,
+    "size": 1842,
+    "fix": "Review the change. If you did not make it, restore the file from a known copy and review the agent's last session."
+  }
+}</code></pre>
+
+          <pre class="json" data-payload="decoy" hidden><code>{
+  "kind": <span class="j-bad">"pot.hit"</span>,
+  "severity": <span class="j-bad">"high"</span>,
+  "target": "192.168.1.77",
+  "summary": "decoy tool call attempted",
+  "data": {
+    "route": "/mcp",
+    "port": 11434,
+    "tool": "read_file",
+    "arguments_count": 2,
+    "session": "7f3c9a1e"
+  }
+}</code></pre>
+
+          <p class="payload-note" data-payload-note="scanner">The event carries <code>service</code> and <code>finding</code>. The scanner snapshot keeps <code>mcp_protocol</code>, <code>mcp_tools</code> (SHA-256 per tool) and <code>mcp_tool_fields</code>. It never sends <code>tools/call</code>.</p>
+          <p class="payload-note" data-payload-note="host" hidden>The host sensor emits <code>path</code>, <code>previous_sha256</code>, <code>sha256</code> and <code>code</code>. It never reads file contents into an event; <code>contents: null</code> marks that omission. Hashes are highlighted by the event drift.</p>
+          <p class="payload-note" data-payload-note="decoy" hidden>The honeypot groups one source address into a 30-minute session and records the source <code>ports</code> it used. A <code>pot.hit</code> is high severity for a decoy key or an MCP tool call.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -297,31 +481,31 @@
       <p class="lead">Four signals, collected read-only. Each one is a fact with a source.</p>
     </div>
     <ul class="signal-grid">
-      
+
       <li class="signal-card">
         <p class="card-kicker">scanner</p>
         <h3>AI service exposure</h3>
         <p>A model, agent console or MCP endpoint answers on this network, and whether it requires authentication.</p>
       </li>
-      
+
       <li class="signal-card">
         <p class="card-kicker">scanner</p>
         <h3>MCP tool list</h3>
         <p>The tools an endpoint advertises, hashed per tool, read without calling any tool.</p>
       </li>
-      
+
       <li class="signal-card">
         <p class="card-kicker">host sensor</p>
         <h3>Agent config hash</h3>
         <p>An instruction, config or skill file was added, changed or removed. Contents are never sent.</p>
       </li>
-      
+
       <li class="signal-card">
         <p class="card-kicker">decoy</p>
         <h3>Decoy tool calls</h3>
         <p>An agent called a fake MCP tool or used a decoy key.</p>
       </li>
-      
+
     </ul>
     <p class="limit">The scanner reads <code>initialize</code> and <code>tools/list</code> once. It never calls <code>tools/call</code>, so it cannot execute a tool while checking one.</p>
   </div>
@@ -335,27 +519,27 @@
       <p class="limit">It does not see process lineage, credential reads, memory or prompt text. It says so, and it does not claim them.</p>
     </div>
     <ul class="points">
-      
+
       <li>
         <h3>Compressed time</h3>
         <p>Recon, a first action and cleanup arrive close together. A human scan leaves hours between steps. An agent leaves seconds.</p>
       </li>
-      
+
       <li>
         <h3>Many identities</h3>
         <p>Parallel workers use many sessions, user agents and source ports. A count per address hides the pattern.</p>
       </li>
-      
+
       <li>
         <h3>Persistence in instructions</h3>
         <p>An agent obeys files such as AGENTS.md, CLAUDE.md and MCP configuration. A small edit changes later behaviour.</p>
       </li>
-      
+
       <li>
         <h3>Tool drift</h3>
         <p>An MCP server can add or change a tool after it was approved. The next session inherits the new capability.</p>
       </li>
-      
+
     </ul>
   </div>
 </section>
@@ -383,19 +567,19 @@
           </tr>
         </thead>
         <tbody>
-          
+
           <tr>
             <th scope="row">Full stack on one device</th>
             <td>Hub, ingest app and host sensor on one box with the Docker standalone compose file or one LXC.</td>
             <td class="meta">Home lab and first install.</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Hub on the LAN (recommended)</th>
             <td>A small hub on an LXC, Docker host or the appliance installer. Sensors, code nodes and review nodes feed it one way.</td>
             <td class="meta">Teams and several machines.</td>
           </tr>
-          
+
         </tbody>
       </table>
     </div>
@@ -416,28 +600,28 @@
           </tr>
         </thead>
         <tbody>
-          
+
           <tr>
             <th scope="row">Development team</th>
-            <td>PhrourRepograph code nodes on coding machines</td>
+            <td>Repograph code nodes on coding machines</td>
             <td class="meta">Declared inventory and reach documents. Source code stays local.</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Security team</th>
             <td>Photophore hub, sensors and ExploitGraph review nodes</td>
             <td class="meta">Signed sensor events, findings and advisory matches</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Internal SOC</th>
             <td>Photophore console, cases, MCP profiles and optional local Strix import</td>
             <td class="meta">Case notes and imported Strix runs</td>
           </tr>
-          
+
         </tbody>
       </table>
-      <p class="limit">Photophore never needs to be on a code machine. PhrourRepograph and ExploitGraph run where the coding happens.</p>
+      <p class="limit">Photophore never needs to be on a code machine. Repograph and ExploitGraph run where the coding happens.</p>
     </div>
     <div class="matrix-block">
       <h3 class="block-title">Tiers</h3>
@@ -456,25 +640,25 @@
           </tr>
         </thead>
         <tbody>
-          
+
           <tr>
             <th scope="row">Basic</th>
             <td class="meta">Home or small user</td>
             <td>Hub, ingest app and host sensor. Basic view.</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Intermediate</th>
             <td class="meta">Small team with coding and security staff</td>
-            <td>ExploitGraph, PhrourRepograph code nodes and alert channels.</td>
+            <td>ExploitGraph, Repograph code nodes and alert channels.</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Advanced (SOC)</th>
             <td class="meta">Internal SOC</td>
             <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes, cases, MCP profiles, Strix import. Advanced view.</td>
           </tr>
-          
+
         </tbody>
       </table>
       <p class="limit">The scanner and honeypot stay in the repository and are optional. Do not install the scanner where you cannot scope probes with a deny list. Do not install the honeypot on a shared, guest or production network.</p>
@@ -482,21 +666,21 @@
     <div class="matrix-block">
       <h3 class="block-title">Who it is for</h3>
       <ul class="audience-list">
-        
+
         <li>Home labs with local AI</li>
-        
+
         <li>Local image and video generation teams</li>
-        
+
         <li>Game studios</li>
-        
+
         <li>Open-source maintainers</li>
-        
+
         <li>Organizations that host applications</li>
-        
+
         <li>Teams that handle sensitive data</li>
-        
+
         <li>MSPs</li>
-        
+
       </ul>
     </div>
   </div>
@@ -531,7 +715,7 @@
           </tr>
         </thead>
         <tbody>
-          
+
           <tr>
             <th scope="row">Standalone</th>
             <td>2 cores</td>
@@ -540,7 +724,7 @@
             <td class="meta">180 days, 2 GB cap (planned)</td>
             <td class="meta">Measured numbers publish after the 7-day soak; hub idle 41 MB in 0.3.0</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Hub, 1 to 10 sources</th>
             <td>2 cores</td>
@@ -549,7 +733,7 @@
             <td class="meta">180 days, 2 GB cap (planned)</td>
             <td class="meta">Soak box used 2 cores and 1 GB with 3 sensors</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Hub, 10 to 50 sources</th>
             <td>4 cores</td>
@@ -558,7 +742,7 @@
             <td class="meta">180 days; 90-day rollups</td>
             <td class="meta">Estimate, not yet load tested</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Hub, 50 to 250 sources</th>
             <td>8 cores</td>
@@ -567,7 +751,7 @@
             <td class="meta">180 days; 2 GB database cap</td>
             <td class="meta">Estimate, not yet load tested</td>
           </tr>
-          
+
           <tr>
             <th scope="row">Hub, 250 sources and up</th>
             <td>16 cores</td>
@@ -576,7 +760,7 @@
             <td class="meta">180 days</td>
             <td class="meta">Estimate. Run one hub per site</td>
           </tr>
-          
+
         </tbody>
       </table>
     </div>
@@ -588,87 +772,146 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="integrations-title">Three tools, three jobs</h2>
-      <p class="lead">Photophore is complete on its own. Repograph and ExploitGraph are optional, and neither one needs the other.</p>
+      <p class="lead">Photophore is complete on its own. Repograph and ExploitGraph are optional, and neither one needs the other. Turn the tools on to see the active file contracts and what they unlock.</p>
     </div>
-    <div class="matrix-block">
-      <h3 class="block-title">Each tool alone</h3>
-      <table class="ledger-table matrix">
-        <caption class="sr-only">What each tool does and what it leaves out</caption>
-        <colgroup>
-          <col style="width: 22%">
-          <col style="width: 46%">
-          <col style="width: 32%">
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Tool</th>
-            <th scope="col">Its own job</th>
-            <th scope="col">Without the others</th>
-          </tr>
-        </thead>
-        <tbody>
-          
-          <tr>
-            <th scope="row">Photophore</th>
-            <td>Finds exposed AI services, agent configuration drift and MCP tool drift on the network.</td>
-            <td class="meta">Full scanner, host sensor, decoy and console.</td>
-          </tr>
-          
-          <tr>
-            <th scope="row">PhrourRepograph</th>
-            <td>Builds a code and infrastructure graph, maps changes to tests and records observations.</td>
-            <td class="meta">Full code graph and reach document.</td>
-          </tr>
-          
-          <tr>
-            <th scope="row">ExploitGraph</th>
-            <td>Answers, per advisory, whether a vulnerable package is installed or reachable.</td>
-            <td class="meta">Full assess run from an SBOM, OSV file and optional services file.</td>
-          </tr>
-          
-        </tbody>
-      </table>
+    <div data-integration>
+      <fieldset class="tool-toggles">
+        <legend>Tools in the stack</legend>
+        <label class="switch">
+          <input type="checkbox" role="switch" data-tool="photophore" data-tool-toggle checked>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-name">Photophore</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" role="switch" data-tool="repograph" data-tool-toggle checked>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-name">Repograph</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" role="switch" data-tool="exploitgraph" data-tool-toggle checked>
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-name">ExploitGraph</span>
+        </label>
+      </fieldset>
+
+      <div class="integration-workspace">
+        <div class="diagram-scroll" tabindex="0" role="group" aria-label="Architecture diagram, scroll sideways on narrow screens">
+        <svg class="arch-diagram" viewBox="0 0 720 340" role="img" aria-labelledby="arch-title arch-desc">
+          <title id="arch-title">Photophore, Repograph and ExploitGraph file contracts</title>
+          <desc id="arch-desc">Photophore writes observed-inventory.json for Repograph. Repograph writes a reach document for ExploitGraph. ExploitGraph reads the offline OSV feed and writes assess.sef.json; its record_sha256 and the network classification and code evidence ride on vuln.match events into Photophore for the full evidence chain.</desc>
+
+          <path class="edge" data-contract-edge="observed-inventory" d="M 105 92 C 140 130, 200 130, 250 132"></path>
+          <path class="edge" data-contract-edge="observed-inventory" d="M 300 132 C 340 130, 360 110, 355 92"></path>
+          <path class="edge" data-contract-edge="reach" d="M 405 92 C 440 130, 480 130, 505 132"></path>
+          <path class="edge" data-contract-edge="reach" d="M 545 132 C 570 130, 585 110, 590 92"></path>
+          <path class="edge" data-contract-edge="osv" d="M 680 64 C 710 120, 710 190, 690 240"></path>
+          <path class="edge" data-contract-edge="sef" d="M 605 92 C 560 170, 470 205, 415 240"></path>
+          <path class="edge" data-contract-edge="sef" d="M 260 255 C 175 240, 120 165, 105 92"></path>
+
+          <g class="node">
+            <rect x="30" y="36" width="150" height="56" rx="4"></rect>
+            <text x="105" y="61" text-anchor="middle">Photophore</text>
+            <text class="sub" x="105" y="77" text-anchor="middle">hub · loopback</text>
+          </g>
+          <g class="node">
+            <rect x="280" y="36" width="150" height="56" rx="4"></rect>
+            <text x="355" y="61" text-anchor="middle">Repograph</text>
+            <text class="sub" x="355" y="77" text-anchor="middle">code and infra graph</text>
+          </g>
+          <g class="node">
+            <rect x="530" y="36" width="150" height="56" rx="4"></rect>
+            <text x="605" y="61" text-anchor="middle">ExploitGraph</text>
+            <text class="sub" x="605" y="77" text-anchor="middle">advisory reach</text>
+          </g>
+
+          <g class="contract is-active" data-contract="observed-inventory">
+            <rect x="180" y="110" width="190" height="42" rx="4"></rect>
+            <text x="275" y="128" text-anchor="middle">observed-inventory.json</text>
+            <text class="sub" x="275" y="142" text-anchor="middle">schema 1.0</text>
+          </g>
+          <g class="contract is-active" data-contract="reach">
+            <rect x="430" y="110" width="190" height="42" rx="4"></rect>
+            <text x="525" y="128" text-anchor="middle">reach document</text>
+            <text class="sub" x="525" y="142" text-anchor="middle">code evidence paths</text>
+          </g>
+          <g class="contract is-active" data-contract="osv">
+            <rect x="540" y="240" width="160" height="42" rx="4"></rect>
+            <text x="620" y="258" text-anchor="middle">OSV feed</text>
+            <text class="sub" x="620" y="272" text-anchor="middle">osv.json snapshot</text>
+          </g>
+          <g class="contract is-active" data-contract="sef">
+            <rect x="260" y="232" width="190" height="42" rx="4"></rect>
+            <text x="355" y="250" text-anchor="middle">SEF record hash</text>
+            <text class="sub" x="355" y="264" text-anchor="middle">assess.sef.json · record_sha256</text>
+          </g>
+        </svg>
+        </div>
+        <p class="diagram-hint">Scroll the diagram sideways to see every contract.</p>
+
+        <div class="capability-panel" aria-live="polite" data-capability-panel>
+          <p class="capability-kicker">unlocked capability</p>
+          <h3 class="capability-title" data-capability-title>Evidence chain</h3>
+          <p class="capability-text" data-capability-text>Turns on Evidence chain. A vuln.match event carries the network classification, a code evidence level and the record_sha256, so one finding ties the network to the code.</p>
+          <ul class="contract-list" aria-label="File contracts">
+            <li class="is-active" data-contract-state="observed-inventory">observed-inventory.json <span class="state">active</span></li>
+            <li class="is-active" data-contract-state="reach">reach document <span class="state">active</span></li>
+            <li class="is-active" data-contract-state="osv">OSV feed <span class="state">active</span></li>
+            <li class="is-active" data-contract-state="sef">SEF record hash <span class="state">active</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sr-only" id="integration-reference">
+        <h3>Tool jobs</h3>
+        <ul>
+
+          <li>Photophore: Finds exposed AI services, agent configuration drift and MCP tool drift on the network. Without the others: Full scanner, host sensor, decoy and console.</li>
+
+          <li>Repograph: Builds a code and infrastructure graph, maps changes to tests and records observations. Without the others: Full code graph and reach document.</li>
+
+          <li>ExploitGraph: Answers, per advisory, whether a vulnerable package is installed or reachable. Without the others: Full assess run from an SBOM, OSV file and optional services file.</li>
+
+        </ul>
+        <h3>Pair capabilities</h3>
+        <ul>
+
+          <li>Photophore + Repograph: Turns on Observed inventory and asset drift. Photophore writes observed-inventory.json and Repograph imports it. The graph and ping map raise asset.down and asset.unlisted events. The hub shows the hosts exported.</li>
+
+          <li>Photophore + ExploitGraph: Turns on Network advisory matching. Photophore writes packages and services, ExploitGraph matches observed versions against the OSV feed, and the hub records vuln.match events and the SEF record. It shows the advisories matched.</li>
+
+          <li>Repograph + ExploitGraph: Turns on Code evidence on advisories. Repograph writes a reach document, ExploitGraph reads it and adds a code evidence level to each finding. The hub shows the findings with code evidence. No hub is needed for the assess run itself.</li>
+
+          <li>All three: Turns on Evidence chain. A vuln.match event carries the network classification, a positive code evidence level and the SEF record hash, so one finding ties the network to the code. The hub shows the events with the full chain.</li>
+
+        </ul>
+      </div>
+
+      <noscript>
+        <div class="noscript-block">
+          <h3>All tool jobs and pair capabilities</h3>
+          <ul>
+
+            <li><strong>Photophore.</strong> Finds exposed AI services, agent configuration drift and MCP tool drift on the network. Without the others: Full scanner, host sensor, decoy and console.</li>
+
+            <li><strong>Repograph.</strong> Builds a code and infrastructure graph, maps changes to tests and records observations. Without the others: Full code graph and reach document.</li>
+
+            <li><strong>ExploitGraph.</strong> Answers, per advisory, whether a vulnerable package is installed or reachable. Without the others: Full assess run from an SBOM, OSV file and optional services file.</li>
+
+
+            <li><strong>Photophore + Repograph.</strong> Turns on Observed inventory and asset drift. Photophore writes observed-inventory.json and Repograph imports it. The graph and ping map raise asset.down and asset.unlisted events. The hub shows the hosts exported.</li>
+
+            <li><strong>Photophore + ExploitGraph.</strong> Turns on Network advisory matching. Photophore writes packages and services, ExploitGraph matches observed versions against the OSV feed, and the hub records vuln.match events and the SEF record. It shows the advisories matched.</li>
+
+            <li><strong>Repograph + ExploitGraph.</strong> Turns on Code evidence on advisories. Repograph writes a reach document, ExploitGraph reads it and adds a code evidence level to each finding. The hub shows the findings with code evidence. No hub is needed for the assess run itself.</li>
+
+            <li><strong>All three.</strong> Turns on Evidence chain. A vuln.match event carries the network classification, a positive code evidence level and the SEF record hash, so one finding ties the network to the code. The hub shows the events with the full chain.</li>
+
+          </ul>
+        </div>
+      </noscript>
+
+      <p class="limit">Photophore never imports Repograph or ExploitGraph code. It reads files and runs ExploitGraph as a fixed subprocess with no shell.</p>
     </div>
-    <div class="matrix-block">
-      <h3 class="block-title">What each pair adds</h3>
-      <table class="ledger-table pairs-table">
-        <caption class="sr-only">What each pair adds</caption>
-        <colgroup>
-          <col style="width: 30%">
-          <col style="width: 70%">
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Pair</th>
-            <th scope="col">What it adds</th>
-          </tr>
-        </thead>
-        <tbody>
-          
-          <tr>
-            <th scope="row">Photophore + Repograph</th>
-            <td>Turns on Observed inventory and asset drift. Photophore writes observed-inventory.json and Repograph imports it. The graph and ping map raise asset.down and asset.unlisted events. The hub shows the hosts exported.</td>
-          </tr>
-          
-          <tr>
-            <th scope="row">Photophore + ExploitGraph</th>
-            <td>Turns on Network advisory matching. Photophore writes packages and services, ExploitGraph matches observed versions against the OSV feed, and the hub records vuln.match events and the SEF record. It shows the advisories matched.</td>
-          </tr>
-          
-          <tr>
-            <th scope="row">Repograph + ExploitGraph</th>
-            <td>Turns on Code evidence on advisories. Repograph writes a reach document, ExploitGraph reads it and adds a code evidence level to each finding. The hub shows the findings with code evidence. No hub is needed for the assess run itself.</td>
-          </tr>
-          
-          <tr>
-            <th scope="row">All three</th>
-            <td>Turns on Evidence chain. A vuln.match event carries the network classification, a positive code evidence level and the SEF record hash, so one finding ties the network to the code. The hub shows the events with the full chain.</td>
-          </tr>
-          
-        </tbody>
-      </table>
-    </div>
-    <p class="limit">Photophore never imports Repograph or ExploitGraph code. It reads files and runs ExploitGraph as a fixed subprocess with no shell.</p>
   </div>
 </section>
 
@@ -679,32 +922,47 @@
       <p class="lead">Numbers come from this repository and the runs recorded there. Every other number is marked as an estimate.</p>
     </div>
     <div class="stats">
-      
       <div class="stat">
         <p class="value">7 days</p>
         <p class="label">soak of 0.4.0rc1 running, numbers after it passes</p>
       </div>
-      
       <div class="stat">
         <p class="value">41 MB</p>
         <p class="label">hub idle memory, 512 MB LXC</p>
       </div>
-      
       <div class="stat">
-        <p class="value">6 of 6</p>
+        <p class="value"><a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">6 of 6</a></p>
         <p class="label">seeded exposures found</p>
       </div>
-      
       <div class="stat">
-        <p class="value">1458</p>
+        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1466</a></p>
         <p class="label">tests in the suite</p>
       </div>
-      
     </div>
+
+    <div class="memory-scale">
+      <h3>41 MB hub idle memory, to scale</h3>
+      <p>Measured in 0.3.0 on a 512 MB LXC with no sensors. The multi-GB row is an illustrative reference for common network monitoring stacks, not a measurement from this repository.</p>
+      <div class="scale-rows">
+        <div class="scale-row">
+          <p class="scale-label">Photophore hub <small>41 MB measured</small></p>
+          <div class="scale-track" role="img" aria-label="Photophore hub idle memory: 41 megabytes, about 1 percent of the 4 gigabyte reference bar">
+            <div class="scale-fill hub"></div>
+          </div>
+        </div>
+        <div class="scale-row">
+          <p class="scale-label">Typical network monitoring stack <small>multi-GB reference, 4 GB illustrative</small></p>
+          <div class="scale-track" role="img" aria-label="Illustrative 4 gigabyte reference bar for a typical multi-GB network monitoring stack">
+            <div class="scale-fill stack"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="proof-body">
-      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page.</p>
-      <p class="proof-note">The full suite collects <strong>1458 tests</strong> (2026-12-15). Breaking the scope deny list or the event signature check makes tests fail.</p>
-      <p class="license-note"><strong>Free and open source, Apache-2.0.</strong> No paid tier, no telemetry, no hosted control plane.</p>
+      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
+      <p class="proof-note">The full suite collects <strong>1466 tests</strong> (2026-12-15). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> Every claim on this page links to the code or test that backs it.</p>
     </div>
   </div>
 </section>
@@ -716,31 +974,30 @@
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
     <p class="status"><strong>v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
-    <p class="install-license">Free and open source, Apache-2.0. Self-hosted, with no hosted service and no vendor account.</p>
     <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
-      
+
       <li class="option-card">
-        <h3>Docker Compose</h3>
-        <p>Hub and ingest with host networking, health checks and a data volume.</p>
+        <h3>Podman or Docker Compose</h3>
+        <p>Hub and ingest with host networking, health checks and a data volume. Works with podman compose or docker compose.</p>
         <pre class="option-command">podman compose up -d</pre>
         <a class="option-link" href=""></a>
       </li>
-      
+
       <li class="option-card">
         <h3>Manual</h3>
         <p>Install and run the hub in about 15 minutes. This is the recommended path.</p>
         <pre class="option-command"></pre>
         <a class="option-link" href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
       </li>
-      
+
       <li class="option-card">
         <h3>Debian and Raspberry Pi 5</h3>
         <p>A user install with scripts/install.sh, or the appliance path in the install plan.</p>
         <pre class="option-command"></pre>
         <a class="option-link" href="https://docs.photophore.dev/DEPLOYMENT/">Read the install paths</a>
       </li>
-      
+
     </ul>
     <p class="limit"><strong>Install with an AI agent is secondary.</strong> An agent must not handle secrets, the setup token, env files or keys. Run the manual path and type the secret steps yourself.</p>
   </div>
@@ -753,32 +1010,32 @@
       <p class="lead">Released work, work in review, work in progress and planned work are listed separately. Nothing is called production yet.</p>
     </div>
     <dl class="status-board">
-      
+
       <div class="status-row">
         <dt>Released</dt>
         <dd>v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image.</dd>
       </div>
-      
+
       <div class="status-row">
         <dt>Running</dt>
         <dd>A 7-day soak test that started 2026-12-15.</dd>
       </div>
-      
+
       <div class="status-row">
         <dt>In review</dt>
         <dd>Phase A (live feed, cases, MCP profiles, 11 alert channels), web exposure checks, local Strix import, fleet code nodes. None of these is released yet.</dd>
       </div>
-      
+
       <div class="status-row">
         <dt>In progress</dt>
         <dd>Learning mode: a 14-day learning period before production alerts.</dd>
       </div>
-      
+
       <div class="status-row">
         <dt>Planned</dt>
         <dd>Optional local encryption, passkeys and scoped API tokens.</dd>
       </div>
-      
+
     </dl>
     <p class="limit">See the <a href="https://docs.photophore.dev/ROADMAP/">roadmap</a> for phases, targets and exit criteria.</p>
   </div>
@@ -791,37 +1048,37 @@
       <p class="lead">The documentation covers deployment models, sizing, sensors, cases, alert channels and the integration contracts. It is free to read and open to changes.</p>
     </div>
     <div class="docs-grid">
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/QUICKSTART/">Quickstart</a>
         <p>Install and run the hub in about 15 minutes.</p>
       </div>
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
         <p>One device or hub on the LAN, separation of duties and tiers.</p>
       </div>
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/HARDWARE/">Hardware and sizing</a>
         <p>Measured anchors, sizing by source count and retention.</p>
       </div>
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/FLEET/">Fleet</a>
         <p>Join tokens, code nodes and the Fleet page.</p>
       </div>
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/integrations/">Integrations</a>
         <p>The file contracts for Repograph, ExploitGraph and Strix.</p>
       </div>
-      
+
       <div class="doc">
         <a href="https://docs.photophore.dev/WHY/">Why not Security Onion</a>
         <p>What Photophore is, and what it is not.</p>
       </div>
-      
+
     </div>
     <p class="limit">Every page is built from this repository. Corrections go through the normal pull-request path.</p>
   </div>
@@ -846,7 +1103,7 @@
         <a href="mailto:contact@phrourios.com">contact@phrourios.com</a>
       </nav>
     </div>
-    <p class="legal">Free and open source under Apache-2.0. An independent open-source project offered by Phrourios Security. No telemetry, no analytics, no third-party CDN or font.</p>
+    <p class="legal">An independent open-source project offered by Phrourios Security. The page loads no analytics, no third-party script and no external font.</p>
   </div>
 </footer>
 

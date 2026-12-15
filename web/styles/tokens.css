@@ -1,22 +1,61 @@
-/* Hallmark · custom · genre: atmospheric · material: product · job: install · hero: Stage (text left, lure right) */
-/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: H, hierarchy leans on one display size; fixed with a stepped h2 and hairline ledger rows */
-/* Hallmark · waive 1 · docs/brand/BRAND.md pins the system stack and forbids web fonts · the system face is the product's own type */
-:root {
-  /* Colour: docs/brand/BRAND.md, measured on base. */
-  --base: #0a0f11;
-  --surface: #131c20;
-  --surface-raised: #0d2032;
-  --deep-teal: #0f3346;
-  --lure: #4fd6cf;
-  --ice: #e6ecec;
-  --slate: #8b9a9d;
-  --amber: #f7b83d;
-  --line: #143247;
-  --line-strong: #1b3d54;
+/* Photophore landing page tokens.
+   Palette amendment 2026-12-15, docs/brand/BRAND.md: obsidian canvas and
+   strict semantic colour. General accents are neutral ice; cyan/teal mark
+   healthy read-only sensor heartbeats, amber/coral mark anomalies only. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/SpaceGrotesk-latin-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-  /* Type */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Obsidian canvas and luminance steps. */
+  --bg: #05080d;
+  --panel: #0a1019;
+  --panel-2: #101a26;
+  --panel-3: #172435;
+  --border: rgba(130, 220, 255, 0.09);
+  --border-strong: rgba(130, 220, 255, 0.2);
+  --specular: rgba(130, 220, 255, 0.14);
+
+  /* Text and neutral accents. */
+  --text: #e6eef5;
+  --muted: #8b9aaa;
+  --faint: #5f7183;
+
+  /* Strict semantic colour: heartbeats vs anomalies. */
+  --cyan: #38bdf8;
+  --teal: #5eead4;
+  --amber: #f59e0b;
+  --coral: #fb7185;
+
+  /* Legacy aliases used by the layout. */
+  --base: var(--bg);
+  --surface: var(--panel);
+  --surface-raised: var(--panel-2);
+  --deep-teal: #122033;
+  --lure: var(--text);
+  --ice: var(--text);
+  --slate: var(--muted);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+
+  /* Type. Two self-hosted OFL variable fonts, latin subset. */
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --tracking-tight: -0.03em;
   --text-hero: clamp(2.5rem, 5.2vw, 4.15rem);
   --text-section: clamp(2.1rem, 3.6vw, 2.85rem);
   --text-title: 1.15rem;
@@ -48,5 +87,5 @@
   --radius: 6px;
 
   --header-height: 4.75rem;
-  --focus: 0 0 0 2px var(--base), 0 0 0 4px var(--lure);
+  --focus: 0 0 0 2px var(--base), 0 0 0 4px var(--ice);
 }
