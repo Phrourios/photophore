@@ -6,6 +6,18 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Fleet step 2, code nodes (`docs/FLEET.md`): `POST /ingest/v1/artifact`
+  takes a declared inventory or a reach document from an approved code
+  node, signed like a batch, size, hash and schema checked. The Repograph
+  integration reports port drift over the union of all code nodes'
+  inventories, per team, and a code node's wildcard binding covers only its
+  own team's hosts. The ExploitGraph integration uses the newest pushed
+  reach document when no `reach_path` is set. The SDK adds `node push` with
+  `--drop-paths`; `deploy/code-node/` holds the sync script and user timer.
+  The Fleet page shows artifacts. Additive: no existing kind or route changed.
+
 ## [0.3.0] - 2026-12-14
 
 The `v0.3.0` tag is the merge of PR #43, so fleet step 1 shipped in this

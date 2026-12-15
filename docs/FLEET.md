@@ -1,9 +1,11 @@
 # Fleet
 
-Status 2026-12-14: fleet step 1 (node identity) is built and tested. Code
-nodes and review nodes can join, wait for approval and send heartbeats.
-Artifact push (declared inventories, reach documents, assessments) is the
-next step. The design is `research/2026-12-14-fleet-architecture.md`.
+Status 2026-12-14: fleet steps 1 (node identity) and 2 (code node) are
+built and tested. Code nodes and review nodes can join, wait for approval
+and send heartbeats. An approved code node pushes its declared inventory and
+reach documents, and the hub joins them with what the sensors see, per team.
+Review-node assessments are the next step. The design is
+`research/2026-12-14-fleet-architecture.md`.
 
 ## What a fleet is
 
@@ -76,9 +78,85 @@ deleted at once. Revoke an unused token in the advanced view.
 | 409 | The token is good but the name is taken or invalid; pick another name |
 | 400, 413, 429 | Bad body, body too large, rate limited |
 
+## Code node (step 2)
+
+A code node is a developer or build machine with PhrourRepograph. It pushes
+two kinds of derived document. Source code never leaves the machine.
+
+| Kind | From | Name |
+|---|---|---|
+| `declared-inventory` | `phrour-repograph declared --out FILE` | the node name (one per node) |
+| `reach` | `phrour-repograph reach --repo R --out FILE` | the repo (one per repo) |
+
+By hand:
+
+```sh
+python3 -m photophore_sdk node push --kind declared-inventory --name dev-alice declared.json
+python3 -m photophore_sdk node push --kind reach reach.json
+```
+
+On a timer: copy `deploy/code-node/` to `~/photophore-code-node/`, copy
+`code-node.env.example` to `code-node.env` and edit it, then install
+`photophore-code-node.service` and `.timer` as user units. Every 15 minutes
+the script runs `declared`, a `reach` for each repo in
+`PHOTOPHORE_NODE_REPOS` (or `all`), pushes each one, then sends a heartbeat.
+It exits 0 when every step worked, 1 when one failed, 2 on a setup error.
+
+`--drop-paths` (or `PHOTOPHORE_DROP_PATHS=1`) replaces every value under a
+`path` or `file` key with `h:` and 16 hex digits of its SHA-256, before the
+push. The same path gives the same tag, so counts and drift still work.
+
+### What the hub does with them
+
+- It keeps the newest document per node, kind and name, in
+  `fleet_artifacts` (so `migrate.py` and backups carry it). The same content
+  again only refreshes the time. A node holds at most 64 artifacts.
+- The Repograph integration adds every approved node's declared inventory
+  to the local one, tags each binding with the node and team, and reports
+  port drift over the union. Its run summary lists the inventories and, per
+  team, the observed `address:port` pairs that team declares.
+- No cross-team join without a shared host. A wildcard binding (`0.0.0.0`,
+  `::`) from a code node covers only the hosts its own team declares by
+  address. A team with no such host has its wildcard bindings counted as
+  `unplaced_wildcard` and never matched. One team's compose file cannot
+  claim another team's server.
+- The ExploitGraph integration uses `reach_path` when it is set and the file
+  exists. Otherwise it uses the newest pushed reach document, written to
+  `fleet-reach.json` in its output folder. ExploitGraph reads one reach
+  document per run, so the run summary says which one and how many it left
+  out (`reach_source.not_used`).
+- Revoking a node stops its artifacts from being used at once. The rows
+  stay for the record.
+- The Fleet page shows an artifact count per member (basic view) and the
+  artifact table with size, hash and time (advanced view).
+
+`POST /ingest/v1/artifact`, signed exactly like a batch (same headers, key,
+nonce, source and approval checks), body at most 8 MiB plus 4 KiB:
+
+```json
+{"v": 1, "kind": "reach", "name": "payments-api",
+ "sha256": "<hex of content>", "content": "<the document's JSON text>"}
+```
+
+| Status | Meaning |
+|---|---|
+| 201 | Stored or replaced: `{"kind", "name", "sha256", "size", "changed": true}` |
+| 200 | The hub already held this content: `"changed": false` |
+| 401 | Unknown sensor, wrong source, bad signature or reused nonce |
+| 403 | The node is not approved, or the key is not a fleet node's |
+| 422 | Refused, with the reason: role, name, size, hash, schema, count cap |
+| 400, 413, 429 | Not JSON, body too large, rate limited |
+
+A code node may push `declared-inventory` and `reach`. Other roles may push
+nothing yet. Each kind must carry its schema (`phrour-repograph.declared-inventory`
+or `phrour-repograph.reach`, major version 1), and a reach document's `repo`
+must equal its name.
+
 ## Not built yet
 
-- Artifact push: `node.artifact` for declared inventories and reach
-  documents, so a code node on another machine replaces `node-sync.sh`.
+- Review nodes: the assessment push-back and the graphs the SOC shares.
+- The standalone stack still uses `node-sync.sh` (Docker exec) for its own
+  local Repograph. It can move to the code-node script once the local node
+  joins its own hub.
 - Signed policy pull, key rotation from the node side, relays.
 - Hybrid Ed25519 and ML-DSA keys, so the hub holds public keys only.

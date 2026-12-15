@@ -111,6 +111,12 @@ are sensors of kind `node`, may send only `node.heartbeat` and
 `sensor.health`, and write `fleet_nodes` and `fleet_join_tokens` through the
 same module. No existing kind, key or route changed. See [FLEET.md](FLEET.md).
 
+Dated note 2026-12-14 (fleet step 2, additive): a fourth route,
+`POST /ingest/v1/artifact`, takes a declared inventory or a reach document
+from an approved code node. It runs the same signed gate as
+`/ingest/v1/events` (one shared function) and writes `fleet_artifacts`
+through the same module. See [FLEET.md](FLEET.md#code-node-step-2).
+
 Why not the tailnet: the honeypot would join the tailnet, which puts the
 least trusted container next to every tailnet service, and the product
 would need Tailscale on every sensor. A user wants sensors that work on a

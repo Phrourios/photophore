@@ -84,6 +84,7 @@
     </span>
     <span class="sensor-kind">{{ m.group }}, {{ m.role }}{% if m.team %}, {{ m.team }}{% endif %}</span>
     <span class="sensor-time">{% if m.last_seen %}{{ m.last_seen | age }}{% else %}never seen{% endif %}</span>
+    {% if m.artifacts %}<span class="sensor-time">{{ m.artifacts }} artifact{{ '' if m.artifacts == 1 else 's' }}</span>{% endif %}
   </div>
   {% endfor %}
 </div>
@@ -132,6 +133,32 @@
   </tbody>
 </table>
 </div>
+
+<div class="section-head">
+  <h2>Artifacts</h2>
+</div>
+{% if artifacts %}
+<div class="tablewrap fleet-chain">
+<table>
+  <thead><tr><th>Node</th><th>Team</th><th>Kind</th><th>Name</th><th class="num">Size</th><th>SHA-256</th><th>Received</th></tr></thead>
+  <tbody>
+  {% for a in artifacts %}
+  <tr>
+    <td class="mono">{{ a.node }}{% if a.status != 'approved' %} <span class="badge skipped">{{ a.status }}</span>{% endif %}</td>
+    <td>{{ a.team }}</td>
+    <td>{{ a.kind }}</td>
+    <td class="mono">{{ a.name }}</td>
+    <td class="num mono">{{ a.size }}</td>
+    <td class="mono small" title="{{ a.sha256 }}">{{ a.sha256[:12] }}</td>
+    <td class="mono small nowrap">{{ a.received_at }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty fleet-chain">No artifacts yet. A code node pushes its declared inventory and reach documents with <code>photophore_sdk node push</code>.</div>
+{% endif %}
 
 <div class="section-head">
   <h2>Join tokens</h2>

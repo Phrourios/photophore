@@ -5,6 +5,7 @@
     python3 -m photophore_sdk verify connector.json --json
     PHOTOPHORE_JOIN_TOKEN=ppj_... python3 -m photophore_sdk node join --hub URL --name NAME
     python3 -m photophore_sdk node heartbeat
+    python3 -m photophore_sdk node push --kind reach [--drop-paths] FILE
 """
 import argparse
 import json
@@ -46,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("path", help="path to connector.json")
     verify.add_argument("--json", action="store_true", help="print a machine-readable result")
 
-    node = sub.add_parser("node", help="join a hub as a fleet node, or send a heartbeat")
+    node = sub.add_parser("node", help="join a hub as a fleet node, send a heartbeat, or push an artifact")
     node_sub = node.add_subparsers(dest="node_cmd", required=True)
     nj = node_sub.add_parser("join", help="trade a one-time join token for a node key")
     nj.add_argument("--hub", required=True, help="ingest URL, for example https://hub.lan:8421")
@@ -59,6 +60,14 @@ def build_parser() -> argparse.ArgumentParser:
                     help="accept http to a LAN hub (cleartext; not recommended)")
     nh = node_sub.add_parser("heartbeat", help="send one node.heartbeat")
     nh.add_argument("--config-dir", default=None)
+    np_ = node_sub.add_parser("push", help="send a declared inventory or a reach document")
+    np_.add_argument("file", help="JSON from `phrour-repograph declared --out` or `reach --out`")
+    np_.add_argument("--kind", required=True, choices=("declared-inventory", "reach"))
+    np_.add_argument("--name", default=None,
+                     help="artifact name (declared inventory only; a reach document uses its repo)")
+    np_.add_argument("--drop-paths", action="store_true",
+                     help="replace file paths with short SHA-256 tags before the push")
+    np_.add_argument("--config-dir", default=None)
     return p
 
 
@@ -76,12 +85,17 @@ def _node(args) -> int:
                 return 2
             result = node_mod.join(args.hub, token, args.name, ca_file=args.ca_file,
                                    config_dir=args.config_dir, allow_plaintext=args.allow_plaintext)
+        elif args.node_cmd == "push":
+            result = node_mod.push(args.file, args.kind, name=args.name, hide_paths=args.drop_paths,
+                                   config_dir=args.config_dir)
         else:
             result = node_mod.heartbeat(config_dir=args.config_dir)
     except (node_mod.NodeError, ValueError, OSError) as exc:
         print(f"node: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))
+    if args.node_cmd == "push":
+        return 0 if result.get("status") in (200, 201) else 1
     if args.node_cmd == "heartbeat":
         return 0 if result.get("pending", 0) == 0 and "error" not in result and "status" not in result else 1
     return 0

@@ -24,6 +24,9 @@ def _state(last_seen, interval_s: int, now: float) -> str:
 def members(conn, now: float | None = None) -> list[dict]:
     now = time.time() if now is None else now
     nodes = {n["sensor_pk"]: n for n in store.list_nodes(conn)}
+    held: dict[int, int] = {}
+    for a in store.list_artifacts(conn):
+        held[a["sensor_pk"]] = held.get(a["sensor_pk"], 0) + 1
     out = []
     for s in store.list_sensors(conn):
         if s["revoked_at"] and s["id"] not in nodes:
@@ -61,6 +64,7 @@ def members(conn, now: float | None = None) -> list[dict]:
             "joined_at": node["joined_at"] if node else s["created_at"],
             "approved_by": node["approved_by"] if node else "",
             "run_status": run.get("status", ""),
+            "artifacts": held.get(s["id"], 0),
         })
     order = {"pending": 0, "error": 1, "stale": 2, "never": 3, "up": 4, "revoked": 5}
     out.sort(key=lambda m: (order.get(m["state"], 3), m["group"], m["name"]))
@@ -109,3 +113,11 @@ def tokens(conn, now: float | None = None) -> list[dict]:
                     "created_by": t["created_by"], "expires_at": t["expires_at"], "state": state,
                     "node_name": t["node_name"]})
     return out
+
+
+def artifacts(conn) -> list[dict]:
+    """What code nodes pushed: one row per node, kind and name, newest first."""
+    return [{"node": a["node_name"], "team": a["team"], "status": a["status"], "kind": a["kind"],
+             "name": a["name"], "size": a["size"], "sha256": a["sha256"], "received_at": a["received_at"]}
+            for a in store.list_artifacts(conn)]
+
