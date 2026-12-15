@@ -16,6 +16,9 @@ follow [Semantic Versioning](https://semver.org/).
 - Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
   `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
   secret name.
+- `install-appliance.sh` did not restart running services on an upgrade, so the old code kept
+  running and new migrations never applied (soak day 1: schema stayed at 2). It now runs
+  `systemctl try-restart` after `enable --now`.
 - `install-appliance.sh` rewrote `/etc/photophore/photophore.env` on every run, so an upgrade
   dropped TLS, webhook and other settings and the sensors lost the hub. A rerun now keeps the
   file and its values, and changes only a key given as a flag.

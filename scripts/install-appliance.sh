@@ -150,6 +150,9 @@ install -m 0644 /opt/photophore/deploy/appliance/photophore-integrations.service
 install -m 0644 /opt/photophore/deploy/appliance/photophore-integrations.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now photophore.service photophore-ingest.service >/dev/null
+# On an upgrade the services are already running the old code, and enable
+# --now does not restart them. Restart, so the new code and its migrations run.
+systemctl try-restart photophore.service photophore-ingest.service
 systemctl enable --now photophore-alerts.timer photophore-backup.timer photophore-integrations.timer >/dev/null
 sleep 2
 systemctl is-active --quiet photophore.service || die "photophore.service did not start; see journalctl -u photophore"
