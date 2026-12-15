@@ -6,6 +6,18 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Upgrade notes
+
+- ExploitGraph 0.3.0 or later is required for advisory matching: the hub
+  calls `exploit-graph map-products`. The image carries 0.3.0; a native
+  install needs `pip install phrour-exploitgraph>=0.3.0` or
+  `PHOTOPHORE_EXPLOITGRAPH_COMMAND` pointing at a 0.3.0 install. An older
+  ExploitGraph leaves the sync at `inputs-only` and says why.
+- Moving a native install into Docker, or a hub to another host, is
+  `scripts/migrate.py export` then `import`; see `deploy/standalone/README.md`.
+
 ### Added
 
 - Standalone stack, the first fleet role (`deploy/standalone/`): the hub,

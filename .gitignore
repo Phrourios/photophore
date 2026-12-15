@@ -10,3 +10,5 @@ __pycache__/
 .wrangler/
 .local/
 .agents/
+# Local trio sync settings for the standalone stack
+deploy/standalone/node-sync.env

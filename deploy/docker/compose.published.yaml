@@ -21,7 +21,7 @@
 #         A wildcard (0.0.0.0, ::) or a public address is refused at start.
 #         Never forward this port from the internet.
 #
-# Pin the version: PHOTOPHORE_TAG=0.2.0 in `.env` or the environment.
+# Pin the version: PHOTOPHORE_TAG=0.3.0 in `.env` or the environment.
 # `latest` exists but a fixed version makes rollback and support possible.
 #
 # Sensors run natively, not in this compose file. The scanner needs raw
@@ -40,7 +40,7 @@
 name: photophore
 
 x-common: &common
-  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-0.2.0}
+  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-0.3.0}
   network_mode: host
   user: "10001:10001"
   read_only: true
@@ -84,7 +84,8 @@ services:
       PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
     command: ["python", "scripts/run_ingest.py"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex(('127.0.0.1', int(__import__('os').environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]
+      # Connects to the bound address, so a LAN bind is checked too.
+      test: ["CMD", "python", "-c", "import os,socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex((os.environ.get('PHOTOPHORE_INGEST_BIND','127.0.0.1'), int(os.environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3

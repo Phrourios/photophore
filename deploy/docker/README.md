@@ -13,6 +13,12 @@ provenance attestations are attached. The image is not signed with cosign
 yet. A pull and an alternate-port run on 2026-12-12 answered `/login` and
 `/manifest.webmanifest`, sent the CSP header and logged no traceback.
 
+Status 2026-12-14: release 0.3.0 is prepared (ExploitGraph 0.3.0 inside the
+image, `migrate.py`, the standalone stack). The compose file defaults to
+`0.3.0`; until the 0.3.0 image is on Docker Hub, set `PHOTOPHORE_TAG=0.2.0`
+or build locally with `docker build -f Containerfile`. A local 0.3.0 build
+runs the omarchy hub since 2026-12-14.
+
 The 0.1.0 image stays on Docker Hub with index digest
 `sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
 
