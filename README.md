@@ -141,7 +141,7 @@ Both are optional. Photophore runs without them.
 
 | Repository | What it does |
 |---|---|
-| [PhrourRepograph](https://github.com/Phrourios/phrour-repograph) | Code and infrastructure graph. `import-observed` reads Photophore's inventory, `declared` writes the declared inventory and `up` saves it beside the store, and `reach --json` gives ExploitGraph the code chains. |
+| [PhrourRepograph](https://github.com/Phrourios/phrour-repograph) | Code and infrastructure graph. `import-observed` reads Photophore's inventory, and `reach --json` gives ExploitGraph the code chains. `declared` (the declared inventory that code nodes push) is on its `main` branch and not yet in a PyPI release. |
 | [ExploitGraph](https://github.com/Phrourios/ExploitGraph) | Package-level advisory matching. It reads Photophore's packages, services and OSV snapshot; Photophore raises `vuln.match` events from its assessment. Photophore 0.3.0 needs ExploitGraph 0.3.0 or later: the hub calls `exploit-graph map-products`. |
 
 ## Development
