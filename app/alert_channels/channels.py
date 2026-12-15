@@ -361,13 +361,7 @@ def legacy_channel() -> Channel | None:
     )
 
 
-def load_channels(path: str | None = None) -> list[Channel]:
-    """Load the channels TOML and register its hosts on the egress allowlist."""
-    if path is None:
-        path = getattr(config, "ALERT_CHANNELS", "") or os.environ.get(
-            "PHOTOPHORE_ALERT_CHANNELS", "").strip()
-    if not path:
-        return []
+def _read_raw_channels(path: str) -> list:
     text = _read_config_file(path)
     try:
         data = tomllib.loads(text)
@@ -379,18 +373,39 @@ def load_channels(path: str | None = None) -> list[Channel]:
     raw_channels = data.get("channels", [])
     if not isinstance(raw_channels, list):
         raise ChannelConfigError(f"alert channels {path}: channels must be an array of tables")
+    return raw_channels
+
+
+def _load_file_channels(path: str, errors: list[str] | None = None) -> list[Channel]:
+    raw_channels = _read_raw_channels(path)
     channels: list[Channel] = []
     seen: set[str] = set()
     for raw in raw_channels:
-        channel = _build_channel(raw)
-        if channel.name in seen:
-            raise ChannelConfigError(f"alert channels {path}: duplicate channel name {channel.name}")
+        try:
+            channel = _build_channel(raw)
+            if channel.name in seen:
+                raise ChannelConfigError(f"alert channels {path}: duplicate channel name {channel.name}")
+        except (ChannelConfigError, SecretFileError) as exc:
+            if errors is None:
+                raise
+            errors.append(str(exc)[:300])
+            continue
         seen.add(channel.name)
         for host in channel.hosts:
             config.EGRESS_ALLOWLIST.setdefault(
                 host, f"alert channel {channel.name} ({channel.type})")
         channels.append(channel)
     return channels
+
+
+def load_channels(path: str | None = None) -> list[Channel]:
+    """Load the channels TOML and register its hosts on the egress allowlist."""
+    if path is None:
+        path = getattr(config, "ALERT_CHANNELS", "") or os.environ.get(
+            "PHOTOPHORE_ALERT_CHANNELS", "").strip()
+    if not path:
+        return []
+    return _load_file_channels(path)
 
 
 def load_all_channels(path: str | None = None) -> tuple[list[Channel], list[str]]:
@@ -412,7 +427,7 @@ def load_all_channels(path: str | None = None) -> tuple[list[Channel], list[str]
     if not path:
         return channels, errors
     try:
-        file_channels = load_channels(path)
+        file_channels = _load_file_channels(path, errors)
     except (ChannelConfigError, SecretFileError) as exc:
         errors.append(str(exc)[:300])
         return channels, errors

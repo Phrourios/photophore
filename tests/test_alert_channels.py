@@ -555,3 +555,14 @@ def test_cli_list_masks_secrets_and_test_sends(admin_client, monkeypatch, tmp_pa
     assert mod.main(["--test", "ops"]) == 0
     out = capsys.readouterr().out
     assert json.loads(out)["ok"] is True and TOKEN not in out
+
+
+def test_load_all_channels_skips_only_the_bad_entry(allow, tmp_path):
+    url = _secret(tmp_path, "good.url", "https://discord.com/api/webhooks/123/abc")
+    toml = (
+        f'[[channels]]\nname="good"\ntype="discord"\nurl_file="{url}"\n'
+        '[[channels]]\nname="bad"\ntype="ntfy"\nserver="http://ntfy.example.com"\ntopic="ops"\n'
+    )
+    channels, errors = alert_channels.load_all_channels(_config(tmp_path, toml))
+    assert [c.name for c in channels] == ["good"]
+    assert len(errors) == 1 and "channel bad" in errors[0]
