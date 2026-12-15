@@ -86,6 +86,7 @@ nav:
       - Install as an app: PWA.md
       - Onion service: ONION.md
   - Operate:
+      - Learning period: LEARNING.md
       - Live feed: LIVE.md
       - Cases: CASES.md
       - Alert channels: ALERTS.md
@@ -120,6 +121,7 @@ nav:
       - Vulnerability feeds: design/vuln-feeds.md
   - Reference:
       - Documentation index: INDEX.md
+      - Vulnerability feed safety: FEED-SAFETY.md
       - Brand: brand/BRAND.md
       - Building this site: README-SITE.md
       - Security policy: SECURITY.md

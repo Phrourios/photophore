@@ -603,11 +603,16 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
         f"WHEN '{kind}' THEN {CONFIDENCE_RANK[conf]}"
         for kind, conf in _CONFIDENCE_BY_KIND.items())
     kind_case = " ".join(f"WHEN '{kind}' THEN {rank}" for kind, rank in KIND_RANK.items())
-    sql += (
+    # Pick the 500 rows by severity and recency first, so a new finding is
+    # never cut by older rows that only rank higher on confidence. Then order
+    # the page by severity, confidence, kind and recency.
+    sql = (
+        f"SELECT * FROM ({sql} ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
+        " last_seen DESC LIMIT 500)"
         f" ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
         f" CASE kind {conf_case} ELSE 0 END DESC,"
         f" CASE kind {kind_case} ELSE 0 END DESC,"
-        " last_seen DESC LIMIT 500")
+        " last_seen DESC")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     marks = learning.learned_keys(conn)
     for row in rows:

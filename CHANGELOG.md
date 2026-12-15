@@ -41,7 +41,7 @@ follow [Semantic Versioning](https://semver.org/).
 - Alert channels and hypervisor endpoints: one bad entry no longer drops the
   valid ones; the bad entry is skipped and reported.
 - Hypervisors: a sync now derives findings at once; the integrations timer runs
-  due endpoints by `interval_s`; `client_key_file` gets the same mode and
+  due endpoints by `interval_s` as the reserved non-login user `@system`; `client_key_file` gets the same mode and
   symlink checks as `token_file`.
 - API tokens behind a local proxy: with `PHOTOPHORE_TRUST_PROXY` set, the source
   list and the failure lockout use the client address from `X-Forwarded-For`,

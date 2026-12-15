@@ -308,3 +308,15 @@ def test_hv_posture_findings_are_confirmed_and_direct(admin_client):
     rows = findings.list_findings(conn, state=findings.STATE_OPEN)
     hv = [r for r in rows if r["kind"] == "hv.posture"]
     assert hv and hv[0]["confidence"] == "confirmed" and hv[0]["coverage"] == "direct"
+
+
+def test_new_low_confidence_high_finding_survives_the_row_limit(admin_client):
+    # Pre-merge review 2026-12-15: 500 high confirmed rows hid a newer high
+    # finding of a kind with lower confidence.
+    conn = dbmod.get_conn()
+    for i in range(500):
+        _insert_finding(conn, f"k-conf-{i}", "ai.exposure", "high", "2026-12-01T00:00:00Z")
+    _insert_finding(conn, "k-possible", "unknown.kind", "high", "2026-12-15T00:00:00Z")
+    rows = findings.list_findings(conn, state=findings.STATE_OPEN)
+    assert len(rows) == 500
+    assert any(r["key"] == "k-possible" for r in rows)

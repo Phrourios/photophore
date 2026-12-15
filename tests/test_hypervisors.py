@@ -667,7 +667,8 @@ def test_hypervisor_timer_script_honours_interval_and_uses_a_real_actor(
     from app import integrations
 
     conn = dbmod.get_conn()
-    uid = _uid(conn)
+    _uid(conn)
+    uid = hv.system_actor(conn)
     cfg = pve_config(tmp_path)
     monkeypatch.setenv("PHOTOPHORE_HYPERVISORS", str(cfg))
     calls = []
@@ -696,7 +697,7 @@ def test_hypervisor_timer_script_honours_interval_and_uses_a_real_actor(
     conn.commit()
     assert script.main([]) == 0
     assert calls == [("proxmox-pve1", uid), ("proxmox-pve1", uid)]
-    # sync_all with no explicit actor resolves the same real user row
+    # sync_all with no explicit actor uses the reserved @system user, not a person
     monkeypatch.setattr(proxmox, "sync", real_proxmox_sync)
     seen = []
     out = hv.sync_all(conn, path=str(cfg),
@@ -736,3 +737,16 @@ client_key_file = "{key_path}"
     cfg = _config(tmp_path, text(link))
     with pytest.raises(hvconfig.HypervisorConfigError, match="symlink"):
         hv.load_endpoints(str(cfg))
+
+
+def test_timer_syncs_act_as_the_reserved_system_user(client):
+    # Pre-merge review 2026-12-15: timer syncs were credited to the first admin.
+    conn = dbmod.get_conn()
+    _uid(conn)
+    actor = hv.resolve_actor(conn, None)
+    row = conn.execute("SELECT username, is_admin FROM users WHERE id=?", (actor,)).fetchone()
+    assert row["username"] == "@system" and row["is_admin"] == 0
+    assert hv.resolve_actor(conn, None) == actor
+    from app import auth as auth_mod
+    assert auth_mod.authenticate(conn, "@system", "!") is None
+    assert not auth_mod.valid_username("@system")

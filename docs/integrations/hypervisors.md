@@ -90,10 +90,11 @@ has elapsed since its last run. Pass `hypervisors` to run only the due
 hypervisor endpoints. An admin who presses "Sync now" runs one endpoint at
 once, without waiting for the interval.
 
-Ledger rows need a real user id. The timer uses the first admin account as
-the actor, or the first user row when no admin exists. The "Sync now" route
-uses the signed-in admin. A sync with no user row in the database reports an
-error instead of writing an orphan ledger row.
+Ledger rows need a real user id. The timer acts as the reserved user
+`@system`, which the hub creates on first use. It cannot sign in: its name
+fails the username pattern and it has no password hash. Timer rows in the
+egress ledger therefore show `@system`, never a person. The "Sync now" route
+uses the signed-in admin.
 
 ## Proxmox VE
 

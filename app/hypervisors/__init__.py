@@ -40,12 +40,27 @@ def endpoints(path: str | None = None) -> tuple[list[Endpoint], list[str]]:
     return load_all(path)
 
 
-def resolve_actor(conn, user_id: int | None = None) -> int:
-    """A real user id for ledger rows: the given user, else the first admin.
+SYSTEM_USERNAME = "@system"
 
-    Falls back to the first user row when no admin exists. Returns 0 only
-    when the database has no users, so the sync reports that error visibly.
+
+def system_actor(conn) -> int:
+    """The reserved non-login user that timer jobs act as.
+
+    The name fails the username pattern, so nobody can register or collide
+    with it, and its password hash is not a bcrypt hash, so it cannot log in.
+    Ledger rows from timer syncs then show "@system", not a person.
     """
+    conn.execute(
+        "INSERT OR IGNORE INTO users (username, pw_hash, is_admin, created_at)"
+        " VALUES (?, '!', 0, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+        (SYSTEM_USERNAME,))
+    conn.commit()
+    row = conn.execute("SELECT id FROM users WHERE username=?", (SYSTEM_USERNAME,)).fetchone()
+    return int(row["id"])
+
+
+def resolve_actor(conn, user_id: int | None = None) -> int:
+    """A real user id for ledger rows: the given user, else the system actor."""
     if user_id is not None:
         try:
             wanted = int(user_id)
@@ -54,11 +69,7 @@ def resolve_actor(conn, user_id: int | None = None) -> int:
         if wanted > 0 and conn.execute(
                 "SELECT 1 FROM users WHERE id=?", (wanted,)).fetchone():
             return wanted
-    row = conn.execute(
-        "SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
-    if row is None:
-        row = conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
-    return int(row["id"]) if row else 0
+    return system_actor(conn)
 
 
 def sync_endpoint(conn, endpoint: Endpoint, user_id: int | None = None, **kwargs) -> dict:
