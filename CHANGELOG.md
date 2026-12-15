@@ -38,6 +38,19 @@ follow [Semantic Versioning](https://semver.org/).
   JSONL and as Markdown with an IP and domain indicator list. See
   `docs/CASES.md`.
 
+- MCP typed read tool registry and need-to-know profiles (2026-12-15): all
+  read tools now live in one registry in `app/tools.py` with typed
+  arguments, row and byte caps, offset pagination, a `read` tag, and
+  provenance on every answer. Server-side profiles in
+  `app/mcp_profiles.py`: `local-full` (default), `observer` (counts and
+  statuses only) and `cloud-need-to-know` (aggregate counts; no shared
+  cases exist on this schema, and IP addresses and hostnames use a keyed
+  HMAC pseudonym). A client cannot choose the profile. Every tool call
+  appends one JSON line to `<data dir>/mcp-audit.jsonl` with mode 0600.
+  Tool descriptions are pinned by full-text SHA-256 in
+  `app/mcp_tools_manifest.json`; the server exits with code 2 when a
+  description changed without a manifest update and version bump. See
+  `docs/MCP.md`.
 - Numbered schema migrations (2026-12-15): `app/schema.py` runs the
   forward-only files in `app/migrations/`, each in one transaction, and
   keeps the applied number in `PRAGMA user_version`. Migration 1 is the
