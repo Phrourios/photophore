@@ -21,6 +21,11 @@ follow [Semantic Versioning](https://semver.org/).
   returns the linked `items` as well as the notes.
 - Resolving or reopening a finding that does not exist returns 404 instead of
   500.
+- A code node's reach artifact is named after its Repograph repo. Repo names
+  that carry a host and a path (like `git.example.test/team/project`) were
+  refused with 422 because the artifact name allowed no slash or colon;
+  those two characters are now allowed in an artifact name (stored text,
+  never a file path).
 
 ### Added
 

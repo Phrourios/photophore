@@ -128,6 +128,15 @@ def test_schema_is_checked(ingest):
     assert push(ingest, name, key, envelope("reach", "payments-api", reach_doc())).status_code == 201
 
 
+def test_reach_artifact_accepts_a_repo_name_with_host_and_path(ingest):
+    name, key, _ = node(ingest)
+    repo = "git.example.test/team/project"
+    r = push(ingest, name, key, envelope("reach", repo, reach_doc(repo)))
+    assert r.status_code == 201 and r.json()["changed"] is True
+    docs = store.artifact_documents(conn(), "reach")
+    assert [d["name"] for d in docs] == [repo]
+
+
 def test_review_node_may_not_push_a_declared_inventory(ingest):
     name, key, _ = node(ingest, "appsec-1", role="review", team="appsec")
     r = push(ingest, name, key, envelope("declared-inventory", name, DECL))
