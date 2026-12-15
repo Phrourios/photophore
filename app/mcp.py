@@ -245,10 +245,13 @@ def handle(message: Any) -> dict | None:
             return _handle_modern(message_id, method, meta or {}, params)
         if method == "initialize":
             requested = params.get("protocolVersion")
-            if requested != LEGACY_VERSION:
+            if requested == MODERN_VERSION:
                 raise RpcError(-32602, "unsupported protocol version; supported: " + ", ".join(SUPPORTED_PROTOCOLS)
                                + " (2026-07-28 has no handshake: send server/discover or per-request _meta)",
                                {"supported": list(SUPPORTED_PROTOCOLS), "requested": requested})
+            # Version negotiation (MCP lifecycle): a version the server does not
+            # support gets the latest version this server speaks for the legacy
+            # handshake, and the client decides whether to continue.
             return _success(message_id, {"protocolVersion": LEGACY_VERSION,
                                          "capabilities": {"tools": {"listChanged": False}},
                                          "serverInfo": SERVER_INFO, "instructions": INSTRUCTIONS})

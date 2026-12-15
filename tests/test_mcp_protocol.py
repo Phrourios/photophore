@@ -136,12 +136,18 @@ def test_initialize_handshake(empty_dir):
     assert "tools" in result["capabilities"]
 
 
-@pytest.mark.parametrize("version", ["2024-11-05", "2025-03-26", "2025-06-18", "1999-01-01"])
-def test_initialize_rejects_unsupported_versions_with_the_list(empty_dir, version):
-    error = request("initialize", {"protocolVersion": version})["error"]
-    assert error["code"] == -32602
-    assert LEGACY in error["data"]["supported"]
-    assert MODERN in error["data"]["supported"]
+@pytest.mark.parametrize("version", ["2024-11-05", "2025-03-26", "2025-06-18", "1999-01-01",
+                                     "nonsense-version"])
+def test_initialize_negotiates_unsupported_version_to_legacy(seeded_dir, version):
+    reply = request("initialize", {"protocolVersion": version, "capabilities": {},
+                                   "clientInfo": {"name": "t"}})
+    assert "result" in reply, reply
+    result = reply["result"]
+    assert result["protocolVersion"] == LEGACY
+    assert result["capabilities"]["tools"] == {"listChanged": False}
+    assert result["serverInfo"]["name"] == "photophore"
+    tools = request("tools/list", msg_id=2)["result"]["tools"]
+    assert {tool["name"] for tool in tools} >= BASE_TOOLS
 
 
 def test_initialize_with_modern_version_points_at_discover(empty_dir):

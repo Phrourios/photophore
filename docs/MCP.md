@@ -126,7 +126,8 @@ Errors:
 | Case | Answer |
 |---|---|
 | Modern request with an unknown version | `-32022` with `data.supported` and `data.requested` |
-| `initialize` with any version other than `2025-11-25` | `-32602` with `data.supported` |
+| `initialize` with an older or unknown version | A normal result with `protocolVersion: "2025-11-25"`; the client decides whether to continue |
+| `initialize` with `2026-07-28` | `-32602` pointing at `server/discover` (that revision has no handshake) |
 | Unknown method | `-32601` |
 | A line that is not JSON | `-32700` with a `null` id |
 | A message that is not a JSON-RPC request | `-32600` |
@@ -215,7 +216,7 @@ Example, `list_findings` with `{"severity": "high", "limit": 1}`:
   "data_age_seconds": 412,
   "not_checked": [
     "hosts and services no sensor reported",
-    "events the hub has not folded into findings yet (see pending_events; an admin page load folds them)"
+    "events the hub has not folded into findings yet (see pending_events; ingest and integration runs fold them)"
   ]
 }
 ```

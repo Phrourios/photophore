@@ -11,6 +11,19 @@ follow [Semantic Versioning](https://semver.org/).
 - Learning mode on a hub with less than a day of data started at the first
   page load, so hosts and findings seen before it were missing from the
   baseline. The period now starts at the oldest event.
+- MCP `initialize` now follows version negotiation: a request for an older or
+  unknown protocol version gets a normal result with `protocolVersion`
+  `2025-11-25` instead of error -32602, and the client decides whether to
+  continue. A `2026-07-28` initialize still points at `server/discover`.
+
+### Added
+
+- Case writes over `/api/v1` with `write:cases`: `POST /api/v1/cases/{id}/state`
+  (with optional note), `/notes` (`text`) and `/items` (`kind` finding or event,
+  `ref_id`, optional note). `POST /api/v1/cases` also accepts optional
+  `finding_id` and `note`. Each route uses the limits and audit rows from
+  `app/cases.py` and answers 404 for an unknown case, 400 for bad input and
+  403 without the scope.
 
 ## [0.4.0rc1] - 2026-12-15
 

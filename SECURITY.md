@@ -196,6 +196,13 @@ password, and scripts read hub data through scoped, expiring tokens.
   `Authorization: Bearer <token>`. A token never opens an HTML admin page
   and never works on a session-only POST. A session cookie alone never
   opens `/api/v1`.
+- Case write routes need `write:cases` and use the same audit rows as the
+  admin pages. `POST /api/v1/cases` takes `title`, optional `finding_id`
+  (tagged as an item) and optional `note`. `POST /api/v1/cases/{id}/state`
+  takes `state` and optional `note`. `POST /api/v1/cases/{id}/notes` takes
+  `text`. `POST /api/v1/cases/{id}/items` takes `kind` (`finding` or
+  `event`), `ref_id` and optional `note`. Unknown cases answer 404, bad
+  input answers 400, and a token without the scope answers 403.
 - Failed token attempts are rate limited per client address: 20 failures
   in 5 minutes answer 429. The lockout counts the resolved client address,
   so one client behind a local proxy does not lock out every token user.
