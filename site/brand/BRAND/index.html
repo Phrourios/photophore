@@ -368,6 +368,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../WHY/" class="md-nav__link">
         
   
@@ -1455,6 +1483,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#suite-palette-2026-12-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suite palette (2026-12-14)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1643,6 +1682,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#suite-palette-2026-12-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suite palette (2026-12-14)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1726,12 +1776,12 @@ raster images and no filters except the lure glow.</p>
 <tbody>
 <tr>
 <td>Base</td>
-<td><code>#050d1a</code></td>
+<td><code>#0a0f11</code></td>
 <td>Page background, the abyss</td>
 </tr>
 <tr>
 <td>Surface</td>
-<td><code>#0b1a2a</code></td>
+<td><code>#131c20</code></td>
 <td>Panels, cards, diagram nodes</td>
 </tr>
 <tr>
@@ -1741,22 +1791,22 @@ raster images and no filters except the lure glow.</p>
 </tr>
 <tr>
 <td>Lure cyan</td>
-<td><code>#3ce0cf</code></td>
+<td><code>#4fd6cf</code></td>
 <td>One accent: the point of light, the hub border, active nodes</td>
 </tr>
 <tr>
 <td>Ice</td>
-<td><code>#d6edf2</code></td>
+<td><code>#e6ecec</code></td>
 <td>Headings and primary text</td>
 </tr>
 <tr>
 <td>Slate</td>
-<td><code>#7f97a6</code></td>
+<td><code>#8b9a9d</code></td>
 <td>Secondary text, labels, lines for events</td>
 </tr>
 <tr>
 <td>Amber</td>
-<td><code>#ffb454</code></td>
+<td><code>#f7b83d</code></td>
 <td>Warnings and advisory state only</td>
 </tr>
 </tbody>
@@ -1799,7 +1849,7 @@ line because its output is advisory and never blocking.</p>
 <li>Minimum width: 160px for print, 200px for screen.</li>
 <li>The optional short-line-and-dot mark (a 2px line with a 3.5px dot) may stand
   alone at 24px or larger. Keep it away from other lines and dots.</li>
-<li>On light backgrounds, set the wordmark in base <code>#050d1a</code> and drop the glow.</li>
+<li>On light backgrounds, set the wordmark in base <code>#0a0f11</code> and drop the glow.</li>
 </ul>
 <h2 id="do-not">Do not<a class="headerlink" href="#do-not" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1821,16 +1871,35 @@ renders the favicon (16, 32 and 48 in one <code>favicon.ico</code>), the SVG fav
 It also copies a 512 px PNG to <code>deploy/community-scripts/photophore.png</code> and
 the touch icon to <code>web/assets/</code>.</p>
 <ul>
-<li>The mark is the short line and the lure dot on base <code>#050d1a</code>.</li>
+<li>The mark is the short line and the lure dot on base <code>#0a0f11</code>.</li>
 <li>The maskable icon keeps the mark inside the 80 percent safe zone, on the
   same base color, so Android can mask it without cropping the mark.</li>
-<li>The console theme color is <code>#050d1a</code>, the same value as the base.</li>
+<li>The console theme color is <code>#0a0f11</code>, the same value as the base.</li>
 <li>Do not change an icon by hand. Change <code>favicon.svg</code> and run the script.</li>
 </ul>
 <h2 id="voice">Voice<a class="headerlink" href="#voice" title="Permanent link">&para;</a></h2>
 <p>Calm and technical. Short sentences. Say what happens and the number. No hype
 adjectives, no urgency, no fear framing. The product watches the dark and lights
 what should not be there; the copy does not need to say that twice.</p>
+<h2 id="suite-palette-2026-12-14">Suite palette (2026-12-14)<a class="headerlink" href="#suite-palette-2026-12-14" title="Permanent link">&para;</a></h2>
+<p>The console, the icons, photophore.dev and docs.photophore.dev moved to the
+ramp PhrourRepograph and ExploitGraph use, so the three tools read as one
+suite. Old to new: base <code>#050d1a</code> to <code>#0a0f11</code>, surface <code>#0b1a2a</code> to
+<code>#131c20</code>, lure cyan <code>#3ce0cf</code> to <code>#4fd6cf</code>, ice <code>#d6edf2</code> to <code>#e6ecec</code>, slate
+<code>#7f97a6</code> to <code>#8b9a9d</code>, amber <code>#ffb454</code> to <code>#f7b83d</code>. The tables above carry
+the new values.</p>
+<ul>
+<li>Type: Inter for the interface and JetBrains Mono for data (targets, names,
+  times, code), with system fallbacks. No web font download. Labels, buttons
+  and state words are sans, never mono, and never below 11 px.</li>
+<li>The mark is the lure: a short line into a lit ring with a 2 px core. The
+  console uses the same ring as its only status marker: a ring with a lit core
+  is live, an amber ring is quiet, a hollow ring has never reported.</li>
+<li>Photophore keeps its own shape: a full sidebar with grouped navigation, not
+  the icon rail of its companions. The sidebar lists the companions under
+  Extensions, with their last run state, and opens their UI when a <code>ui_url</code>
+  is set.</li>
+</ul>
 
 
 

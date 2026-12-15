@@ -4,12 +4,12 @@
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#071322"/>
-      <stop offset="1" stop-color="#050d1a"/>
+      <stop offset="1" stop-color="#0a0f11"/>
     </linearGradient>
     <radialGradient id="glow">
-      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.55"/>
-      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.12"/>
-      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"/>
+      <stop offset="0" stop-color="#4fd6cf" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#4fd6cf" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#4fd6cf" stop-opacity="0"/>
     </radialGradient>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="6"/>
@@ -30,10 +30,10 @@
 
   <!-- Left: the wordmark, quiet. -->
   <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
-    <rect x="110" y="236" width="54" height="2" fill="#3ce0cf"/>
-    <circle cx="176" cy="237" r="3" fill="#3ce0cf"/>
-    <text x="110" y="318" fill="#d6edf2" font-size="64" font-weight="600" letter-spacing="14">PHOTOPHORE</text>
-    <text x="110" y="368" fill="#d6edf2" font-size="27" font-weight="400">Safe local operations</text>
+    <rect x="110" y="236" width="54" height="2" fill="#4fd6cf"/>
+    <circle cx="176" cy="237" r="3" fill="#4fd6cf"/>
+    <text x="110" y="318" fill="#e6ecec" font-size="64" font-weight="600" letter-spacing="14">PHOTOPHORE</text>
+    <text x="110" y="368" fill="#e6ecec" font-size="27" font-weight="400">Safe local operations</text>
     <text x="110" y="406" fill="#8aa2b1" font-size="18" font-weight="400">Self-hosted defense for the networks that run local AI</text>
   </g>
 
@@ -43,7 +43,7 @@
     <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"/>
     <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"/>
 
-    <g fill="none" stroke="#3ce0cf">
+    <g fill="none" stroke="#4fd6cf">
       <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
         <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"/>
         <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"/>
@@ -61,10 +61,10 @@
     <circle cx="1180" cy="320" r="70" fill="url(#glow)">
       <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"/>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#3ce0cf">
+    <circle cx="1180" cy="320" r="10" fill="#4fd6cf">
       <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"/>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#3ce0cf" filter="url(#soft)" opacity="0.6">
+    <circle cx="1180" cy="320" r="10" fill="#4fd6cf" filter="url(#soft)" opacity="0.6">
       <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"/>
     </circle>
 
@@ -72,7 +72,7 @@
     <g stroke="#27475f" stroke-width="1" fill="none">
       <use href="#p1"/><use href="#p2"/><use href="#p3"/>
     </g>
-    <g fill="#3ce0cf">
+    <g fill="#4fd6cf">
       <circle r="3.5" opacity="0">
         <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#p1"/></animateMotion>
         <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"/>
