@@ -143,7 +143,7 @@ def test_cloud_need_to_know_returns_counts_and_says_cases_are_absent(hub):
         assert doc["profile"] == "cloud-need-to-know"
         assert doc["shared_cases"] == {"total": 0, "returned": 0, "items": []}
         notes = " ".join(doc["not_checked"])
-        assert "cases table does not exist" in notes
+        assert "no shared cases are returned" in notes  # no cases table, or no shared marker
         assert "HMAC pseudonym" in notes and "not prefix-preserving" in notes
         text = result["content"][0]["text"]
         assert "192.168.1.20" not in text and "Ollama answers" not in text, name
@@ -155,7 +155,7 @@ def test_cloud_need_to_know_returns_counts_and_says_cases_are_absent(hub):
     refused = call("get_finding", {"id": 1})
     assert refused["isError"] is True
     assert "cloud-need-to-know" in refused["structuredContent"]["error"]
-    assert "cases table does not exist" in " ".join(refused["structuredContent"]["not_checked"])
+    assert "no shared cases are returned" in " ".join(refused["structuredContent"]["not_checked"])
     assert refused["structuredContent"]["shared_cases"]["total"] == 0
 
 

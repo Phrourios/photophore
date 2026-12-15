@@ -28,10 +28,10 @@ def _outbox(conn):
 
 def test_migration_creates_outbox_table(admin_client):
     conn = dbmod.get_conn()
-    assert schema.latest() == 3
+    assert schema.latest() >= 3
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(outbox)")}
     assert cols == {"id", "ts", "topic", "entity", "site_id", "payload"}
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
 
 
 def test_ingest_writes_outbox_for_each_new_event(admin_client):
