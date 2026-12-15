@@ -2093,6 +2093,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Sessions, lockout and passwords">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#client-address-behind-a-local-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client address behind a local proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2307,6 +2324,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Sessions, lockout and passwords">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#client-address-behind-a-local-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client address behind a local proxy
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2585,6 +2619,17 @@ independent review or benchmark of this path exists yet.</p>
 <li>New and changed passwords need at least 15 characters. Existing
   passwords still work. Hashes are bcrypt at cost 12.</li>
 </ul>
+<h3 id="client-address-behind-a-local-proxy">Client address behind a local proxy<a class="headerlink" href="#client-address-behind-a-local-proxy" title="Permanent link">&para;</a></h3>
+<p>Behind <code>tailscale serve</code> or another loopback reverse proxy, every connection
+arrives from loopback. Set <code>PHOTOPHORE_TRUST_PROXY=1</code> in the service
+environment when such a proxy sits in front of the hub. With the setting on
+and a loopback peer, <code>app/auth.py:client_ip()</code> uses the rightmost valid
+address in <code>X-Forwarded-For</code> as the client address. The proxy adds that entry,
+so an earlier entry supplied by the client is ignored. A peer that is not
+loopback never gets its <code>X-Forwarded-For</code> header used, so a LAN client cannot
+spoof its address. The setting is off by default.</p>
+<p>The resolved address feeds the sign-in lockout, the API token source list,
+the API token failure lockout and the audit log rows.</p>
 <h2 id="admin-second-factor-and-api-tokens">Admin second factor and API tokens<a class="headerlink" href="#admin-second-factor-and-api-tokens" title="Permanent link">&para;</a></h2>
 <p>Added 2026-12-15. The admin account can require a second factor after the
 password, and scripts read hub data through scoped, expiring tokens.</p>
@@ -2622,14 +2667,18 @@ password, and scripts read hub data through scoped, expiring tokens.</p>
 <li>Scopes: <code>read:findings</code>, <code>read:events</code>, <code>read:cases</code>, <code>read:fleet</code>,
   <code>read:audit</code>, <code>write:cases</code>, <code>write:alerts-ack</code>. There is no wildcard.</li>
 <li>Expiry is required: 1 to 365 days, default 90. The optional source list
-  accepts LAN addresses or CIDRs only; a public range is refused.</li>
+  accepts LAN addresses or CIDRs only; a public range is refused. The source
+  check uses the resolved client address, so set <code>PHOTOPHORE_TRUST_PROXY=1</code>
+  when the hub runs behind <code>tailscale serve</code> (see "Client address behind a
+  local proxy").</li>
 <li>Tokens work only on <code>/api/v1</code> (findings, events, cases, fleet status,
   audit rows and alert acknowledgement), as
   <code>Authorization: Bearer &lt;token&gt;</code>. A token never opens an HTML admin page
   and never works on a session-only POST. A session cookie alone never
   opens <code>/api/v1</code>.</li>
 <li>Failed token attempts are rate limited per client address: 20 failures
-  in 5 minutes answer 429.</li>
+  in 5 minutes answer 429. The lockout counts the resolved client address,
+  so one client behind a local proxy does not lock out every token user.</li>
 <li>The audit log records token create, revoke, first use and each failed
   use with its reason (unknown, expired, revoked, source, scope). The token
   value never enters the log or any message.</li>

@@ -1446,6 +1446,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scheduling-and-sync-actor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduling and sync actor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#proxmox-ve" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2186,6 +2197,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scheduling-and-sync-actor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scheduling and sync actor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#proxmox-ve" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2305,7 +2327,8 @@ findings, and an advanced view with the full table and raw events.</p>
 <li>Secrets live in files only. The TOML file names each secret with a
   <code>token_file</code> key. The file must be a regular file, not a symlink, with mode
   0600 or stricter. The TOML file must be mode 0640 or stricter and refuses
-  unknown keys, so an inline <code>token</code> fails at load.</li>
+  unknown keys, so an inline <code>token</code> fails at load. <code>client_key_file</code> gets the
+  same file type and mode check at config load.</li>
 <li>All HTTP traffic goes through <code>app/egress.py</code> and writes an egress ledger
   row with the host and path only. The token is never in the ledger, an
   event, a log line or a page. For libvirt, one ledger row records the sync
@@ -2351,6 +2374,17 @@ URI needs <code>ca_file</code> or <code>tls_fingerprint</code>.</p>
 <pre><code class="language-sh">install -o photophore -g photophore -m 0600 /dev/null /etc/photophore/secrets/pve1.token
 </code></pre>
 <p>Write the value into that file with an editor running as the Photophore user.</p>
+<h2 id="scheduling-and-sync-actor">Scheduling and sync actor<a class="headerlink" href="#scheduling-and-sync-actor" title="Permanent link">&para;</a></h2>
+<p>The appliance timer <code>photophore-integrations.timer</code> runs
+<code>scripts/run_integrations.py</code> every hour. With no arguments the script runs
+every registered integration and every hypervisor endpoint whose <code>interval_s</code>
+has elapsed since its last run. Pass <code>hypervisors</code> to run only the due
+hypervisor endpoints. An admin who presses "Sync now" runs one endpoint at
+once, without waiting for the interval.</p>
+<p>Ledger rows need a real user id. The timer uses the first admin account as
+the actor, or the first user row when no admin exists. The "Sync now" route
+uses the signed-in admin. A sync with no user row in the database reports an
+error instead of writing an orphan ledger row.</p>
 <h2 id="proxmox-ve">Proxmox VE<a class="headerlink" href="#proxmox-ve" title="Permanent link">&para;</a></h2>
 <p>Privileges were checked against the Proxmox VE API viewer on 2026-12-15 and
 <code>pveum(1)</code> (<code>https://pve.proxmox.com/pve-docs/pveum.1.html</code>) the same day.</p>
