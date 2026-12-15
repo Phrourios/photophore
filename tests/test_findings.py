@@ -296,3 +296,15 @@ def test_dashboard_links_to_all_high_findings(admin_client):
     assert "6 high" in page
     all_high = admin_client.get("/findings?severity=high&state=open").text
     assert "k-high-possible" in all_high or "unknown.kind" in all_high
+
+
+def test_hv_posture_findings_are_confirmed_and_direct(admin_client):
+    conn = dbmod.get_conn()
+    store.record_integration_events(conn, "hypervisors", [(
+        "hv.posture", "high", "pve1/100", "Guest NIC firewall is off",
+        {"code": "nic-firewall-off"},
+    )])
+    findings.derive(conn)
+    rows = findings.list_findings(conn, state=findings.STATE_OPEN)
+    hv = [r for r in rows if r["kind"] == "hv.posture"]
+    assert hv and hv[0]["confidence"] == "confirmed" and hv[0]["coverage"] == "direct"
