@@ -13,11 +13,12 @@ provenance attestations are attached. The image is not signed with cosign
 yet. A pull and an alternate-port run on 2026-12-12 answered `/login` and
 `/manifest.webmanifest`, sent the CSP header and logged no traceback.
 
-Status 2026-12-14: release 0.3.0 is prepared (ExploitGraph 0.3.0 inside the
-image, `migrate.py`, the standalone stack). The compose file defaults to
-`0.3.0`; until the 0.3.0 image is on Docker Hub, set `PHOTOPHORE_TAG=0.2.0`
-or build locally with `docker build -f Containerfile`. A local 0.3.0 build
-runs the omarchy hub since 2026-12-14.
+Status 2026-12-14 03:38 UTC: 0.3.0 is published as
+`docker.io/ttindall/photophore:0.3.0` and `:latest`. The multi-arch index
+digest is
+`sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a`
+(linux/amd64 and linux/arm64), built from tag `v0.3.0` (`ca517c4`), with SBOM
+and provenance. It carries ExploitGraph 0.3.0, `migrate.py` and fleet step 1.
 
 The 0.1.0 image stays on Docker Hub with index digest
 `sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
