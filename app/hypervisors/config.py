@@ -193,6 +193,11 @@ def _build_endpoint(raw: dict) -> Endpoint:
     if bool(ep.client_cert_file) != bool(ep.client_key_file):
         raise HypervisorConfigError(
             f"hypervisor {label}: client_cert_file and client_key_file go together")
+    if ep.client_key_file:
+        try:
+            read_secret_file(ep.client_key_file, f"hypervisor {label}: client_key_file")
+        except SecretFileError as exc:
+            raise HypervisorConfigError(str(exc)) from None
 
     if kind in ("proxmox", "pbs"):
         if not ep.token_file:

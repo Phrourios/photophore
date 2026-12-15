@@ -704,3 +704,35 @@ def test_hypervisor_timer_script_honours_interval_and_uses_a_real_actor(
     assert out["endpoints"]["proxmox-pve1"]["status"] == "ok"
     rows = conn.execute("SELECT DISTINCT user_id FROM ledger").fetchall()
     assert [r["user_id"] for r in rows] == [uid]
+
+
+def test_client_key_file_mode_and_symlink_are_checked(tmp_path):
+    cert = _secret(tmp_path, "client.crt", "CERT", mode=0o600)
+    key = _secret(tmp_path, "client.key", "KEY", mode=0o644)
+
+    def text(key_path):
+        return f'''
+[[hypervisor]]
+kind = "incus"
+name = "incus1"
+url = "https://192.168.1.12:8443"
+tls_fingerprint = "{'ef' * 32}"
+client_cert_file = "{cert}"
+client_key_file = "{key_path}"
+'''
+
+    cfg = _config(tmp_path, text(key))
+    with pytest.raises(hvconfig.HypervisorConfigError, match="mode 0600"):
+        hv.load_endpoints(str(cfg))
+    eps, errors = hv.load_all(str(cfg))
+    assert eps == [] and len(errors) == 1 and "client_key_file" in errors[0]
+
+    key.chmod(0o600)
+    eps, errors = hv.load_all(str(cfg))
+    assert errors == [] and eps[0].client_key_file == str(key)
+
+    link = tmp_path / "client-link.key"
+    link.symlink_to(key)
+    cfg = _config(tmp_path, text(link))
+    with pytest.raises(hvconfig.HypervisorConfigError, match="symlink"):
+        hv.load_endpoints(str(cfg))

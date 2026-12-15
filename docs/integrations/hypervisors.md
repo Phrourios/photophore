@@ -21,7 +21,8 @@ findings, and an advanced view with the full table and raw events.
 - Secrets live in files only. The TOML file names each secret with a
   `token_file` key. The file must be a regular file, not a symlink, with mode
   0600 or stricter. The TOML file must be mode 0640 or stricter and refuses
-  unknown keys, so an inline `token` fails at load.
+  unknown keys, so an inline `token` fails at load. `client_key_file` gets the
+  same file type and mode check at config load.
 - All HTTP traffic goes through `app/egress.py` and writes an egress ledger
   row with the host and path only. The token is never in the ledger, an
   event, a log line or a page. For libvirt, one ledger row records the sync
