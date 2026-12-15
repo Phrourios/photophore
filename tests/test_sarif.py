@@ -5,9 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from app import db as dbmod
 from app import findings
 from app import sarif
+from app import schema
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "export_sarif.py"
@@ -16,8 +16,7 @@ SCRIPT = ROOT / "scripts" / "export_sarif.py"
 def make_db(path: Path) -> None:
     conn = sqlite3.connect(path)
     try:
-        conn.executescript(dbmod.SCHEMA)
-        conn.commit()
+        schema.migrate(conn)
     finally:
         conn.close()
 

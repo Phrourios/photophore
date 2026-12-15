@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Verify the audit log hash chain.
 
-Exit 0: the chain is intact. Exit 1: a row is broken, or the table is
-missing. Exit 2: usage error, including a database that does not exist.
+Exit 0: the chain is intact. Exit 1: a row is broken, the table is
+missing, or the schema is newer than this release. Exit 2: usage error, including a database that does not exist.
 
 Prints the row count and the last hash. With --db, checks that file
 instead of the configured data directory.
@@ -30,11 +30,18 @@ def main(argv=None) -> int:
         print(f"no database at {path}", file=sys.stderr)
         return 2
 
-    from app import audit
+    from app import audit, schema
 
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     try:
+        # Read-only tool: no migration, but a schema newer than this code is
+        # refused with the same message the hub gives.
+        try:
+            schema.check_not_newer(conn)
+        except schema.SchemaTooNew as exc:
+            print(f"audit_verify: {exc}", file=sys.stderr)
+            return 1
         has_table = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='audit_log'"
         ).fetchone()

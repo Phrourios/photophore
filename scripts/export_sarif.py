@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app import config
 from app import findings as findings_mod
 from app import sarif
+from app import schema
 from app.version import VERSION
 
 STATES = ("open", "resolved", "suppressed", "all")
@@ -31,6 +32,8 @@ def export(db_path: Path, state: str = "open", severity: str = "",
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
+        # Read-only: no migration, but refuse a schema newer than this code.
+        schema.check_not_newer(conn)
         finding_state = "" if state == "all" else state
         rows = findings_mod.list_findings(conn, severity=severity, state=finding_state)
     finally:
@@ -63,6 +66,9 @@ def main() -> int:
                           version=args.version)
     except sqlite3.Error as exc:
         print(f"error: cannot read {db_path}: {exc}", file=sys.stderr)
+        return 2
+    except schema.SchemaTooNew as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 2
 
     text = json.dumps(document, indent=2, sort_keys=True) + "\n"
