@@ -1,0 +1,65 @@
+{
+  "check": "admin-grafana",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "database": "ok",
+          "version": "10.4.0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/stats",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "users": 1
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "high",
+          "path": "/api/health"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "database": "ok",
+          "version": "10.4.0"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/admin/stats",
+        "status": 401,
+        "content_type": "application/json",
+        "json": {
+          "message": "Unauthorized"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

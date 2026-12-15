@@ -1,0 +1,49 @@
+{
+  "check": "cors-echo",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>ok</html>",
+        "headers": {
+          "access-control-allow-origin": "https://photophore.invalid",
+          "access-control-allow-credentials": "true"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "cors-credentials",
+          "severity": "medium",
+          "path": "/"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>ok</html>",
+        "headers": {
+          "access-control-allow-origin": "https://photophore.invalid",
+          "access-control-allow-credentials": "false"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

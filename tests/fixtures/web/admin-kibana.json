@@ -1,0 +1,52 @@
+{
+  "check": "admin-kibana",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/status",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "version": {
+            "number": "8.11.0"
+          },
+          "status": {
+            "overall": {
+              "level": "green"
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "medium",
+          "path": "/api/status"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/status",
+        "status": 401,
+        "content_type": "application/json",
+        "json": {
+          "statusCode": 401
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

@@ -12,9 +12,13 @@ binary; the native engine needs no external scanner.
    A SYN scan never completes a connection.
 2. Service detection: `nmap -sV --version-light` on each host's open ports,
    minus its `no_probe` ports.
-3. AI service checks: read-only GETs from `checks/*.toml` on HTTP-like and
+3. AI service checks: read-only GETs from `checks/ai.toml` on HTTP-like and
    AI ports, minus `no_probe` ports. No credentials, no redirects, a 4 s
    timeout and a 512 KB body cap.
+   Web exposure checks: read-only GETs from `checks/web.toml` on each HTTP
+   and HTTPS service, at most 2 requests per check, 4 requests per second
+   per host, a total cap per host per scan and a random-path probe first.
+   See [docs/CHECKS-WEB.md](../../docs/CHECKS-WEB.md).
 4. Diff against the last run (the first run is the baseline) and queue the
    events in a local outbox.
 5. Push the outbox to the hub in signed batches. Events that do not get
@@ -82,6 +86,7 @@ engine does not map a fingerprint to a CVE, and no result says
 | `scan.host` | First run: one per host |
 | `scan.diff` | Host new or gone, port opened or closed, service changed, auth lost, models added or removed, a model digest moved, the MCP tool list changed, AI version changed, finding resolved |
 | `ai.exposure` | AI service found, and each finding (no auth, unauthenticated MCP tools, open signup, info leak) |
+| `web.exposure` | Web exposure check hit: code, path, short redacted evidence, severity, fix |
 | `sensor.health` | End of each run |
 
 Text a remote host controls (banners, versions, model names) goes only in
@@ -196,6 +201,23 @@ identify shape, not only a version string.
 | `mcp-http-sse-auth` | MCP over HTTP, SSE transport requiring auth |
 | `openai-compatible` | generic OpenAI-compatible API |
 
+## Web exposure checks
+
+`checks/web.toml` holds data-only web checks. The engine in
+`photophore_scanner/webchecks.py` runs them against every HTTP and HTTPS
+service the scan found. Each check makes at most two GET requests and
+confirms a hit from response content, never from the status code alone.
+Before the checks the engine requests one random path and compares the
+answer, so an SPA that serves `index.html` for every path is not reported.
+Each host is limited to 4 requests per second and a total cap per scan.
+
+Scope rules apply as before: `scope.deny`, `include` and `no_probe` decide
+what is touched. Skip targets with `scan.web_opt_out = ["192.168.1.20"]`
+or `"192.168.1.20:8080"`, or turn the lane off with
+`scan.web_checks = false`. Evidence is capped at 200 bytes; for `.env` only
+variable names are kept. Full check list, requests, proofs and fixes:
+[docs/CHECKS-WEB.md](../../docs/CHECKS-WEB.md).
+
 ## Adding a check
 
 Add a `[[check]]` block to a file in `checks/`. Use read-only GET paths
@@ -211,7 +233,7 @@ instead of the default 200, `content_type_contains` needs a substring in
 Content-Type, and `header_contains` needs a substring in a named
 response header. Use these only on a shape that belongs to the service.
 
-Current checks: llama-swap, Open WebUI, Ollama, ComfyUI, LM Studio,
+Current AI checks: llama-swap, Open WebUI, Ollama, ComfyUI, LM Studio,
 koboldcpp, LocalAI, text-generation-webui, llama.cpp server, vLLM,
 MCP over HTTP (`mcp-http`) and a last generic OpenAI-compatible match.
 `mcp-http` has three shapes: a 405 with `Allow: POST` on `/mcp` (the

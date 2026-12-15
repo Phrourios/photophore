@@ -1,0 +1,67 @@
+{
+  "check": "admin-portainer",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/status",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "Version": "2.19.4",
+          "InstanceID": "abc"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/endpoints",
+        "status": 200,
+        "content_type": "application/json",
+        "json": [
+          {
+            "Id": 1,
+            "Name": "local"
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "high",
+          "path": "/api/status"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/status",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "Version": "2.19.4"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/endpoints",
+        "status": 401,
+        "content_type": "application/json",
+        "json": {
+          "message": "Unauthorized"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

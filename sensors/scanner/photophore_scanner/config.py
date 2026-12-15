@@ -41,6 +41,12 @@ class Config:
     native_timeout: float = 0.5
     native_workers: int = 64
     native_max_hosts: int = 4096
+    # Web exposure checks (checks/web.toml). Opt out per target with an IP
+    # or IP:PORT in web_opt_out.
+    web_checks: bool = True
+    web_opt_out: list[str] = field(default_factory=list)
+    web_rate_per_host: int = 4
+    web_max_requests_per_host: int = 60
 
 
 def load(path: str | Path) -> Config:
@@ -78,6 +84,10 @@ def load(path: str | Path) -> Config:
         native_timeout=float(scan.get("native_timeout", 0.5)),
         native_workers=int(scan.get("native_workers", 64)),
         native_max_hosts=int(scan.get("native_max_hosts", 4096)),
+        web_checks=bool(scan.get("web_checks", True)),
+        web_opt_out=[str(x) for x in scan.get("web_opt_out", [])],
+        web_rate_per_host=int(scan.get("web_rate_per_host", 4)),
+        web_max_requests_per_host=int(scan.get("web_max_requests_per_host", 60)),
     )
     if not 0.1 <= cfg.native_timeout <= 10:
         raise ValueError("scan.native_timeout must be 0.1 to 10 seconds")
@@ -85,6 +95,10 @@ def load(path: str | Path) -> Config:
         raise ValueError("scan.native_workers must be 1 to 256")
     if not 1 <= cfg.native_max_hosts <= 65536:
         raise ValueError("scan.native_max_hosts must be 1 to 65536")
+    if not 1 <= cfg.web_rate_per_host <= 4:
+        raise ValueError("scan.web_rate_per_host must be 1 to 4 requests per second")
+    if not 1 <= cfg.web_max_requests_per_host <= 500:
+        raise ValueError("scan.web_max_requests_per_host must be 1 to 500")
     if "checks_dir" in scan:
         cfg.checks_dir = Path(scan["checks_dir"])
     if "nmap" in scan:

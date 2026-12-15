@@ -1,0 +1,41 @@
+{
+  "check": "admin-adminer",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/adminer.php",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>Adminer</title><p>Database</p></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "high",
+          "path": "/adminer.php"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/adminer.php",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>Adminer</title><input type='password' name='auth[password]'></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

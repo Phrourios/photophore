@@ -53,6 +53,9 @@ EVENT_KINDS: tuple[str, ...] = (
 # Fleet lane (additive, 2026-12-14).
 FLEET_EVENT_KINDS = ("node.heartbeat",)
 EVENT_KINDS = EVENT_KINDS + FLEET_EVENT_KINDS
+# Web exposure lane (additive, 2026-12-15): read-only GET proofs from the scanner.
+WEB_EVENT_KINDS = ("web.exposure",)
+EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS
 # A node row is made by the join route, never by the Sensors form, so the
 # kind is not in SENSOR_KINDS.
 NODE_SENSOR_KIND = "node"
@@ -77,7 +80,7 @@ ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
-    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
+    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
     "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),

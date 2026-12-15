@@ -10,6 +10,7 @@ from . import native, nmapscan, signing, tlsclient
 from .checks import Checker, load_checks
 from .probe import Prober
 from .state import State, changes, snapshot, tool_diff
+from .webchecks import WebChecker, load_web_checks
 
 PUSH_BATCH = 200
 MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
@@ -97,10 +98,42 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
             found = checker.inspect(ip, port, p.tunnel)
             if found:
                 ai[found.key()] = found
+    web_findings = 0
+    web_services = 0
+    if getattr(cfg, "web_checks", True):
+        web_checker = WebChecker(
+            prober, load_web_checks(cfg.checks_dir), scope=cfg.scope,
+            opt_out=getattr(cfg, "web_opt_out", []),
+            rate_per_host=getattr(cfg, "web_rate_per_host", 4),
+            max_requests_per_host=getattr(cfg, "web_max_requests_per_host", 60),
+            throttle=getattr(prober, "_opener", None) is None,
+        )
+        for ip, host in sorted(hosts.items()):
+            for port in sorted(host.ports):
+                p = host.ports[port]
+                if not cfg.scope.may_probe(ip, port):
+                    continue
+                if not ("http" in p.service or port in cfg.extra_ports or p.tunnel == "ssl"):
+                    continue
+                tls = None
+                if native_details:
+                    tls = native_details.get(ip, {}).get("ports", {}).get(str(port), {}).get("tls")
+                found_web = web_checker.inspect(ip, port, p.tunnel, tls=tls)
+                if not found_web:
+                    continue
+                web_services += 1
+                if found_web.product:
+                    p.product = found_web.product[:120]
+                    p.version = found_web.version[:120]
+                for wf in found_web.findings:
+                    web_findings += 1
+                    ev("web.exposure", wf.severity, f"{ip}:{port}", wf.summary,
+                       {"code": wf.code, "path": wf.path, "url_path": wf.path,
+                        "evidence": wf.evidence, "severity": wf.severity, "fix": wf.fix})
     ev("scan.run", "info", f"{len(hosts)} hosts", f"AI service checks: {len(ai)} services",
        {"target": f"{len(hosts)} hosts", "ports": "http-like and AI ports", "check": "ai-services",
         "started_at": ai_start, "ended_at": now_iso(), "result_count": len(ai), "http_requests": prober.requests,
-        "engine": engine})
+        "web_findings": web_findings, "web_services": web_services, "engine": engine})
 
     snap = snapshot(hosts, ai)
     if native_details:

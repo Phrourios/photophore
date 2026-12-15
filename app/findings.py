@@ -38,6 +38,21 @@ FIXES = {
     ("scan.diff", "model-digest-changed"): "Re-download the model from a source you trust and compare the digest. A tag can be moved.",
     ("vuln.match", "vuln"): "Update the package to a version the advisory does not list, then restart the service.",
     ("pot.hit", "pot-hit"): "Keep the decoy on its own network and review the captured request. Do not follow any address in it.",
+    ("web.exposure", "git-exposed"): "Block /.git at the web server and remove the Git directory from the served root.",
+    ("web.exposure", "env-exposed"): "Block dotfiles at the web server and keep .env outside the served root.",
+    ("web.exposure", "backup-exposed"): "Remove backup and dump files from the web root and block their extensions.",
+    ("web.exposure", "directory-listing"): "Disable directory listing (autoindex off) in the web server.",
+    ("web.exposure", "admin-no-auth"): "Require authentication on the admin interface and restrict it to localhost.",
+    ("web.exposure", "api-spec"): "Restrict the API specification to trusted networks if clients do not need it.",
+    ("web.exposure", "actuator-exposed"): "Expose only /actuator/health or require authentication on actuator endpoints.",
+    ("web.exposure", "django-debug"): "Set DEBUG = False and review error pages for leaked settings.",
+    ("web.exposure", "phpinfo-exposed"): "Remove the phpinfo page from the web root.",
+    ("web.exposure", "werkzeug-debugger"): "Turn off the Werkzeug debugger and run the app behind a production server.",
+    ("web.exposure", "cors-credentials"): "Replace the reflected origin with an explicit allowlist and disable credentialed cross-origin requests.",
+    ("web.exposure", "missing-hsts"): "Send Strict-Transport-Security on HTTPS responses with a 6-month max-age.",
+    ("web.exposure", "missing-frame-csp"): "Send X-Frame-Options and a Content-Security-Policy with frame-ancestors on the login page.",
+    ("web.exposure", "tls-expired"): "Replace the expired certificate with a valid one.",
+    ("web.exposure", "tls-self-signed"): "Use a certificate from a trusted CA for clients that verify certificates.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -216,7 +231,7 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 1
+RULES_VERSION = 2
 
 
 def _watermark(conn) -> int:
@@ -272,7 +287,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -322,6 +337,16 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             title = row["summary"] or f"{service} needs attention"
             wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
                     fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
+        if kind == "web.exposure":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = row["summary"] or "Web exposure"
+            fix = _clean(data.get("fix")) or fix_for("web.exposure", code)
+            wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
+                    fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "host.exposure":

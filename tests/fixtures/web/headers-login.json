@@ -1,0 +1,45 @@
+{
+  "check": "headers-login",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/login",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><form><input type=\"text\" name=\"user\"><input type=\"password\" name=\"pw\"></form></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "missing-frame-csp",
+          "severity": "low",
+          "path": "/login"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/login",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><form><input type=\"text\" name=\"user\"><input type=\"password\" name=\"pw\"></form></html>",
+        "headers": {
+          "x-frame-options": "DENY",
+          "content-security-policy": "frame-ancestors 'self'"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}
