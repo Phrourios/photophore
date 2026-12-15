@@ -111,3 +111,38 @@ def test_findings_carry_confidence_and_coverage(admin_client):
     assert rows["scan.diff"]["coverage"] == "derived"
     assert findings.dimensions("unknown.kind") == {
         "confidence": "possible", "coverage": "unverified"}
+
+
+def test_tls_finding_resolves_after_renewal(admin_client, tmp_path, monkeypatch):
+    directory = tmp_path / "tls"
+    tls.init_ca(directory)
+    key, cert = tls.issue_server(directory, "hub", dns_names=["hub.local"], days=10)
+    monkeypatch.setenv("PHOTOPHORE_TLS_CERT", str(cert))
+    monkeypatch.setenv("PHOTOPHORE_TLS_KEY", str(key))
+    conn = dbmod.get_conn()
+    findings.derive(conn)
+    assert len(_findings(conn)) == 1
+    assert _findings(conn)[0]["state"] == "open"
+    tls.issue_server(directory, "hub", dns_names=["hub.local"], days=90, force=True)
+    findings.derive(conn)
+    assert [r for r in _findings(conn) if r["state"] == "open"] == []
+    assert _findings(conn)[0]["state"] == "resolved"
+
+
+def test_tls_expiring_to_expired_leaves_one_open_finding(admin_client, tmp_path, monkeypatch):
+    directory = tmp_path / "tls"
+    tls.init_ca(directory)
+    key, cert = tls.issue_server(directory, "hub", dns_names=["hub.local"], days=10)
+    monkeypatch.setenv("PHOTOPHORE_TLS_CERT", str(cert))
+    monkeypatch.setenv("PHOTOPHORE_TLS_KEY", str(key))
+    conn = dbmod.get_conn()
+    findings.derive(conn)
+    assert [(r["state"], r["severity"]) for r in _findings(conn)] == [("open", "medium")]
+    later = datetime.now(timezone.utc) + timedelta(days=15)
+    monkeypatch.setattr(certcheck, "_now", lambda: later)
+    findings.derive(conn)
+    rows = _findings(conn)
+    open_rows = [r for r in rows if r["state"] == "open"]
+    assert len(open_rows) == 1 and open_rows[0]["severity"] == "high"
+    assert "expired on" in open_rows[0]["title"]
+    assert any(r["state"] == "resolved" and "expires on" in r["title"] for r in rows)

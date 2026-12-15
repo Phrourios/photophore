@@ -487,3 +487,17 @@ def test_new_hub_with_fresh_events_still_learns(admin_client, monkeypatch):
         "raw_services": "8080\thttp\tnginx\t1.25"})
     monkeypatch.setattr(learning, "_CLOCK", lambda: time.time() + 600)
     assert learning.state(conn)["mode"] == learning.MODE_LEARNING
+
+
+def test_upgrade_first_derive_classifies_alerts_in_production(admin_client, monkeypatch):
+    import time
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "sensor.health", "info", "scanner-1", "run finished", {})
+    monkeypatch.setattr(learning, "_CLOCK", lambda: time.time() + 3 * DAY)
+    add(conn, scanner, "web.exposure", "high", "192.168.1.10:8080",
+        "Admin interface has no authentication", {"code": "admin-no-auth"})
+    findings.derive(conn)
+    assert learning.mode_of(conn) == learning.MODE_PRODUCTION
+    rows = [r for r in alert_rows(conn) if r["kind"] == "web.exposure"]
+    assert all(r["delivery"] != learning.MODE_LEARNING for r in rows)

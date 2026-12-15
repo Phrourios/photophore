@@ -107,6 +107,7 @@
 {% if findings %}
 <div class="section-head">
   <h2>Latest findings</h2>
+  {% if finding_sev.high %}<a class="quiet-link" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high</a>{% endif %}
   <a class="quiet-link" href="/findings">All findings</a>
 </div>
 <div class="queue">

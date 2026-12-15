@@ -253,8 +253,11 @@ def dashboard(request: Request):
         overview = store.overview(conn)
         findings_mod.derive(conn)
         findings = findings_mod.list_findings(conn, state=findings_mod.STATE_OPEN)
-        for f in findings:
-            finding_sev[f["severity"]] = finding_sev.get(f["severity"], 0) + 1
+        for row in conn.execute(
+            "SELECT severity, COUNT(*) AS n FROM findings WHERE state=? GROUP BY severity",
+            (findings_mod.STATE_OPEN,),
+        ):
+            finding_sev[row["severity"]] = row["n"]
         truths = _truths(conn)
     return TEMPLATES.TemplateResponse(
         request,

@@ -37,6 +37,7 @@ _CONFIDENCE_BY_KIND = {
     "pot.hit": "confirmed",
     "vuln.validated": "confirmed",
     "hub.tls": "confirmed",
+    "hv.posture": "confirmed",
     "scan.diff": "likely",
     "vuln.match": "likely",
     "ext": "likely",
@@ -48,6 +49,7 @@ _COVERAGE_BY_KIND = {
     "pot.hit": "direct",
     "vuln.validated": "direct",
     "hub.tls": "direct",
+    "hv.posture": "direct",
     "scan.diff": "derived",
     "vuln.match": "derived",
     "ext": "unverified",
@@ -326,6 +328,12 @@ RULES_SETTING = "findings.rules_version"
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
 RULES_VERSION = 4  # 4: hv.posture (2026-12-15)
+# Event kinds derive() folds into findings. The MCP pending_events count
+# reads this same tuple so it cannot drift from the query.
+DERIVE_EVENT_KINDS = (
+    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
+    "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls", "hv.posture",
+)
 # Kinds that rank above another kind at the same severity. A validated
 # external proof outranks a version-only match on the same asset.
 KIND_RANK = {"vuln.validated": 1}
@@ -376,6 +384,10 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     from . import certcheck
 
     certcheck.check(conn)
+    # Settle the learning state before any upsert writes an alert. An
+    # upgraded hub must start in production before the first batch is
+    # classified, not after it.
+    learning.state(conn)
     if _stored_rules(conn) is None:
         _set_rules(conn)
     elif rules_stale(conn) and not force:
@@ -385,11 +397,11 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         counts["stale"] = True
         return counts
     last = _watermark(conn)
+    kinds = ",".join("?" * len(DERIVE_EVENT_KINDS))
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls','hv.posture') "
-        "ORDER BY id",
-        (store.SITE_ID, last),
+        f"WHERE site_id=? AND id>? AND kind IN ({kinds}) ORDER BY id",
+        (store.SITE_ID, last, *DERIVE_EVENT_KINDS),
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
     decoys = _decoy_hosts(conn)
@@ -533,6 +545,10 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             code = _clean(data.get("code"))
             if not code:
                 continue
+            if data.get("clear"):
+                wrote_outbox = _resolve(conn, target, code, pk, ts,
+                                        kinds=("hub.tls",), emit=emit) or wrote_outbox
+                continue
             title = row["summary"] or "Hub TLS certificate"
             wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
                     fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
@@ -582,7 +598,16 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
-    sql += " LIMIT 500"
+    sev_case = " ".join(f"WHEN '{sev}' THEN {RANK[sev]}" for sev in SEVERITIES)
+    conf_case = " ".join(
+        f"WHEN '{kind}' THEN {CONFIDENCE_RANK[conf]}"
+        for kind, conf in _CONFIDENCE_BY_KIND.items())
+    kind_case = " ".join(f"WHEN '{kind}' THEN {rank}" for kind, rank in KIND_RANK.items())
+    sql += (
+        f" ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
+        f" CASE kind {conf_case} ELSE 0 END DESC,"
+        f" CASE kind {kind_case} ELSE 0 END DESC,"
+        " last_seen DESC LIMIT 500")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     marks = learning.learned_keys(conn)
     for row in rows:

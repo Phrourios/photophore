@@ -184,3 +184,23 @@ def test_audit_jsonl_has_required_fields_and_mode(tool_hub):
     assert row["row_count"] == 3
     assert row["bytes_returned"] == len(result["content"][0]["text"].encode("utf-8"))
     assert row["is_error"] is False
+
+
+@pytest.mark.parametrize("kind,data", [
+    ("web.exposure", {"code": "admin-no-auth"}),
+    ("vuln.validated", {"cve": "CVE-2026-0001", "severity": "low"}),
+    ("hv.posture", {"code": "nic-firewall-off"}),
+])
+def test_pending_events_counts_every_kind_that_derive_folds(tool_hub, kind, data):
+    from app import findings
+
+    conn, _ = tool_hub
+    conn.execute(
+        "INSERT INTO events (site_id, sensor_pk, event_id, ts, received_at, kind, severity, "
+        "target, summary, data) VALUES (1, 1, ?, '2026-12-12T17:00:00Z', "
+        "'2026-12-12T17:00:01Z', ?, 'high', '192.168.1.20:8080', 'new', ?)",
+        (f"ev-{kind}", kind, json.dumps(data)))
+    conn.commit()
+    assert tools._pending_events(conn) == 1
+    findings.derive(conn)
+    assert tools._pending_events(conn) == 0

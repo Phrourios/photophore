@@ -49,7 +49,7 @@ MAX_IMPORTED_KEYS = 500
 MAX_OUT_OF_SCOPE_LIST = 20
 MAX_TARGETS = 2000
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
-_TARGET_FILE_RE = re.compile(r"^targets-[0-9a-f]{6,64}\.(txt|json)$")
+_TARGET_FILE_RE = re.compile(r"^targets-(?:none|[0-9a-f]{6,64})\.(txt|json)$")
 TARGETS_SCHEMA = "photophore.strix-targets"
 TARGETS_VERSION = "1.0"
 

@@ -665,10 +665,10 @@ def _pending_events(conn) -> int:
         mark = int(row[0]) if row else 0
     except (TypeError, ValueError):
         mark = 0
+    kinds = ",".join("?" * len(fmod.DERIVE_EVENT_KINDS))
     return int(conn.execute(
-        "SELECT COUNT(*) FROM events WHERE id>? AND kind IN "
-        "('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls')",
-        (mark,)).fetchone()[0])
+        f"SELECT COUNT(*) FROM events WHERE id>? AND kind IN ({kinds})",  # noqa: S608 - placeholders only
+        (mark, *fmod.DERIVE_EVENT_KINDS)).fetchone()[0])
 
 
 FINDINGS_NOT_CHECKED = [

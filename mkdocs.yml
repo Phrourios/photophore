@@ -65,12 +65,7 @@ markdown_extensions:
       permalink: true
       title: On this page
 
-# Some existing pages link to repository files outside docs_dir (sensors,/READMEs).
-# tests/test_docs_links.py checks every relative link against the repository,
-# so the MkDocs link warning is ignored and --strict stays useful for the rest.
 validation:
-  links:
-    not_found: ignore
   nav:
     omitted_files: info
 

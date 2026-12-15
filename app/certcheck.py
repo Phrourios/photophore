@@ -3,7 +3,8 @@
 The check runs at the start of findings.derive(), so every ingest and admin
 page load keeps it current. It reads only the paths in PHOTOPHORE_TLS_CERT
 and the local CA file ca.crt.pem in the same directory. It records a
-hub.tls event only when the condition changes, so a quiet day writes no rows.
+hub.tls event only when conditions change, and a clear event when a
+condition disappears, so a quiet day writes no rows.
 
 Conditions:
 
@@ -147,16 +148,30 @@ def check(conn, environ=None, now: datetime | None = None) -> int:
     row = conn.execute("SELECT value FROM settings WHERE key=?", (STATE_KEY,)).fetchone()
     if row is not None and row["value"] == marker:
         return 0
+    previous: list[tuple[str, str]] = []
+    if row is not None:
+        try:
+            parsed = json.loads(row["value"])
+        except (TypeError, ValueError):
+            parsed = []
+        if isinstance(parsed, list):
+            for entry in parsed:
+                if isinstance(entry, list) and len(entry) >= 2:
+                    previous.append((str(entry[0]), str(entry[1])))
     conn.execute(
         "INSERT INTO settings (key, value) VALUES (?,?) "
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         (STATE_KEY, marker),
     )
     conn.commit()
-    if not conditions:
+    current_keys = {(c["code"], c["target"]) for c in conditions}
+    clears = [key for key in previous if key not in current_keys]
+    if not conditions and not clears:
         return 0
-    items = [(KIND, c["severity"], c["target"], c["summary"][:200], c["data"])
-             for c in conditions]
+    items = [(KIND, "info", t, f"Hub TLS condition cleared: {code}",
+              {"code": code, "clear": True}) for code, t in clears]
+    items += [(KIND, c["severity"], c["target"], c["summary"][:200], c["data"])
+              for c in conditions]
     import uuid
 
     sensor = store.integration_sensor(conn, INTEGRATION_NAME)
@@ -166,4 +181,4 @@ def check(conn, environ=None, now: datetime | None = None) -> int:
               for k, sev, t, summ, d in items]
     store.ingest_batch(conn, sensor, events,
                        kinds=store.EVENT_KINDS + store.INTEGRATION_EVENT_KINDS + store.HUB_EVENT_KINDS)
-    return len(conditions)
+    return len(items)
