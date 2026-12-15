@@ -33,6 +33,12 @@ IP_MAX = 64
 # The action names the hub writes. A convention, not a constraint: record()
 # accepts any action string, but every route uses one of these.
 ACTIONS = (
+    "learning.extended",
+    "learning.ended_early",
+    "learning.length_changed",
+    "learning.relearn_started",
+    "learning.decision",
+    "learning.production_started",
     "login.success",
     "login.failed",
     "login.locked",

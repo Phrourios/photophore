@@ -459,3 +459,31 @@ def test_new_finding_in_production_is_a_trigger(admin_client, monkeypatch):
         ts=iso(clock["now"] + 60))
     findings.derive(conn)
     assert len(alert_rows(conn)) == before + 1
+
+
+def test_upgraded_hub_starts_in_production_not_learning(admin_client, monkeypatch):
+    # A hub that already holds day-old data is an upgrade. Learning would
+    # silently stop the alerts it sent before the upgrade (review 2026-12-15).
+    import time
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "scan.host", "info", "192.168.1.10", "host up", {
+        "mac": "aa:bb:cc:dd:ee:01", "ports": [8080], "ai_ports": [],
+        "raw_services": "8080\thttp\tnginx\t1.25"})
+    clock = {"now": time.time() + 2 * DAY}
+    monkeypatch.setattr(learning, "_CLOCK", lambda: clock["now"])
+    st = learning.state(conn)
+    assert st["mode"] == learning.MODE_PRODUCTION
+    rows = conn.execute("SELECT actor, action FROM audit_log WHERE action LIKE 'learning.%'").fetchall()
+    assert [(r["actor"], r["action"]) for r in rows] == [("system (upgrade)", "learning.production_started")]
+
+
+def test_new_hub_with_fresh_events_still_learns(admin_client, monkeypatch):
+    import time
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "scan.host", "info", "192.168.1.10", "host up", {
+        "mac": "aa:bb:cc:dd:ee:01", "ports": [8080], "ai_ports": [],
+        "raw_services": "8080\thttp\tnginx\t1.25"})
+    monkeypatch.setattr(learning, "_CLOCK", lambda: time.time() + 600)
+    assert learning.state(conn)["mode"] == learning.MODE_LEARNING

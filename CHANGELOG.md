@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Learning mode: a hub that upgrades with data older than 24 hours starts in production with a
+  baseline of its existing data, so an upgrade never silently stops its alerts.
+
 ### Fixed
 - New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
   Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now

@@ -284,9 +284,32 @@ def _max_event_id(conn) -> int:
     return int(row[0] or 0) if row else 0
 
 
+UPGRADE_AGE_S = 86400
+
+
+def _oldest_event(conn) -> float | None:
+    row = conn.execute("SELECT MIN(received_at) FROM events").fetchone()
+    return _parse_iso(row[0]) if row and row[0] else None
+
+
 def _ensure(conn, now: float) -> None:
     mode = _get(conn, SET_MODE)
     if mode in MODES and _get(conn, SET_START) and _get(conn, SET_END):
+        return
+    oldest = _oldest_event(conn)
+    if mode is None and oldest is not None and now - oldest > UPGRADE_AGE_S:
+        # An upgrade, not a new install: the hub already alerted on this data.
+        # Starting it in learning would silently stop its alerts. It goes to
+        # production with a baseline of everything it has seen, and the admin
+        # can start a learning period from Settings.
+        _put(conn, SET_MODE, MODE_LEARNING)
+        _put(conn, SET_START, _iso(oldest))
+        _put(conn, SET_END, _iso(now))
+        _put(conn, SET_DAYS, str(_configured_days(conn)))
+        _put(conn, SET_ENDED_EARLY, "1")
+        _put(conn, SET_WATERMARK, "0")
+        conn.commit()
+        start_production(conn, "system (upgrade)", now)
         return
     days = _configured_days(conn)
     start = _parse_iso(_get(conn, SET_START)) or now

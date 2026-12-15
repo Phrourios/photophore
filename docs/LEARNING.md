@@ -27,6 +27,18 @@ the high and medium findings of the period before production starts.
   ready. It does not switch to production until an admin presses
   `Start production`.
 
+## Upgrades
+
+A hub that upgrades to this version with events older than 24 hours does not
+start learning. Learning would quietly stop alerts it sent before the upgrade.
+It starts in production instead, with a baseline built from everything it
+already holds, and the audit log records `learning.production_started` by
+`system (upgrade)`. To learn the network again, use Re-learn in Settings.
+
+A wildcard listener on its own (`0.0.0.0` or `::`) is learnable, not never
+normal: many services bind that way on purpose. An AI endpoint or MCP server
+without auth that the LAN can reach is never normal, whatever it binds to.
+
 ## What it learns
 
 During learning the hub stores every event and finding and shows them on the
