@@ -2437,10 +2437,11 @@ every registered integration and every hypervisor endpoint whose <code>interval_
 has elapsed since its last run. Pass <code>hypervisors</code> to run only the due
 hypervisor endpoints. An admin who presses "Sync now" runs one endpoint at
 once, without waiting for the interval.</p>
-<p>Ledger rows need a real user id. The timer uses the first admin account as
-the actor, or the first user row when no admin exists. The "Sync now" route
-uses the signed-in admin. A sync with no user row in the database reports an
-error instead of writing an orphan ledger row.</p>
+<p>Ledger rows need a real user id. The timer acts as the reserved user
+<code>@system</code>, which the hub creates on first use. It cannot sign in: its name
+fails the username pattern and it has no password hash. Timer rows in the
+egress ledger therefore show <code>@system</code>, never a person. The "Sync now" route
+uses the signed-in admin.</p>
 <h2 id="proxmox-ve">Proxmox VE<a class="headerlink" href="#proxmox-ve" title="Permanent link">&para;</a></h2>
 <p>Privileges were checked against the Proxmox VE API viewer on 2026-12-15 and
 <code>pveum(1)</code> (<code>https://pve.proxmox.com/pve-docs/pveum.1.html</code>) the same day.</p>

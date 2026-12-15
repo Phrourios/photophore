@@ -14,7 +14,7 @@ def test_hardware_marks_disk_protection_as_planned():
 
 
 def test_stated_test_count_is_current():
-    stale = ("1122", "1289", "1307", "1308", "1443")
+    stale = ("1122", "1289", "1307", "1308", "1443", "1450")
     files = [
         ROOT / "README.md",
         ROOT / "docs" / "HARDWARE.md",

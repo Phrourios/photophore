@@ -12,7 +12,7 @@
     "hub_memory": "41 MB",
     "soak_memory": "179 MB",
     "seeded": "6 of 6",
-    "tests": "1450",
+    "tests": "1452",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -226,7 +226,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1450",
+      "value": "1452",
       "label": "tests in the suite"
     }
   ],
