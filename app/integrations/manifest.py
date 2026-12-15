@@ -6,7 +6,7 @@ both built-ins with the same fields an external connector uses.
 """
 from __future__ import annotations
 
-from ..version import VERSION
+from ..version import RELEASE
 
 # Events each first-party integration can write through platform_store.
 EVENTS = {
@@ -40,12 +40,12 @@ def describe(name: str) -> dict:
         "manifest_version": 1,
         "id": name,
         "name": module.TITLE,
-        "version": VERSION,
+        "version": RELEASE,
         "api": "integration.v1",
         "execution": "in-process",
         "sensor_kind": "integration",
         "events": list(EVENTS.get(name, ())),
-        "requires_hub": f">={VERSION}",
+        "requires_hub": f">={RELEASE}",
         "description": module.DESCRIPTION,
         # Each integration module states its own terms (PhrourRepograph is proprietary).
         "license": module.LICENSE,

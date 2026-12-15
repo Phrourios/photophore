@@ -10,9 +10,9 @@
   "product_line": "Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.",
   "metrics": {
     "hub_memory": "41 MB",
-    "soak_memory": "179 MB",
+    "soak_memory": "soak running",
     "seeded": "6 of 6",
-    "tests": "1452",
+    "tests": "1457",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -126,7 +126,7 @@
     "MSPs"
   ],
   "sizing": {
-    "anchor": "Measured 2026-12-15: the soak hub on a Debian 13 LXC with 2 cores and a 1 GB limit used 179 MB RAM with 3 sensors on day 1. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
+    "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-15 on a Debian 13 LXC with 2 cores and a 1 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
     "rows": [
       {
         "name": "Standalone",
@@ -134,7 +134,7 @@
         "ram": "1 GB",
         "disk": "8 GB",
         "retention": "180 days, 2 GB cap (planned)",
-        "note": "Measured hub 179 MB with 3 sensors on day 1"
+        "note": "Measured numbers publish after the 7-day soak; hub idle 41 MB in 0.3.0"
       },
       {
         "name": "Hub, 1 to 10 sources",
@@ -214,8 +214,8 @@
   },
   "proof": [
     {
-      "value": "179 MB",
-      "label": "soak hub RAM, 3 sensors, day 1"
+      "value": "7 days",
+      "label": "soak of 0.4.0rc1 running, numbers after it passes"
     },
     {
       "value": "41 MB",
@@ -226,7 +226,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1452",
+      "value": "1457",
       "label": "tests in the suite"
     }
   ],

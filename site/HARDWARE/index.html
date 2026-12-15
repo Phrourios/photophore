@@ -2260,13 +2260,14 @@ to the hub: sensors, code nodes and integrations. Storage retention comes
 from <a href="../STORAGE/">Storage design</a>.</p>
 <h2 id="measured-anchors-2026-12-15">Measured anchors (2026-12-15)<a class="headerlink" href="#measured-anchors-2026-12-15" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Soak hub: Debian 13 LXC with 2 cores and a 1 GB limit. Day 1 used
-  179 MB RAM with 3 sensors sending.</li>
+<li>Soak hub: Debian 13 LXC with 2 cores and a 1 GB limit, 3 sensors. The
+  7-day soak of 0.4.0rc1 started 2026-12-15; its numbers go here when it
+  passes. Day-1 numbers are not published.</li>
 <li>Scanner sensor and honeypot sensor: each run in its own 1-core,
   256 MB LXC. The scanner unit sets <code>MemoryMax=256M</code> and <code>CPUQuota=50%</code>.</li>
 <li>Appliance LXC validation (2026-12-12): 1 core, 512 MB, 4 GB disk. Hub
   used 41 MB, the whole container 89 MB, with no sensors.</li>
-<li>Test suite: 1452 tests, collected 2026-12-15. The full run is recorded
+<li>Test suite: 1457 tests, collected 2026-12-15. The full run is recorded
   in the project checks.</li>
 </ul>
 <p>These are the only measured numbers on this page. Every other row is an
@@ -2293,7 +2294,7 @@ hub. <strong>Estimate</strong> is a planning figure that no load test has checke
 <td>1 GB</td>
 <td>8 GB</td>
 <td>180 days, 2 GB cap (planned)</td>
-<td>Measured: hub 179 MB with 3 sensors, day 1, in a 2-core, 1 GB LXC</td>
+<td>Soak running; hub idle 41 MB measured in 0.3.0</td>
 <td>Home lab and first install</td>
 </tr>
 <tr>
