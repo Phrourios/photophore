@@ -33,6 +33,8 @@ def hub(tmp_path, monkeypatch):
     dbmod._local = threading.local()
     dbmod.init_schema()
     conn = dbmod.get_conn()
+    # A real hub makes server_secret on its first run; the cloud profile keys on it.
+    conn.execute("INSERT INTO settings (key, value) VALUES ('server_secret', 'test-wrapped-secret')")
     conn.execute(
         "INSERT INTO sensors (site_id, name, kind, label, interval_s, created_at) "
         "VALUES (1, 'scanner-1', 'scanner', 'lab scanner', 900, '2026-12-12T00:00:00Z')")
@@ -231,3 +233,19 @@ def test_cli_profile_flag_selects_observer_at_start(hub):
     assert doc["profile"] == "observer" and doc["findings"] == []
     audit = json.loads((data / tools.AUDIT_FILENAME).read_text().splitlines()[-1])
     assert audit["profile"] == "observer" and audit["tool"] == "list_findings"
+
+
+def test_cloud_profile_refuses_without_a_key(monkeypatch):
+    monkeypatch.delenv(mcp_profiles.PSEUDONYM_ENV, raising=False)
+    with pytest.raises(LookupError):
+        mcp_profiles.pseudonym_key(None)
+    result = {"structuredContent": {"items": [{"target": "192.168.1.20"}]}, "isError": False}
+    out = mcp_profiles.apply_profile("cloud-need-to-know", "list_findings", result, conn=None)
+    assert out["isError"] is True
+    assert "192.168.1.20" not in json.dumps(out)
+
+
+def test_redaction_covers_dict_keys():
+    out = mcp_profiles.redact_payload({"192.168.1.20": {"host": "nas.lan"}}, b"k" * 32)
+    text = json.dumps(out)
+    assert "192.168.1.20" not in text and "nas.lan" not in text

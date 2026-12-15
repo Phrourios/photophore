@@ -79,7 +79,11 @@ def pseudonym_key(conn: sqlite3.Connection | None = None) -> bytes:
     """The server-side HMAC key. Never taken from the client.
 
     Order: env PHOTOPHORE_MCP_PSEUDONYM_KEY, setting mcp.pseudonym_key,
-    setting server_secret, then a fixed development fallback when none exists.
+    setting server_secret (random, made on the hub's first run).
+
+    There is no fixed fallback: with a known key, anyone could reverse a
+    pseudonym by hashing every private address. No key raises, and the
+    cloud profile then refuses the call.
     """
     env = os.environ.get(PSEUDONYM_ENV, "").strip()
     if env:
@@ -94,7 +98,7 @@ def pseudonym_key(conn: sqlite3.Connection | None = None) -> bytes:
                 value = row[0] if not hasattr(row, "keys") else row["value"]
                 if value:
                     return f"{key}:{value}".encode("utf-8")
-    return b"photophore-mcp-pseudonym-fallback"
+    raise LookupError("no pseudonym key: set PHOTOPHORE_MCP_PSEUDONYM_KEY or start the hub once")
 
 
 def _pseudonym(kind: str, value: str, key: bytes) -> str:
@@ -153,7 +157,9 @@ def redact_payload(value: Any, key: bytes) -> Any:
     if isinstance(value, list):
         return [redact_payload(item, key) for item in value]
     if isinstance(value, dict):
-        return {k: redact_payload(v, key) for k, v in value.items()}
+        # Keys too: a map keyed by host or address would leak it.
+        return {redact_text(k, key) if isinstance(k, str) else k: redact_payload(v, key)
+                for k, v in value.items()}
     return value
 
 
@@ -314,7 +320,16 @@ def apply_profile(profile: str, tool: str, result: dict, conn: sqlite3.Connectio
     payload = result.get("structuredContent") if isinstance(result, dict) else {}
     if not isinstance(payload, dict):
         payload = {"error": "the tool returned no payload"}
-    hmac_key = key if key is not None else pseudonym_key(conn)
+    if key is not None:
+        hmac_key = key
+    elif profile == "observer":
+        hmac_key = b""  # observer returns counts only and never pseudonymizes
+    else:
+        try:
+            hmac_key = pseudonym_key(conn)
+        except LookupError as exc:
+            return toolsmod.wrap_payload({"error": str(exc), "profile": profile},
+                                         is_error=True, tool=tool)
 
     if result.get("isError"):
         out = dict(payload)
