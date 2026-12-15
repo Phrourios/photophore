@@ -12,6 +12,9 @@ and top findings) and an advanced view (full table and raw events).
 """
 from __future__ import annotations
 
+import time
+from datetime import datetime
+
 from .. import platform_store as store
 from . import common
 from . import config
@@ -37,9 +40,31 @@ def endpoints(path: str | None = None) -> tuple[list[Endpoint], list[str]]:
     return load_all(path)
 
 
-def sync_endpoint(conn, endpoint: Endpoint, user_id: int = 0, **kwargs) -> dict:
+def resolve_actor(conn, user_id: int | None = None) -> int:
+    """A real user id for ledger rows: the given user, else the first admin.
+
+    Falls back to the first user row when no admin exists. Returns 0 only
+    when the database has no users, so the sync reports that error visibly.
+    """
+    if user_id is not None:
+        try:
+            wanted = int(user_id)
+        except (TypeError, ValueError):
+            wanted = 0
+        if wanted > 0 and conn.execute(
+                "SELECT 1 FROM users WHERE id=?", (wanted,)).fetchone():
+            return wanted
+    row = conn.execute(
+        "SELECT id FROM users WHERE is_admin=1 ORDER BY id LIMIT 1").fetchone()
+    if row is None:
+        row = conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
+    return int(row["id"]) if row else 0
+
+
+def sync_endpoint(conn, endpoint: Endpoint, user_id: int | None = None, **kwargs) -> dict:
+    actor = resolve_actor(conn, user_id)
     adapter = ADAPTERS[endpoint.kind]
-    return adapter.sync(conn, endpoint, user_id, **kwargs)
+    return adapter.sync(conn, endpoint, actor, **kwargs)
 
 
 def derive_findings(conn) -> str | None:
@@ -52,15 +77,48 @@ def derive_findings(conn) -> str | None:
     return None
 
 
-def sync_all(conn, user_id: int = 0, path: str | None = None, **kwargs) -> dict:
+def sync_all(conn, user_id: int | None = None, path: str | None = None, **kwargs) -> dict:
     eps, errors = endpoints(path)
+    actor = resolve_actor(conn, user_id)
     out = {}
     for ep in eps:
-        out[ep.label] = sync_endpoint(conn, ep, user_id, **kwargs)
+        out[ep.label] = sync_endpoint(conn, ep, actor, **kwargs)
     result = {"endpoints": out, "errors": errors}
     derive_error = derive_findings(conn)
     if derive_error:
         result["derive_error"] = derive_error
+    return result
+
+
+def _ended_epoch(value) -> float | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def sync_due(conn, user_id: int | None = None, path: str | None = None,
+             now: float | None = None, **kwargs) -> dict:
+    """Sync only the endpoints whose interval_s has elapsed since the last run."""
+    eps, errors = endpoints(path)
+    now_ts = time.time() if now is None else float(now)
+    actor = resolve_actor(conn, user_id)
+    out = {}
+    skipped = []
+    for ep in eps:
+        run = _last_run(conn, ep)
+        ended = _ended_epoch(run.get("ended_at")) if run else None
+        if ended is not None and now_ts - ended < ep.interval_s:
+            skipped.append(ep.label)
+            continue
+        out[ep.label] = sync_endpoint(conn, ep, actor, **kwargs)
+    result = {"endpoints": out, "errors": errors, "skipped": skipped}
+    if out:
+        derive_error = derive_findings(conn)
+        if derive_error:
+            result["derive_error"] = derive_error
     return result
 
 
@@ -159,6 +217,7 @@ def raw_events(conn, limit: int = 100) -> list[dict]:
 __all__ = [
     "ADAPTERS", "EVENT_KINDS", "KINDS", "STATUSES", "STATUS_LABELS", "TIERS",
     "Endpoint", "HypervisorConfigError", "endpoints", "load_all", "load_endpoints",
-    "derive_findings", "sync_endpoint", "sync_all", "status", "status_all", "latest_findings",
+    "derive_findings", "resolve_actor", "sync_endpoint", "sync_all", "sync_due",
+    "status", "status_all", "latest_findings",
     "open_finding_count", "raw_events", "common", "config",
 ]

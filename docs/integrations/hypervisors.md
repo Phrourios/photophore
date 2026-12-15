@@ -80,6 +80,20 @@ install -o photophore -g photophore -m 0600 /dev/null /etc/photophore/secrets/pv
 
 Write the value into that file with an editor running as the Photophore user.
 
+## Scheduling and sync actor
+
+The appliance timer `photophore-integrations.timer` runs
+`scripts/run_integrations.py` every hour. With no arguments the script runs
+every registered integration and every hypervisor endpoint whose `interval_s`
+has elapsed since its last run. Pass `hypervisors` to run only the due
+hypervisor endpoints. An admin who presses "Sync now" runs one endpoint at
+once, without waiting for the interval.
+
+Ledger rows need a real user id. The timer uses the first admin account as
+the actor, or the first user row when no admin exists. The "Sync now" route
+uses the signed-in admin. A sync with no user row in the database reports an
+error instead of writing an orphan ledger row.
+
 ## Proxmox VE
 
 Privileges were checked against the Proxmox VE API viewer on 2026-12-15 and

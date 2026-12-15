@@ -657,3 +657,50 @@ def test_hypervisor_sync_derives_findings_in_route_and_sync_all(admin_client, tm
     assert out["endpoints"]["proxmox-pve1"]["status"] == "ok"
     rows = conn.execute("SELECT * FROM findings WHERE kind='hv.posture' AND state='open'").fetchall()
     assert len(rows) == 1 and rows[0]["title"] == "Guest web NIC net0 has firewall=0"
+
+
+def test_hypervisor_timer_script_honours_interval_and_uses_a_real_actor(
+        client, tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+
+    from app import integrations
+
+    conn = dbmod.get_conn()
+    uid = _uid(conn)
+    cfg = pve_config(tmp_path)
+    monkeypatch.setenv("PHOTOPHORE_HYPERVISORS", str(cfg))
+    calls = []
+
+    def fake_proxmox_sync(conn_arg, endpoint, user_id=0, **_kw):
+        calls.append((endpoint.label, user_id))
+        store.record_integration_run(conn_arg, endpoint.label, store.now_iso(), "ok", {})
+        return {"status": "ok"}
+
+    real_proxmox_sync = proxmox.sync
+    monkeypatch.setattr(proxmox, "sync", fake_proxmox_sync)
+    monkeypatch.setattr(integrations, "run", lambda _conn, name: {"status": "ok", "name": name})
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "run_integrations_under_test", root / "scripts" / "run_integrations.py")
+    script = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = script
+    spec.loader.exec_module(script)
+
+    assert script.main([]) == 0
+    assert calls == [("proxmox-pve1", uid)]
+    assert script.main([]) == 0
+    assert calls == [("proxmox-pve1", uid)]
+    conn.execute("UPDATE integration_runs SET ended_at=? WHERE name='proxmox-pve1'",
+                 ("2026-01-01T00:00:00+00:00",))
+    conn.commit()
+    assert script.main([]) == 0
+    assert calls == [("proxmox-pve1", uid), ("proxmox-pve1", uid)]
+    # sync_all with no explicit actor resolves the same real user row
+    monkeypatch.setattr(proxmox, "sync", real_proxmox_sync)
+    seen = []
+    out = hv.sync_all(conn, path=str(cfg),
+                      client_factory=make_factory(PVE_PATHS, seen), sleep=lambda _s: None)
+    assert out["endpoints"]["proxmox-pve1"]["status"] == "ok"
+    rows = conn.execute("SELECT DISTINCT user_id FROM ledger").fetchall()
+    assert [r["user_id"] for r in rows] == [uid]
