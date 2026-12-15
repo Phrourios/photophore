@@ -61,6 +61,7 @@ nav:
       - Home: index.md
       - Quickstart: QUICKSTART.md
       - Platform: PLATFORM.md
+      - Fleet: FLEET.md
       - Why not Security Onion: WHY.md
   - Operate:
       - Deployment plan: DEPLOYMENT.md

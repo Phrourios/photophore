@@ -51,6 +51,10 @@ ACTIONS = (
     "retention.changed",
     "integration.settings_saved",
     "integration.run_started",
+    "fleet.token_created",
+    "fleet.token_revoked",
+    "fleet.node_approved",
+    "fleet.node_revoked",
 )
 
 # Detail keys whose values get masked, so a caller who slips a secret into a

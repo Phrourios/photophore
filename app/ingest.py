@@ -2,9 +2,12 @@
 
 It runs as its own process (scripts/run_ingest.py), apart from the hub UI.
 It shares the database, but no routes, sessions, templates or auth code.
-Two routes exist; every other path is a 404:
+Three routes exist; every other path is a 404:
 
 - POST /ingest/v1/events: one signed batch from one sensor.
+- POST /ingest/v1/join: a fleet node trades a one-time join token for a
+  key. The node stays pending, and its batches are refused, until an admin
+  approves it on the Fleet page (added 2026-12-14).
 - GET /metrics: Prometheus text, behind a bearer token.
 
 It never calls out and never connects to a sensor. See docs/PLATFORM.md.
@@ -75,6 +78,36 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
                   docs_url=None, redoc_url=None, openapi_url=None)
     per_source = TokenBucket(source_rate, source_burst)
     per_sensor = TokenBucket(sensor_rate, sensor_burst)
+    # Join attempts: a few per minute per address, so a token cannot be
+    # guessed online. Tokens carry 192 bits anyway.
+    per_join = TokenBucket(0.05, 5)
+
+    @app.post("/ingest/v1/join")
+    async def join(request: Request):
+        address = request.client.host if request.client else ""
+        if not per_join.allow(address):
+            return JSONResponse({"error": "rate limited"}, status_code=429)
+        try:
+            body = await _read_capped(request, 4096)
+            payload = json.loads(body)
+        except TooLarge:
+            return JSONResponse({"error": "body too large"}, status_code=413)
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse({"error": "body is not JSON"}, status_code=400)
+        if not isinstance(payload, dict):
+            return JSONResponse({"error": "body is not an object"}, status_code=400)
+        conn = dbmod.get_conn()
+        try:
+            result = store.redeem_join_token(
+                conn, payload.get("token"), str(payload.get("name") or ""),
+                payload.get("hostname") or "", address)
+        except ValueError as exc:
+            reason = str(exc)
+            if reason.startswith("name:") or reason == "a sensor with that name exists":
+                # The caller holds a valid token; tell it to pick another name.
+                return JSONResponse({"error": reason}, status_code=409)
+            return _deny()
+        return JSONResponse(result, status_code=201)
 
     @app.post("/ingest/v1/events")
     async def ingest_events(request: Request):
@@ -111,6 +144,9 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
         if not store.use_nonce(conn, sensor["id"], nonce):
             store.record_reject(conn, sensor["id"], "nonce reused")
             return _deny()
+        if sensor["kind"] == store.NODE_SENSOR_KIND and store.node_status(conn, sensor["id"]) != "approved":
+            store.record_reject(conn, sensor["id"], "node is waiting for approval")
+            return _deny(403)
         if not per_sensor.allow(sensor["name"]):
             return JSONResponse({"error": "rate limited"}, status_code=429)
 

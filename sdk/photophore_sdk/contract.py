@@ -33,6 +33,12 @@ TELEMETRY_KINDS_BY_SENSOR = {
 }
 TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
 
+# Fleet lane (additive, 2026-12-14). A node joins with a one-time token
+# (POST /ingest/v1/join) and, once approved, sends heartbeats. The hub gate
+# is FLEET_EVENT_KINDS / KINDS_BY_SENSOR["node"] in app/platform_store.py.
+FLEET_EVENTS = ("node.heartbeat",)
+FLEET_KINDS_BY_SENSOR = {"node": ("node.heartbeat", "sensor.health")}
+
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024
 MAX_BATCH = 500

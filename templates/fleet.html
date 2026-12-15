@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Fleet{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Fleet</h1>
+    <p class="sub">Every sensor, node and integration that reports to this hub. Nodes join with a one-time token and send nothing until you approve them.</p>
+  </div>
+  <nav class="viewswitch" aria-label="View">
+    <a href="/fleet?view=basic"{% if view == 'basic' %} aria-current="page"{% endif %}>Basic</a>
+    <a href="/fleet?view=advanced"{% if view == 'advanced' %} aria-current="page"{% endif %}>Advanced</a>
+  </nav>
+</div>
+
+{% if new_token %}
+<div class="card">
+  <h2>Join token</h2>
+  <p>Give this to the {{ new_token.role }} node now. Photophore keeps only its hash, shows it once, and it works once, within {{ new_token.hours }} hours.</p>
+  <p class="mono">{{ new_token.token }}</p>
+  <p class="muted">On the node, with the SDK installed:</p>
+  <p class="mono">PHOTOPHORE_JOIN_TOKEN=&lt;token&gt; python3 -m photophore_sdk node join --hub https://HUB:{{ ingest_port }} --name NODE-NAME --ca-file ca.crt.pem</p>
+</div>
+{% endif %}
+
+<div class="readout" aria-label="Fleet totals">
+  <div class="readout-cell">
+    <span class="readout-label">Reporting</span>
+    <span class="readout-figure">{{ summary.up }}<span class="readout-of">/{{ summary.total }}</span></span>
+    <span class="readout-note">{{ summary.by_group.sensor }} sensors, {{ summary.by_group.node }} nodes, {{ summary.by_group.integration }} integrations</span>
+  </div>
+  <div class="readout-cell">
+    <span class="readout-label">Waiting for approval</span>
+    <span class="readout-figure{% if summary.pending %} is-live{% endif %}">{{ summary.pending }}</span>
+    <span class="readout-note">{% if summary.pending %}Approve or reject below{% else %}No joins waiting{% endif %}</span>
+  </div>
+  <div class="readout-cell">
+    <span class="readout-label">Quiet or failing</span>
+    <span class="readout-figure{% if summary.stale or summary.error %} is-high{% endif %}">{{ summary.stale + summary.error }}</span>
+    <span class="readout-note">{{ summary.never }} never reported</span>
+  </div>
+</div>
+
+<div class="section-head">
+  <h2>Needs a person</h2>
+</div>
+{% if attention %}
+<div class="queue">
+  {% for a in attention %}
+  {% set m = a.member %}
+  <div class="queue-row">
+    <span class="badge {% if m.state == 'pending' %}pending{% elif m.state in ('error', 'stale') %}error{% else %}warn{% endif %}">{{ m.state }}</span>
+    <span class="queue-target mono">{{ m.name }}</span>
+    <span class="queue-main">{{ m.role }}{% if m.team %}, {{ m.team }}{% endif %}: {{ a.why }}</span>
+    {% if m.group == 'node' and m.state == 'pending' %}
+    <span class="row-actions">
+      <form method="post" action="/fleet/nodes/{{ m.id }}/approve" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Approve</button>
+      </form>
+      <form method="post" action="/fleet/nodes/{{ m.id }}/revoke" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="secondary" type="submit">Reject</button>
+      </form>
+    </span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">Every member is reporting and nothing waits for approval.</div>
+{% endif %}
+
+{% if view == 'basic' %}
+<div class="section-head">
+  <h2>Members</h2>
+  <a class="quiet-link" href="/fleet?view=advanced">Full table</a>
+</div>
+<div class="sensor-chain">
+  {% for m in members if m.state != 'revoked' %}
+  <div class="sensor-cell">
+    <span class="sensor-top">
+      <span class="sensor-name">{{ m.name }}</span>
+      <span class="sensor-state{% if m.state == 'up' %} is-up{% elif m.state in ('stale', 'error', 'pending') %} is-stale{% else %} is-never{% endif %}">{{ m.state }}</span>
+    </span>
+    <span class="sensor-kind">{{ m.group }}, {{ m.role }}{% if m.team %}, {{ m.team }}{% endif %}</span>
+    <span class="sensor-time">{% if m.last_seen %}{{ m.last_seen | age }}{% else %}never seen{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="section-head">
+  <h2>Members</h2>
+</div>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Name</th><th>Group</th><th>Role</th><th>Team</th><th>State</th><th>Last seen</th><th>Host</th><th>Versions</th><th>Sources</th><th>Accepted</th><th>Refused</th><th>Last refusal</th><th></th></tr></thead>
+  <tbody>
+  {% for m in members %}
+  <tr>
+    <td class="mono">{{ m.name }}</td>
+    <td>{{ m.group }}</td>
+    <td>{{ m.role }}</td>
+    <td>{{ m.team }}</td>
+    <td><span class="badge {% if m.state == 'up' %}ok{% elif m.state == 'pending' %}pending{% elif m.state in ('stale', 'error', 'revoked') %}error{% else %}skipped{% endif %}">{{ m.state }}</span></td>
+    <td class="nowrap">{% if m.last_seen %}{{ m.last_seen | age }}{% else %}never{% endif %}</td>
+    <td class="mono">{{ m.hostname }}{% if m.joined_from %} <span class="muted">{{ m.joined_from }}</span>{% endif %}</td>
+    <td class="mono small">{% for k, v in m.versions | dictsort %}{{ k }} {{ v }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+    <td class="mono small">{{ m.sources | join(", ") }}</td>
+    <td class="num">{{ m.accepted }}</td>
+    <td class="num">{{ m.rejected }}</td>
+    <td class="muted small">{% if m.last_error %}{{ m.last_error }} <span class="mono">{{ m.last_error_at }}</span>{% endif %}</td>
+    <td class="row-actions">
+      {% if m.group == 'node' and m.state == 'pending' %}
+      <form method="post" action="/fleet/nodes/{{ m.id }}/approve" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="linkbtn" type="submit">approve</button>
+      </form>
+      {% endif %}
+      {% if m.group == 'node' and m.state != 'revoked' %}
+      <form method="post" action="/fleet/nodes/{{ m.id }}/revoke" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="linkbtn" type="submit">{% if m.state == 'pending' %}reject{% else %}revoke{% endif %}</button>
+      </form>
+      {% elif m.group == 'sensor' %}
+      <a class="quiet-link" href="/sensors">manage</a>
+      {% elif m.group == 'integration' %}
+      <a class="quiet-link" href="/integrations">open</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="section-head">
+  <h2>Join tokens</h2>
+</div>
+{% if tokens %}
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Role</th><th>Team</th><th>Label</th><th>Sources</th><th>Made</th><th>By</th><th>State</th><th>Node</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tokens %}
+  <tr>
+    <td>{{ t.role }}</td>
+    <td>{{ t.team }}</td>
+    <td>{{ t.label }}</td>
+    <td class="mono small">{{ t.sources | join(", ") }}</td>
+    <td class="mono nowrap">{{ t.created_at }}</td>
+    <td>{{ t.created_by }}</td>
+    <td><span class="badge {% if t.state == 'open' %}pending{% elif t.state == 'used' %}ok{% else %}skipped{% endif %}">{{ t.state }}</span></td>
+    <td class="mono">{{ t.node_name or "" }}</td>
+    <td>
+      {% if t.state == 'open' %}
+      <form method="post" action="/fleet/tokens/{{ t.id }}/revoke" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="linkbtn" type="submit">revoke</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">No join tokens yet.</div>
+{% endif %}
+{% endif %}
+
+<div class="card" id="join">
+  <h2>Add a node</h2>
+  <p class="muted">A code node runs PhrourRepograph on a developer machine; a review node runs ExploitGraph for the security team. The token works once, from the addresses you list, until it expires. After the join, the node may send only from the address it joined from.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/fleet/tokens">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="view" value="{{ view }}">
+    <div class="grid2">
+      <label>Role
+        <select name="role">
+          {% for r in roles %}<option value="{{ r }}" {% if form and form.role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Team (optional) <input type="text" name="team" maxlength="40" placeholder="payments" value="{{ form.team if form else '' }}"></label>
+      <label>Label (optional) <input type="text" name="label" maxlength="80" value="{{ form.label if form else '' }}"></label>
+      <label>May join from <input type="text" name="sources" required placeholder="192.168.1.0/24" value="{{ form.sources if form else '' }}"></label>
+      <label>Expires after (hours) <input type="number" name="hours" min="1" max="{{ max_hours }}" value="{{ form.hours if form else 24 }}"></label>
+    </div>
+    <button type="submit">Make a join token</button>
+  </form>
+</div>
+{% endblock %}

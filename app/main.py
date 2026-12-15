@@ -101,7 +101,7 @@ def create_app() -> FastAPI:
     from .alerts import unread_count as _unread_alerts
     TEMPLATES.env.globals["unread_alerts"] = _unread_alerts
 
-    from .routers import drop, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
+    from .routers import drop, fleet, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
 
     app.include_router(pages.router)
     app.include_router(ledger.router)
@@ -111,6 +111,7 @@ def create_app() -> FastAPI:
     app.include_router(optout.router)
     app.include_router(watch.router)
     app.include_router(platform.router)
+    app.include_router(fleet.router)
     app.include_router(integrations.router)
 
     @app.get("/manifest.webmanifest", include_in_schema=False)

@@ -30,7 +30,8 @@ def test_existing_kinds_keep_their_values_and_order():
 
 def test_telemetry_kinds_are_additive_only():
     assert set(store.TELEMETRY_EVENT_KINDS) == set(contract.TELEMETRY_EVENTS)
-    assert set(store.EVENT_KINDS) == set(LEGACY_EVENT_KINDS) | set(store.TELEMETRY_EVENT_KINDS)
+    assert set(store.EVENT_KINDS) == (set(LEGACY_EVENT_KINDS) | set(store.TELEMETRY_EVENT_KINDS)
+                                      | set(store.FLEET_EVENT_KINDS))
     assert set(store.SENSOR_KINDS) == set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
 
 
@@ -48,3 +49,10 @@ def test_site_ids_and_rollup_kinds_match_the_store():
 def test_a_scanner_cannot_send_telemetry_kinds():
     assert set(store.KINDS_BY_SENSOR["scanner"]).isdisjoint(store.TELEMETRY_EVENT_KINDS)
     assert set(store.KINDS_BY_SENSOR["unifi"]) <= set(store.EVENT_KINDS)
+
+
+def test_fleet_kinds_are_additive_and_match_the_sdk():
+    """Fleet lane, 2026-12-14: one new kind and one new sensor kind; nothing else moves."""
+    assert set(store.FLEET_EVENT_KINDS) == set(contract.FLEET_EVENTS)
+    assert store.KINDS_BY_SENSOR[store.NODE_SENSOR_KIND] == contract.FLEET_KINDS_BY_SENSOR["node"]
+    assert store.NODE_SENSOR_KIND not in store.SENSOR_KINDS

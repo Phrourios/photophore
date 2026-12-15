@@ -104,6 +104,13 @@ with the hub but shares no routes, sessions or templates.
   table module, router or auth code.
 - It never calls out and never connects to a sensor.
 
+Dated note 2026-12-14 (fleet, additive): a third route,
+`POST /ingest/v1/join`, trades a one-time join token for a node key. The new
+node is pending and its batches get 403 until an admin approves it. Nodes
+are sensors of kind `node`, may send only `node.heartbeat` and
+`sensor.health`, and write `fleet_nodes` and `fleet_join_tokens` through the
+same module. No existing kind, key or route changed. See [FLEET.md](FLEET.md).
+
 Why not the tailnet: the honeypot would join the tailnet, which puts the
 least trusted container next to every tailnet service, and the product
 would need Tailscale on every sensor. A user wants sensors that work on a

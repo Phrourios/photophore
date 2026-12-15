@@ -91,6 +91,13 @@ class Client:
         self._enqueue(ev)
         return ev
 
+    def node_heartbeat(self, data: dict) -> dict:
+        """Queue a node.heartbeat (fleet nodes only; the hub refuses it from
+        other sensor kinds and from a node that is not approved yet)."""
+        ev = self._event("node.heartbeat", self.sensor, "node heartbeat", "info", data)
+        self._enqueue(ev)
+        return ev
+
     # ------------------------------------------------------------- outbox
 
     def _enqueue(self, ev: dict) -> None:
