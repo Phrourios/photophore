@@ -31,7 +31,7 @@ brief.
 | TOTP | in flight | Branch `feat/admin-auth` (pp-auth); not in this tree | Merge after review, then add the gate evidence |
 | TLS as the normal remote-sensor path | open | TLS is built (`app/tls.py`, `scripts/photophore_ca.py`), off by default in the installers; docs and installer output now say plain HTTP is same-host only (`docs/DEPLOY.md`, `scripts/install.sh`, `scripts/install-appliance.sh`) | Decision 2026-12-15: make TLS the default for remote sensors before v0.4.0 |
 | Backup and restore test in CI | done | `tests/test_backup.py` (2 tests), `tests/test_backup_enc.py` (11 tests), run by `ci.yml`; `scripts/restore.py` | Add a scheduled restore drill log from the appliance |
-| 7-day soak with RAM, disk, detections, false positives | in flight | Soak hub CT 116, day 1 of 7 on a frozen build; `docs/PRODUCTION-READINESS.md` still records the gate as open | Finish the 7 days, publish numbers under 4.4, then rerun on v0.4.0-rc1 (decision 2026-12-15) |
+| 7-day soak with RAM, disk, detections, false positives | in flight | Soak hub, day 1 of 7 on a frozen build; `docs/PRODUCTION-READINESS.md` still records the gate as open | Finish the 7 days, publish numbers under 4.4, then rerun on v0.4.0-rc1 (decision 2026-12-15) |
 | ruff and mypy | done (PR #50) | `.github/workflows/ci.yml` `lint` job; `ruff.toml`; `pyproject.toml` `[tool.mypy]` | Add modules to the mypy list as they pass |
 | External review before 1.0 | open | Not booked; decision 2026-12-15: book after v0.4 soaks clean | Book, scope and report in `research/` |
 

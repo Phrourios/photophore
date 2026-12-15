@@ -38,16 +38,16 @@ def hub_db(path: Path, findings) -> Path:
     return path
 
 
-SEEDED = {"seeded": [{"id": "S1", "target": "10.0.0.42:11434", "kind": "ai.exposure"},
-                     {"id": "S2", "target": "10.0.0.42:8080"}],
-          "known_real": ["10.0.0.20:8006"]}
+SEEDED = {"seeded": [{"id": "S1", "target": "192.168.1.42:11434", "kind": "ai.exposure"},
+                     {"id": "S2", "target": "192.168.1.42:8080"}],
+          "known_real": ["192.168.1.20:8006"]}
 
 
 def test_a_clean_day_counts_seeded_and_false_highs(tmp_path):
     db = hub_db(tmp_path / "photophore.db", [
-        ("ai.exposure", "high", "10.0.0.42:11434", "Ollama open", "open"),
-        ("vuln.match", "medium", "http://10.0.0.42:8080", "old lib", "open"),
-        ("ai.exposure", "high", "10.0.0.20:8006", "known", "open"),
+        ("ai.exposure", "high", "192.168.1.42:11434", "Ollama open", "open"),
+        ("vuln.match", "medium", "http://192.168.1.42:8080", "old lib", "open"),
+        ("ai.exposure", "high", "192.168.1.20:8006", "known", "open"),
         ("ai.exposure", "high", "10.0.0.99:1234", "resolved one", "resolved"),
     ])
     seeded = tmp_path / "seeded.json"
@@ -70,7 +70,7 @@ def test_a_clean_day_counts_seeded_and_false_highs(tmp_path):
 
 def test_an_unseeded_high_is_a_false_critical(tmp_path):
     db = hub_db(tmp_path / "photophore.db", [
-        ("ai.exposure", "high", "10.0.0.42:11434", "Ollama open", "open"),
+        ("ai.exposure", "high", "192.168.1.42:11434", "Ollama open", "open"),
         ("vuln.match", "high", "10.0.0.77:22", "not planted", "open"),
     ])
     seeded = tmp_path / "seeded.json"
