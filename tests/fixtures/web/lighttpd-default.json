@@ -1,0 +1,41 @@
+{
+  "check": "lighttpd-default",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>lighttpd</h1></html>",
+        "headers": {
+          "server": "lighttpd/1.4.76"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "lighttpd",
+      "version": "1.4.76"
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>lighttpd</h1></html>",
+        "headers": {
+          "server": "lighttpd"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

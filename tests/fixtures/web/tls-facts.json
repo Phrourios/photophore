@@ -1,0 +1,62 @@
+{
+  "check": "tls-facts",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "ok"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "tls-expired",
+          "severity": "low",
+          "path": "/"
+        },
+        {
+          "code": "tls-self-signed",
+          "severity": "info",
+          "path": "/"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "ok"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    },
+    "tls": {
+      "ok": true,
+      "certificate": {
+        "expired": false,
+        "subject": "CN=example",
+        "issuer": "CN=Let's Encrypt"
+      }
+    }
+  },
+  "tls": {
+    "ok": true,
+    "certificate": {
+      "expired": true,
+      "subject": "CN=example",
+      "issuer": "CN=example"
+    }
+  }
+}

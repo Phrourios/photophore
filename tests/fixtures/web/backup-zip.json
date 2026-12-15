@@ -1,0 +1,41 @@
+{
+  "check": "backup-zip",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/backup.zip",
+        "status": 200,
+        "content_type": "application/zip",
+        "body_b64": "UEsDBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "backup-exposed",
+          "severity": "medium",
+          "path": "/backup.zip"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/backup.zip",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>Not Found</html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

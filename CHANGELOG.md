@@ -18,6 +18,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Web exposure checks (2026-12-15): the scanner runs data-only read-only
+  GET checks from `checks/web.toml` against HTTP and HTTPS services and
+  sends `web.exposure` events, which the hub turns into findings. Checks
+  cover exposed `.git`, `.env` (variable names only), backup and dump files
+  by magic bytes or SQL markers with a 512-byte ranged GET, directory
+  listing, admin apps without login, public API specs, debug endpoints
+  (actuator, Django, phpinfo, Werkzeug), credentialed CORS, missing HSTS
+  and login frame protection, TLS expiry and self-signed certificates, and
+  default page version fingerprints for ExploitGraph. At most 2 requests
+  per check, 4 per second per host, a total cap per host per scan, scope
+  and `no_probe` enforced, and per-target `scan.web_opt_out`. A random-path
+  probe rejects SPA catch-all false positives. Docs: `docs/CHECKS-WEB.md`.
+- Strix integration (2026-12-15), optional and local only: `app/integrations/strix.py` imports finished Strix run folders read-only under `integ-strix` as `vuln.validated` events, exports a scoped local target list with an asset sidecar (download only), and documents MCP observer access. Photophore never runs or ships Strix. The findings rule ranks a validated finding above a `vuln.match` on the same asset and lifts high or critical Strix findings to at least high. Doc in `docs/integrations/strix.md`.
 - Live center transport (2026-12-15): migration 3 adds the `outbox`
   table, capped at 2000 rows. Stored events, finding changes and alerts
   write an outbox row in the same transaction. `GET /live/stream` sends

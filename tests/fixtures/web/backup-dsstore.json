@@ -1,0 +1,41 @@
+{
+  "check": "backup-dsstore",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.DS_Store",
+        "status": 200,
+        "content_type": "application/octet-stream",
+        "body_b64": "AAAAAUJ1ZDEAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "backup-exposed",
+          "severity": "medium",
+          "path": "/.DS_Store"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.DS_Store",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>Not Found</html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

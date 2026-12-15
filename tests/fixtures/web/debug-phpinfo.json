@@ -1,0 +1,41 @@
+{
+  "check": "debug-phpinfo",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/phpinfo.php",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>phpinfo()</title><h1>PHP Version 8.3</h1></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "phpinfo-exposed",
+          "severity": "medium",
+          "path": "/phpinfo.php"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/info.php",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>PHP Version 8.3</h1><p>Help page</p></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

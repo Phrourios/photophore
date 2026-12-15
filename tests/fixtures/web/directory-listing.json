@@ -1,0 +1,41 @@
+{
+  "check": "directory-listing",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>Index of /</title><a href=\"a.txt\">a.txt</a></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "directory-listing",
+          "severity": "medium",
+          "path": "/"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>Welcome</title><a href=\"/home\">Home</a></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

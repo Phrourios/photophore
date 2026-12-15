@@ -1,0 +1,41 @@
+{
+  "check": "git-head",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.git/HEAD",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "ref: refs/heads/main\n"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "git-exposed",
+          "severity": "high",
+          "path": "/.git/HEAD"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.git/HEAD",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>404 ref: refs/ help page</html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

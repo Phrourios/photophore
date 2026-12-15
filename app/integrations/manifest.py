@@ -12,6 +12,7 @@ from ..version import VERSION
 EVENTS = {
     "repograph": ("asset.down", "asset.unlisted", "vuln.match"),
     "exploitgraph": ("vuln.match", "integ.sync"),
+    "strix": ("vuln.validated", "integ.sync"),
 }
 
 

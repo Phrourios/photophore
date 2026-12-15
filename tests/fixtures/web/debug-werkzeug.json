@@ -1,0 +1,46 @@
+{
+  "check": "debug-werkzeug",
+  "positive": {
+    "catch_all": {
+      "method": "GET",
+      "path": "/",
+      "status": 500,
+      "content_type": "text/html",
+      "body": "<html><title>Werkzeug Debugger</title><p>The debugger caught an exception in your WSGI application.</p><script>var __debugger__ = 'yes';</script></html>"
+    },
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>home</html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "werkzeug-debugger",
+          "severity": "high"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "catch_all": {
+      "method": "GET",
+      "path": "/",
+      "status": 404,
+      "content_type": "text/plain",
+      "body": "Not Found"
+    },
+    "routes": [],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

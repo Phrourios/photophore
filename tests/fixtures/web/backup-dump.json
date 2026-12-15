@@ -1,0 +1,41 @@
+{
+  "check": "backup-dump",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/dump.sql",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "INSERT INTO docs VALUES (1, 'x');\n"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "backup-exposed",
+          "severity": "medium",
+          "path": "/dump.sql"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/dump.sql",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "please insert into our newsletter"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

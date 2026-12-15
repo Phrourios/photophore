@@ -1,0 +1,47 @@
+{
+  "check": "admin-jenkins",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/json",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "mode": "NORMAL",
+          "nodeName": "",
+          "jobs": []
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "high",
+          "path": "/api/json"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/json",
+        "status": 403,
+        "content_type": "application/json",
+        "json": {
+          "message": "Forbidden"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

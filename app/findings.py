@@ -37,7 +37,23 @@ FIXES = {
     ("scan.diff", "mcp-tools-empty"): "Review the server; an empty list can mean a broken or hostile server.",
     ("scan.diff", "model-digest-changed"): "Re-download the model from a source you trust and compare the digest. A tag can be moved.",
     ("vuln.match", "vuln"): "Update the package to a version the advisory does not list, then restart the service.",
+    ("vuln.validated", "validated"): "Review the Strix proof and fix the reported issue, then run the test again.",
     ("pot.hit", "pot-hit"): "Keep the decoy on its own network and review the captured request. Do not follow any address in it.",
+    ("web.exposure", "git-exposed"): "Block /.git at the web server and remove the Git directory from the served root.",
+    ("web.exposure", "env-exposed"): "Block dotfiles at the web server and keep .env outside the served root.",
+    ("web.exposure", "backup-exposed"): "Remove backup and dump files from the web root and block their extensions.",
+    ("web.exposure", "directory-listing"): "Disable directory listing (autoindex off) in the web server.",
+    ("web.exposure", "admin-no-auth"): "Require authentication on the admin interface and restrict it to localhost.",
+    ("web.exposure", "api-spec"): "Restrict the API specification to trusted networks if clients do not need it.",
+    ("web.exposure", "actuator-exposed"): "Expose only /actuator/health or require authentication on actuator endpoints.",
+    ("web.exposure", "django-debug"): "Set DEBUG = False and review error pages for leaked settings.",
+    ("web.exposure", "phpinfo-exposed"): "Remove the phpinfo page from the web root.",
+    ("web.exposure", "werkzeug-debugger"): "Turn off the Werkzeug debugger and run the app behind a production server.",
+    ("web.exposure", "cors-credentials"): "Replace the reflected origin with an explicit allowlist and disable credentialed cross-origin requests.",
+    ("web.exposure", "missing-hsts"): "Send Strict-Transport-Security on HTTPS responses with a 6-month max-age.",
+    ("web.exposure", "missing-frame-csp"): "Send X-Frame-Options and a Content-Security-Policy with frame-ancestors on the login page.",
+    ("web.exposure", "tls-expired"): "Replace the expired certificate with a valid one.",
+    ("web.exposure", "tls-self-signed"): "Use a certificate from a trusted CA for clients that verify certificates.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -59,6 +75,8 @@ def fix_for(kind: str, code: str, service: str = "") -> str:
         return SERVICE_FIXES[service]
     if kind == "vuln.match":
         return FIXES[("vuln.match", "vuln")]
+    if kind == "vuln.validated":
+        return FIXES[("vuln.validated", "validated")]
     return FIXES.get((kind, code), GENERIC_FIX)
 
 
@@ -207,6 +225,28 @@ def _is_decoy(hosts: set, target: str) -> bool:
     return any(addr in net for net in hosts if net.version == addr.version)
 
 
+def _asset_host(value: str) -> str:
+    """The host part of a finding target, so a URL and an address match one asset."""
+    from urllib.parse import urlsplit
+
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if "://" in text:
+        try:
+            return (urlsplit(text).hostname or "").lower()
+        except ValueError:
+            return ""
+    if text.startswith("["):
+        end = text.find("]")
+        return text[1:end].lower() if end > 0 else ""
+    if text.count(":") == 1:
+        host, _, port = text.partition(":")
+        if port.isdigit():
+            return host.lower()
+    return text.lower()
+
+
 def _severity(value: str) -> str:
     return value if value in SEVERITIES else "info"
 
@@ -216,7 +256,10 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 1
+RULES_VERSION = 3  # 2: web.exposure and vuln.validated (separate branches); 3: both
+# Kinds that rank above another kind at the same severity. A validated
+# external proof outranks a version-only match on the same asset.
+KIND_RANK = {"vuln.validated": 1}
 
 
 def _watermark(conn) -> int:
@@ -272,7 +315,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -324,6 +367,16 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                     fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
+        if kind == "web.exposure":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = row["summary"] or "Web exposure"
+            fix = _clean(data.get("fix")) or fix_for("web.exposure", code)
+            wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
+                    fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
         if kind == "host.exposure":
             code = _clean(data.get("code")) or "host-exposure"
             title = row["summary"] or "Host exposure"
@@ -345,6 +398,27 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                 title = f"Decoy advertises a vulnerable version: {code}"
             wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
                     fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
+        if kind == "vuln.validated":
+            code = _clean(data.get("cve") or data.get("cwe") or data.get("finding_id") or row["summary"])
+            if not code:
+                continue
+            title = _clean(row["summary"]) or f"Strix finding: {code}"
+            raw_sev = _clean(data.get("severity")).lower()
+            finding_sev = sev
+            if raw_sev in ("high", "critical"):
+                finding_sev = "high"
+            host = _asset_host(target)
+            for match in conn.execute(
+                "SELECT severity, target FROM findings WHERE kind='vuln.match' AND state=?",
+                (STATE_OPEN,),
+            ):
+                if host and _asset_host(match["target"]) == host:
+                    if RANK.get(match["severity"], 0) > RANK.get(finding_sev, 0):
+                        finding_sev = match["severity"]
+            wrote_outbox = _upsert(conn, "vuln.validated", target, code, finding_sev, title,
+                    fix_for("vuln.validated", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "pot.hit":
@@ -411,11 +485,10 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
         args.append(state)
     sql += " LIMIT 500"
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
-    rows.sort(key=lambda r: r["last_seen"], reverse=True)
-    rows.sort(key=lambda r: RANK.get(r["severity"], 0), reverse=True)
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])
-    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
+    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), KIND_RANK.get(r["kind"], 0),
+                             r["last_seen"]), reverse=True)
     return rows
 
 

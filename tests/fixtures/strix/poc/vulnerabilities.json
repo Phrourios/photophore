@@ -1,0 +1,14 @@
+[
+  {
+    "id": "vuln-0100",
+    "title": "Command injection in status endpoint",
+    "severity": "critical",
+    "cvss": 9.8,
+    "cwe": "CWE-78",
+    "target": "http://192.168.1.20:8000",
+    "endpoint": "http://192.168.1.20:8000/status",
+    "method": "GET",
+    "poc_description": "Run the status endpoint with a semicolon and control char\u0007\u0000 then read the output.",
+    "poc_script_code": "import requests\nprint('POC_BODY_MUST_NOT_BE_STORED')\n"
+  }
+]

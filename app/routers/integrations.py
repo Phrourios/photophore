@@ -110,6 +110,37 @@ async def integrations_osv(request: Request):
     return _page(request, auth, osv_note=note)
 
 
+@router.post("/integrations/strix/export-targets", response_class=HTMLResponse)
+async def integrations_strix_export(request: Request):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    form = await request.form()
+    if not check_csrf(auth.conn, auth.session["session_id"], str(form.get("csrf", ""))):
+        return Response("CSRF check failed.", status_code=403)
+    audit_mod.record(auth.conn, auth.username, "integration.strix_targets_exported", "strix",
+                     None, client_ip(request))
+    try:
+        result = integ.strix.export_targets(auth.conn, integ.settings_for(auth.conn, "strix"))
+        note = (f"Strix target list: {result['targets']} local target(s), scope {result['scope_id']}. "
+                "Download only. Photophore never starts Strix.")
+    except Exception as exc:
+        note = f"Strix target list export failed: {type(exc).__name__}: {exc}"[:300]
+    return _page(request, auth, strix_note=note)
+
+
+@router.get("/integrations/strix/targets/{filename}")
+def integrations_strix_file(request: Request, filename: str):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    path = integ.strix.target_file(integ.settings_for(auth.conn, "strix"), filename)
+    if path is None or not path.is_file():
+        return Response(status_code=404)
+    media = "application/json" if filename.endswith(".json") else "text/plain"
+    return FileResponse(path, media_type=media, filename=filename)
+
+
 @router.get("/integrations/{name}/files/{filename}")
 def integrations_file(request: Request, name: str, filename: str):
     auth, deny = _admin(request)

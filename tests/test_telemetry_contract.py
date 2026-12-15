@@ -11,7 +11,7 @@ LEGACY_EVENT_KINDS = (
     "ext.finding", "ext.clear",
 )
 LEGACY_KINDS_BY_SENSOR = {
-    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
+    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
     "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),
@@ -31,7 +31,7 @@ def test_existing_kinds_keep_their_values_and_order():
 def test_telemetry_kinds_are_additive_only():
     assert set(store.TELEMETRY_EVENT_KINDS) == set(contract.TELEMETRY_EVENTS)
     assert set(store.EVENT_KINDS) == (set(LEGACY_EVENT_KINDS) | set(store.TELEMETRY_EVENT_KINDS)
-                                      | set(store.FLEET_EVENT_KINDS))
+                                      | set(store.FLEET_EVENT_KINDS) | set(store.WEB_EVENT_KINDS))
     assert set(store.SENSOR_KINDS) == set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
 
 
