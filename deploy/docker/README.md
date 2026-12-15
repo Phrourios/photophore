@@ -13,7 +13,7 @@ provenance attestations are attached. The image is not signed with cosign
 yet. A pull and an alternate-port run on 2026-12-12 answered `/login` and
 `/manifest.webmanifest`, sent the CSP header and logged no traceback.
 
-Status 2026-12-14 03:38 UTC: 0.3.0 is published as
+Status 2026-12-15 03:38 UTC: 0.3.0 is published as
 `docker.io/ttindall/photophore:0.3.0` and `:latest`. The multi-arch index
 digest is
 `sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a`
