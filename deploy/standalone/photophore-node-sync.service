@@ -1,0 +1,10 @@
+[Unit]
+Description=Photophore standalone trio sync (Repograph code node and ExploitGraph)
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+# Edit the path to this checkout. node-sync.env beside the script holds the
+# Repograph settings; see deploy/standalone/README.md.
+ExecStart=%h/photophore/deploy/standalone/node-sync.sh
+Nice=10

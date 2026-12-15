@@ -40,13 +40,23 @@ WORKDIR /app
 COPY requirements.lock.txt .
 RUN pip install --require-hashes -r requirements.lock.txt
 
+# ExploitGraph from the vendored, hash-pinned wheel (no network, no deps),
+# so the ExploitGraph integration runs inside the container.
+COPY requirements.vendor.lock.txt .
+COPY vendor/wheels/ /tmp/wheels/
+RUN pip install --require-hashes --no-index --no-deps --find-links /tmp/wheels \
+        -r requirements.vendor.lock.txt \
+    && rm -rf /tmp/wheels \
+    && exploit-graph --help > /dev/null
+
 # Runtime files only. `tests/`, `.git`, docs and local data stay out through
 # this list and .dockerignore.
 COPY app/ app/
 COPY templates/ templates/
 COPY static/ static/
 COPY scripts/run_hub.py scripts/run_ingest.py scripts/run_alerts.py \
-     scripts/run_watch.py scripts/run_integrations.py scripts/backup.py scripts/
+     scripts/run_watch.py scripts/run_integrations.py scripts/backup.py \
+     scripts/restore.py scripts/migrate.py scripts/
 
 # Fixed non-root uid and gid, so a bind mount can be chowned to match.
 RUN groupadd --system --gid 10001 photophore \

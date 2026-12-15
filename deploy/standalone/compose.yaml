@@ -1,0 +1,97 @@
+# Photophore standalone stack: the hub, the ingest app and ExploitGraph in
+# the published image, with PhrourRepograph on the same host as a local
+# code node. See deploy/standalone/README.md.
+#
+#   docker compose -f deploy/standalone/compose.yaml --env-file deploy/standalone/.env up -d
+#
+# Same rules as deploy/docker/compose.published.yaml: host networking, the
+# hub on the host's 127.0.0.1:8420, ingest on 127.0.0.1 or one private LAN
+# address, read-only root, no capabilities, uid 10001, one named volume.
+#
+# What standalone adds:
+# - ExploitGraph runs inside the container (the image carries the vendored
+#   0.3.0 wheel), so the ExploitGraph integration is live, not inputs-only.
+# - The Repograph files arrive through node-sync.sh on the host, which
+#   copies them into /data/integrations/repograph-store/ and the reach
+#   document into /data/integrations/repograph-reach.json. The hub never
+#   opens the Repograph store on the host, and Repograph never opens the hub.
+# - The KEK path is fixed at /data/.config/photophore/hub.kek, so
+#   `scripts/migrate.py import` and the hub agree on it.
+#
+# Moving this hub later (to an LXC or a LAN Docker host) is one export and
+# one import with scripts/migrate.py; the README has the steps.
+
+name: photophore
+
+x-common: &common
+  image: docker.io/ttindall/photophore:${PHOTOPHORE_TAG:-0.3.0}
+  network_mode: host
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - photophore-data:/data
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-env: &env
+  PHOTOPHORE_DATA: /data
+  PHOTOPHORE_KEK_FILE: /data/.config/photophore/hub.kek
+  PHOTOPHORE_ALERT_WEBHOOK: ${PHOTOPHORE_ALERT_WEBHOOK:-}
+  PHOTOPHORE_REPOGRAPH_STORE_DIR: /data/integrations/repograph-store
+  PHOTOPHORE_EXPLOITGRAPH_REACH_PATH: /data/integrations/repograph-reach.json
+
+services:
+  hub:
+    <<: *common
+    environment:
+      <<: *env
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8420", "--no-server-header"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8420/login', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  ingest:
+    <<: *common
+    depends_on:
+      - hub
+    environment:
+      <<: *env
+      PHOTOPHORE_INGEST_BIND: ${PHOTOPHORE_INGEST_BIND:-127.0.0.1}
+      PHOTOPHORE_INGEST_PORT: ${PHOTOPHORE_INGEST_PORT:-8421}
+      PHOTOPHORE_TLS_CERT: ${PHOTOPHORE_TLS_CERT:-}
+      PHOTOPHORE_TLS_KEY: ${PHOTOPHORE_TLS_KEY:-}
+    command: ["python", "scripts/run_ingest.py"]
+    healthcheck:
+      # Connects to the bound address, so a LAN bind is checked too.
+      test: ["CMD", "python", "-c", "import os,socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0 if s.connect_ex((os.environ.get('PHOTOPHORE_INGEST_BIND','127.0.0.1'), int(os.environ.get('PHOTOPHORE_INGEST_PORT','8421')))) == 0 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Sends queued alert copies through PHOTOPHORE_ALERT_WEBHOOK once a
+  # minute (the native install uses photophore-alerts.timer). Without a
+  # webhook it sends nothing and alerts stay on the hub.
+  alerts:
+    <<: *common
+    depends_on:
+      - hub
+    environment:
+      <<: *env
+    command: ["sh", "-c", "while :; do python scripts/run_alerts.py > /dev/null; sleep 60; done"]
+
+volumes:
+  photophore-data:
