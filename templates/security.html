@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Security{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Security</h1>
+    <p class="sub">Two-step login for the admin account and scoped API tokens for scripts. Tokens work only on the read API under /api/v1.</p>
+  </div>
+  <nav class="viewswitch" aria-label="View">
+    <a href="/security?view=basic"{% if view == 'basic' %} aria-current="page"{% endif %}>Basic</a>
+    <a href="/security?view=advanced"{% if view == 'advanced' %} aria-current="page"{% endif %}>Advanced</a>
+  </nav>
+</div>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if view == 'basic' %}
+<div class="card">
+  <h2>Two-step login</h2>
+  {% if enrolled %}
+  <p class="lede">Two-step login is on. A code from your authenticator app is asked for after your password on every sign-in.</p>
+  <p class="muted">{{ codes_left }} recovery code{{ '' if codes_left == 1 else 's' }} left.{% if require_2fa %} Required for every admin.{% endif %}</p>
+  <a class="quiet-link" href="/security?view=advanced">Manage two-step login</a>
+  {% else %}
+  <p class="lede">Add a six-digit code from an authenticator app after your password. This is the strongest single step you can take for the admin account.</p>
+  <a href="/security?view=advanced">Turn on two-step login</a>
+  {% endif %}
+</div>
+{% else %}
+
+{% if new_recovery_codes %}
+<div class="card">
+  <h2>Recovery codes</h2>
+  <p>Save these now. Each one works once when the authenticator is not available. Photophore shows them once and keeps only their hashes.</p>
+  <p class="mono">{% for c in new_recovery_codes %}{{ c }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Two-step login</h2>
+  {% if enrolled %}
+  <p class="lede">Two-step login is on for {{ auth.username }}.</p>
+  <p class="muted">{{ codes_left }} recovery code{{ '' if codes_left == 1 else 's' }} left.</p>
+  {% elif pending %}
+  <p>Add this secret to your authenticator app, then enter the six-digit code it shows. The URI is the same secret in otpauth form.</p>
+  <p class="muted">Secret</p>
+  <p class="mono">{{ pending.secret }}</p>
+  <p class="muted">otpauth URI</p>
+  <p class="mono">{{ pending.uri }}</p>
+  <form method="post" action="/security/2fa/confirm">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Code <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+    <button type="submit">Finish enrolment</button>
+  </form>
+  {% else %}
+  <p class="lede">Turn on two-step login to ask for a six-digit code after your password.</p>
+  <form method="post" action="/security/2fa/start">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">Turn on two-step login</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/security/2fa/require" style="margin-top:16px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="enabled" value="{{ '0' if require_2fa else '1' }}">
+    <p class="muted">{% if require_2fa %}Every admin must enrol. A signed-in admin without two-step login can reach only this page until enrolment finishes.{% else %}Require two-step login for every admin. Off by default; recommended.{% endif %}</p>
+    <button class="secondary" type="submit">{% if require_2fa %}Stop requiring it{% else %}Require it for admins{% endif %}</button>
+  </form>
+</div>
+
+{% if new_token %}
+<div class="card">
+  <h2>New API token</h2>
+  <p>Copy this token now. Photophore keeps only its hash and shows the value once. Use it as <span class="mono">Authorization: Bearer &lt;token&gt;</span> on <span class="mono">/api/v1</span>.</p>
+  <p class="mono">{{ new_token.token }}</p>
+  <p class="muted">Scopes: {{ new_token.scopes | join(", ") }}. Expires {{ new_token.expires_at }}.</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>API tokens</h2>
+  {% if tokens %}
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Name</th><th>Prefix</th><th>Scopes</th><th>Sources</th><th>Created</th><th>Expires</th><th>Last used</th><th>State</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tokens %}
+    <tr>
+      <td>{{ t.name }}</td>
+      <td class="mono">{{ t.prefix }}</td>
+      <td class="mono small">{{ t.scopes | join(", ") }}</td>
+      <td class="mono small">{{ t.sources | join(", ") if t.sources else "any" }}</td>
+      <td class="nowrap">{{ t.created_at | age }}</td>
+      <td class="nowrap">{{ t.expires_at | age }}</td>
+      <td class="nowrap">{% if t.last_used_at %}{{ t.last_used_at | age }} <span class="mono small">{{ t.last_used_ip }}</span>{% else %}never{% endif %}</td>
+      <td><span class="badge {% if t.state == 'active' %}ok{% elif t.state == 'expired' %}error{% else %}skipped{% endif %}">{{ t.state }}</span></td>
+      <td>
+        {% if t.state == 'active' %}
+        <form method="post" action="/security/tokens/{{ t.id }}/revoke" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="linkbtn" type="submit">revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No tokens yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Create a token</h2>
+  <form method="post" action="/security/tokens">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2">
+      <label>Name <input type="text" name="name" maxlength="64" required placeholder="backup-script" value="{{ form.name if form else '' }}"></label>
+      <label>Expires in days <input type="number" name="days" min="1" max="{{ max_days }}" value="{{ form.days if form else default_days }}" required></label>
+      <label>Source allow list (optional, LAN only) <input type="text" name="sources" placeholder="192.168.1.40, 192.168.1.0/24" value="{{ form.sources if form else '' }}"></label>
+    </div>
+    <fieldset>
+      <legend>Scopes</legend>
+      {% for s in scopes %}
+      <label class="inline"><input type="checkbox" name="scopes" value="{{ s }}" {% if form and s in form.scopes %}checked{% endif %}> <span class="mono">{{ s }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Create token</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

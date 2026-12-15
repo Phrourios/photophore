@@ -104,7 +104,9 @@ def test_fresh_database_gets_every_migration(tmp_path):
                       "applied": list(range(1, schema.latest() + 1)), "adopted": False}
     assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
     assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox", "assets", "cases",
-                                                 "case_items", "case_notes", "alert_deliveries"}
+                                                 "case_items", "case_notes", "alert_deliveries",
+                                                 "api_tokens", "api_token_failures", "user_totp",
+                                                 "user_recovery_codes", "login_challenges"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.

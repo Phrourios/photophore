@@ -6,6 +6,20 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Admin second factor and API tokens (2026-12-15): the Security page has a
+  basic view with the two-step login status and an advanced view with TOTP
+  enrolment, recovery codes, the `auth.require_2fa` setting and scoped API
+  tokens. TOTP follows RFC 6238 (SHA-1, 6 digits, 30-second step) with the
+  secret wrapped under the KEK, replay protection by last counter, 10 one-time
+  recovery codes stored hashed, a 5-minute login challenge at step-up, and
+  failed codes counted in the sign-in lockout. API tokens use the `pph_`
+  prefix, 32 random bytes, a SHA-256 hash and display prefix, explicit scopes
+  (`read:findings`, `read:events`, `read:cases`, `read:fleet`, `read:audit`,
+  `write:cases`, `write:alerts-ack`), a required 1 to 365 day expiry (default
+  90), an optional LAN-only source list, per-address failure rate limit, and
+  audit rows for create, revoke, first use and failed use. Tokens work only on
+  the new `/api/v1` endpoints and never on HTML pages or session-only POSTs.
+  Passkeys stay planned in docs/SECURITY.md.
 - Learning mode: a hub that upgrades with data older than 24 hours starts in production with a
   baseline of its existing data, so an upgrade never silently stops its alerts.
 

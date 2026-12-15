@@ -125,6 +125,79 @@ Added in 0.2.0. Numbers live in `app/config.py`.
 - New and changed passwords need at least 15 characters. Existing
   passwords still work. Hashes are bcrypt at cost 12.
 
+## Admin second factor and API tokens
+
+Added 2026-12-15. The admin account can require a second factor after the
+password, and scripts read hub data through scoped, expiring tokens.
+
+### Second factor (TOTP)
+
+- RFC 6238 TOTP: SHA-1, 6 digits, a 30-second step and a one-step window.
+  The code is implemented in `app/totp.py` with the standard library, so no
+  new dependency is needed.
+- Enrolment lives at `/security` in the advanced view. The page shows the
+  base32 secret and the `otpauth://` URI. There is no QR image because the
+  hub has no QR library. One valid code finishes enrolment.
+- The TOTP secret is stored wrapped under the KEK with the purpose
+  `totp_secret:<user_id>` (`app/mfa.py`), the same way sensor keys and user
+  secrets are wrapped. The database never holds it in clear.
+- Replay protection: the hub stores the last accepted time counter and
+  refuses a code at or below it, so a code works once per 30-second window.
+- Recovery codes: enrolment shows 10 one-time codes once. The hub stores
+  only their SHA-256 hashes and marks each used code.
+- Sign-in step-up: once two-step login is on, a correct password opens a
+  5-minute challenge page that asks for a TOTP code or one recovery code.
+  A session is made only after that step succeeds.
+- Failed codes count in the same sign-in lockout as failed passwords
+  (10 failures in 15 minutes, `app/config.py`). The admin unlock action
+  clears them.
+- Setting `auth.require_2fa` (off by default, recommended on) forces every
+  admin to enrol. Until enrolment finishes, a signed-in admin reaches only
+  `/security` and sign-out; the gate in `app/main.py` redirects other
+  paths. Non-admin accounts are not covered by this setting.
+
+### API tokens
+
+- Format: `pph_` plus 32 random bytes in URL-safe base64. The value is
+  shown once. The database stores a SHA-256 hash and a 12-character prefix
+  for display. Comparison uses `hmac.compare_digest`.
+- Scopes: `read:findings`, `read:events`, `read:cases`, `read:fleet`,
+  `read:audit`, `write:cases`, `write:alerts-ack`. There is no wildcard.
+- Expiry is required: 1 to 365 days, default 90. The optional source list
+  accepts LAN addresses or CIDRs only; a public range is refused.
+- Tokens work only on `/api/v1` (findings, events, cases, fleet status,
+  audit rows and alert acknowledgement), as
+  `Authorization: Bearer <token>`. A token never opens an HTML admin page
+  and never works on a session-only POST. A session cookie alone never
+  opens `/api/v1`.
+- Failed token attempts are rate limited per client address: 20 failures
+  in 5 minutes answer 429.
+- The audit log records token create, revoke, first use and each failed
+  use with its reason (unknown, expired, revoked, source, scope). The token
+  value never enters the log or any message.
+- The admin creates and revokes tokens on `/security` in the advanced view.
+  The basic view shows the two-step login status.
+
+A token limits a script or a stolen session. It does not protect against
+the same UNIX user who can read the database file, and it is not a network
+control. Keep the hub on loopback or behind TLS.
+
+### Passkeys (WebAuthn): plan only
+
+`webauthn` (py_webauthn, Duo Labs) is an active BSD-3-Clause library, but
+it is not a dependency of this repository. Adding it needs a hash-pinned
+lock refresh and browser JavaScript for `navigator.credentials`. Passkeys
+stay planned, not shipped:
+
+1. Add `webauthn` to the lock files and document its licence.
+2. Migration: a `webauthn_credentials` table with credential id, public
+   key, sign count, transports, AAGUID, name and timestamps, per admin.
+3. Enrolment page calls `navigator.credentials.create()`; sign-in and
+   step-up call `navigator.credentials.get()`. Require user verification.
+4. Server checks origin and RP id from the configured hub URL. Keep TOTP
+   and recovery codes as the fallback.
+5. Store several keys per admin and audit add, remove and use.
+
 ## Key wrapping and rotation
 
 Added 2026-12-12. NIST SC-12, SC-28, IA-5(2). The hub stores three kinds of
