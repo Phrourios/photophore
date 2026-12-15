@@ -382,6 +382,10 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     from . import certcheck
 
     certcheck.check(conn)
+    # Settle the learning state before any upsert writes an alert. An
+    # upgraded hub must start in production before the first batch is
+    # classified, not after it.
+    learning.state(conn)
     if _stored_rules(conn) is None:
         _set_rules(conn)
     elif rules_stale(conn) and not force:
