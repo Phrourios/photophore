@@ -36,6 +36,28 @@ follow [Semantic Versioning](https://semver.org/).
 - The ExploitGraph sync checks the `assess` contract: another schema name or a major version
   other than 1 stops the sync in the `error` state with a named reason, and output that is not
   JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
+### Fixed (pre-merge review, 2026-12-15)
+
+- Alert channels and hypervisor endpoints: one bad entry no longer drops the
+  valid ones; the bad entry is skipped and reported.
+- Hypervisors: a sync now derives findings at once; the integrations timer runs
+  due endpoints by `interval_s`; `client_key_file` gets the same mode and
+  symlink checks as `token_file`.
+- API tokens behind a local proxy: with `PHOTOPHORE_TRUST_PROXY` set, the source
+  list and the failure lockout use the client address from `X-Forwarded-For`,
+  read only from a loopback peer. Without it, behavior is unchanged.
+- The first alert after an upgrade is classed by the hub's real mode, not as
+  learning.
+- Hub TLS findings resolve after a certificate renewal; an expiring certificate
+  that expires leaves one open finding, not two.
+- The findings list sorts in SQL before its 500-row limit, and the dashboard
+  links to every high finding instead of showing only five.
+- MCP `pending_events` counts every event kind that findings are derived from;
+  Strix no-scope target files can be listed and downloaded; hypervisor posture
+  findings carry direct confidence.
+- Docs: the disk cap, warning and stop-writing path are marked planned; the
+  MkDocs not-found link override is removed.
+
 ### Fixed (soak day 1, 2026-12-15)
 - An integration sync derives findings at once. `vuln.match` findings used to wait for the next
   sensor batch or page view.
