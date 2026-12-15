@@ -7,10 +7,11 @@ image, ExploitGraph runs inside it, and the host's Repograph acts as a local
 code node. Moving to an LXC or a LAN Docker hub later is one export and one
 import.
 
-Status 2026-12-14: the files are written and the offline tests pass. The
-0.3.0 image that carries ExploitGraph is not published yet, and the stack has
-not run end to end on a host. The support matrix row stays "not tested" until
-it has.
+Status 2026-12-14: the files are written and the offline tests pass.
+Dated note 2026-12-14 (later): the 0.3.0 image that carries ExploitGraph
+is published as `docker.io/ttindall/photophore:0.3.0` and `:latest`
+(amd64 and arm64). The stack has not run end to end on a host. The support
+matrix row stays "not tested" until it has.
 
 ## What runs where
 
@@ -95,14 +96,17 @@ is the rollback. Then disable the native units.
 The same two commands. On the old host, `docker compose exec hub python
 scripts/migrate.py export ...`; copy the bundle; import on the new host as
 above. Sensors keep working when the ingest address stays reachable under
-the same name and the TLS files moved with the bundle. Until node enrollment
-ships, Repograph must run on the hub host for `node-sync.sh`.
+the same name and the TLS files moved with the bundle. Until the local node
+joins its own hub, Repograph must run on the hub host for `node-sync.sh`.
 
 ## Limits
 
 - Not tested end to end yet (see status).
 - `node-sync.sh` uses `docker compose exec` to move files. Node enrollment
-  with signed pushes over the ingest gate replaces it (fleet step 1).
+  with signed pushes over the ingest gate replaces it. Dated note
+  2026-12-14: step 1 (node enrollment) shipped in release 0.3.0 and step 2
+  (code-node pushes) is on `master`, unreleased. The stack still uses
+  `node-sync.sh`; see `docs/FLEET.md`.
 - The KEK sits in the same volume as the database, as in the published
   image. A stolen volume holds both; a stolen bundle holds neither without
   the recipient key.

@@ -49,9 +49,9 @@ go to DevScripts first, not to the ProxmoxVE repository.
 
 We ship two files that follow their format:
 
-- `ct/photophore.sh`: application name, tags, resources, Debian 13, and the
+- `deploy/community-scripts/ct/photophore.sh`: application name, tags, resources, Debian 13, and the
   update function.
-- `install/photophore-install.sh`: what runs inside the container.
+- `deploy/community-scripts/install/photophore-install.sh`: what runs inside the container.
 
 Default container: Debian 13, 1 core, 512 MB RAM, 4 GB disk, unprivileged,
 no root SSH. The install script:
@@ -113,7 +113,7 @@ One compose file for the hub and the ingest app. Sensors stay native.
 Build locally with `docker compose build`, or pull the published image
 `docker.io/ttindall/photophore` by tag. The published-image file is
 `deploy/docker/compose.published.yaml`; it has no build section and defaults
-to tag `0.2.0`. Host networking, ports, backup and rollback are documented in
+to tag `0.3.0`. Host networking, ports, backup and rollback are documented in
 `deploy/docker/README.md`. Health checks cover the login page and the ingest
 port.
 
@@ -131,17 +131,19 @@ host networking on Linux. On a Mac or Windows host, only the UI is supported.
 Registry decision, 2026-12-12: the operator chose Docker Hub under
 `docker.io/ttindall/photophore`. That replaces the GHCR option in D4 below.
 
-The image is published on 2026-12-12:
+The current image is 0.3.0, published 2026-12-15 03:38 UTC:
 
 ```sh
-sudo docker pull docker.io/ttindall/photophore:0.2.0
-sudo PHOTOPHORE_TAG=0.2.0 docker compose -f deploy/docker/compose.published.yaml up -d
+sudo docker pull docker.io/ttindall/photophore:0.3.0
+sudo PHOTOPHORE_TAG=0.3.0 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
 The multi-arch index digest is
-`sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
-SBOM and provenance attestations are attached. The image is not cosign-signed
-yet. Use a version tag, not `latest`, for a real deployment.
+`sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a`
+(linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
+The image is not cosign-signed yet. Use a version tag, not `latest`, for a
+real deployment. The 0.1.0 and 0.2.0 digests and status notes are in
+`deploy/docker/README.md`.
 
 ## C. Debian and Raspberry Pi
 

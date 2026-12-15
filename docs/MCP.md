@@ -91,7 +91,7 @@ Each tool result is a JSON object, as text in `content` and as
 
 | Field | Meaning |
 |---|---|
-| `engine` | `{"name": "photophore", "version": "0.2.0"}`, the hub version from `app/version.py` |
+| `engine` | `{"name": "photophore", "version": "0.3.0"}`, the hub version from `app/version.py` |
 | `data_age_seconds` | Seconds since the newest timestamp the answer used, or `null` when there is none |
 | `not_checked` | What this answer did not cover. Read it: an empty findings list is not a clean bill while `not_checked` names a gap |
 
@@ -149,7 +149,7 @@ Example, `list_findings` with `{"severity": "high", "limit": 1}`:
       "evidence_event_ids": [4410, 4502]
     }
   ],
-  "engine": {"name": "photophore", "version": "0.2.0"},
+  "engine": {"name": "photophore", "version": "0.3.0"},
   "data_age_seconds": 412,
   "not_checked": [
     "hosts and services no sensor reported",
@@ -203,7 +203,7 @@ shortened:
              "match": true},
   "links": {"host": true, "service": true, "advisory": true, "code_path": true, "record": true},
   "complete": true,
-  "engine": {"name": "photophore", "version": "0.2.0"},
+  "engine": {"name": "photophore", "version": "0.3.0"},
   "data_age_seconds": 3600,
   "not_checked": ["whether the vulnerable function can be triggered",
                   "hosts and services the scanner did not see"]
@@ -220,7 +220,7 @@ list that looks clean:
   "pair": "photophore+exploitgraph",
   "state": "missing",
   "next_step": "Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND.",
-  "engine": {"name": "photophore", "version": "0.2.0"},
+  "engine": {"name": "photophore", "version": "0.3.0"},
   "not_checked": ["the tool did not run, so nothing was checked"]
 }
 ```

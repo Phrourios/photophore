@@ -43,7 +43,8 @@ Photophore hub app (127.0.0.1, tailnet via tailscale serve)
   UI, auth, ledgers, events, alerts, reports, analyst
         |  shared database
 Photophore ingest app (127.0.0.1 by default, or one LAN address)
-  POST /ingest/v1/events, GET /metrics, nothing else
+  POST /ingest/v1/events, POST /ingest/v1/join,
+  POST /ingest/v1/artifact, GET /metrics
         ^  signed events, one way (sensor -> ingest)
         |
   +-----+-----------+--------------+---------------+
@@ -92,14 +93,16 @@ with the hub but shares no routes, sessions or templates.
   compose file). For sensors on other hosts the operator sets
   `PHOTOPHORE_INGEST_BIND` to one LAN address. It never binds 0.0.0.0, and it
   is never published to the internet.
-- Routes: `POST /ingest/v1/events` and `GET /metrics`. Every other path
+- Routes: `POST /ingest/v1/events`, `POST /ingest/v1/join`,
+  `POST /ingest/v1/artifact` and `GET /metrics`. Every other path
   returns 404.
 - `POST /ingest/v1/events` requires a valid sensor signature (see the event
   contract) and a source address on that sensor's allow list. Body cap 1 MiB,
   at most 500 events per batch, a rate limit per sensor.
 - `GET /metrics` requires a bearer token set at install. Prometheus sends
   it with `authorization` in its scrape config.
-- It writes only to `events`, `scan_ledger` and `sensors.last_seen`,
+- It writes only to `events`, `scan_ledger`, `sensors.last_seen` and the
+  fleet tables (`fleet_nodes`, `fleet_join_tokens`, `fleet_artifacts`),
   through one module. A tree test fails if the ingest app imports any other
   table module, router or auth code.
 - It never calls out and never connects to a sensor.
