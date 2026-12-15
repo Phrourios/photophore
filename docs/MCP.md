@@ -126,7 +126,8 @@ Errors:
 | Case | Answer |
 |---|---|
 | Modern request with an unknown version | `-32022` with `data.supported` and `data.requested` |
-| `initialize` with any version other than `2025-11-25` | `-32602` with `data.supported` |
+| `initialize` with an older or unknown version | A normal result with `protocolVersion: "2025-11-25"`; the client decides whether to continue |
+| `initialize` with `2026-07-28` | `-32602` pointing at `server/discover` (that revision has no handshake) |
 | Unknown method | `-32601` |
 | A line that is not JSON | `-32700` with a `null` id |
 | A message that is not a JSON-RPC request | `-32600` |

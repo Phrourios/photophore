@@ -97,6 +97,23 @@ def api_case_detail(request: Request, case_id: int):
     return JSONResponse({"case": case, "notes": cases_mod.list_notes(conn, case_id)})
 
 
+async def _body(request: Request):
+    """Parse a JSON object body, or return (None, 400 response)."""
+    try:
+        body = await request.json()
+    except (ValueError, json.JSONDecodeError):
+        return None, _fail(400, "invalid JSON body")
+    if not isinstance(body, dict):
+        return None, _fail(400, "invalid JSON body")
+    return body, None
+
+
+def _ref_id(value) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        return None
+    return value
+
+
 @router.post("/cases")
 async def api_case_create(request: Request):
     row, deny = _auth(request, "write:cases")
@@ -104,18 +121,133 @@ async def api_case_create(request: Request):
         return deny
     from .. import db as dbmod
 
-    try:
-        body = await request.json()
-    except (ValueError, json.JSONDecodeError):
-        return _fail(400, "invalid JSON body")
-    if not isinstance(body, dict):
-        return _fail(400, "invalid JSON body")
+    body, bad = await _body(request)
+    if bad:
+        return bad
+    body = body or {}
+    finding_id = body.get("finding_id")
+    note = body.get("note")
+    if finding_id is not None and _ref_id(finding_id) is None:
+        return _fail(400, "finding_id must be a positive integer")
+    if note is not None and not isinstance(note, str):
+        return _fail(400, "note must be text")
     conn = dbmod.get_conn()
+    ip = client_ip(request)
+    entity_id = ""
+    if finding_id is not None:
+        entity_id = f"finding:{finding_id}"
+        from .. import entities as entities_mod
+        if entities_mod.resolve(conn, entity_id) is None:
+            return _fail(400, "unknown entity")
     try:
-        case = cases_mod.create_case(conn, body.get("title") or "", row["username"], ip=client_ip(request))
+        case = cases_mod.create_case(
+            conn, body.get("title") or "", row["username"], ip=ip
+        )
     except ValueError as exc:
         return _fail(400, str(exc))
+    if entity_id:
+        try:
+            cases_mod.add_item(conn, case["id"], entity_id, row["username"], note or "", ip)
+        except (ValueError, LookupError) as exc:
+            return _fail(400, str(exc))
+    elif note and note.strip():
+        try:
+            cases_mod.add_note(conn, case["id"], row["username"], note, ip)
+        except (ValueError, LookupError) as exc:
+            return _fail(400, str(exc))
+    case = cases_mod.get_case(conn, case["id"]) or case
     return JSONResponse({"case": case}, status_code=201)
+
+
+@router.post("/cases/{case_id}/state")
+async def api_case_state(request: Request, case_id: int):
+    row, deny = _auth(request, "write:cases")
+    if deny:
+        return deny
+    from .. import db as dbmod
+
+    body, bad = await _body(request)
+    if bad:
+        return bad
+    body = body or {}
+    new_state = body.get("state")
+    note = body.get("note")
+    if not isinstance(new_state, str):
+        return _fail(400, "state must be text")
+    if note is not None and not isinstance(note, str):
+        return _fail(400, "note must be text")
+    conn = dbmod.get_conn()
+    ip = client_ip(request)
+    try:
+        case = cases_mod.set_state(conn, case_id, new_state, row["username"], ip)
+    except LookupError:
+        return _fail(404, "case not found")
+    except ValueError as exc:
+        return _fail(400, str(exc))
+    if note and note.strip():
+        try:
+            cases_mod.add_note(conn, case_id, row["username"], note, ip)
+        except ValueError as exc:
+            return _fail(400, str(exc))
+        case = cases_mod.get_case(conn, case_id) or case
+    return JSONResponse({"case": case})
+
+
+@router.post("/cases/{case_id}/notes")
+async def api_case_note(request: Request, case_id: int):
+    row, deny = _auth(request, "write:cases")
+    if deny:
+        return deny
+    from .. import db as dbmod
+
+    body, bad = await _body(request)
+    if bad:
+        return bad
+    body = body or {}
+    text = body.get("text")
+    if not isinstance(text, str):
+        return _fail(400, "text must be text")
+    conn = dbmod.get_conn()
+    try:
+        note = cases_mod.add_note(conn, case_id, row["username"], text, client_ip(request))
+    except LookupError:
+        return _fail(404, "case not found")
+    except ValueError as exc:
+        return _fail(400, str(exc))
+    return JSONResponse({"note": note}, status_code=201)
+
+
+@router.post("/cases/{case_id}/items")
+async def api_case_item(request: Request, case_id: int):
+    row, deny = _auth(request, "write:cases")
+    if deny:
+        return deny
+    from .. import db as dbmod
+
+    body, bad = await _body(request)
+    if bad:
+        return bad
+    body = body or {}
+    kind = body.get("kind")
+    ref_id = _ref_id(body.get("ref_id"))
+    note = body.get("note")
+    if kind not in ("finding", "event"):
+        return _fail(400, "kind must be finding or event")
+    if ref_id is None:
+        return _fail(400, "ref_id must be a positive integer")
+    if note is not None and not isinstance(note, str):
+        return _fail(400, "note must be text")
+    conn = dbmod.get_conn()
+    try:
+        item = cases_mod.add_item(
+            conn, case_id, f"{kind}:{ref_id}", row["username"], note or "",
+            client_ip(request),
+        )
+    except LookupError:
+        return _fail(404, "case not found")
+    except ValueError as exc:
+        return _fail(400, str(exc))
+    return JSONResponse({"item": item}, status_code=201)
 
 
 @router.get("/fleet")

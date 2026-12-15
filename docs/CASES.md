@@ -63,6 +63,25 @@ All case routes are admin only and use the session CSRF token.
 - `POST /cases/tag` is the tag form on the findings, events and alerts pages.
   It adds the entity to an existing case or opens a new case first.
 
+### API routes
+
+The `/api/v1` routes use a bearer token with `read:cases` or `write:cases`
+(see docs/SECURITY.md). Their inputs use the same limits and state machine
+as the pages.
+
+- `GET /api/v1/cases` and `GET /api/v1/cases/{id}` list cases and read one
+  case with its notes.
+- `POST /api/v1/cases` takes `title`, optional `finding_id` (tagged as an
+  item) and optional `note`. With `finding_id` the note belongs to the item;
+  without it the note is added as a case note.
+- `POST /api/v1/cases/{id}/state` takes `state` and an optional `note`.
+- `POST /api/v1/cases/{id}/notes` takes `text`.
+- `POST /api/v1/cases/{id}/items` takes `kind` (`finding` or `event`),
+  `ref_id` (the row id) and optional `note`.
+- Unknown cases answer 404, bad input answers 400, and a token without the
+  scope answers 403. Each change writes the same `case.*` audit row as the
+  page route.
+
 ## Timeline and exports
 
 `app/cases.timeline` builds one list from the case items and their related
