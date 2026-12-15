@@ -628,3 +628,32 @@ url = "http://8.8.8.8:8443"
     eps, errors = hv.load_all(str(cfg))
     assert [ep.label for ep in eps] == ["incus-good"]
     assert len(errors) == 1 and "host 8.8.8.8:8443" in errors[0]
+
+
+def test_hypervisor_sync_derives_findings_in_route_and_sync_all(admin_client, tmp_path, monkeypatch):
+    conn = dbmod.get_conn()
+    cfg = pve_config(tmp_path)
+    monkeypatch.setenv("PHOTOPHORE_HYPERVISORS", str(cfg))
+
+    def sync_that_writes_posture(conn_arg, endpoint, user_id, **_kw):
+        store.record_integration_events(conn_arg, endpoint.label, [
+            ("hv.posture", "medium", "192.168.1.50", "Guest web NIC net0 has firewall=0",
+             {"source": "hypervisor", "code": "nic-firewall-off",
+              "fix": "Set firewall=1 on the NIC."})])
+        return {"status": "ok", "posture": 1}
+
+    monkeypatch.setattr(hv, "sync_endpoint", sync_that_writes_posture)
+    r = admin_client.post("/integrations/hypervisors/proxmox/pve1/sync",
+                          data={"csrf": csrf_of(admin_client)}, follow_redirects=False)
+    assert r.status_code == 303
+    rows = conn.execute("SELECT * FROM findings WHERE kind='hv.posture' AND state='open'").fetchall()
+    assert len(rows) == 1 and rows[0]["title"] == "Guest web NIC net0 has firewall=0"
+
+    conn.execute("DELETE FROM findings")
+    conn.execute("DELETE FROM events")
+    conn.execute("DELETE FROM settings WHERE key='findings.watermark'")
+    conn.commit()
+    out = hv.sync_all(conn, _uid(conn), path=str(cfg))
+    assert out["endpoints"]["proxmox-pve1"]["status"] == "ok"
+    rows = conn.execute("SELECT * FROM findings WHERE kind='hv.posture' AND state='open'").fetchall()
+    assert len(rows) == 1 and rows[0]["title"] == "Guest web NIC net0 has firewall=0"

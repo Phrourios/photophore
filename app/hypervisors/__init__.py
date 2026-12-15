@@ -42,12 +42,26 @@ def sync_endpoint(conn, endpoint: Endpoint, user_id: int = 0, **kwargs) -> dict:
     return adapter.sync(conn, endpoint, user_id, **kwargs)
 
 
+def derive_findings(conn) -> str | None:
+    """Derive findings from new events; return an error note, or None."""
+    try:
+        from .. import findings as findings_mod
+        findings_mod.derive(conn)
+    except Exception as exc:
+        return f"{type(exc).__name__}: {exc}"[:300]
+    return None
+
+
 def sync_all(conn, user_id: int = 0, path: str | None = None, **kwargs) -> dict:
     eps, errors = endpoints(path)
     out = {}
     for ep in eps:
         out[ep.label] = sync_endpoint(conn, ep, user_id, **kwargs)
-    return {"endpoints": out, "errors": errors}
+    result = {"endpoints": out, "errors": errors}
+    derive_error = derive_findings(conn)
+    if derive_error:
+        result["derive_error"] = derive_error
+    return result
 
 
 def _last_run(conn, endpoint: Endpoint):
@@ -145,6 +159,6 @@ def raw_events(conn, limit: int = 100) -> list[dict]:
 __all__ = [
     "ADAPTERS", "EVENT_KINDS", "KINDS", "STATUSES", "STATUS_LABELS", "TIERS",
     "Endpoint", "HypervisorConfigError", "endpoints", "load_all", "load_endpoints",
-    "sync_endpoint", "sync_all", "status", "status_all", "latest_findings",
+    "derive_findings", "sync_endpoint", "sync_all", "status", "status_all", "latest_findings",
     "open_finding_count", "raw_events", "common", "config",
 ]

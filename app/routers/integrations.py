@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 
 from .. import integrations as integ
 from .. import audit as audit_mod
+from .. import findings as findings_mod
 from .. import hypervisors as hv
 from .. import platform_store as store
 from ..integrations import manifest as integ_manifest
@@ -148,6 +149,7 @@ async def integrations_hypervisor_sync(request: Request, kind: str, name: str):
     audit_mod.record(auth.conn, auth.username, "integration.run_started", endpoint.label,
                      None, client_ip(request))
     hv.sync_endpoint(auth.conn, endpoint, auth.user_id)
+    findings_mod.derive(auth.conn)
     return RedirectResponse("/integrations?hv_view=advanced", status_code=303)
 
 
