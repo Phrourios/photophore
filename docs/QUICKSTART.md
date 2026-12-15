@@ -6,8 +6,19 @@ your own network in the scanner scope.
 
 What you need:
 
-- Linux with Python 3.12 or newer, or Podman or Docker.
-- `nmap` for the scanner.
+- Linux with Python 3.12 or newer and its `venv` module, or Podman or
+  Docker. Debian 13, Ubuntu 24.04, Fedora 45 and Rocky Linux 10 ship 3.12
+  or newer; Debian 12 ships 3.11, so use Option A there.
+- `git` and `nmap`.
+
+Install them on a fresh machine (tested 2026-12-14 on clean cloud images of
+each distro):
+
+```sh
+sudo apt install git nmap python3-venv     # Debian, Ubuntu
+sudo dnf install git nmap python3          # Fedora, Rocky Linux
+```
+
 - About 2 GB of free memory as a starting point. The idle target is under
   1 GB.
 - Your home network range, for example `192.168.1.0/24`.
@@ -26,31 +37,48 @@ cd ~/photophore
 
 ### Option A: Docker Compose
 
+Install Docker and let your user reach it (log out and in after `usermod`),
+or run the compose commands with `sudo`:
+
 ```sh
-podman compose up -d hub        # docker compose works the same way
+sudo apt install docker.io docker-compose-v2    # Ubuntu 24.04
+sudo apt install docker.io docker-compose       # Debian 13
+sudo usermod -aG docker "$USER"
 ```
+
+On Fedora and Rocky Linux, use Podman (`sudo dnf install podman
+podman-compose`) or Docker's own repository.
+
+```sh
+docker compose -f deploy/docker/compose.published.yaml up -d
+```
+
+This pulls the published image (`ttindall/photophore:0.3.0`, amd64 and
+arm64) and starts the hub and ingest. `deploy/docker/README.md` has the
+options; `compose.yaml` at the repository root builds from source instead.
 
 ### Option B: installer
 
 The installer creates a venv in the XDG data directory, writes the data
 directory and two small launchers, and prints the next three commands. It
-uses no sudo and it never downloads:
+uses no sudo and it never downloads, so a first install has two steps:
+download the pinned dependencies with their hashes, then run the installer.
 
 ```sh
-./scripts/install.sh --port 8420
+./scripts/install.sh --port 8420    # creates the venv, then stops: dependencies missing
+~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
+./scripts/install.sh --port 8420    # finishes and prints the next three commands
 ```
+
+The first run prints the exact `pip` command for your paths.
 
 It honours `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. The default data
 directory is `~/.local/share/photophore/data`; use `--data-dir` to put it
 elsewhere. Running it again is safe.
 
-If the script stops because Python modules are missing, install them once
-into its venv or give it a wheel directory, then run it again:
-
-```sh
-~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
-./scripts/install.sh --port 8420                       # or PHOTOPHORE_WHEELHOUSE=/path/to/wheels
-```
+For an offline host, put the wheels in `wheelhouse/` or set
+`PHOTOPHORE_WHEELHOUSE=/path/to/wheels`; the installer then installs from
+that directory and downloads nothing.
 
 Start the hub with the launcher the installer printed:
 
@@ -66,9 +94,10 @@ Both options bind the hub to `127.0.0.1:8420`. Open
 need at least 15 characters.
 
 The hub prints a one-time setup token in its log each time it starts while
-no admin exists. Paste it into the setup page. Find it with
-`journalctl --user -u photophore -o cat` for the user unit, or
-`podman logs <container>` for Compose. Only the token hash is stored, and
+no admin exists. Paste it into the setup page. With the installer, the token
+is in the terminal where the `photophore` launcher runs; the installer makes
+no systemd unit. With Compose, read it with
+`docker compose -f deploy/docker/compose.published.yaml logs hub`. Only the token hash is stored, and
 the token is deleted after setup. A restart before setup prints a fresh
 token.
 

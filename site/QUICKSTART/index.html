@@ -1778,8 +1778,17 @@ one Linux machine. It uses only addresses from documentation ranges. Put
 your own network in the scanner scope.</p>
 <p>What you need:</p>
 <ul>
-<li>Linux with Python 3.12 or newer, or Podman or Docker.</li>
-<li><code>nmap</code> for the scanner.</li>
+<li>Linux with Python 3.12 or newer and its <code>venv</code> module, or Podman or
+  Docker. Debian 13, Ubuntu 24.04, Fedora 45 and Rocky Linux 10 ship 3.12
+  or newer; Debian 12 ships 3.11, so use Option A there.</li>
+<li><code>git</code> and <code>nmap</code>.</li>
+</ul>
+<p>Install them on a fresh machine (tested 2026-12-14 on clean cloud images of
+each distro):</p>
+<pre><code class="language-sh">sudo apt install git nmap python3-venv     # Debian, Ubuntu
+sudo dnf install git nmap python3          # Fedora, Rocky Linux
+</code></pre>
+<ul>
 <li>About 2 GB of free memory as a starting point. The idle target is under
   1 GB.</li>
 <li>Your home network range, for example <code>192.168.1.0/24</code>.</li>
@@ -1794,22 +1803,35 @@ your own network in the scanner scope.</p>
 cd ~/photophore
 </code></pre>
 <h3 id="option-a-docker-compose">Option A: Docker Compose<a class="headerlink" href="#option-a-docker-compose" title="Permanent link">&para;</a></h3>
-<pre><code class="language-sh">podman compose up -d hub        # docker compose works the same way
+<p>Install Docker and let your user reach it (log out and in after <code>usermod</code>),
+or run the compose commands with <code>sudo</code>:</p>
+<pre><code class="language-sh">sudo apt install docker.io docker-compose-v2    # Ubuntu 24.04
+sudo apt install docker.io docker-compose       # Debian 13
+sudo usermod -aG docker &quot;$USER&quot;
 </code></pre>
+<p>On Fedora and Rocky Linux, use Podman (<code>sudo dnf install podman
+podman-compose</code>) or Docker's own repository.</p>
+<pre><code class="language-sh">docker compose -f deploy/docker/compose.published.yaml up -d
+</code></pre>
+<p>This pulls the published image (<code>ttindall/photophore:0.3.0</code>, amd64 and
+arm64) and starts the hub and ingest. <code>deploy/docker/README.md</code> has the
+options; <code>compose.yaml</code> at the repository root builds from source instead.</p>
 <h3 id="option-b-installer">Option B: installer<a class="headerlink" href="#option-b-installer" title="Permanent link">&para;</a></h3>
 <p>The installer creates a venv in the XDG data directory, writes the data
 directory and two small launchers, and prints the next three commands. It
-uses no sudo and it never downloads:</p>
-<pre><code class="language-sh">./scripts/install.sh --port 8420
+uses no sudo and it never downloads, so a first install has two steps:
+download the pinned dependencies with their hashes, then run the installer.</p>
+<pre><code class="language-sh">./scripts/install.sh --port 8420    # creates the venv, then stops: dependencies missing
+~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
+./scripts/install.sh --port 8420    # finishes and prints the next three commands
 </code></pre>
+<p>The first run prints the exact <code>pip</code> command for your paths.</p>
 <p>It honours <code>XDG_DATA_HOME</code> and <code>XDG_CONFIG_HOME</code>. The default data
 directory is <code>~/.local/share/photophore/data</code>; use <code>--data-dir</code> to put it
 elsewhere. Running it again is safe.</p>
-<p>If the script stops because Python modules are missing, install them once
-into its venv or give it a wheel directory, then run it again:</p>
-<pre><code class="language-sh">~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
-./scripts/install.sh --port 8420                       # or PHOTOPHORE_WHEELHOUSE=/path/to/wheels
-</code></pre>
+<p>For an offline host, put the wheels in <code>wheelhouse/</code> or set
+<code>PHOTOPHORE_WHEELHOUSE=/path/to/wheels</code>; the installer then installs from
+that directory and downloads nothing.</p>
 <p>Start the hub with the launcher the installer printed:</p>
 <pre><code class="language-sh">~/.local/share/photophore/bin/photophore
 </code></pre>
@@ -1819,9 +1841,10 @@ into its venv or give it a wheel directory, then run it again:</p>
 <code>http://127.0.0.1:8420/setup</code> and create the admin account. New passwords
 need at least 15 characters.</p>
 <p>The hub prints a one-time setup token in its log each time it starts while
-no admin exists. Paste it into the setup page. Find it with
-<code>journalctl --user -u photophore -o cat</code> for the user unit, or
-<code>podman logs &lt;container&gt;</code> for Compose. Only the token hash is stored, and
+no admin exists. Paste it into the setup page. With the installer, the token
+is in the terminal where the <code>photophore</code> launcher runs; the installer makes
+no systemd unit. With Compose, read it with
+<code>docker compose -f deploy/docker/compose.published.yaml logs hub</code>. Only the token hash is stored, and
 the token is deleted after setup. A restart before setup prints a fresh
 token.</p>
 <h2 id="2-ingest-app-1-minute">2. Ingest app (1 minute)<a class="headerlink" href="#2-ingest-app-1-minute" title="Permanent link">&para;</a></h2>

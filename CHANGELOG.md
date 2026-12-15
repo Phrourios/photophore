@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
+  Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now
+  prints the exact `pip install --require-hashes` command when dependencies
+  are missing, names `python3-venv` when the venv cannot be created, and
+  points a Python 3.11 host to Docker Compose. QUICKSTART lists the packages
+  per distro, shows the dependency step as a normal step, installs Docker
+  with the group step, and says where the setup token appears (the
+  launcher's terminal; there is no systemd unit).
+
 ### Added
 
 - Console redesign (`docs/brand/BRAND.md`, "Suite palette"): the hub, its

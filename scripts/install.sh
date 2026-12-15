@@ -93,14 +93,19 @@ DATA_DIR=${DATA_DIR:-${PHOTOPHORE_DATA:-$PREFIX/data}}
 PY=${PYTHON:-python3}
 command -v "$PY" >/dev/null 2>&1 || die "python3 was not found"
 "$PY" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' \
-    || die "Python 3.12 or newer is needed"
+    || die "Python 3.12 or newer is needed; $PY is $("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])').
+Install a newer python3 (Debian 13, Ubuntu 24.04, Fedora and Rocky 10 ship one),
+set PYTHON=/path/to/python3.12, or use Docker Compose instead:
+docs/QUICKSTART.md, Option A."
 
 mkdir -p "$PREFIX" "$DATA_DIR" "$CONF_DIR" "$BIN_DIR"
 
 if [ ! -x "$VENV/bin/python" ]; then
     echo "Creating venv at $VENV"
     # system site packages let an offline host reuse modules it already has.
-    "$PY" -m venv --system-site-packages "$VENV"
+    "$PY" -m venv --system-site-packages "$VENV" \
+        || die "$PY could not create a venv. On Debian and Ubuntu install the venv
+module first: sudo apt install python3-venv. Then run this installer again."
 fi
 
 missing=""
@@ -125,8 +130,13 @@ fi
 
 if [ -n "$missing" ]; then
     die "the venv is missing:$missing
-Put the wheels in $ROOT/wheelhouse or set PHOTOPHORE_WHEELHOUSE to a wheel
-directory, then run this installer again. This installer never downloads."
+This installer never downloads. A first install needs one pip step, which
+downloads the pinned dependencies and checks their hashes:
+
+  $VENV/bin/pip install --require-hashes -r $ROOT/requirements.lock.txt
+
+Then run this installer again. For an offline host, put the wheels in
+$ROOT/wheelhouse or set PHOTOPHORE_WHEELHOUSE to a wheel directory."
 fi
 
 umask 077
