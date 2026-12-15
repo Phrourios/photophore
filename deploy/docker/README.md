@@ -54,7 +54,7 @@ this path. Use Linux with Docker Engine.
 ## Pull
 
 ```sh
-docker pull docker.io/ttindall/photophore:0.2.0
+docker pull docker.io/ttindall/photophore:0.3.0
 ```
 
 Pin a version. `latest` also exists, but a fixed version makes upgrade,
@@ -67,7 +67,7 @@ the pulled image.
 
 ```sh
 cd /path/to/photophore
-PHOTOPHORE_TAG=0.2.0 docker compose -f deploy/docker/compose.published.yaml up -d
+PHOTOPHORE_TAG=0.3.0 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
 The file sets a named volume `photophore_photophore-data` at `/data`, a
@@ -88,7 +88,7 @@ docker run -d --name photophore-hub \
   --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges:true \
   --restart unless-stopped \
-  docker.io/ttindall/photophore:0.2.0
+  docker.io/ttindall/photophore:0.3.0
 ```
 
 The ingest app, on loopback for sensors on this host:
@@ -102,7 +102,7 @@ docker run -d --name photophore-ingest \
   -e PHOTOPHORE_INGEST_BIND=127.0.0.1 \
   -e PHOTOPHORE_INGEST_PORT=8421 \
   --restart unless-stopped \
-  docker.io/ttindall/photophore:0.2.0 \
+  docker.io/ttindall/photophore:0.3.0 \
   python scripts/run_ingest.py
 ```
 
@@ -198,7 +198,7 @@ the signal. See `sensors/*/README.md`.
 Build locally:
 
 ```sh
-sudo docker build -t docker.io/ttindall/photophore:0.2.0 .
+sudo docker build -t docker.io/ttindall/photophore:0.3.0 .
 ```
 
 Push both architectures from a logged-in Docker client:

@@ -11,6 +11,7 @@ read DESIGN and PLATFORM before you change code.
 | [DEPLOY.md](DEPLOY.md) | Install, run as a service, tailnet access and first run. |
 | [DESIGN.md](DESIGN.md) | Privacy modules, data model and privacy invariants. |
 | [PLATFORM.md](PLATFORM.md) | Hub and sensor platform: decisions, threat model, rules. |
+| [FLEET.md](FLEET.md) | The hub and its nodes: join tokens, code nodes, the Fleet page. |
 | [WHY.md](WHY.md) | Comparison with Security Onion, and when to choose it instead. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Proxmox, Docker, Debian and Pi install paths, with the beta gate. |
 | [RELEASE.md](RELEASE.md) | The checklist for cutting a public release. |

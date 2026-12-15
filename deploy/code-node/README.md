@@ -5,6 +5,14 @@ reports to a Photophore hub on the LAN. It pushes the declared inventory and
 reach documents, never source code. The full description is
 `docs/FLEET.md`.
 
+## Needs
+
+- PhrourRepograph 0.4.0 or later (`pipx install "phrour-repograph>=0.4.0"`):
+  0.3.3 and older have no `declared` command, and the sync stops with
+  "declared failed".
+- `photophore_sdk` from this repository (`pip install ./sdk`).
+- Python 3.12 or later, and network access to the hub's ingest port.
+
 ## Set up
 
 1. On the hub's Fleet page, make a join token with role `code`, the team,

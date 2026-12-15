@@ -186,10 +186,10 @@ may be refused; it is not a promise.
 7. Stop any server you start. Do not run a long build in the main session
    when a subagent or a scheduled job can own it.
 
-## Current state, 2026-12-13
+## Current state, 2026-12-14
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two
-  first-party integrations are built. The suite is 1011 tests (2026-12-13); the smoke test
+  first-party integrations are built. The suite is 1122 tests (2026-12-14); the smoke test
   finds six of six seeded exposures.
 - The 2026-12-13 integration stack merged scanner fixtures with an offline
   verifier, SARIF export, the MCP 2026-07-28 probe with approved pins, the
@@ -207,10 +207,14 @@ may be refused; it is not a promise.
   merged on 2026-12-12. OPNsense, dnswatch, the telemetry page and NAS
   packaging are not shipped. The plan is
   `research/2026-12-12-product-ecosystem-plan.md`.
-- Release 0.2.0 shipped on 2026-12-12 (tag `v0.2.0`). The Docker image is
-  public as `docker.io/ttindall/photophore:0.2.0` and `:latest`, multi-arch,
-  with SBOM and provenance. Cosign signing and the
-  backup and restore drills are still pending.
+- Release 0.3.0 shipped on 2026-12-14 (tag `v0.3.0`, commit `ca517c4`);
+  release 0.2.0 shipped on 2026-12-12 (tag `v0.2.0`). The Docker image is
+  public as `docker.io/ttindall/photophore:0.3.0` and `:latest`, multi-arch
+  (amd64, arm64), with SBOM and provenance. Fleet step 1 (node enrollment)
+  is in 0.3.0; fleet step 2 (code nodes: `POST /ingest/v1/artifact`,
+  `photophore_sdk node push`, `deploy/code-node/`) is on `master`,
+  Unreleased. Cosign signing and the backup and restore drills are still
+  pending.
 - The public source repository is `Phrourios/photophore` on GitHub. Forgejo
   remains the source of truth.
 - The Proxmox helper, Synology package and TrueNAS app are not supported
