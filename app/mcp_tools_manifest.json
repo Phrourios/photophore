@@ -1,0 +1,50 @@
+{
+  "note": "Pinned full-text tool descriptions. Bump the tool version when a description changes.",
+  "schema": 1,
+  "tools": {
+    "asset_drift": {
+      "description_sha256": "41cd01a4e0a5b11d5d58d06d4d1a8e0a9d8888eb3666b44cc2c3cdf5c4c99596",
+      "version": 1
+    },
+    "audit_status": {
+      "description_sha256": "fcb518d3e4dede09212d72cda3a03c1859d9cba0b1b6d467f14754b950090310",
+      "version": 1
+    },
+    "code_evidence": {
+      "description_sha256": "c205b29fd5cc8fc884cca6bff0e8802708ffabdb0ac6925af5fb2141c1040dee",
+      "version": 1
+    },
+    "evidence_chain": {
+      "description_sha256": "3dfd82ee1d1a76d2b3ef0f4dacb9449fc7b9cd7c9a7b52b22d14657914327954",
+      "version": 1
+    },
+    "get_finding": {
+      "description_sha256": "4f5ef1db2b91aceb888dd2fb5de3b12bd43c39acb9034cc266d4ada3ba7de1ae",
+      "version": 1
+    },
+    "integration_status": {
+      "description_sha256": "2c48222b2f5177731355093659a144a7ebf834de4adbfd13b8dbab776c02449a",
+      "version": 1
+    },
+    "inventory": {
+      "description_sha256": "ea1ff8878636b922fa48b801e6a7b77142104a71245264df4b84cf2e32f1c52d",
+      "version": 1
+    },
+    "list_events": {
+      "description_sha256": "000dc0e78f377e4832db2940e047ae1ea8eb940466a135de47053df60a420e1a",
+      "version": 1
+    },
+    "list_findings": {
+      "description_sha256": "dc4d77118bc1908ef4009abc3987382944873f5deca180f4a21356c882266556",
+      "version": 1
+    },
+    "list_sensors": {
+      "description_sha256": "52c9548faecf3f4734ffe6415246c81eb70e33983e235e40484d23bc1202eda0",
+      "version": 1
+    },
+    "network_advisories": {
+      "description_sha256": "ab87f2b31a4812481014dab86bc5e8f551fb72c80ae79010e0b0463ef7a9b83b",
+      "version": 1
+    }
+  }
+}

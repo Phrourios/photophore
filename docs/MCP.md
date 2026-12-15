@@ -21,6 +21,39 @@ From a checkout, with the hub's virtual environment:
 PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp
 ```
 
+The server takes a server-side need-to-know profile. The default is
+`local-full`. Select a profile with the `--profile` flag, the
+`PHOTOPHORE_MCP_PROFILE` environment variable, or the `mcp.profile` key in
+the `settings` table. The flag wins over the environment, and the
+environment wins over the setting. A client request, its arguments or its
+`_meta` object cannot change the profile.
+
+```sh
+PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp --profile observer
+```
+
+`local-full` returns every read tool as documented below. `observer` returns
+counts and statuses only; detail rows are withheld and `not_checked` says so.
+`cloud-need-to-know` returns aggregate counts and only cases marked shared.
+This branch has no `cases` table, so it returns no shared case rows and
+`not_checked` says that the table is absent. IP addresses and hostnames are
+replaced server-side by a keyed HMAC-SHA256 pseudonym (`ip-...` and
+`host-...`). The scheme is not prefix-preserving. The HMAC key comes from
+`PHOTOPHORE_MCP_PSEUDONYM_KEY`, the `mcp.pseudonym_key` setting, or the
+`server_secret` setting, in that order. The cloud profile is off unless you
+select it.
+
+Every tool call writes one JSON line to `<data dir>/mcp-audit.jsonl` with
+file mode `0600`. The line has `ts`, `profile`, `tool`, `args`, `row_count`,
+`bytes_returned` and `is_error`. The audit file is separate because the
+database opens read-only with `mode=ro`. The server does not create a data
+dir or an audit file when `photophore.db` is absent.
+
+Tool descriptions are pinned in `app/mcp_tools_manifest.json` by the SHA-256
+of the full description text, not a prefix. Each entry has a `version`. The
+server checks the manifest at start and exits with code 2 when a description
+changed without a manifest update and version bump.
+
 Run it as the user that runs the hub. The hub keeps its database in WAL
 mode, and SQLite readers of a WAL database may need to open the `-shm` file
 next to it, even with `mode=ro`. The server writes no data. The process ends
@@ -94,6 +127,12 @@ Each tool result is a JSON object, as text in `content` and as
 | `engine` | `{"name": "photophore", "version": "0.3.0"}`, the hub version from `app/version.py` |
 | `data_age_seconds` | Seconds since the newest timestamp the answer used, or `null` when there is none |
 | `not_checked` | What this answer did not cover. Read it: an empty findings list is not a clean bill while `not_checked` names a gap |
+| `provenance` | `{"tool": ..., "tag": "read", "sources": [...]}`; under a restricted profile it also has `profile` |
+
+The tools and their typed metadata live in one registry in `app/tools.py`:
+name, description, typed arguments, tag (`read`, `suggest` or `act`), row
+cap, byte cap, pagination and data sources. Every current tool is tagged
+`read`.
 
 An error result has `error` (the message), `engine` and `not_checked`, plus
 fields that explain it, such as `state` and `next_step` for an inactive pair.
@@ -109,8 +148,11 @@ from the honeypot, or one with `raw_` fields, carries `"untrusted": true`.
 Every tool has `readOnlyHint: true`, `destructiveHint: false`,
 `idempotentHint: true` and `openWorldHint: false`. A `limit` argument
 defaults to 50 and accepts 1 to 500; a value outside that range is an error
-result, not a silent cap. An argument the tool does not know is an error
-result too.
+result, not a silent cap. List tools also take `offset` (0 to 1000000) to
+page through results. An argument the tool does not know is an error result
+too. Every answer has a byte cap (128 KiB for list and detail tools, 64 KiB
+for status tools) and a row cap; an answer over a cap becomes an error
+result that names the cap.
 
 ### Photophore tools
 
@@ -245,10 +287,14 @@ database and searches every tool's output for it.
 ## Limits
 
 - Lists: default 50 rows, maximum 500. Nested lists inside one row stop at
-  50 items; strings stop at 1000 characters.
+  50 items; strings stop at 1000 characters. Each tool has a row cap and a
+  byte cap from the registry; a result over a cap is an error result.
+- Lists accept `offset` for pagination, bounded at 1000000.
 - Integration files larger than 32 MiB are not read.
 - Read-only: no tool changes a finding, a sensor, a setting or a file. The
   database opens with `mode=ro`.
+- MCP profiles are enforced in the server: `local-full`, `cloud-need-to-know`
+  and `observer`. The audit trail is `<data dir>/mcp-audit.jsonl` (mode 0600).
 - No live probe. Answers are as fresh as the last sensor push or sync; check
   `data_age_seconds`. `list_findings` reads the findings table as it is;
   `pending_events` says how many events wait for the next fold.
