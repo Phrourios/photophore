@@ -10,7 +10,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
-import { connect } from "node:net";
+import { connect, createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
@@ -40,7 +40,7 @@ function settings(): Settings {
         user: "photophore-mcp",
         keyDir: join(CONF_DIR, "mcp"),
         hubPort: 8420,
-        localPort: 18420,
+        localPort: 0,
         tokenFile: join(CONF_DIR, "api-token"),
         caFile: join(CONF_DIR, "hub-ca.pem"),
     };
@@ -82,10 +82,26 @@ const CALLS: Record<string, { args: string[]; required?: string[]; about: string
     asset_drift: { args: ["limit", "offset"], about: "observed hosts against the hosts Repograph lists" },
 };
 
+function freePort(): Promise<number> {
+    return new Promise((resolve, reject) => {
+        const probe = createServer();
+
+        probe.unref();
+        probe.once("error", reject);
+        probe.listen(0, "127.0.0.1", () => {
+            const address = probe.address();
+            const port = typeof address === "object" && address !== null ? address.port : 0;
+
+            probe.close(() => (port > 0 ? resolve(port) : reject(new Error("no free loopback port"))));
+        });
+    });
+}
+
 class Hub {
     readonly #clients = new Map<Profile, Promise<McpClient>>();
     #tunnel: ChildProcess | undefined;
     #tunnelReady: Promise<void> | undefined;
+    #localPort: number | undefined;
     #unhide: (() => void) | undefined;
 
     readonly host: Host;
@@ -140,49 +156,60 @@ class Hub {
     }
 
     #openTunnel(conf: Settings): Promise<void> {
-        this.#tunnelReady ??= new Promise<void>((resolve, reject) => {
-            const child = spawn("ssh", [
-                ...sshBase(conf, "id-api"), "-N",
-                "-o", "ExitOnForwardFailure=yes",
-                "-L", `127.0.0.1:${conf.localPort}:127.0.0.1:${conf.hubPort}`,
-                `${conf.user}@${conf.host}`,
-            ], { stdio: ["ignore", "ignore", "pipe"] });
-            let stderr = "";
-            const started = Date.now();
+        this.#tunnelReady ??= (async () => {
+            // A fixed loopback port can collide with a tunnel left by a crashed server, so an unset localPort picks
+            // a free port for this tunnel.
+            const localPort = conf.localPort > 0 ? conf.localPort : await freePort();
 
-            this.#tunnel = child;
-            child.stderr!.on("data", (chunk: Buffer) => {
-                stderr = (stderr + chunk.toString()).slice(-500);
-            });
-            child.on("exit", (code) => {
-                if (this.#tunnel === child) {
-                    this.#tunnel = undefined;
-                    this.#tunnelReady = undefined;
-                }
-                reject(new Error(`Photophore tunnel ended (${code}): ${stderr.trim().slice(-200)}`));
-            });
+            this.#localPort = localPort;
+            await new Promise<void>((resolve, reject) => {
+                const child = spawn("ssh", [
+                    ...sshBase(conf, "id-api"), "-N",
+                    "-o", "ExitOnForwardFailure=yes",
+                    "-L", `127.0.0.1:${localPort}:127.0.0.1:${conf.hubPort}`,
+                    `${conf.user}@${conf.host}`,
+                ], { stdio: ["ignore", "ignore", "pipe"] });
+                let stderr = "";
+                const started = Date.now();
 
-            const probe = () => {
-                const socket = connect(conf.localPort, "127.0.0.1");
-
-                socket.once("connect", () => {
-                    socket.destroy();
-                    resolve();
+                this.#tunnel = child;
+                child.stderr!.on("data", (chunk: Buffer) => {
+                    stderr = (stderr + chunk.toString()).slice(-500);
                 });
-                socket.once("error", () => {
-                    socket.destroy();
-                    if (Date.now() - started > 10_000) {
-                        child.kill();
-                        reject(new Error("Photophore tunnel did not open in 10 s"));
-                    } else {
-                        setTimeout(probe, 200);
+                child.on("exit", (code) => {
+                    if (this.#tunnel === child) {
+                        this.#tunnel = undefined;
+                        this.#tunnelReady = undefined;
+                        this.#localPort = undefined;
                     }
+                    reject(new Error(`Photophore tunnel ended (${code}): ${stderr.trim().slice(-200)}`));
                 });
-            };
 
-            setTimeout(probe, 300);
+                const probe = () => {
+                    const socket = connect(localPort, "127.0.0.1");
+
+                    socket.once("connect", () => {
+                        socket.destroy();
+                        resolve();
+                    });
+                    socket.once("error", () => {
+                        socket.destroy();
+                        if (Date.now() - started > 10_000) {
+                            child.kill();
+                            reject(new Error("Photophore tunnel did not open in 10 s"));
+                        } else {
+                            setTimeout(probe, 200);
+                        }
+                    });
+                };
+
+                setTimeout(probe, 300);
+            });
+        })();
+        this.#tunnelReady.catch(() => {
+            this.#tunnelReady = undefined;
+            this.#localPort = undefined;
         });
-        this.#tunnelReady.catch(() => (this.#tunnelReady = undefined));
 
         return this.#tunnelReady;
     }
@@ -193,6 +220,11 @@ class Hub {
 
         this.#unhide ??= this.host.hide?.({ value: token, label: "secret photophore api token" });
         await this.#openTunnel(conf);
+        const localPort = this.#localPort;
+
+        if (localPort === undefined) {
+            throw new Error("Photophore tunnel has no local port");
+        }
         // The hub serves HTTPS on loopback, signed by its own local CA. The tunnel already authenticates the host
         // with its SSH host key; the certificate is verified too.
         const ca = readFileSync(conf.caFile);
@@ -200,7 +232,7 @@ class Hub {
         const response = await new Promise<{ status: number; text: string }>((resolve, reject) => {
             const req = httpsRequest({
                 host: "127.0.0.1",
-                port: conf.localPort,
+                port: localPort,
                 path: `/api/v1${path}`,
                 method,
                 ca,
@@ -236,6 +268,7 @@ class Hub {
         this.#tunnel?.kill();
         this.#tunnel = undefined;
         this.#tunnelReady = undefined;
+        this.#localPort = undefined;
         this.#unhide?.();
         this.#unhide = undefined;
     }

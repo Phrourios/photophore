@@ -7,8 +7,9 @@ A HADAL drop-in extension that gives an agent two tools and one command:
   `full` (rows with targets, evidence and fixes). Every call is checked
   against the call's argument list before it leaves HADAL.
 - `photophore_case` {action, ...}: cases on the hub through `/api/v1` and an
-  SSH port-forward: `list`, `get`, `open`, `state`, `note`, `link`. Open a
-  case with a finding, add notes, move the state and close it.
+  SSH port-forward: `list` (optional `state` and `entity`, such as
+  `finding:42`), `get`, `open`, `state`, `note`, `link`. Open a case with a
+  finding, add notes, move the state and close it.
 - `/photophore-status`: open findings, sensor health, audit chain and data
   age, in a card.
 - A prompt section, only in conversations under `~/Work`, that asks the agent
@@ -50,7 +51,11 @@ Files live under `~/.config/photophore/` (directory mode 0700, files 0600):
 | `mcp/known_hosts` | The hub account's SSH host key |
 | `api-token` | The API token value, one line |
 | `hub-ca.pem` | The hub's local CA certificate |
-| `hadal.json` | `{"host": "<hub-host>", "user": "photophore-mcp", "hubPort": 8420, "localPort": 18420}` |
+| `hadal.json` | `{"host": "<hub-host>", "user": "photophore-mcp", "hubPort": 8420}` |
+
+The case tool opens an SSH port-forward on a free loopback port chosen at
+run time, so a tunnel left by a stopped server cannot block it. Add
+`"localPort": 18420` to `hadal.json` only when a fixed port is needed.
 
 Copy `photophore.ts` into `~/.hadal/extensions/photophore.ts`, then turn it
 on in Menu -> Extensions. A drop-in starts off and runs inside the HADAL
@@ -61,6 +66,8 @@ on. Edits reload it; a reload closes the old SSH connections and tunnels.
 
 - `observer` returns no rows; use `profile: "full"` when you need targets,
   evidence ids or fix text. `not_checked` says what a profile withheld.
+- Before opening a case, call `photophore_case {action: "list", entity: "finding:<id>"}`
+  to find a case that already links that finding.
 - An argument error is a normal tool result with `error` in the JSON.
 - Findings ids stay stable for a finding whose key still derives across a
   rebuild; link findings to cases by `finding_id` or `finding:<id>`, not by
