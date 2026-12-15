@@ -18,6 +18,18 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Numbered schema migrations (2026-12-15): `app/schema.py` runs the
+  forward-only files in `app/migrations/`, each in one transaction, and
+  keeps the applied number in `PRAGMA user_version`. Migration 1 is the
+  0.3.0 schema; migration 2 adds `fleet_artifacts`. An existing database
+  without `user_version` is adopted as version 1 with no row change. A
+  database from a newer release is refused, and the hub and the ingest app
+  do not start on it. `export_sarif.py` and `audit_verify.py` refuse a newer
+  schema too; `restore.py` reports the schema version.
+- CI `lint` job (2026-12-15): ruff 0.17.6 on `app/`, `sensors/` and `sdk/`
+  (default rules E4, E7, E9 and F plus the S rules) and mypy 2.4.1 on the
+  modules listed in `pyproject.toml`.
+
 - Console redesign (`docs/brand/BRAND.md`, "Suite palette"): the hub, its
   PWA icons, photophore.dev and the docs site use the PhrourRepograph and
   ExploitGraph ramp and type. Overview gains a "Three truths" strip
@@ -37,6 +49,13 @@ follow [Semantic Versioning](https://semver.org/).
   reach document when no `reach_path` is set. The SDK adds `node push` with
   `--drop-paths`; `deploy/code-node/` holds the sync script and user timer.
   The Fleet page shows artifacts. Additive: no existing kind or route changed.
+
+### Changed
+
+- The table definitions moved from `app/db.py` and `app/platform_store.py`
+  (`SCHEMA`) into `app/migrations/`. `db.init_schema()` is still the one
+  start call. Small lint fixes: two unused imports removed and the
+  ambiguous name `l` renamed in the host sensor.
 
 ## [0.3.0] - 2026-12-14
 
