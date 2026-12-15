@@ -127,9 +127,17 @@ def create_app() -> FastAPI:
     TEMPLATES.env.globals["app_version"] = _version
     TEMPLATES.env.globals["suite"] = _suite
 
-    from .routers import drop, fleet, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
+    from .routers import (cases as cases_routes, drop, fleet, integrations, ledger,
+                          optout, pages, platform, sanitize, scorecard, watch)
+
+    def case_choices(conn) -> list[dict]:
+        from . import cases as cases_mod
+        return [{"id": c["id"], "title": c["title"], "state": c["state"]}
+                for c in cases_mod.list_cases(conn)]
+    TEMPLATES.env.globals["case_choices"] = case_choices
 
     app.include_router(pages.router)
+    app.include_router(cases_routes.router)
     app.include_router(ledger.router)
     app.include_router(scorecard.router)
     app.include_router(sanitize.router)

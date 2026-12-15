@@ -1,0 +1,22 @@
+<details class="tag-form">
+  <summary>Tag to case</summary>
+  <form method="post" action="/cases/tag" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="entity_id" value="{{ tag_entity }}">
+    <label>Case
+      <select name="case_id">
+        <option value="">New case</option>
+        {% for c in case_choices(auth.conn) %}
+        <option value="{{ c.id }}">#{{ c.id }} {{ c.title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>New title
+      <input type="text" name="new_title" maxlength="200" placeholder="Case title">
+    </label>
+    <label>Note
+      <input type="text" name="note" maxlength="1000" placeholder="Optional note">
+    </label>
+    <button class="small" type="submit">Tag</button>
+  </form>
+</details>

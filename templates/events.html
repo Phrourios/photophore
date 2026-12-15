@@ -30,7 +30,7 @@
 {% if rows %}
 <div class="tablewrap mobile-list">
 <table class="events-table mobile-table">
-  <thead><tr><th>When (UTC)</th><th>Sensor</th><th>Kind</th><th>Severity</th><th>Target</th><th>Summary</th><th>Data</th></tr></thead>
+  <thead><tr><th>When (UTC)</th><th>Sensor</th><th>Kind</th><th>Severity</th><th>Target</th><th>Summary</th><th>Data</th><th>Case</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr>
@@ -41,6 +41,10 @@
       <td class="mono">{{ r.target }}</td>
       <td>{{ r.summary }}</td>
       <td>{% if r.data != '{}' %}<details><summary>show</summary><pre class="mono">{{ r.data_pretty }}</pre></details>{% endif %}</td>
+      <td>
+        {% set tag_entity = "event:" ~ r.id %}
+        {% include "cases_tag_form.html" %}
+      </td>
     </tr>
   {% endfor %}
   </tbody>

@@ -422,6 +422,16 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             accepted_rollups.append(clean)
         if clean["kind"] == "node.heartbeat":
             record_heartbeat(conn, sensor["id"], clean["data"], commit=False)
+        if clean["kind"] in ("scan.host", "host.inventory"):
+            address = clean["target"].strip()[:256]
+            if address:
+                conn.execute(
+                    "INSERT INTO assets (site_id, address, first_seen, last_seen) "
+                    "VALUES (?,?,?,?) ON CONFLICT(site_id, address) DO UPDATE SET "
+                    "first_seen=MIN(first_seen, excluded.first_seen), "
+                    "last_seen=MAX(last_seen, excluded.last_seen)",
+                    (sensor["site_id"], address, clean["ts"], clean["ts"]),
+                )
         run = clean.get("scan_run")
         if run:
             conn.execute(

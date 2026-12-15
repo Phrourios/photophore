@@ -18,6 +18,17 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Cases and entity ids (2026-12-15): `app/entities.py` gives stable
+  `kind:<row id>` ids for assets, findings, events, alerts, cases and
+  sensors, and `assets` rows are filled from `scan.host` and `host.inventory`
+  events at ingest. Migration 4 adds `assets`, `cases`, `case_items` and
+  `case_notes`. The Cases pages list, open and change cases with CSRF checks
+  and a state machine (`open`, `investigating`, `contained`, `closed`), keep
+  notes and items, and write each change to `audit_log`. Finding, event and
+  alert pages have a tag-to-case form. A case timeline exports as Timesketch
+  JSONL and as Markdown with an IP and domain indicator list. See
+  `docs/CASES.md`.
+
 - Numbered schema migrations (2026-12-15): `app/schema.py` runs the
   forward-only files in `app/migrations/`, each in one transaction, and
   keeps the applied number in `PRAGMA user_version`. Migration 1 is the

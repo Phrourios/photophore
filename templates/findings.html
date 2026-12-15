@@ -81,6 +81,8 @@
         </form>
         {% endif %}
         </div>
+        {% set tag_entity = "finding:" ~ f.id %}
+        {% include "cases_tag_form.html" %}
       </td>
     </tr>
   {% endfor %}
