@@ -43,7 +43,12 @@ Measured on 2026-12-12 in a 1-core, 512 MB LXC. Disk is a target, not a measurem
 
 ## Quick start
 
-Docker Compose is the shortest path. It needs Linux with Docker Engine and Compose v2. Host networking is required, so Docker Desktop on macOS or Windows is not supported.
+Docker Compose is the shortest path. It needs Linux with Docker Engine and Compose v2. Host networking is required, so Docker Desktop on macOS or Windows is not supported. On a fresh Debian or Ubuntu machine:
+
+```sh
+sudo apt install git docker.io docker-compose-v2   # Debian 13: docker-compose instead of docker-compose-v2
+sudo usermod -aG docker "$USER"                     # then log out and in, or prefix the commands with sudo
+```
 
 ```sh
 git clone https://github.com/Phrourios/photophore.git
@@ -91,7 +96,7 @@ ExploitGraph and PhrourRepograph are optional. The hub works with neither instal
 Photophore is one hub and a set of sensors.
 
 - **Hub.** The web console, users, findings, ledgers and reports. It binds `127.0.0.1` and stores everything in SQLite. It never connects to a sensor.
-- **Ingest.** A small app on one private address. It accepts `POST /ingest/v1/events`, `POST /ingest/v1/join`, `POST /ingest/v1/artifact` and `GET /metrics`, and returns 404 for every other path. It writes through one store module.
+- **Ingest.** A small app on one private address. It accepts `POST /ingest/v1/events`, `POST /ingest/v1/join`, `POST /ingest/v1/artifact` and `GET /metrics` (404 until you enable metrics with a token), and returns 404 for every other path. It writes through one store module.
 - **Sensors.** The scanner, decoy, host check, Prometheus bridge and Wazuh bridge. Each holds its own config and signing key. Each keeps a local outbox, so a hub restart loses nothing. A sensor sends signed events one way and exposes no API to the hub.
 
 The hub never executes third-party code. Scanner probes are read-only GET requests, with one JSON-RPC `tools/list` read for MCP on a 2026-07-28 server, or `initialize` then `tools/list` on an older one. The decoy never runs, evaluates or fetches attacker input. The hub is one process, the database is SQLite, and the idle target is under 1 GB.
