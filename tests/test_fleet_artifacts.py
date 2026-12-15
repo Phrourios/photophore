@@ -288,7 +288,7 @@ def _code_node(tmp_path, repos, push_rc="0"):
     node_dir.mkdir()
     (node_dir / "node.json").write_text(json.dumps({"sensor": "dev-bob", "hub": "https://hub.lan:8421"}))
     log = tmp_path / "calls.log"
-    env = dict(PATH=f"{bin_dir}:/usr/bin:/bin", HOME=str(tmp_path), STUB_LOG=str(log),
+    env = dict(PATH=f"{bin_dir}:/usr/bin:/bin", HOME=str(tmp_path), TMPDIR=str(tmp_path), STUB_LOG=str(log),
                REPOGRAPH_STORE=str(store_dir), PHOTOPHORE_NODE_DIR=str(node_dir),
                PHOTOPHORE_SDK_PY=str(bin_dir / "py-stub"), PHOTOPHORE_NODE_REPOS=repos,
                STUB_PUSH_RC=push_rc, PHOTOPHORE_DROP_PATHS="1")

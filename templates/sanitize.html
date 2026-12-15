@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Sanitize{% endblock %}
 {% block content %}
-<h1>Sanitize</h1>
-<p class="muted">Photos carry GPS coordinates, camera bodies, timestamps and software tags. Documents carry author names. This page strips them. Files never leave this device: there is no upload, and the network ledger stays empty while you work.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Sanitize</h1>
+    <p class="sub">Photos carry GPS coordinates, camera bodies, timestamps and software tags. Documents carry author names. This page strips them. Files never leave this device: there is no upload, and the network ledger stays empty while you work.</p>
+  </div>
+</div>
 
 <div class="card">
   <h2>Strip metadata</h2>

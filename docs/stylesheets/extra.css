@@ -9,51 +9,51 @@
 }
 
 [data-md-color-scheme="slate"] {
-  --md-default-bg-color: #050d1a;
-  --md-default-fg-color: #d6edf2;
-  --md-default-fg-color--light: #7f97a6;
+  --md-default-bg-color: #0a0f11;
+  --md-default-fg-color: #e6ecec;
+  --md-default-fg-color--light: #8b9a9d;
   --md-default-fg-color--lighter: #0f3346;
   --md-default-fg-color--lightest: rgba(15, 51, 70, 0.55);
 
-  --md-primary-fg-color: #0b1a2a;
-  --md-primary-fg-color--light: #0b1a2a;
-  --md-primary-fg-color--dark: #050d1a;
-  --md-primary-bg-color: #d6edf2;
-  --md-primary-bg-color--light: #7f97a6;
+  --md-primary-fg-color: #131c20;
+  --md-primary-fg-color--light: #131c20;
+  --md-primary-fg-color--dark: #0a0f11;
+  --md-primary-bg-color: #e6ecec;
+  --md-primary-bg-color--light: #8b9a9d;
 
-  --md-accent-fg-color: #3ce0cf;
+  --md-accent-fg-color: #4fd6cf;
   --md-accent-fg-color--transparent: rgba(60, 224, 207, 0.12);
-  --md-accent-bg-color: #050d1a;
-  --md-accent-bg-color--light: #0b1a2a;
+  --md-accent-bg-color: #0a0f11;
+  --md-accent-bg-color--light: #131c20;
 
-  --md-typeset-color: #d6edf2;
-  --md-typeset-a-color: #d6edf2;
+  --md-typeset-color: #e6ecec;
+  --md-typeset-a-color: #e6ecec;
   --md-typeset-mark-color: rgba(60, 224, 207, 0.2);
-  --md-typeset-kbd-color: #0b1a2a;
+  --md-typeset-kbd-color: #131c20;
   --md-typeset-kbd-accent-color: #0f3346;
   --md-typeset-kbd-border-color: #0f3346;
   --md-typeset-table-color: #0f3346;
   --md-typeset-table-color--light: rgba(15, 51, 70, 0.4);
 
-  --md-code-fg-color: #d6edf2;
-  --md-code-bg-color: #0b1a2a;
+  --md-code-fg-color: #e6ecec;
+  --md-code-bg-color: #131c20;
   --md-code-hl-color: rgba(255, 180, 84, 0.15);
-  --md-code-hl-number-color: #ffb454;
-  --md-code-hl-special-color: #3ce0cf;
-  --md-code-hl-keyword-color: #3ce0cf;
-  --md-code-hl-string-color: #d6edf2;
-  --md-code-hl-comment-color: #7f97a6;
-  --md-code-hl-name-color: #d6edf2;
-  --md-code-hl-operator-color: #7f97a6;
-  --md-code-hl-punctuation-color: #7f97a6;
-  --md-code-hl-generic-color: #7f97a6;
-  --md-code-hl-variable-color: #d6edf2;
+  --md-code-hl-number-color: #f7b83d;
+  --md-code-hl-special-color: #4fd6cf;
+  --md-code-hl-keyword-color: #4fd6cf;
+  --md-code-hl-string-color: #e6ecec;
+  --md-code-hl-comment-color: #8b9a9d;
+  --md-code-hl-name-color: #e6ecec;
+  --md-code-hl-operator-color: #8b9a9d;
+  --md-code-hl-punctuation-color: #8b9a9d;
+  --md-code-hl-generic-color: #8b9a9d;
+  --md-code-hl-variable-color: #e6ecec;
 }
 
 /* One cyan element per view: the logo dot and the active nav marker are the
    lure. Body links stay ice with an underline. */
 .md-typeset a {
-  color: #d6edf2;
+  color: #e6ecec;
   text-decoration: underline;
   text-decoration-color: #0f3346;
   text-underline-offset: 0.15em;
@@ -62,39 +62,39 @@
 .md-typeset a:hover,
 .md-typeset a:focus {
   color: #eafcfa;
-  text-decoration-color: #d6edf2;
+  text-decoration-color: #e6ecec;
 }
 
 .md-typeset a.md-button {
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
-  color: #d6edf2;
+  color: #e6ecec;
   text-decoration: none;
 }
 
 .md-typeset a.md-button:hover,
 .md-typeset a.md-button:focus {
   background-color: #0f3346;
-  border-color: #3ce0cf;
+  border-color: #4fd6cf;
   color: #eafcfa;
 }
 
 .md-header,
 .md-tabs {
-  background-color: #050d1a;
+  background-color: #0a0f11;
   border-bottom: 1px solid #0f3346;
 }
 
 .md-nav__link--active,
 .md-nav__item .md-nav__link--active {
-  color: #3ce0cf;
+  color: #4fd6cf;
 }
 
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3,
 .md-typeset h4 {
-  color: #d6edf2;
+  color: #e6ecec;
   font-weight: 600;
 }
 
@@ -104,8 +104,8 @@
 }
 
 .md-typeset table:not([class]) th {
-  background-color: #0b1a2a;
-  color: #d6edf2;
+  background-color: #131c20;
+  color: #e6ecec;
 }
 
 .md-typeset table:not([class]) tr:hover {
@@ -113,7 +113,7 @@
 }
 
 .md-typeset code {
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
 }
 
@@ -122,11 +122,11 @@
 }
 
 .md-footer {
-  background-color: #050d1a;
+  background-color: #0a0f11;
 }
 
 .md-search__form {
-  background-color: #0b1a2a;
+  background-color: #131c20;
 }
 
 /* Landing hero: the SVG carries the brand; keep it from dominating a phone. */
@@ -149,14 +149,14 @@
 .md-typeset {
   font-size: 0.84rem;
   line-height: 1.72;
-  color: #d6edf2;
+  color: #e6ecec;
 }
 
 .md-typeset h1,
 .md-typeset h2,
 .md-typeset h3,
 .md-typeset h4 {
-  color: #d6edf2;
+  color: #e6ecec;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -210,20 +210,20 @@
 }
 
 .md-path {
-  color: #7f97a6;
+  color: #8b9a9d;
   font-size: 0.72rem;
 }
 
 .md-path a {
-  color: #7f97a6;
+  color: #8b9a9d;
 }
 
 .md-path a:hover {
-  color: #3ce0cf;
+  color: #4fd6cf;
 }
 
 .md-search__form {
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
   border-radius: 6px;
   box-shadow: none;
@@ -236,7 +236,7 @@
 /* Banner: the way back to the landing page */
 
 .md-banner {
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border-bottom: 1px solid #0f3346;
 }
 
@@ -248,11 +248,11 @@
   gap: 0.25rem 1rem;
   padding: 0.35rem 0;
   font-size: 0.72rem;
-  color: #7f97a6;
+  color: #8b9a9d;
 }
 
 .ph-banner__link {
-  color: #3ce0cf;
+  color: #4fd6cf;
   text-decoration: none;
   font-weight: 600;
 }
@@ -265,7 +265,7 @@
 /* Left navigation: clear groups, one accent for the current page */
 
 .md-nav__title {
-  color: #7f97a6;
+  color: #8b9a9d;
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -274,32 +274,32 @@
 
 .md-nav__item--section > .md-nav__link {
   margin-top: 0.9rem;
-  color: #d6edf2;
+  color: #e6ecec;
   font-weight: 600;
 }
 
 .md-nav__link {
   margin-top: 0.15rem;
   padding: 0.25rem 0;
-  color: #7f97a6;
+  color: #8b9a9d;
   border-left: 2px solid transparent;
   padding-left: 0.6rem;
   transition: color 120ms ease, border-color 120ms ease;
 }
 
 .md-nav__link:hover {
-  color: #d6edf2;
+  color: #e6ecec;
 }
 
 .md-nav__link--active,
 .md-nav__item .md-nav__link--active {
-  color: #3ce0cf;
-  border-left-color: #3ce0cf;
+  color: #4fd6cf;
+  border-left-color: #4fd6cf;
   font-weight: 600;
 }
 
 .md-nav__item--nested > .md-nav__link {
-  color: #d6edf2;
+  color: #e6ecec;
 }
 
 /* Right table of contents */
@@ -316,8 +316,8 @@
 }
 
 .md-sidebar--secondary .md-nav__link--active {
-  color: #3ce0cf;
-  border-left-color: #3ce0cf;
+  color: #4fd6cf;
+  border-left-color: #4fd6cf;
 }
 
 /* Tables: readable on wide and narrow screens */
@@ -335,8 +335,8 @@
 
 .md-typeset table:not([class]) th {
   padding: 0.6rem 0.8rem;
-  background-color: #0b1a2a;
-  color: #d6edf2;
+  background-color: #131c20;
+  color: #e6ecec;
   font-weight: 600;
   border-bottom: 1px solid #0f3346;
   white-space: nowrap;
@@ -356,16 +356,16 @@
 
 .md-typeset code {
   padding: 0.1rem 0.3rem;
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
   border-radius: 4px;
-  color: #d6edf2;
+  color: #e6ecec;
   font-size: 0.78rem;
 }
 
 .md-typeset pre {
   margin: 1rem 0;
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
   border-radius: 6px;
   overflow: hidden;
@@ -382,11 +382,11 @@
 }
 
 .md-clipboard {
-  color: #7f97a6;
+  color: #8b9a9d;
 }
 
 .md-clipboard:hover {
-  color: #3ce0cf;
+  color: #4fd6cf;
 }
 
 /* Callouts */
@@ -394,9 +394,9 @@
 .md-typeset .admonition,
 .md-typeset details {
   margin: 1.2rem 0;
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
-  border-left: 3px solid #3ce0cf;
+  border-left: 3px solid #4fd6cf;
   border-radius: 6px;
   box-shadow: none;
   font-size: 0.8rem;
@@ -411,7 +411,7 @@
 
 .md-typeset .admonition.warning,
 .md-typeset details.warning {
-  border-left-color: #ffb454;
+  border-left-color: #f7b83d;
 }
 
 .md-typeset .admonition.warning > .admonition-title {
@@ -421,7 +421,7 @@
 /* Links and buttons */
 
 .md-typeset a {
-  color: #d6edf2;
+  color: #e6ecec;
   text-decoration: underline;
   text-decoration-color: #0f3346;
   text-underline-offset: 0.18em;
@@ -430,7 +430,7 @@
 .md-typeset a:hover,
 .md-typeset a:focus {
   color: #eafcfa;
-  text-decoration-color: #3ce0cf;
+  text-decoration-color: #4fd6cf;
 }
 
 .md-typeset .md-button {
@@ -441,27 +441,27 @@
 }
 
 .md-typeset .md-button--primary {
-  background-color: #3ce0cf;
-  border-color: #3ce0cf;
-  color: #050d1a;
+  background-color: #4fd6cf;
+  border-color: #4fd6cf;
+  color: #0a0f11;
 }
 
 .md-typeset .md-button--primary:hover,
 .md-typeset .md-button--primary:focus {
-  background-color: #d6edf2;
-  border-color: #d6edf2;
-  color: #050d1a;
+  background-color: #e6ecec;
+  border-color: #e6ecec;
+  color: #0a0f11;
 }
 
 .md-typeset :focus-visible {
-  outline: 2px solid #3ce0cf;
+  outline: 2px solid #4fd6cf;
   outline-offset: 2px;
 }
 
 /* Footer */
 
 .md-footer-meta {
-  background-color: #050d1a;
+  background-color: #0a0f11;
   border-top: 1px solid #0f3346;
 }
 
@@ -470,12 +470,12 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 1rem;
-  color: #7f97a6;
+  color: #8b9a9d;
   font-size: 0.7rem;
 }
 
 .md-copyright__highlight {
-  color: #d6edf2;
+  color: #e6ecec;
 }
 
 .ph-footer-links {
@@ -485,7 +485,7 @@
 }
 
 .ph-footer-links a {
-  color: #3ce0cf;
+  color: #4fd6cf;
   text-decoration: none;
 }
 
@@ -494,7 +494,7 @@
 }
 
 .ph-footer-made {
-  color: #7f97a6;
+  color: #8b9a9d;
 }
 
 /* Landing hero and quick links on the docs home */
@@ -519,11 +519,11 @@
 .ph-license {
   margin: 1.5rem 0;
   padding: 0.8rem 1rem;
-  background-color: #0b1a2a;
+  background-color: #131c20;
   border: 1px solid #0f3346;
-  border-left: 3px solid #3ce0cf;
+  border-left: 3px solid #4fd6cf;
   border-radius: 6px;
-  color: #d6edf2;
+  color: #e6ecec;
   font-size: 0.8rem;
 }
 
@@ -570,7 +570,7 @@
 }
 
 .ph-table-scroll:focus-visible {
-  outline: 2px solid #3ce0cf;
+  outline: 2px solid #4fd6cf;
   outline-offset: 2px;
 }
 
@@ -584,16 +584,16 @@
 }
 
 .md-typeset a.md-button--primary {
-  background-color: #3ce0cf;
-  border-color: #3ce0cf;
-  color: #050d1a;
+  background-color: #4fd6cf;
+  border-color: #4fd6cf;
+  color: #0a0f11;
 }
 
 .md-typeset a.md-button--primary:hover,
 .md-typeset a.md-button--primary:focus {
-  background-color: #d6edf2;
-  border-color: #d6edf2;
-  color: #050d1a;
+  background-color: #e6ecec;
+  border-color: #e6ecec;
+  color: #0a0f11;
 }
 
 @media screen and (min-width: 76.25em) {

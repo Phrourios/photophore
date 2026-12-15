@@ -94,12 +94,38 @@ async def lifespan(app: FastAPI):
     yield
 
 
+def _suite(conn) -> list[dict]:
+    """The companion tools for the sidebar: name, last run state, and where to open them.
+
+    A tool with a ui_url setting opens its own UI; otherwise the link goes to
+    its card on the Integrations page. Read only, one row per tool.
+    """
+    from . import integrations as integ
+    from . import platform_store as store
+
+    out = []
+    for key, title in (("repograph", "PhrourRepograph"), ("exploitgraph", "ExploitGraph")):
+        if key not in integ.REGISTRY:
+            continue
+        run = store.last_integration_run(conn, key) or {}
+        status = run.get("status") or "never"
+        state = {"ok": "up", "error": "error", "unavailable": "never"}.get(status, "stale")
+        url = str(integ.settings_for(conn, key).get("ui_url") or "").strip()
+        external = url.startswith(("http://", "https://"))
+        out.append({"key": key, "title": title, "state": state, "status": status,
+                    "url": url if external else f"/integrations#{key}", "external": external})
+    return out
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="Photophore", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
     TEMPLATES.env.globals["app_name"] = "Photophore"
     from .alerts import unread_count as _unread_alerts
     TEMPLATES.env.globals["unread_alerts"] = _unread_alerts
+    from .version import VERSION as _version
+    TEMPLATES.env.globals["app_version"] = _version
+    TEMPLATES.env.globals["suite"] = _suite
 
     from .routers import drop, fleet, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
 
@@ -120,6 +146,11 @@ def create_app() -> FastAPI:
             BASE / "static" / "manifest.webmanifest",
             media_type="application/manifest+json",
         )
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        # Browsers and PWA installers ask for /favicon.ico at the root.
+        return FileResponse(BASE / "static" / "icons" / "favicon.ico", media_type="image/x-icon")
 
     @app.get("/sw.js", include_in_schema=False)
     async def service_worker():

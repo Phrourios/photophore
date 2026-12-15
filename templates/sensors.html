@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Sensors{% endblock %}
 {% block content %}
-<h1>Sensors</h1>
-<p class="muted">Sensors send signed events to the ingest app. Each one has its own key and a list of source addresses it may send from. The hub never connects to a sensor.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Sensors</h1>
+    <p class="sub">Sensors send signed events to the ingest app. Each one has its own key and a list of source addresses it may send from. The hub never connects to a sensor.</p>
+  </div>
+</div>
 
 {% if new_key %}
 <div class="card">

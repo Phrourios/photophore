@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 
-BRAND = ("#050d1a", "#0b1a2a", "#3ce0cf", "#d6edf2")
+BRAND = ("#0a0f11", "#131c20", "#4fd6cf", "#e6ecec")
 
 # Remote font and analytics hosts and snippets. Links to other sites are fine;
 # page assets and tracking are not.
@@ -88,7 +88,7 @@ def test_index_links_the_hero():
 def test_social_preview_assets():
     for base in (ROOT / "web" / "assets", ROOT / "docs" / "brand"):
         svg = read(base / "social-card.svg")
-        assert "PHOTOPHORE" in svg and "#3ce0cf" in svg
+        assert "PHOTOPHORE" in svg and "#4fd6cf" in svg
         data = (base / "social-card.png").read_bytes()
         assert data.startswith(b"\x89PNG\r\n\x1a\n")
         width, height = struct.unpack(">II", data[16:24])

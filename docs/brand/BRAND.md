@@ -22,13 +22,13 @@ raster images and no filters except the lure glow.
 
 | Name | Hex | Use |
 |---|---|---|
-| Base | `#050d1a` | Page background, the abyss |
-| Surface | `#0b1a2a` | Panels, cards, diagram nodes |
+| Base | `#0a0f11` | Page background, the abyss |
+| Surface | `#131c20` | Panels, cards, diagram nodes |
 | Deep teal | `#0f3346` | Rules, rings, quiet fills, hairline strokes |
-| Lure cyan | `#3ce0cf` | One accent: the point of light, the hub border, active nodes |
-| Ice | `#d6edf2` | Headings and primary text |
-| Slate | `#7f97a6` | Secondary text, labels, lines for events |
-| Amber | `#ffb454` | Warnings and advisory state only |
+| Lure cyan | `#4fd6cf` | One accent: the point of light, the hub border, active nodes |
+| Ice | `#e6ecec` | Headings and primary text |
+| Slate | `#8b9a9d` | Secondary text, labels, lines for events |
+| Amber | `#f7b83d` | Warnings and advisory state only |
 
 Contrast, measured on base: ice 16.0:1, lure cyan 11.8:1, slate 6.4:1, amber
 11.0:1. Body text must reach 4.5:1. Deep teal on base is 1.5:1: use it for
@@ -72,7 +72,7 @@ The wordmark is `PHOTOPHORE`, set in the stack above, weight 600, tracking
 - Minimum width: 160px for print, 200px for screen.
 - The optional short-line-and-dot mark (a 2px line with a 3.5px dot) may stand
   alone at 24px or larger. Keep it away from other lines and dots.
-- On light backgrounds, set the wordmark in base `#050d1a` and drop the glow.
+- On light backgrounds, set the wordmark in base `#0a0f11` and drop the glow.
 
 ## Do not
 
@@ -95,10 +95,10 @@ renders the favicon (16, 32 and 48 in one `favicon.ico`), the SVG favicon, the
 It also copies a 512 px PNG to `deploy/community-scripts/photophore.png` and
 the touch icon to `web/assets/`.
 
-- The mark is the short line and the lure dot on base `#050d1a`.
+- The mark is the short line and the lure dot on base `#0a0f11`.
 - The maskable icon keeps the mark inside the 80 percent safe zone, on the
   same base color, so Android can mask it without cropping the mark.
-- The console theme color is `#050d1a`, the same value as the base.
+- The console theme color is `#0a0f11`, the same value as the base.
 - Do not change an icon by hand. Change `favicon.svg` and run the script.
 
 ## Voice
@@ -106,3 +106,23 @@ the touch icon to `web/assets/`.
 Calm and technical. Short sentences. Say what happens and the number. No hype
 adjectives, no urgency, no fear framing. The product watches the dark and lights
 what should not be there; the copy does not need to say that twice.
+
+## Suite palette (2026-12-14)
+
+The console, the icons, photophore.dev and docs.photophore.dev moved to the
+ramp PhrourRepograph and ExploitGraph use, so the three tools read as one
+suite. Old to new: base `#050d1a` to `#0a0f11`, surface `#0b1a2a` to
+`#131c20`, lure cyan `#3ce0cf` to `#4fd6cf`, ice `#d6edf2` to `#e6ecec`, slate
+`#7f97a6` to `#8b9a9d`, amber `#ffb454` to `#f7b83d`. The tables above carry
+the new values.
+
+- Type: Inter for the interface and JetBrains Mono for data (targets, names,
+  times, code), with system fallbacks. No web font download. Labels, buttons
+  and state words are sans, never mono, and never below 11 px.
+- The mark is the lure: a short line into a lit ring with a 2 px core. The
+  console uses the same ring as its only status marker: a ring with a lit core
+  is live, an amber ring is quiet, a hollow ring has never reported.
+- Photophore keeps its own shape: a full sidebar with grouped navigation, not
+  the icon rail of its companions. The sidebar lists the companions under
+  Extensions, with their last run state, and opens their UI when a `ui_url`
+  is set.

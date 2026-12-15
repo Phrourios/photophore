@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Drop: {{ name }}{% endblock %}
 {% block content %}
-<h1>Incoming drop</h1>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Incoming drop</h1>
+  </div>
+</div>
 <div class="card">
   <p><strong>{{ name }}</strong> &mdash; {{ size }} bytes, encrypted at rest.</p>
   {% if expires_at %}<p class="muted">This link expires {{ expires_at }}.</p>{% endif %}

@@ -41,8 +41,8 @@ def test_manifest_route_serves_json(client):
     assert manifest["start_url"] == "/dashboard"
     assert manifest["scope"] == "/"
     assert manifest["display"] == "standalone"
-    assert manifest["background_color"] == "#050d1a"
-    assert manifest["theme_color"] == "#050d1a"
+    assert manifest["background_color"] == "#0a0f11"
+    assert manifest["theme_color"] == "#0a0f11"
 
 
 def test_manifest_icons_exist_with_stated_size():
@@ -74,7 +74,7 @@ def test_auth_pages_link_the_manifest_and_icons(client):
         assert 'rel="manifest" href="/manifest.webmanifest"' in html, path
         assert 'rel="icon"' in html
         assert 'rel="apple-touch-icon"' in html
-        assert 'name="theme-color" content="#050d1a"' in html
+        assert 'name="theme-color" content="#0a0f11"' in html
         assert '<script src="/static/js/pwa.js" defer>' in html
 
 

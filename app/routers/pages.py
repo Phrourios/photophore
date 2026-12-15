@@ -197,7 +197,7 @@ def dashboard(request: Request):
         "watch_targets": conn.execute("SELECT COUNT(*) c FROM watch_targets WHERE user_id=?", (auth.user_id,)).fetchone()["c"],
         "ledger_rows": conn.execute("SELECT COUNT(*) c FROM ledger WHERE user_id=?", (auth.user_id,)).fetchone()["c"],
     }
-    overview = findings = None
+    overview = findings = truths = None
     finding_sev = {"high": 0, "medium": 0, "low": 0, "info": 0}
     if auth.is_admin:
         store.maybe_prune(conn)  # at most once per hour, see platform_store
@@ -206,6 +206,7 @@ def dashboard(request: Request):
         findings = findings_mod.list_findings(conn, state=findings_mod.STATE_OPEN)
         for f in findings:
             finding_sev[f["severity"]] = finding_sev.get(f["severity"], 0) + 1
+        truths = _truths(conn)
     return TEMPLATES.TemplateResponse(
         request,
         "dashboard.html",
@@ -217,11 +218,41 @@ def dashboard(request: Request):
             "overview": overview,
             "findings": findings,
             "finding_sev": finding_sev,
+            "truths": truths,
             "egress_hosts": config.EGRESS_ALLOWLIST,
             "browser_egress": config.BROWSER_EGRESS,
             "locked_users": locked_usernames(conn) if auth.is_admin else [],
         },
     )
+
+
+def _truths(conn) -> dict:
+    """The three truths on one strip: observed, declared, reachable.
+
+    Observed comes from the scanner inventory, declared from the last
+    PhrourRepograph run, reachable from the last ExploitGraph run. A tool that
+    has not run shows as not run, never as zero.
+    """
+    hosts = store.current_inventory(conn)
+    observed = {"hosts": len(hosts), "ports": sum(len(h["ports"]) for h in hosts)}
+    rg = store.last_integration_run(conn, "repograph") or {}
+    rgs = rg.get("summary") or {}
+    fleet = rgs.get("fleet") or {}
+    declared = None
+    if rg:
+        inventories = len(fleet.get("inventories") or []) + (1 if rgs.get("declared") else 0)
+        declared = {"status": rg.get("status"), "inventories": inventories,
+                    "bindings": (rgs.get("declared") or {}).get("bindings", 0)
+                    + sum(i.get("bindings", 0) for i in fleet.get("inventories") or []),
+                    "undeclared": rgs.get("undeclared_total"), "teams": len(fleet.get("teams_seen") or {})}
+    eg = store.last_integration_run(conn, "exploitgraph") or {}
+    egs = eg.get("summary") or {}
+    reachable = None
+    if eg:
+        counts = egs.get("counts") or {}
+        reachable = {"status": eg.get("status"), "reachable": counts.get("reachable", 0),
+                     "installed": counts.get("installed", 0), "reason": egs.get("reason", "")}
+    return {"observed": observed, "declared": declared, "reachable": reachable}
 
 
 @router.post("/admin/unlock")

@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://photophore.dev/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <meta name="theme-color" content="#050d1a">
+  <meta name="theme-color" content="#0a0f11">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Photophore: safe local operations">
   <meta property="og:description" content="Self-hosted defense for the networks that run local AI. Exposure truth, agent-swarm signals, MCP drift and a decoy.">
@@ -30,8 +30,9 @@
   <div class="wrap">
     <a class="brand" href="/" aria-label="Photophore home">
       <svg viewBox="0 0 36 16" aria-hidden="true" focusable="false">
-        <rect x="0" y="7" width="26" height="2" fill="#d6edf2"></rect>
-        <circle cx="32" cy="8" r="3.5" fill="#d6edf2"></circle>
+        <rect x="0" y="7" width="20" height="2" rx="1" fill="#e6ecec"></rect>
+        <circle cx="29" cy="8" r="5.25" fill="none" stroke="#4fd6cf" stroke-width="1.75"></circle>
+        <circle cx="29" cy="8" r="1.75" fill="#4fd6cf"></circle>
       </svg>
       <span class="wordmark">Photophore</span>
     </a>
@@ -169,9 +170,9 @@
   <desc id="lure-desc">Three quiet sensor lines carry a travelling point into a central light. Rings pulse outward from the hub.</desc>
   <defs>
     <radialGradient id="lure-glow">
-      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.55"></stop>
-      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.12"></stop>
-      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"></stop>
+      <stop offset="0" stop-color="#4fd6cf" stop-opacity="0.55"></stop>
+      <stop offset="0.45" stop-color="#4fd6cf" stop-opacity="0.12"></stop>
+      <stop offset="1" stop-color="#4fd6cf" stop-opacity="0"></stop>
     </radialGradient>
     <filter id="lure-soft" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="6"></feGaussianBlur>
@@ -186,7 +187,7 @@
     <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"></circle>
     <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"></circle>
 
-    <g fill="none" stroke="#3ce0cf">
+    <g fill="none" stroke="#4fd6cf">
       <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
         <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"></animate>
         <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"></animate>
@@ -204,10 +205,10 @@
     <circle cx="1180" cy="320" r="70" fill="url(#lure-glow)">
       <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"></animate>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#3ce0cf">
+    <circle cx="1180" cy="320" r="10" fill="#4fd6cf">
       <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"></animate>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#3ce0cf" filter="url(#lure-soft)" opacity="0.6">
+    <circle cx="1180" cy="320" r="10" fill="#4fd6cf" filter="url(#lure-soft)" opacity="0.6">
       <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"></animate>
     </circle>
 
@@ -216,7 +217,7 @@
       <use href="#lure-p2"></use>
       <use href="#lure-p3"></use>
     </g>
-    <g fill="#3ce0cf">
+    <g fill="#4fd6cf">
       <circle r="3.5" opacity="0">
         <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#lure-p1"></mpath></animateMotion>
         <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"></animate>

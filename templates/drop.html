@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Drop{% endblock %}
 {% block content %}
-<h1>Drop</h1>
-<p class="muted">Encrypted file links. Your browser encrypts the file before it leaves this page; this server stores ciphertext only. Max {{ (max_upload / (1024*1024))|round(0)|int }} MB per file.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Drop</h1>
+    <p class="sub">Encrypted file links. Your browser encrypts the file before it leaves this page; this server stores ciphertext only. Max {{ (max_upload / (1024*1024))|round(0)|int }} MB per file.</p>
+  </div>
+</div>
 
 <div class="card">
   <h2>New drop</h2>

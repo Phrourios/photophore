@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-labelledby="t">
   <title id="t">Photophore</title>
-  <rect width="32" height="32" rx="6" fill="#050d1a"/>
-  <path d="M7 16h12" stroke="#d6edf2" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="25" cy="16" r="3.5" fill="#3ce0cf"/>
+  <rect width="32" height="32" rx="7" fill="#0a0f11"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" fill="none" stroke="#2c3e44"/>
+  <path d="M5.5 16h9" stroke="#e6ecec" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="21" cy="16" r="5.25" fill="none" stroke="#4fd6cf" stroke-width="2"/>
+  <circle cx="21" cy="16" r="2" fill="#4fd6cf"/>
 </svg>

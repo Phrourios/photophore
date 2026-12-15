@@ -3,14 +3,14 @@
   <desc id="desc">The Photophore wordmark and the line "See what your local network exposes" beside a radar of local AI services, with a single cyan lure point.</desc>
   <defs>
     <radialGradient id="abyss" cx="24%" cy="44%" r="110%">
-      <stop offset="0" stop-color="#0b1a2a"/>
+      <stop offset="0" stop-color="#131c20"/>
       <stop offset="0.58" stop-color="#071526"/>
-      <stop offset="1" stop-color="#050d1a"/>
+      <stop offset="1" stop-color="#0a0f11"/>
     </radialGradient>
     <radialGradient id="lure">
-      <stop offset="0" stop-color="#3ce0cf" stop-opacity="0.30"/>
-      <stop offset="0.45" stop-color="#3ce0cf" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#3ce0cf" stop-opacity="0"/>
+      <stop offset="0" stop-color="#4fd6cf" stop-opacity="0.30"/>
+      <stop offset="0.45" stop-color="#4fd6cf" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#4fd6cf" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
@@ -22,28 +22,28 @@
     <circle cx="1030" cy="320" r="105" stroke-opacity="0.80"/>
   </g>
   <circle cx="1030" cy="320" r="96" fill="url(#lure)"/>
-  <circle cx="1030" cy="320" r="6" fill="#3ce0cf"/>
+  <circle cx="1030" cy="320" r="6" fill="#4fd6cf"/>
 
   <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
-    <line x1="88" y1="132" x2="132" y2="132" stroke="#d6edf2" stroke-width="2"/>
-    <circle cx="145" cy="132" r="3.5" fill="#d6edf2"/>
+    <line x1="88" y1="132" x2="132" y2="132" stroke="#e6ecec" stroke-width="2"/>
+    <circle cx="145" cy="132" r="3.5" fill="#e6ecec"/>
 
-    <text x="86" y="214" font-size="48" font-weight="600" letter-spacing="11" fill="#d6edf2">PHOTOPHORE</text>
+    <text x="86" y="214" font-size="48" font-weight="600" letter-spacing="11" fill="#e6ecec">PHOTOPHORE</text>
     <line x1="88" y1="250" x2="612" y2="250" stroke="#0f3346" stroke-width="1.5"/>
 
-    <text x="88" y="322" font-size="42" font-weight="600" fill="#d6edf2">See what your local</text>
-    <text x="88" y="374" font-size="42" font-weight="600" fill="#d6edf2">network exposes.</text>
+    <text x="88" y="322" font-size="42" font-weight="600" fill="#e6ecec">See what your local</text>
+    <text x="88" y="374" font-size="42" font-weight="600" fill="#e6ecec">network exposes.</text>
 
-    <text x="88" y="432" font-size="20" fill="#7f97a6">Find exposed AI services, agent config drift and decoy</text>
-    <text x="88" y="460" font-size="20" fill="#7f97a6">touches on hardware you own.</text>
+    <text x="88" y="432" font-size="20" fill="#8b9a9d">Find exposed AI services, agent config drift and decoy</text>
+    <text x="88" y="460" font-size="20" fill="#8b9a9d">touches on hardware you own.</text>
 
     <line x1="88" y1="514" x2="612" y2="514" stroke="#0f3346" stroke-width="1.5"/>
-    <text x="88" y="550" font-size="16" fill="#d6edf2">Self-hosted</text>
-    <text x="208" y="550" font-size="16" fill="#7f97a6">Apache-2.0</text>
-    <text x="330" y="550" font-size="16" fill="#7f97a6">No telemetry</text>
-    <text x="88" y="588" font-size="16" fill="#7f97a6">photophore.dev</text>
+    <text x="88" y="550" font-size="16" fill="#e6ecec">Self-hosted</text>
+    <text x="208" y="550" font-size="16" fill="#8b9a9d">Apache-2.0</text>
+    <text x="330" y="550" font-size="16" fill="#8b9a9d">No telemetry</text>
+    <text x="88" y="588" font-size="16" fill="#8b9a9d">photophore.dev</text>
 
-    <g fill="#7f97a6" font-size="13" letter-spacing="2">
+    <g fill="#8b9a9d" font-size="13" letter-spacing="2">
       <text x="1030" y="52" text-anchor="middle">AI SERVICE</text>
       <text x="762" y="326" text-anchor="end">DECOY</text>
       <text x="1248" y="326" text-anchor="end">MCP</text>
