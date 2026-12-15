@@ -17,9 +17,9 @@ import traceback
 
 from .. import db as dbmod
 from .. import platform_store as store
-from . import exploitgraph, repograph
+from . import exploitgraph, repograph, strix
 
-REGISTRY = {m.NAME: m for m in (repograph, exploitgraph)}
+REGISTRY = {m.NAME: m for m in (repograph, exploitgraph, strix)}
 
 
 def env_key(name: str, key: str) -> str:

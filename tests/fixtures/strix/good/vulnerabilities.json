@@ -1,0 +1,38 @@
+[
+  {
+    "id": "vuln-0001",
+    "title": "Reflected input in search page",
+    "severity": "high",
+    "cvss": 8.1,
+    "cve": "CVE-2026-0001",
+    "cwe": "CWE-79",
+    "target": "http://192.168.1.20:8000",
+    "endpoint": "http://192.168.1.20:8000/search",
+    "method": "GET",
+    "poc_description": "Send a script tag in the q parameter and read it back in the response."
+  },
+  {
+    "id": "vuln-0002",
+    "title": "Public site finding",
+    "severity": "high",
+    "cvss": 9.8,
+    "cve": "CVE-2026-0002",
+    "cwe": "CWE-89",
+    "target": "https://example.com/app",
+    "endpoint": "https://example.com/app/login",
+    "method": "POST",
+    "poc_description": "Public name must not be imported."
+  },
+  {
+    "id": "vuln-0003",
+    "title": "Denied host finding",
+    "severity": "medium",
+    "cvss": 5.3,
+    "cve": "",
+    "cwe": "CWE-200",
+    "target": "http://192.168.1.23:8080",
+    "endpoint": "http://192.168.1.23:8080/",
+    "method": "GET",
+    "poc_description": "Denied address must not be imported."
+  }
+]

@@ -10,6 +10,7 @@
 
 {% if settings_error %}<p class="card error">{{ settings_error }}</p>{% endif %}
 {% if osv_note %}<p class="card">{{ osv_note }}</p>{% endif %}
+{% if strix_note %}<p class="card">{{ strix_note }}</p>{% endif %}
 {% if ran %}<p class="card">Sync of <span class="mono">{{ ran.name }}</span> finished: <span class="badge {{ 'ok' if ran.status == 'ok' else 'pending' if ran.status in ('inputs-only', 'unavailable') else 'error' }}">{{ ran.status }}</span></p>{% endif %}
 
 {% if pairs %}
@@ -50,6 +51,15 @@
   {% endif %}
   {% if c.name == 'exploitgraph' %}
   <p class="mono">command: {{ c.status.command or 'not found' }}; OSV file: {{ c.status.osv_path or 'not set' }}{% if c.status.osv_path and not c.status.osv_present %} (missing){% endif %}</p>
+  {% endif %}
+  {% if c.name == 'strix' %}
+  <p class="mono">runs folder: {{ c.status.runs_dir or 'not set' }}{% if c.status.run_folders is defined %}; {{ c.status.run_folders }} run folder(s){% endif %}</p>
+  {% if c.status.export_files %}<p>Target lists: {% for f in c.status.export_files %}<a class="mono" href="/integrations/strix/targets/{{ f }}">{{ f }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <form method="post" action="/integrations/strix/export-targets" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" title="Writes a local-only target list of owned web services inside the scanner scope">Export target list</button>
+  </form>
+  <p class="muted">Download only. Photophore never starts Strix. The target list holds owned local assets only.</p>
   {% endif %}
 
   {% if c.last %}
