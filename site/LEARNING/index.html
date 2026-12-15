@@ -2335,6 +2335,8 @@ the high and medium findings of the period before production starts.</p>
 <li>A new install starts in learning mode. Mode, start, planned end and the
   account that changed it are stored in the <code>settings</code> table (keys under
   <code>learning.</code>). No schema migration is needed.</li>
+<li>The period starts at the hub's oldest event, so events from before the
+  first page load are part of the baseline.</li>
 <li>Every mode change is written to the audit log: <code>learning.production_started</code>
   and <code>learning.relearn_started</code>. Extending, ending early and changing the
   length write audit rows as well.</li>

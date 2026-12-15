@@ -312,7 +312,10 @@ def _ensure(conn, now: float) -> None:
         start_production(conn, "system (upgrade)", now)
         return
     days = _configured_days(conn)
-    start = _parse_iso(_get(conn, SET_START)) or now
+    # A young hub may already hold some hours of events. Learning starts at
+    # the oldest one, so the baseline includes what the hub saw before the
+    # first page load, not only what came after it.
+    start = _parse_iso(_get(conn, SET_START)) or (min(oldest, now) if oldest is not None else now)
     _put(conn, SET_MODE, mode if mode in MODES else MODE_LEARNING)
     _put(conn, SET_START, _iso(start))
     _put(conn, SET_END, _iso(start + days * 86400))

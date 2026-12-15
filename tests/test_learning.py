@@ -501,3 +501,22 @@ def test_upgrade_first_derive_classifies_alerts_in_production(admin_client, monk
     assert learning.mode_of(conn) == learning.MODE_PRODUCTION
     rows = [r for r in alert_rows(conn) if r["kind"] == "web.exposure"]
     assert all(r["delivery"] != learning.MODE_LEARNING for r in rows)
+
+
+def test_learning_on_a_young_hub_includes_events_from_before_it_started(admin_client, monkeypatch):
+    # Soak hub 2026-12-15: a hub with less than a day of data started learning
+    # at "now", so every host and finding seen before that moment was missing
+    # from the baseline, and production would report them all as new.
+    import time
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    add(conn, scanner, "scan.host", "info", "192.168.1.10", "host up", {
+        "mac": "aa:bb:cc:dd:ee:01", "ports": [8080], "ai_ports": [],
+        "raw_services": "8080\thttp\tnginx\t1.25"})
+    clock = {"now": time.time() + 3 * 3600}
+    monkeypatch.setattr(learning, "_CLOCK", lambda: clock["now"])
+    assert learning.state(conn)["mode"] == learning.MODE_LEARNING
+    learning.end_early(conn, "admin")
+    base = learning.start_production(conn, "admin")
+    assert base["counts"]["hosts"] == 1
+    assert base["counts"]["services"] >= 1
