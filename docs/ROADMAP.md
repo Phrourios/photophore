@@ -164,6 +164,30 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
   Photophore and ExploitGraph are Apache-2.0. Fix the manifest licence field
   (Phase 0) first, so the hub reports the real terms.
 
+## Fleet: hub and nodes, 2026-12-14
+
+The operator set a fleet direction on 2026-12-14. This section adds to the
+plan; it does not change the dates above. The design is the research note
+`research/2026-12-14-fleet-architecture.md` (proposal, not built).
+
+- Photophore is the hub of a modular fleet, with roles like Security
+  Onion's: standalone, hub, code node (PhrourRepograph on each developer
+  machine, one graph per codebase), review node (ExploitGraph for the
+  security team), sensor node, and later relay and offline import.
+- Audience is tiered (operator decision, 2026-12-14). Standalone, all three
+  products on one box, stays the home and small-site path and must migrate
+  to an LXC or Docker hub with one export and one import. Hub plus nodes is
+  the team and organisation path. The "Not doing" list still holds for both:
+  the hub adds fleet management and joins, not PCAP, Strelka or sensor grids.
+- Nodes enroll with a one-time join token, push signed batches through the
+  existing ingest gate and pull only signed policy. Source code never leaves
+  a code node.
+- The hub web UI gets a fleet page and a basic and an advanced SOC view.
+- Order (operator decision, 2026-12-14): fleet work starts after Phase 0
+  exits. The first fleet step is node identity (join, approve, heartbeat,
+  fleet page). *Check:* a batch from an unapproved node is rejected and one
+  from an approved node is accepted.
+
 ## v0.1: exposure truth
 
 Target: 2027-01-05.
