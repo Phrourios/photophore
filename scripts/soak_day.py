@@ -20,9 +20,9 @@ The highest finding severity is `high`; it stands in for "critical".
 
 seeded.json:
 
-    {"seeded": [{"id": "S1", "target": "10.0.0.42:11434", "kind": "ai.exposure",
+    {"seeded": [{"id": "S1", "target": "192.168.1.42:11434", "kind": "ai.exposure",
                  "note": "Ollama on all interfaces, no auth"}, ...],
-     "known_real": ["10.0.0.20:8006"]}
+     "known_real": ["192.168.1.20:8006"]}
 
 A seeded exposure counts as found when an open finding's target contains its
 `target` text and, when `kind` is given, the finding's kind matches.

@@ -324,7 +324,7 @@ release (moved here from Unreleased on 2026-12-14).
   X25519 + ML-KEM-768, AES-256-GCM); import checks every file against the
   manifest and the database integrity before it writes, and refuses an
   existing database or a different KEK without `--force`. A drill on the
-  omarchy hub data on 2026-12-14 moved 13 files and the KEK byte for byte.
+  a test hub's data on 2026-12-14 moved 13 files and the KEK byte for byte.
 - The image installs ExploitGraph 0.3.0 from a vendored, hash-pinned wheel
   (`vendor/wheels/`, `requirements.vendor.lock.txt`) with no network access,
   so the ExploitGraph integration runs inside the container. The image also

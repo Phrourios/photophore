@@ -108,7 +108,7 @@ lock file is created 0600.
 default `mkdir` and `write_text` pattern. The store and the reports inherit
 the umask.
 
-**FACT:** on omarchy on 2026-12-15 both stores were found world-readable
+**FACT:** on a developer workstation on 2026-12-15 both stores were found world-readable
 (0755 folders, 0644 files). The operator fixed them by hand to 0700 and 0600.
 The code will create them insecure again on the next fresh store.
 
