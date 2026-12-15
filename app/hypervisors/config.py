@@ -250,13 +250,7 @@ def _register_hosts(endpoint: Endpoint) -> None:
             endpoint.host, f"hypervisor {endpoint.label} ({endpoint.kind})")
 
 
-def load_endpoints(path: str | None = None) -> list[Endpoint]:
-    """Load the hypervisor TOML and register its hosts on the egress allowlist."""
-    if path is None:
-        path = getattr(config, "HYPERVISORS", "") or os.environ.get(
-            "PHOTOPHORE_HYPERVISORS", "").strip()
-    if not path:
-        return []
+def _read_blocks(path: str) -> list:
     text = _read_config_file(path)
     try:
         data = tomllib.loads(text)
@@ -268,9 +262,19 @@ def load_endpoints(path: str | None = None) -> list[Endpoint]:
     raw_items = data.get("hypervisor", [])
     if not isinstance(raw_items, list):
         raise HypervisorConfigError(f"hypervisors {path}: hypervisor must be an array of tables")
+    return raw_items
+
+
+def load_endpoints(path: str | None = None) -> list[Endpoint]:
+    """Load the hypervisor TOML and register its hosts on the egress allowlist."""
+    if path is None:
+        path = getattr(config, "HYPERVISORS", "") or os.environ.get(
+            "PHOTOPHORE_HYPERVISORS", "").strip()
+    if not path:
+        return []
     endpoints: list[Endpoint] = []
     seen: set[str] = set()
-    for raw in raw_items:
+    for raw in _read_blocks(path):
         endpoint = _build_endpoint(raw)
         if endpoint.label in seen:
             raise HypervisorConfigError(f"hypervisors {path}: duplicate endpoint {endpoint.label}")
@@ -288,9 +292,25 @@ def load_all(path: str | None = None) -> tuple[list[Endpoint], list[str]]:
     if not path:
         return [], []
     try:
-        return load_endpoints(path), []
+        raw_items = _read_blocks(path)
     except HypervisorConfigError as exc:
         return [], [str(exc)[:300]]
+    endpoints: list[Endpoint] = []
+    errors: list[str] = []
+    seen: set[str] = set()
+    for raw in raw_items:
+        try:
+            endpoint = _build_endpoint(raw)
+            if endpoint.label in seen:
+                raise HypervisorConfigError(
+                    f"hypervisors {path}: duplicate endpoint {endpoint.label}")
+        except HypervisorConfigError as exc:
+            errors.append(str(exc)[:300])
+            continue
+        seen.add(endpoint.label)
+        _register_hosts(endpoint)
+        endpoints.append(endpoint)
+    return endpoints, errors
 
 
 def read_token(endpoint: Endpoint, name: str = "token_file") -> str:

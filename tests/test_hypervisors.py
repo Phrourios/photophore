@@ -609,3 +609,22 @@ def test_hypervisor_event_kinds_are_integration_only_contract():
     assert set(hv.EVENT_KINDS) <= set(store.INTEGRATION_EVENT_KINDS)
     assert set(contract.INTEGRATION_EVENTS) == set(store.INTEGRATION_EVENT_KINDS)
     assert not set(hv.EVENT_KINDS) & set(store.EVENT_KINDS)
+
+
+def test_load_all_skips_only_the_bad_hypervisor_block(tmp_path):
+    cfg = _config(tmp_path, '''
+[[hypervisor]]
+kind = "incus"
+name = "good"
+url = "unix:///var/lib/incus/unix.socket"
+
+[[hypervisor]]
+kind = "incus"
+name = "bad"
+url = "http://8.8.8.8:8443"
+''')
+    with pytest.raises(hvconfig.HypervisorConfigError, match="not a local or private"):
+        hv.load_endpoints(str(cfg))
+    eps, errors = hv.load_all(str(cfg))
+    assert [ep.label for ep in eps] == ["incus-good"]
+    assert len(errors) == 1 and "host 8.8.8.8:8443" in errors[0]
