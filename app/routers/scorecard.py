@@ -10,7 +10,7 @@ import re
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from .. import config, db as dbmod
+from .. import config
 from ..auth import Auth, csrf_ok, get_user_secret, now_iso, set_user_secret
 from ..egress import EgressError, EgressRefused, fetch
 from ..main import TEMPLATES

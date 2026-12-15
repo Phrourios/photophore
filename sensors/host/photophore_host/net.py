@@ -92,4 +92,4 @@ def listeners(proc_root: Path = Path("/proc")) -> list[Listener]:
     for item in found:
         owner = owners.get(item.inode)
         detailed.append(replace(item, pid=owner[0], process=owner[1]) if owner else item)
-    return sorted(detailed, key=lambda l: (l.port, l.protocol, l.address))
+    return sorted(detailed, key=lambda lis: (lis.port, lis.protocol, lis.address))

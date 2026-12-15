@@ -60,3 +60,25 @@ packages = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# mypy type check, run by the lint job in .github/workflows/ci.yml
+# (mypy pinned there). Added 2026-12-15 on a starting set: the store, the
+# migration runner and small typed modules. Add a module to `files` once it
+# passes; do not add `# type: ignore` without a reason.
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "app/schema.py",
+    "app/db.py",
+    "app/platform_store.py",
+    "app/keystore.py",
+    "app/signing.py",
+    "app/egress.py",
+]
+# Modules outside `files` are followed for their types but not reported.
+follow_imports = "silent"
+ignore_missing_imports = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true

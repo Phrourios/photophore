@@ -56,3 +56,29 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q -rs
+
+  # ruff (default rules E4, E7, E9, F plus the S rules, see ruff.toml) on
+  # app/, sensors/ and sdk/, and mypy on the modules listed in
+  # pyproject.toml [tool.mypy]. Both are pinned. No dependencies are
+  # installed: mypy treats third-party imports as untyped
+  # (ignore_missing_imports), so the result does not depend on the lock.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned tools
+        run: python -m pip install ruff==0.17.6 mypy==2.4.1
+
+      - name: ruff on app/, sensors/ and sdk/
+        run: ruff check app sensors sdk
+
+      - name: mypy on the starting module set
+        run: mypy

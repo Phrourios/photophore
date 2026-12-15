@@ -142,8 +142,8 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
 
     # ---- inventory
     raw_listeners = _raw_lines([
-        f"{l.protocol} {l.address}:{l.port} pid={l.pid if l.pid is not None else '-'} {l.process}"
-        for l in listeners
+        f"{lis.protocol} {lis.address}:{lis.port} pid={lis.pid if lis.pid is not None else '-'} {lis.process}"
+        for lis in listeners
     ])
     raw_processes = _raw_lines([
         f"{p.pid} uid={p.uid} {p.pattern} listen={','.join(str(x) for x in listen_by_pid.get(p.pid, [])) or '-'} "
@@ -156,7 +156,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         {
             "listeners": len(listeners),
             "ai_processes": len(ai_procs),
-            "listening_ports": sorted({l.port for l in listeners})[:200],
+            "listening_ports": sorted({lis.port for lis in listeners})[:200],
             "secret_env_names": names,
             "docker_checked": docker_checked,
             "docker_error": docker_error,

@@ -150,7 +150,6 @@ def _decoy_hosts(conn) -> set:
     """Addresses of our own honeypot sensors. An advisory on a decoy is by
     design, so it must not rank as a real vulnerability."""
     import ipaddress
-    from urllib.parse import urlsplit
 
     hosts = set()
     for row in conn.execute(

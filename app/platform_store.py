@@ -16,6 +16,7 @@ import sqlite3
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from . import keystore
 
@@ -43,7 +44,7 @@ TELEMETRY_EVENT_KINDS = (
     "net.flow.rollup", "net.dns.rollup", "web.category.rollup", "net.health",
     "net.device", "net.client", "net.alert", "ai.egress",
 )
-EVENT_KINDS = (
+EVENT_KINDS: tuple[str, ...] = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary",
     "host.inventory", "host.exposure", "sensor.health",
@@ -393,7 +394,7 @@ def _scan_run(data: dict):
 def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     """Store a verified sensor's batch. Duplicates count as stored, so a
     sensor can resend its outbox safely. Bad events are reported one by one."""
-    result = {"accepted": 0, "duplicates": 0, "rejected": []}
+    result: dict[str, Any] = {"accepted": 0, "duplicates": 0, "rejected": []}
     accepted_rollups = []
     received = now_iso()
     allowed = KINDS_BY_SENSOR.get(sensor["kind"])
@@ -952,7 +953,9 @@ def revoke_node(conn, sensor_pk: int) -> None:
 
 def record_heartbeat(conn, sensor_pk: int, data: dict, commit: bool = True) -> None:
     """Keep the newest heartbeat: hostname and tool versions, clipped."""
-    versions = data.get("versions") if isinstance(data.get("versions"), dict) else {}
+    versions = data.get("versions")
+    if not isinstance(versions, dict):
+        versions = {}
     clean = {
         "versions": {_clip(k, 40): _clip(v, 64) for k, v in list(versions.items())[:MAX_HEARTBEAT_VERSIONS]
                      if isinstance(k, str) and isinstance(v, str)},
