@@ -431,6 +431,26 @@ def jsonl_export(conn: sqlite3.Connection, case_id: int) -> str:
     return "\n".join(lines) + ("\n" if lines else "")
 
 
+_MD_SPECIAL = set("\\`*_{}[]()#+-.!|~")
+
+
+def _md_text(value) -> str:
+    """Attacker text as inert Markdown: one line, no HTML, no links or images.
+
+    Event summaries carry banners and titles from scanned hosts. A rendered
+    export must not load an image, follow a link or run HTML from them.
+    """
+    text = "".join(" " if (ord(c) < 32 or ord(c) == 127) else c for c in str(value))
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return "".join("\\" + c if c in _MD_SPECIAL else c for c in text)
+
+
+def _md_code(value) -> str:
+    """A value inside an inline code span; backticks cannot close it."""
+    text = "".join(" " if ord(c) < 32 else c for c in str(value)).replace("`", "'")
+    return f"`{text}`"
+
+
 def markdown_export(conn: sqlite3.Connection, case_id: int) -> str:
     """The case timeline and indicator list as Markdown."""
     case = get_case(conn, case_id)
@@ -439,10 +459,10 @@ def markdown_export(conn: sqlite3.Connection, case_id: int) -> str:
     entries = timeline(conn, case_id)
     ind = indicators(conn, case_id)
     lines = [
-        f"# Case {case['id']}: {case['title']}",
+        f"# Case {case['id']}: {_md_text(case['title'])}",
         "",
         f"- State: {case['state']}",
-        f"- Created: {case['created_at']} by {case['created_by']}",
+        f"- Created: {_md_text(case['created_at'])} by {_md_text(case['created_by'])}",
         "",
         "## Timeline",
         "",
@@ -450,17 +470,17 @@ def markdown_export(conn: sqlite3.Connection, case_id: int) -> str:
     if entries:
         for entry in entries:
             lines.append(
-                f"- `{entry['ts']}` [{entry['timestamp_desc']}] "
-                f"{entry['message']} ({entry['entity_id']})"
+                f"- {_md_code(entry['ts'])} \\[{_md_text(entry['timestamp_desc'])}\\] "
+                f"{_md_text(entry['message'])} ({_md_code(entry['entity_id'])})"
             )
     else:
         lines.append("No timeline entries.")
     lines.extend(["", "## Indicators", "", "### IPs", ""])
-    lines.extend(f"- `{ip}`" for ip in ind["ips"])
+    lines.extend(f"- {_md_code(ip)}" for ip in ind["ips"])
     if not ind["ips"]:
         lines.append("None.")
     lines.extend(["", "### Domains", ""])
-    lines.extend(f"- `{domain}`" for domain in ind["domains"])
+    lines.extend(f"- {_md_code(domain)}" for domain in ind["domains"])
     if not ind["domains"]:
         lines.append("None.")
     return "\n".join(lines) + "\n"

@@ -13,14 +13,14 @@ from tests.test_platform_admin import add, make_sensor
 
 
 def _seed_event(conn, ts="2026-12-15T10:00:00Z", target="192.168.1.10:9090",
-                severity="high", data=None):
+                severity="high", data=None,
+                summary="llama-swap answers without authentication"):
     scanner = make_sensor(conn)
     data = data if data is not None else {
         "service": "llama-swap", "finding": "no-auth",
         "domain": "evil.example", "raw_prompt": "call 203.0.113.5",
     }
-    return add(conn, scanner, "ai.exposure", severity, target,
-               "llama-swap answers without authentication", data, ts=ts)
+    return add(conn, scanner, "ai.exposure", severity, target, summary, data, ts=ts)
 
 
 def test_create_case_and_audit(admin_client):
@@ -180,3 +180,15 @@ def test_markdown_export_has_timeline_and_indicators(admin_client):
     assert "### IPs" in text and "192.168.1.10" in text and "203.0.113.5" in text
     assert "### Domains" in text and "evil.example" in text
     assert "Event time" in text
+
+
+def test_markdown_export_makes_attacker_text_inert(admin_client):
+    conn = dbmod.get_conn()
+    hostile = "banner ![x](https://track.example/p.png) <img src=x onerror=alert(1)> [click](javascript:alert(1)) # fake heading `code`"
+    event_pk = _seed_event(conn, summary=hostile)
+    case = cases_mod.create_case(conn, "Title <b>bold</b> [link](https://x.example)", "admin")
+    cases_mod.add_item(conn, case["id"], f"event:{event_pk}", "admin")
+    text = cases_mod.markdown_export(conn, case["id"])
+    for bad in ("![x](", "<img", "<b>", "](javascript:", "](https://x.example)", "\n# fake", " # fake"):
+        assert bad not in text, bad
+    assert "&lt;img src=x onerror=alert\\(1\\)&gt;" in text
