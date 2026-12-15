@@ -50,6 +50,7 @@
         {% if a.delivery == 'sent' %}<span class="muted">sent</span>
         {% elif a.delivery == 'pending' %}<span class="muted">queued</span>
         {% elif a.delivery == 'failed' %}<span class="badge sev-medium" title="{{ a.delivery_note or '' }}">failed</span>
+        {% elif a.delivery == 'learning' %}<span class="muted">learning only</span>
         {% else %}<span class="muted">local only</span>{% endif %}
       </td>
       <td>

@@ -51,7 +51,7 @@
       <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
       <td class="mono nowrap">{{ f.last_seen }}<br><span class="muted">{{ f.last_seen | age }}</span></td>
       <td class="mono">{{ f.target }}</td>
-      <td><span class="cell-title">{{ f.title }}</span><br><span class="cell-note mono">{{ f.kind }}</span></td>
+      <td><span class="cell-title">{{ f.title }}</span><br><span class="cell-note mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}</td>
       <td class="muted">{{ f.fix }}</td>
       <td class="nowrap"><a href="/events?target={{ f.target | urlencode }}">{{ f.evidence | length }} event{{ '' if f.evidence | length == 1 else 's' }}</a></td>
       <td>

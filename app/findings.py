@@ -12,7 +12,7 @@ import hashlib
 import json
 import sqlite3
 
-from . import alerts, outbox
+from . import alerts, learning, outbox
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -111,7 +111,7 @@ def _emit(conn, row, action: str, state: str, ts: str) -> bool:
 
 
 def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True,
-            emit=True) -> bool:
+            emit=True, exposure="") -> bool:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     wrote = False
@@ -124,12 +124,14 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
                  STATE_OPEN, ts, ts),
             )
             finding_pk = int(cur.lastrowid or 0)
+            learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
             if emit:
                 wrote = _emit(conn, {"id": finding_pk, "kind": kind, "severity": severity,
                                      "target": target, "title": title}, "opened", STATE_OPEN, ts)
             if notify:
                 alerts.record(conn, {
                     "id": finding_pk, "kind": kind, "target": target,
+                    "code": code, "exposure": exposure,
                     "title": title, "severity": severity,
                 })
             return wrote
@@ -153,6 +155,7 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
         "last_seen=? WHERE key=?",
         (severity, title, fix, json.dumps(ids), state, last_seen, key),
     )
+    learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
     if emit:
         action = "reopened" if row["state"] == STATE_RESOLVED and state == STATE_OPEN else "updated"
         updated = dict(row)
@@ -161,6 +164,7 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     if notify and row["state"] == STATE_RESOLVED and state == STATE_OPEN:
         alerts.record(conn, {
             "id": row["id"], "kind": kind, "target": target,
+            "code": code, "exposure": exposure,
             "title": title, "severity": severity,
         })
     return wrote
@@ -354,7 +358,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             service = _clean(data.get("service"))
             title = row["summary"] or f"Scan change: {change}"
             wrote_outbox = _upsert(conn, "scan.diff", target, code, sev, _clean(title),
-                    fix_for("scan.diff", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
+                    fix_for("scan.diff", code, service), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "ai.exposure":
@@ -364,7 +369,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             service = _clean(data.get("service"))
             title = row["summary"] or f"{service} needs attention"
             wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
-                    fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
+                    fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "web.exposure":
@@ -374,14 +380,16 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             title = row["summary"] or "Web exposure"
             fix = _clean(data.get("fix")) or fix_for("web.exposure", code)
             wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
-                    fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
+                    fix, pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "host.exposure":
             code = _clean(data.get("code")) or "host-exposure"
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
+            wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,
+                    notify=notify, emit=emit, exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "vuln.match":
@@ -397,7 +405,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
             wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
-                    fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
+                    fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "vuln.validated":
@@ -418,7 +427,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                     if RANK.get(match["severity"], 0) > RANK.get(finding_sev, 0):
                         finding_sev = match["severity"]
             wrote_outbox = _upsert(conn, "vuln.validated", target, code, finding_sev, title,
-                    fix_for("vuln.validated", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
+                    fix_for("vuln.validated", code), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "pot.hit":
@@ -432,7 +442,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                 continue
             title = _clean(data.get("title")) or row["summary"] or "External finding"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            wrote_outbox = _upsert(conn, "ext", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
+            wrote_outbox = _upsert(conn, "ext", target, code, sev, title, fix, pk, ts,
+                    notify=notify, emit=emit, exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "ext.clear":
@@ -444,6 +455,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     conn.commit()
     if wrote_outbox:
         outbox.publish()
+    learning.tick(conn, notify=notify)
 
     counts = {state: 0 for state in STATES}
     for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
@@ -485,8 +497,10 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
         args.append(state)
     sql += " LIMIT 500"
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
+    marks = learning.learned_keys(conn)
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])
+        row["learned"] = row["key"] in marks
     rows.sort(key=lambda r: (RANK.get(r["severity"], 0), KIND_RANK.get(r["kind"], 0),
                              r["last_seen"]), reverse=True)
     return rows
