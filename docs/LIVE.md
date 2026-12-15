@@ -66,5 +66,6 @@ state; a 15 s timer refreshes ages.
 
 ## Scope not built yet
 
-No cases, no agent activity view, no live graph and no timeline export.
-The hub has one site today, so `site_id` filters the single row value 1.
+No agent activity view and no live graph. Cases and timeline exports are in
+[CASES.md](CASES.md). The hub has one site today, so `site_id` filters the
+single row value 1.

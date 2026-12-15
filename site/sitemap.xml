@@ -29,6 +29,10 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://docs.photophore.dev/DEPLOYMENT-MODELS/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://docs.photophore.dev/DEPLOYMENT/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
@@ -37,19 +41,15 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://docs.photophore.dev/FEED-SAFETY/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
          <loc>https://docs.photophore.dev/FLEET/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://docs.photophore.dev/INDEX/</loc>
+         <loc>https://docs.photophore.dev/HARDWARE/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://docs.photophore.dev/LEARNING/</loc>
+         <loc>https://docs.photophore.dev/INDEX/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
@@ -113,31 +113,11 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
-         <loc>https://docs.photophore.dev/VISION/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
          <loc>https://docs.photophore.dev/WHY/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
          <loc>https://docs.photophore.dev/brand/BRAND/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.photophore.dev/design/addon-catalog/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.photophore.dev/design/ai-integrity/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.photophore.dev/design/endpoint-ai-activity/</loc>
-         <lastmod>2026-12-15</lastmod>
-    </url>
-    <url>
-         <loc>https://docs.photophore.dev/design/vuln-feeds/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>

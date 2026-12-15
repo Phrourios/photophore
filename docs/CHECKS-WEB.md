@@ -4,7 +4,7 @@ The scanner runs read-only GET checks from `sensors/scanner/checks/web.toml`
 against every HTTP and HTTPS service it finds. This page lists each check,
 the requests it makes, the content proof that confirms a hit, its severity
 and its fix. The scanner sensor README is at
-[sensors/scanner/README.md](../sensors/scanner/README.md).
+[Scanner sensor](sensors/scanner.md).
 
 ## Safety rules
 

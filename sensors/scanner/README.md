@@ -18,7 +18,7 @@ binary; the native engine needs no external scanner.
    Web exposure checks: read-only GETs from `checks/web.toml` on each HTTP
    and HTTPS service, at most 2 requests per check, 4 requests per second
    per host, a total cap per host per scan and a random-path probe first.
-   See [docs/CHECKS-WEB.md](../../docs/CHECKS-WEB.md).
+   See [Web exposure checks](https://docs.photophore.dev/CHECKS-WEB/).
 4. Diff against the last run (the first run is the baseline) and queue the
    events in a local outbox.
 5. Push the outbox to the hub in signed batches. Events that do not get
@@ -216,7 +216,7 @@ what is touched. Skip targets with `scan.web_opt_out = ["192.168.1.20"]`
 or `"192.168.1.20:8080"`, or turn the lane off with
 `scan.web_checks = false`. Evidence is capped at 200 bytes; for `.env` only
 variable names are kept. Full check list, requests, proofs and fixes:
-[docs/CHECKS-WEB.md](../../docs/CHECKS-WEB.md).
+[Web exposure checks](https://docs.photophore.dev/CHECKS-WEB/).
 
 ## Adding a check
 

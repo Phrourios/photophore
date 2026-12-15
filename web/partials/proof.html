@@ -2,7 +2,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="proof-title">Measured, not promised</h2>
-      <p class="lead">Numbers come from this repository and the runs recorded there.</p>
+      <p class="lead">Numbers come from this repository and the runs recorded there. Every other number is marked as an estimate.</p>
     </div>
     <div class="stats">
       {{#each proof}}
@@ -13,9 +13,9 @@
       {{/each}}
     </div>
     <div class="proof-body">
-      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. Disk is a {{metrics.disk_target}}, not a measurement.</p>
-      <p class="proof-note">The full suite collects <strong>{{metrics.tests}} tests</strong> (2026-12-14). Breaking the scope deny list or the event signature check makes tests fail.</p>
-      <p class="license-note"><strong>{{license.short}}.</strong> The code is in this repository, with no paid tier and no telemetry.</p>
+      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page.</p>
+      <p class="proof-note">The full suite collects <strong>{{metrics.tests}} tests</strong> (2026-12-15). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="license-note"><strong>{{license.short}}.</strong> No paid tier, no telemetry, no hosted control plane.</p>
     </div>
   </div>
 </section>

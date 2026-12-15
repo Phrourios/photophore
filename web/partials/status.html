@@ -1,0 +1,17 @@
+<section id="status" class="section" aria-labelledby="status-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="status-title">Current phase</h2>
+      <p class="lead">Released work, work in review, work in progress and planned work are listed separately. Nothing is called production yet.</p>
+    </div>
+    <dl class="status-board">
+      {{#each status}}
+      <div class="status-row">
+        <dt>{{state}}</dt>
+        <dd>{{body}}</dd>
+      </div>
+      {{/each}}
+    </dl>
+    <p class="limit">See the <a href="https://docs.photophore.dev/ROADMAP/">roadmap</a> for phases, targets and exit criteria.</p>
+  </div>
+</section>

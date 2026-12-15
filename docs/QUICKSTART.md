@@ -218,7 +218,29 @@ it to loopback, add auth, or put it behind a private overlay.
 ## Next steps
 
 - Add the honeypot sensor (`sensors/honeypot/README.md`) on an address
-  nothing should talk to. Any session is worth a look.
+  nothing should talk to. Any session is worth a look. Read
+  [Deployment models](DEPLOYMENT-MODELS.md#who-should-not-install-the-scanner-or-the-honeypot)
+  before you install it.
 - Plant one decoy key in an old `.env` file and point its base URL at the
   honeypot. A request with that key raises a high event.
 - Back up `data/`. It holds accounts, keys and drop ciphertext.
+- Check the [sizing ladder](HARDWARE.md) before you add more sources.
+
+## Install with an AI agent (secondary)
+
+This section is for operators who want an agent to drive the install. The
+manual path above is the recommended path. Run the commands yourself and
+keep the secrets in your own hands.
+
+!!! warning "An agent must not handle secrets"
+    Do not give an AI agent the setup token, sensor keys, `env` files,
+    `.env` values, alert channel secrets or private keys. An agent must not
+    read the setup token from the hub log, write `/etc/photophore/*`, or
+    paste a key into a file or chat. If an agent needs a command run, you
+    type the secret step.
+
+What an agent may do safely: clone the repository, create the virtual
+environment, run `pip install --require-hashes -r requirements.lock.txt`,
+start the hub on loopback, and run `scripts/smoke.py` against a temporary
+`PHOTOPHORE_DATA` directory. It must stop before account creation and
+sensor registration. You do those steps in the browser and at the terminal.

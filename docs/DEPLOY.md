@@ -247,7 +247,15 @@ git pull
 systemctl --user start photophore
 ```
 
+## Install with an AI agent (secondary)
+
+The manual path above is the recommended path. An AI agent can run the
+clone, the virtual environment and the pinned dependency install. It must
+not handle secrets: no setup token, no `env` files, no KEK file, no sensor
+keys and no alert channel secrets. Do these steps yourself. The same rule is
+in [Quickstart](QUICKSTART.md#install-with-an-ai-agent-secondary).
+
 ## Tor onion (optional)
 
 See `ONION.md`. It takes the instance off the tailnet and onto the public
- Tor, which is an exposure decision the operator makes, not the software.
+Tor, which is an exposure decision the operator makes, not the software.

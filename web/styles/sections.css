@@ -1,0 +1,159 @@
+/* Sections added for deployment models, sizing and status. Uses the
+   brand tokens from tokens.css. No new colors outside the ramp. */
+
+.theme-toggle {
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  color: var(--slate);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ice);
+  border-color: var(--ice);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--lure);
+  outline-offset: 2px;
+}
+
+.hero-line {
+  max-width: 46ch;
+  margin-top: var(--space-4);
+  color: var(--slate);
+  font-size: var(--text-small);
+}
+
+.audience-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audience-list li {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ice);
+  font-size: var(--text-small);
+}
+
+.sizing-anchor {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lure);
+  border-radius: var(--radius);
+  color: var(--ice);
+  font-size: var(--text-small);
+}
+
+.sizing-table {
+  table-layout: auto;
+}
+
+.sizing-table th,
+.sizing-table td {
+  padding-right: var(--space-4);
+}
+
+.status-board {
+  margin: 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.status-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.28fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.status-row dt {
+  color: var(--ice);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.status-row dd {
+  margin: 0;
+  color: var(--slate);
+}
+
+/* Light theme: same ramp, daylight values. Dark remains the brand default. */
+html[data-theme="light"] {
+  --base: #f2f6f6;
+  --surface: #ffffff;
+  --surface-raised: #e9efef;
+  --deep-teal: #d7e4e4;
+  --lure: #0b7d77;
+  --ice: #0a0f11;
+  --slate: #4b5c60;
+  --amber: #8a5a00;
+  --line: #d3dedf;
+  --line-strong: #b9c8c8;
+  color-scheme: light;
+}
+
+html[data-theme="light"] .brand svg rect {
+  fill: #0a0f11;
+}
+
+html[data-theme="light"] .brand svg circle {
+  stroke: #0b6e69;
+}
+
+html[data-theme="light"] .brand svg circle:last-child {
+  fill: #0b6e69;
+}
+
+html[data-theme="light"] .copy {
+  background: #0a0f11;
+  color: #f2f6f6;
+}
+
+html[data-theme="light"] .copy:hover {
+  background: #264045;
+}
+
+html[data-theme="light"] .option-command,
+html[data-theme="light"] .command code {
+  color: #0a0f11;
+}
+
+html[data-theme="light"] .hero-visual svg {
+  border-radius: var(--radius);
+  background: #0a0f11;
+}
+
+html[data-theme="light"] .site-header {
+  background: var(--base);
+}
+
+@media (max-width: 760px) {
+  .status-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .sizing-table {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle {
+    transition: none;
+  }
+}
