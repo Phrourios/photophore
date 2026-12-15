@@ -15,6 +15,7 @@ was measured.
 | 2026-12-12 | `2026-12-12-rapid-exposure.md` | Fast CVE and exploited-vulnerability watch, tri-state findings and active-check rules |
 | 2026-12-12 | `2026-12-12-proxmox-helper-readiness.md` | DevScripts eligibility, required tests and the gaps in the local Proxmox helper pair |
 | 2026-12-14 | `2026-12-14-fleet-architecture.md` | Hub and node roles, node enrollment over the ingest gate, migration, the basic and advanced SOC views |
+| 2026-12-15 | `2026-12-15-hub-and-competitors.md` | Competitor matrix, standards, unified stack map, local red-team design and phased recommendations for Photophore as the local hub |
 
 Read the product plan first. The other notes hold the evidence and the
 trade-offs behind it.
