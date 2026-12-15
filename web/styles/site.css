@@ -328,13 +328,13 @@ h3 {
 .command code {
   flex: 1 1 auto;
   min-width: 0;
-  padding: var(--space-4) var(--space-4);
-  overflow-x: auto;
+  padding: 0.8rem var(--space-4);
   color: var(--ice);
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: 0.78rem;
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .copy {
