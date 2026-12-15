@@ -21,13 +21,16 @@ These are the only measured numbers on this page. Every other row is an
 
 ## Sizing ladder
 
-| Deployment | CPU | RAM | Disk | Retention | Note |
-|---|---|---|---|---|---|
-| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap | Measured hub 179 MB, 3 sensors, day 1. Home lab and first install |
-| Hub 1 to 10 sources | 2 cores | 2 GB (ESTIMATE) | 16 GB | 180 days, 2 GB cap | Soak box: 2 cores, 1 GB, 3 sensors. Headroom for a few more |
-| Hub 10 to 50 sources | 4 cores | 4 GB (ESTIMATE) | 32 GB | 180 days; 90-day rollups | Alert bursts and code node pushes. SQLite keeps one writer |
-| Hub 50 to 250 sources | 8 cores | 8 GB (ESTIMATE) | 64 GB | 180 days, 2 GB cap | ESTIMATE, not yet load tested. Watch ingest rate and disk use |
-| Hub 250 sources and up | 16 cores | 16 GB or more (ESTIMATE) | 128 GB or more | 180 days | ESTIMATE, not yet load tested. One hub per site. Multi-site is not designed yet |
+Basis says where a row comes from. **Measured** is a number from a running
+hub. **Estimate** is a planning figure that no load test has checked yet.
+
+| Deployment | CPU | RAM | Disk | Retention | Basis | Note |
+|---|---|---|---|---|---|---|
+| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap | Measured: hub 179 MB with 3 sensors, day 1, in a 2-core, 1 GB LXC | Home lab and first install |
+| Hub, 1 to 10 sources | 2 cores | 2 GB | 16 GB | 180 days, 2 GB cap | Estimate, from the measured row | Room for a few more sensors and code nodes |
+| Hub, 10 to 50 sources | 4 cores | 4 GB | 32 GB | 180 days; 90-day rollups | Estimate | Alert bursts and code node pushes. SQLite has one writer |
+| Hub, 50 to 250 sources | 8 cores | 8 GB | 64 GB | 180 days, 2 GB cap | Estimate | Watch the ingest rate and disk use |
+| Hub, 250 sources and up | 16 cores | 16 GB or more | 128 GB or more | 180 days | Estimate | One hub per site. Multi-site is not designed yet |
 
 Each sensor host is separate from the hub budget:
 

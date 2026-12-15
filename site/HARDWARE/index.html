@@ -1989,6 +1989,8 @@ from <a href="../STORAGE/">Storage design</a>.</p>
 <p>These are the only measured numbers on this page. Every other row is an
 <strong>ESTIMATE, not yet load tested.</strong></p>
 <h2 id="sizing-ladder">Sizing ladder<a class="headerlink" href="#sizing-ladder" title="Permanent link">&para;</a></h2>
+<p>Basis says where a row comes from. <strong>Measured</strong> is a number from a running
+hub. <strong>Estimate</strong> is a planning figure that no load test has checked yet.</p>
 <table>
 <thead>
 <tr>
@@ -1997,6 +1999,7 @@ from <a href="../STORAGE/">Storage design</a>.</p>
 <th>RAM</th>
 <th>Disk</th>
 <th>Retention</th>
+<th>Basis</th>
 <th>Note</th>
 </tr>
 </thead>
@@ -2007,39 +2010,44 @@ from <a href="../STORAGE/">Storage design</a>.</p>
 <td>1 GB</td>
 <td>8 GB</td>
 <td>180 days, 2 GB cap</td>
-<td>Measured hub 179 MB, 3 sensors, day 1. Home lab and first install</td>
+<td>Measured: hub 179 MB with 3 sensors, day 1, in a 2-core, 1 GB LXC</td>
+<td>Home lab and first install</td>
 </tr>
 <tr>
-<td>Hub 1 to 10 sources</td>
+<td>Hub, 1 to 10 sources</td>
 <td>2 cores</td>
-<td>2 GB (ESTIMATE)</td>
+<td>2 GB</td>
 <td>16 GB</td>
 <td>180 days, 2 GB cap</td>
-<td>Soak box: 2 cores, 1 GB, 3 sensors. Headroom for a few more</td>
+<td>Estimate, from the measured row</td>
+<td>Room for a few more sensors and code nodes</td>
 </tr>
 <tr>
-<td>Hub 10 to 50 sources</td>
+<td>Hub, 10 to 50 sources</td>
 <td>4 cores</td>
-<td>4 GB (ESTIMATE)</td>
+<td>4 GB</td>
 <td>32 GB</td>
 <td>180 days; 90-day rollups</td>
-<td>Alert bursts and code node pushes. SQLite keeps one writer</td>
+<td>Estimate</td>
+<td>Alert bursts and code node pushes. SQLite has one writer</td>
 </tr>
 <tr>
-<td>Hub 50 to 250 sources</td>
+<td>Hub, 50 to 250 sources</td>
 <td>8 cores</td>
-<td>8 GB (ESTIMATE)</td>
+<td>8 GB</td>
 <td>64 GB</td>
 <td>180 days, 2 GB cap</td>
-<td>ESTIMATE, not yet load tested. Watch ingest rate and disk use</td>
+<td>Estimate</td>
+<td>Watch the ingest rate and disk use</td>
 </tr>
 <tr>
-<td>Hub 250 sources and up</td>
+<td>Hub, 250 sources and up</td>
 <td>16 cores</td>
-<td>16 GB or more (ESTIMATE)</td>
+<td>16 GB or more</td>
 <td>128 GB or more</td>
 <td>180 days</td>
-<td>ESTIMATE, not yet load tested. One hub per site. Multi-site is not designed yet</td>
+<td>Estimate</td>
+<td>One hub per site. Multi-site is not designed yet</td>
 </tr>
 </tbody>
 </table>

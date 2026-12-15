@@ -7,7 +7,7 @@
   "docs_base": "https://docs.photophore.dev",
   "year": 2026,
   "contact": "contact@phrourios.com",
-  "product_line": "Photophore is the local hub. Local AI operations feed it. It is lightweight security on every layer, with SIEM-grade functions for local AI. It is never a pentest platform.",
+  "product_line": "Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.",
   "metrics": {
     "hub_memory": "41 MB",
     "soak_memory": "179 MB",
