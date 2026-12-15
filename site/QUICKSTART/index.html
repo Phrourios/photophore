@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://docs.photophore.dev/QUICKSTART/">
       
       
-        <link rel="prev" href="..">
+        <link rel="prev" href="../VISION/">
       
       
         <link rel="next" href="../PLATFORM/">
@@ -311,6 +311,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -452,6 +480,17 @@
     <span class="md-ellipsis">
       
         5. First run (3 minutes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#learning-period-14-days-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Learning period (14 days by default)
       
     </span>
   </a>
@@ -865,6 +904,34 @@
     
   
     Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FEED-SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feed safety
   
 
     
@@ -1397,7 +1464,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    Design notes
   
 
     
@@ -1410,6 +1477,177 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/ai-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1706,6 +1944,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#learning-period-14-days-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Learning period (14 days by default)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#prove-it-works-1-minute" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1881,10 +2130,27 @@ sudo install -m 600 -o root -g root /path/to/key /etc/photophore-scanner/key
 <h2 id="5-first-run-3-minutes">5. First run (3 minutes)<a class="headerlink" href="#5-first-run-3-minutes" title="Permanent link">&para;</a></h2>
 <pre><code class="language-sh">python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
 </code></pre>
-<p>The first run is the baseline. It scans, checks AI services and pushes
-signed events to the ingest app. Later runs raise drift events.</p>
+<p>The first run is the scanner's own baseline. It scans, checks AI services
+and pushes signed events to the ingest app. Later runs raise drift events.</p>
 <p>Use the install steps in <code>sensors/scanner/README.md</code> to run the scanner as
 a systemd timer and as a non-root user with <code>CAP_NET_RAW</code>.</p>
+<h2 id="learning-period-14-days-by-default">Learning period (14 days by default)<a class="headerlink" href="#learning-period-14-days-by-default" title="Permanent link">&para;</a></h2>
+<p>The hub starts in learning mode. Every event and finding is stored and shown,
+but only never-normal events alert: internet exposure, exposed secrets or
+<code>.env</code> or <code>.git</code> files, an AI endpoint or MCP server without auth on the LAN,
+a honeypot hit, a validated proof, a sensor key failure or tamper, and a
+broken audit chain. Other alerts stay in the inbox as <code>learning only</code>.</p>
+<p>While learning, every admin page shows the learning banner. Open
+<code>/learning</code> for the status, the review table and the settings. Near or at the
+end of the period you can extend it, end it early, or review the baseline.
+Review the counts per class and each high and medium finding, choose accept as
+normal, keep as a finding, or fix later for each row, then press
+<code>Start production</code>. The site stays in learning until you do.</p>
+<p>In production, a change from the baseline alerts: a new host, a new port or
+service, a new listener, a version change, a new finding, a learned finding
+whose severity changes, or any never-normal event. The full rules, the
+never-normal table and the re-learn steps are in
+<a href="../LEARNING/">LEARNING.md</a>.</p>
 <h2 id="prove-it-works-1-minute">Prove it works (1 minute)<a class="headerlink" href="#prove-it-works-1-minute" title="Permanent link">&para;</a></h2>
 <p>The smoke script starts six fake AI servers on loopback, runs the scanner's
 AI checks, pushes signed events to a real ingest app and checks the hub's
@@ -1957,7 +2223,7 @@ it to loopback, add auth, or put it behind a private overlay.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href=".." class="md-footer__link md-footer__link--prev" aria-label="Previous: Home">
+          <a href="../VISION/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Vision">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1967,7 +2233,7 @@ it to loopback, add auth, or put it behind a private overlay.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Home
+                Vision
               </div>
             </div>
           </a>

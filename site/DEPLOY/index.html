@@ -312,6 +312,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../QUICKSTART/" class="md-nav__link">
         
   
@@ -641,15 +669,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tls-between-sensors-and-the-hub-optional" class="md-nav__link">
+  <a href="#tls-between-sensors-and-the-hub-required-for-remote-sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        TLS between sensors and the hub (optional)
+        TLS between sensors and the hub (required for remote sensors)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TLS between sensors and the hub (optional)">
+    <nav class="md-nav" aria-label="TLS between sensors and the hub (required for remote sensors)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -887,6 +915,34 @@
     
   
     Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FEED-SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feed safety
   
 
     
@@ -1419,7 +1475,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    Design notes
   
 
     
@@ -1432,6 +1488,177 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/ai-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1711,15 +1938,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tls-between-sensors-and-the-hub-optional" class="md-nav__link">
+  <a href="#tls-between-sensors-and-the-hub-required-for-remote-sensors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        TLS between sensors and the hub (optional)
+        TLS between sensors and the hub (required for remote sensors)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TLS between sensors and the hub (optional)">
+    <nav class="md-nav" aria-label="TLS between sensors and the hub (required for remote sensors)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1890,10 +2117,16 @@ setup token that the hub writes to its log at start while no admin exists:</p>
 <p>The hub keeps only a hash of the token and prints a new one at each start
 until the admin account exists. Without the token, <code>/setup</code> refuses. New
 passwords need at least 15 characters.</p>
-<h2 id="tls-between-sensors-and-the-hub-optional">TLS between sensors and the hub (optional)<a class="headerlink" href="#tls-between-sensors-and-the-hub-optional" title="Permanent link">&para;</a></h2>
-<p>Plain HTTP stays the default so an existing install keeps working. To stop
-sensor batches crossing the LAN in cleartext, give both server processes a
-certificate from a local CA:</p>
+<h2 id="tls-between-sensors-and-the-hub-required-for-remote-sensors">TLS between sensors and the hub (required for remote sensors)<a class="headerlink" href="#tls-between-sensors-and-the-hub-required-for-remote-sensors" title="Permanent link">&para;</a></h2>
+<p>Plain HTTP is for the same host only (a sensor on the hub box talking to
+loopback). Any sensor on another host must use TLS: a sensor refuses
+<code>http://</code> to a non-loopback hub unless the config also sets
+<code>sensor.allow_plaintext = true</code>, and logs a warning when it does. The
+decision on 2026-12-15 makes TLS the default for remote ingest; that
+default is a Phase 0 gate and the installers do not set it yet (see
+<a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>). Set TLS by hand now.</p>
+<p>To stop sensor batches crossing the LAN in cleartext, give both server
+processes a certificate from a local CA:</p>
 <pre><code class="language-sh">.venv/bin/python scripts/photophore_ca.py init
 .venv/bin/python scripts/photophore_ca.py issue --name hub \
     --dns photophore.local --ip 192.168.1.10
@@ -1941,8 +2174,9 @@ only when you have a sensor. It shares <code>data/photophore.db</code> with the 
   box, or one private LAN address for sensors on other hosts. <code>0.0.0.0</code>,
   <code>::</code> and public addresses are refused at start.</li>
 <li><code>PHOTOPHORE_INGEST_PORT</code>: default <code>8421</code>.</li>
-<li><code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code>: optional TLS 1.3, see the
-  section above.</li>
+<li><code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code>: TLS 1.3 for remote
+  sensors, see the section above. Without them the ingest port serves plain
+  HTTP, which is for sensors on the same host only.</li>
 <li>Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.</li>
 <li>Prometheus: make a token on the Sensors page, then scrape

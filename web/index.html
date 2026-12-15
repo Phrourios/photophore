@@ -150,7 +150,7 @@
   <div class="wrap">
     <div class="hero-copy">
       <h1>See what your local network exposes, and what changed.</h1>
-      <p class="lede">Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.</p>
+      <p class="lede">Photophore is the security layer for local AI operations: it finds exposed AI services, hashes agent configuration, records decoy touches and watches for drift, on hardware you own.</p>
       <div class="install-command">
         <p class="command-caption">From the source checkout</p>
         <div class="command">
@@ -420,7 +420,7 @@
       </div>
       
       <div class="stat">
-        <p class="value">1122</p>
+        <p class="value">1308</p>
         <p class="label">tests in the suite</p>
       </div>
       
@@ -432,7 +432,7 @@
     </div>
     <div class="proof-body">
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. Disk is a 4 GB target, not a measurement.</p>
-      <p class="proof-note">The full suite collects <strong>1122 tests</strong> (2026-12-14). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>1308 tests</strong> (2026-12-14). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>Free and open source, Apache-2.0.</strong> The code is in this repository, with no paid tier and no telemetry.</p>
     </div>
   </div>
@@ -446,6 +446,7 @@
     </div>
     <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
     <p class="install-license">Free and open source, Apache-2.0. Self-hosted, with no hosted service and no vendor account.</p>
+    <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
       
       <li class="option-card">
@@ -522,7 +523,7 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <span class="wordmark">Photophore</span>
-        <p>Safe local operations. Self-hosted defense for the networks that run local AI.</p>
+        <p>Safe local operations. SIEM-grade security for local AI operations, self-hosted.</p>
         <p class="footer-license">Free and open source, Apache-2.0. No telemetry.</p>
       </div>
       <nav class="footer-links" aria-label="Footer">

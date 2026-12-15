@@ -312,6 +312,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../QUICKSTART/" class="md-nav__link">
         
   
@@ -707,6 +735,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../FEED-SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feed safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../ONION/" class="md-nav__link">
         
   
@@ -984,6 +1040,17 @@
     <span class="md-ellipsis">
       
         Verifying checks with fixtures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#web-exposure-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web exposure checks
       
     </span>
   </a>
@@ -1386,7 +1453,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    Design notes
   
 
     
@@ -1399,6 +1466,177 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/ai-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1717,6 +1955,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#web-exposure-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Web exposure checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-a-check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1762,9 +2011,13 @@ binary; the native engine needs no external scanner.</p>
    A SYN scan never completes a connection.</li>
 <li>Service detection: <code>nmap -sV --version-light</code> on each host's open ports,
    minus its <code>no_probe</code> ports.</li>
-<li>AI service checks: read-only GETs from <code>checks/*.toml</code> on HTTP-like and
+<li>AI service checks: read-only GETs from <code>checks/ai.toml</code> on HTTP-like and
    AI ports, minus <code>no_probe</code> ports. No credentials, no redirects, a 4 s
-   timeout and a 512 KB body cap.</li>
+   timeout and a 512 KB body cap.
+   Web exposure checks: read-only GETs from <code>checks/web.toml</code> on each HTTP
+   and HTTPS service, at most 2 requests per check, 4 requests per second
+   per host, a total cap per host per scan and a random-path probe first.
+   See <a href="../../docs/CHECKS-WEB.md">docs/CHECKS-WEB.md</a>.</li>
 <li>Diff against the last run (the first run is the baseline) and queue the
    events in a local outbox.</li>
 <li>Push the outbox to the hub in signed batches. Events that do not get
@@ -1844,6 +2097,10 @@ engine does not map a fingerprint to a CVE, and no result says
 <tr>
 <td><code>ai.exposure</code></td>
 <td>AI service found, and each finding (no auth, unauthenticated MCP tools, open signup, info leak)</td>
+</tr>
+<tr>
+<td><code>web.exposure</code></td>
+<td>Web exposure check hit: code, path, short redacted evidence, severity, fix</td>
 </tr>
 <tr>
 <td><code>sensor.health</code></td>
@@ -1990,6 +2247,20 @@ identify shape, not only a version string.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="web-exposure-checks">Web exposure checks<a class="headerlink" href="#web-exposure-checks" title="Permanent link">&para;</a></h2>
+<p><code>checks/web.toml</code> holds data-only web checks. The engine in
+<code>photophore_scanner/webchecks.py</code> runs them against every HTTP and HTTPS
+service the scan found. Each check makes at most two GET requests and
+confirms a hit from response content, never from the status code alone.
+Before the checks the engine requests one random path and compares the
+answer, so an SPA that serves <code>index.html</code> for every path is not reported.
+Each host is limited to 4 requests per second and a total cap per scan.</p>
+<p>Scope rules apply as before: <code>scope.deny</code>, <code>include</code> and <code>no_probe</code> decide
+what is touched. Skip targets with <code>scan.web_opt_out = ["192.168.1.20"]</code>
+or <code>"192.168.1.20:8080"</code>, or turn the lane off with
+<code>scan.web_checks = false</code>. Evidence is capped at 200 bytes; for <code>.env</code> only
+variable names are kept. Full check list, requests, proofs and fixes:
+<a href="../../docs/CHECKS-WEB.md">docs/CHECKS-WEB.md</a>.</p>
 <h2 id="adding-a-check">Adding a check<a class="headerlink" href="#adding-a-check" title="Permanent link">&para;</a></h2>
 <p>Add a <code>[[check]]</code> block to a file in <code>checks/</code>. Use read-only GET paths
 only; a test fails on paths that look like they generate, pull, load or
@@ -2002,7 +2273,7 @@ can also match without a JSON body: <code>status</code> takes one code or a list
 instead of the default 200, <code>content_type_contains</code> needs a substring in
 Content-Type, and <code>header_contains</code> needs a substring in a named
 response header. Use these only on a shape that belongs to the service.</p>
-<p>Current checks: llama-swap, Open WebUI, Ollama, ComfyUI, LM Studio,
+<p>Current AI checks: llama-swap, Open WebUI, Ollama, ComfyUI, LM Studio,
 koboldcpp, LocalAI, text-generation-webui, llama.cpp server, vLLM,
 MCP over HTTP (<code>mcp-http</code>) and a last generic OpenAI-compatible match.
 <code>mcp-http</code> has three shapes: a 405 with <code>Allow: POST</code> on <code>/mcp</code> (the

@@ -7,14 +7,15 @@ privately.
 
 ## Supported versions
 
-The latest minor release gets fixes. Updated 2026-12-12: 0.1.0 and 0.2.0
-have shipped, so this section no longer describes a project with no release.
+The latest minor release gets fixes. Updated 2026-12-15: 0.3.0 shipped on
+2026-12-14, so 0.3.x is the supported line.
 
 | Version | Supported |
 |---|---|
-| `0.2.x` | Yes |
+| `0.3.x` | Yes |
+| `0.2.x` | Security fixes only, until 2027-03-31 (proposed date, pending operator confirmation) |
 | `main` | Yes |
-| Older releases | No |
+| `0.1.x` and older | No |
 
 ## Report a vulnerability
 
@@ -67,9 +68,14 @@ Out of scope:
 
 ## Transport encryption
 
-TLS is off by default. When the operator sets `PHOTOPHORE_TLS_CERT` and
-`PHOTOPHORE_TLS_KEY`, the ingest app and the hub serve TLS 1.3 only and a
-TLS 1.2 client is refused.
+TLS is the normal path for remote sensors. Plain HTTP is for the same host
+only (loopback). The decision on 2026-12-15 sets TLS as the default for
+remote ingest; that default is a Phase 0 gate and the installers do not
+set it yet, so set it by hand as below for any sensor on another host.
+
+TLS is off by default in the installers. When the operator sets
+`PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`, the ingest app and the hub
+serve TLS 1.3 only and a TLS 1.2 client is refused.
 
 - The certificate comes from `scripts/photophore_ca.py`: a local ECDSA P-384
   CA and P-384 server certificates with hostname and IP SANs, 397 days at
@@ -89,7 +95,10 @@ expose the negotiated group to the server, so the server logs the protocol
 and cipher, not the group.
 
 Not covered: mutual TLS, client certificates, certificate revocation, and a
-rekey or expiry alarm. The per-batch HMAC key is stored by the hub, wrapped
+rekey or expiry alarm. Since 2026-12-15 the hub does raise a `hub.tls`
+finding when its TLS certificate is expired or within 30 days of expiry,
+and a finding when `ca.crt.pem` is missing beside the certificate
+(`app/certcheck.py`). The per-batch HMAC key is stored by the hub, wrapped
 under the KEK (see "Key wrapping and rotation", added 2026-12-12). No
 independent review or benchmark of this path exists yet.
 
@@ -214,8 +223,9 @@ Integrity:
   last hash. The chain check runs each time the `/audit` page loads.
 
 Secrets never enter the log: callers pass names, counts and states only,
-and `record()` masks detail values under keys named password, token, key or
-secret as a second line of defense.
+and `record()` masks detail values under keys named password, token, key,
+secret, api_key, apikey, pass or pw at any depth, in dicts and in lists
+(recursive since 2026-12-15).
 
 Not done yet: the signed daily checkpoint and the syslog export that the
 hardening plan lists for this area. The chain detects edits, but a

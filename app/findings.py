@@ -21,6 +21,52 @@ STATE_SUPPRESSED = "suppressed"
 STATES = (STATE_OPEN, STATE_RESOLVED, STATE_SUPPRESSED)
 SEVERITIES = store.SEVERITIES
 RANK = {sev: i for i, sev in enumerate(SEVERITIES)}
+# Two dimensions beside severity (critique 3.5, 2026-12-15). Both are
+# derived from the finding kind in code, so no schema column is needed.
+# Confidence: how sure the hub is that the condition is real.
+# Coverage: how the condition was checked (direct probe or state read,
+# derived from a baseline or mapping, or reported by an external tool the
+# hub does not re-check).
+CONFIDENCE = ("possible", "likely", "confirmed")
+CONFIDENCE_RANK = {c: i for i, c in enumerate(CONFIDENCE)}
+COVERAGE = ("direct", "derived", "unverified")
+_CONFIDENCE_BY_KIND = {
+    "ai.exposure": "confirmed",
+    "web.exposure": "confirmed",
+    "host.exposure": "confirmed",
+    "pot.hit": "confirmed",
+    "vuln.validated": "confirmed",
+    "hub.tls": "confirmed",
+    "scan.diff": "likely",
+    "vuln.match": "likely",
+    "ext": "likely",
+}
+_COVERAGE_BY_KIND = {
+    "ai.exposure": "direct",
+    "web.exposure": "direct",
+    "host.exposure": "direct",
+    "pot.hit": "direct",
+    "vuln.validated": "direct",
+    "hub.tls": "direct",
+    "scan.diff": "derived",
+    "vuln.match": "derived",
+    "ext": "unverified",
+}
+
+
+def confidence_for(kind: str) -> str:
+    """Confidence for a finding kind; possible when the kind is unknown."""
+    return _CONFIDENCE_BY_KIND.get(kind, "possible")
+
+
+def coverage_for(kind: str) -> str:
+    """Coverage for a finding kind; unverified when the kind is unknown."""
+    return _COVERAGE_BY_KIND.get(kind, "unverified")
+
+
+def dimensions(kind: str) -> dict:
+    """The confidence and coverage that sit beside a finding's severity."""
+    return {"confidence": confidence_for(kind), "coverage": coverage_for(kind)}
 MAX_EVIDENCE = 20
 MAX_TITLE = 200
 
@@ -54,6 +100,11 @@ FIXES = {
     ("web.exposure", "missing-frame-csp"): "Send X-Frame-Options and a Content-Security-Policy with frame-ancestors on the login page.",
     ("web.exposure", "tls-expired"): "Replace the expired certificate with a valid one.",
     ("web.exposure", "tls-self-signed"): "Use a certificate from a trusted CA for clients that verify certificates.",
+    ("hub.tls", "hub-cert-expiring"): "Reissue the hub certificate with scripts/photophore_ca.py before it expires, then restart the services.",
+    ("hub.tls", "hub-cert-expired"): "Reissue the hub certificate now with scripts/photophore_ca.py, then restart the services.",
+    ("hub.tls", "ingest-ca-missing"): "Restore ca.crt.pem beside the hub certificate from the CA directory, and copy it to every sensor.",
+    ("hub.tls", "ca-expiring"): "Reissue the local CA and server certificates with scripts/photophore_ca.py before the CA expires.",
+    ("hub.tls", "ca-expired"): "Reissue the local CA and server certificates now, then copy the new CA to every sensor.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -102,10 +153,11 @@ def _evidence(raw: str) -> list:
 
 def _emit(conn, row, action: str, state: str, ts: str) -> bool:
     finding_pk = int(row["id"])
+    dims = dimensions(str(row["kind"]))
     outbox.write(conn, "finding", f"finding:{finding_pk}", {
         "finding_id": finding_pk, "action": action, "kind": row["kind"],
         "severity": row["severity"], "target": row["target"], "title": row["title"],
-        "state": state, "ts": ts,
+        "state": state, "ts": ts, **dims,
     }, ts=ts)
     return True
 
@@ -308,6 +360,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     The watermark keeps the work small on a long-lived instance: each event is
     folded in once, and the page load stays flat as the log grows. When the
     derivation rules changed, this refuses to run until an admin rebuilds."""
+    from . import certcheck
+
+    certcheck.check(conn)
     if _stored_rules(conn) is None:
         _set_rules(conn)
     elif rules_stale(conn) and not force:
@@ -319,7 +374,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -450,6 +505,16 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             code = _clean(data.get("code"))
             if code:
                 wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("ext",), emit=emit) or wrote_outbox
+            continue
+
+        if kind == "hub.tls":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = row["summary"] or "Hub TLS certificate"
+            wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
+                    fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
@@ -501,8 +566,9 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])
         row["learned"] = row["key"] in marks
-    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), KIND_RANK.get(r["kind"], 0),
-                             r["last_seen"]), reverse=True)
+        row.update(dimensions(str(row["kind"])))
+    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), CONFIDENCE_RANK.get(r["confidence"], 0),
+                             KIND_RANK.get(r["kind"], 0), r["last_seen"]), reverse=True)
     return rows
 
 

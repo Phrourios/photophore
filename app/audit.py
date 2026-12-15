@@ -73,10 +73,12 @@ def now_iso() -> str:
 
 
 def _redact(value):
-    """Mask secret-shaped values one level deep inside a detail dict."""
+    """Mask secret-shaped values at any depth inside a detail value."""
     if isinstance(value, dict):
-        return {k: ("[redacted]" if str(k).lower() in _SECRET_KEYS else v)
+        return {k: ("[redacted]" if str(k).lower() in _SECRET_KEYS else _redact(v))
                 for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact(item) for item in value]
     return value
 
 

@@ -301,3 +301,54 @@ database and searches every tool's output for it.
 - One data dir, one hub. The server does not reach other hubs.
 - Stdio only. There is no HTTP transport; do not expose the server on a
   network.
+
+## Low-privilege account
+
+An agent host can reach the MCP server over SSH as a dedicated account
+instead of the hub user. This keeps the agent away from the hub's write
+access and lets an admin expose only a restricted profile. The pattern was
+built and checked on the dogfood hub on 2026-12-15; this is the generic
+recipe.
+
+1. Create a Unix user with no password login, for example `photophore-mcp`.
+   It owns no hub files and has no write access to the data dir.
+2. In its `authorized_keys`, allow only a forced command per key and no
+   port forwarding, agent forwarding or pty. Use a different key per agent
+   and per profile:
+
+   ```text
+   restrict,command="/opt/photophore/bin/photophore-mcp --profile observer" ssh-ed25519 AAAA... agent-a
+   restrict,command="/opt/photophore/bin/photophore-mcp --profile cloud-need-to-know" ssh-ed25519 AAAA... agent-b
+   ```
+
+   The client asks for a shell; the forced command runs instead and takes no
+   arguments from the client. A profile cannot be changed by the client.
+3. The launcher runs the server as the hub user with a fixed profile and the
+   hub data dir:
+
+   ```sh
+   #!/usr/bin/env bash
+   # /opt/photophore/bin/photophore-mcp, mode 0755 root
+   set -euo pipefail
+   profile=$2
+   case "$profile" in
+     observer|cloud-need-to-know) ;;
+     *) echo "profile not allowed" >&2; exit 2 ;;
+   esac
+   exec sudo -n -u photophore /opt/photophore/.venv/bin/python -m app.mcp \
+     --profile "$profile"
+   ```
+
+4. In `/etc/sudoers.d/photophore-mcp`, allow only that command for the
+   account and nothing else:
+
+   ```text
+   photophore-mcp ALL=(photophore) NOPASSWD: /opt/photophore/.venv/bin/python -m app.mcp --profile observer, /opt/photophore/.venv/bin/python -m app.mcp --profile cloud-need-to-know
+   ```
+
+   Keep the two profiles the only choices: `local-full` stays on the hub
+   user's own session. Each call writes one line to `mcp-audit.jsonl` with
+   the profile and tool.
+
+Check with a client that asks for the profile it wants and confirm the
+server stays on the forced profile. A refused profile exits with code 2.

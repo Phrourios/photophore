@@ -136,6 +136,11 @@ Photophore is running.
   data:    $DATA_DIR
   config:  /etc/photophore/photophore.env
 
+Plain HTTP on the ingest port is for sensors on this same host only.
+For sensors on other hosts, set PHOTOPHORE_TLS_CERT and
+PHOTOPHORE_TLS_KEY in the config (docs/DEPLOY.md) and point sensors at
+https:// with the CA file.
+
 Open the setup page through one of these, never a public bind:
   ssh -N -L $PORT:127.0.0.1:$PORT <user>@<this-box>
   tailscale serve --bg http://127.0.0.1:$PORT

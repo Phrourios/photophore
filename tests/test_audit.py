@@ -258,6 +258,32 @@ def test_no_password_token_or_key_in_any_detail(client):
         assert secret not in blob
 
 
+def test_redact_masks_secrets_at_any_depth(admin_client):
+    conn = dbmod.get_conn()
+    detail = {
+        "outer": {"token": "nested-token", "keep": "ok"},
+        "rows": [
+            {"password": "list-password", "name": "alice"},
+            {"api_key": "list-api-key"},
+            ["plain", {"secret": "deep-secret", "nested": {"credential": "visible"}}],
+        ],
+        "headers": ({"key": "tuple-key"},),
+    }
+    audit.record(conn, "admin", "test.secret", "t", detail, "")
+    stored = json.loads(conn.execute(
+        "SELECT detail FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()["detail"])
+    assert stored["outer"] == {"token": "[redacted]", "keep": "ok"}
+    assert stored["rows"][0] == {"password": "[redacted]", "name": "alice"}
+    assert stored["rows"][1] == {"api_key": "[redacted]"}
+    assert stored["rows"][2][1] == {"secret": "[redacted]", "nested": {"credential": "visible"}}
+    assert stored["headers"] == [{"key": "[redacted]"}]
+    blob = json.dumps(stored)
+    for secret in ("nested-token", "list-password", "list-api-key",
+                   "deep-secret", "tuple-key"):
+        assert secret not in blob
+    assert audit.verify(conn) is None
+
+
 # --- the admin page ---------------------------------------------------------
 
 def test_audit_page_is_admin_only(admin_client):

@@ -1,16 +1,36 @@
 # Production readiness
 
-Status: Phase 0, 2026-12-12. An internal production-path review of this
+Status: Phase 0, 2026-12-15. An internal production-path review of this
 repository set the gates below. This page records each gate and its status.
 A gate is done only when the repository proves it with a test, a command
 output or a published measurement. Nothing on this page is a promise.
 
 | Gate | Why it blocks production | Status | Evidence in this repository |
 |---|---|---|---|
-| Hermetic tests | A test that reads the host's files or network fails on a clean machine and hides real breaks | Partly done | The scanner no longer reads the host's `/usr/share/nmap/nmap-services`: a checked-in table in `tests/fixtures/nmap-services` replaced it on 2026-12-12, and `tests/test_scanner_native.py` passes with `/usr/share/nmap` empty. The `security.yml` workflow added 2026-12-12 runs pip-audit on the lock, ruff bandit rules on `app/` and `sensors/`, and gitleaks over the full history. Since 2026-12-15 the `lint` job in `ci.yml` runs ruff and mypy (see the dated note below). Lint and type check are done; a CI run with no network beyond loopback and no writable home directory is not proven yet. |
-| Schema migrations | A pack upgrade must not lose evidence | Done (2026-12-15) | Numbered, forward-only files in `app/migrations/`, run by `app/schema.py`; `PRAGMA user_version` holds the last applied number. `tests/test_schema_migrations.py` upgrades a 0.3.0 database with a row in every table and checks that every row survives. Until 2026-12-15, `app/db.py` created tables with `CREATE TABLE IF NOT EXISTS` and kept no `PRAGMA user_version`. |
-| TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | Not done | TLS is native since 0.2.0: `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY` serve TLS 1.3 only on the hub and the ingest app, with `scripts/photophore_ca.py` as the local CA tool. Sensor keys are wrapped at rest under a KEK since 0.2.0 (`app/keystore.py`). There is still no TOTP and no OIDC. See the dated note below. |
-| Seven-day soak | A clean seven-day run is the v0.1 exit criterion | Not done | [BLUEPRINT.md](BLUEPRINT.md) records the soak as not run. The repository holds no soak log or published number. |
+| Hermetic tests | A test that reads the host's files or network fails on a clean machine and hides real breaks | Partly done | The scanner no longer reads the host's `/usr/share/nmap/nmap-services`: a checked-in table in `tests/fixtures/nmap-services` replaced it on 2026-12-12, and `tests/test_scanner_native.py` passes with `/usr/share/nmap` empty. The `security.yml` workflow added 2026-12-12 runs pip-audit on the lock, ruff bandit rules on `app/` and `sensors/`, and gitleaks over the full history. The `lint` job in `ci.yml` runs ruff and mypy. A CI run with no network beyond loopback and no writable home directory is not proven yet. |
+| Schema migrations | A pack upgrade must not lose evidence | Done (2026-12-15, PR #50) | Numbered, forward-only files in `app/migrations/`, run by `app/schema.py`; `PRAGMA user_version` holds the last applied number. `tests/test_schema_migrations.py` upgrades a 0.3.0 database with a row in every table and checks that every row survives. An upgrade test from 0.2.x is open. |
+| TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | In flight | TLS is native since 0.2.0 (`app/tls.py`, `scripts/photophore_ca.py`) and sensor keys are wrapped under a KEK since 0.2.0 (`app/keystore.py`). Cert expiry and missing CA raise a `hub.tls` finding since 2026-12-15 (`app/certcheck.py`, `tests/test_certcheck.py`). TOTP is on branch `feat/admin-auth` (not merged). TLS as the default remote-ingest path is open: installers still default to plain HTTP, and the docs now say plain HTTP is same-host only (`docs/DEPLOY.md`). There is no OIDC. |
+| Backup and restore test | A backup that cannot be restored loses the evidence | Done (2026-12-15) | `tests/test_backup.py` and `tests/test_backup_enc.py` run in `ci.yml`; `scripts/restore.py` checks integrity before it renames the result. A restore drill on the appliance is still to be recorded. |
+| Seven-day soak | A clean seven-day run is the v0.1 exit criterion | In flight | The soak hub runs day 1 of 7 on a frozen build (CT 116, 2026-12-15). No soak log or published number is in the repository yet. Release gate, decision 2026-12-15: after learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal, over the soak. |
+| Signed releases | An unsigned image or binary can be replaced before install | Open | `scripts/publish-image.sh` publishes the image without cosign (`deploy/docker/README.md` says not signed yet). `docs/RELEASE.md` lists cosign as a manual step. Decision 2026-12-15: Azure code signing in progress, Apple enrolment to prepare; Windows and macOS agents ship signed only. |
+| Upgrade and restore test from every release | An upgrade from the shipped release must keep every row | Partly done | 0.3.0 upgrade is covered in `tests/test_schema_migrations.py`. A 0.2.x fixture and test are open. Restore has unit tests, not a release-level test. |
+| Ruff and mypy | Lint and type errors hide real breaks | Done (2026-12-15, PR #50) | `ci.yml` `lint` job: `ruff check app sensors sdk` and `mypy` on the module list in `pyproject.toml`. |
+| External security review | A 1.0 claim needs a reviewer who is not the author | Open | Decision 2026-12-15: 1.0 waits for an independent external review, booked after v0.4 soaks clean. |
+
+## Decisions, 2026-12-15
+
+- Feature freeze after today's branches until the Phase 0 gates close:
+  TOTP, TLS default for remote sensors, signed releases, upgrade and
+  restore test, a passed 7-day soak. The endpoint agent and the browser
+  extension stay design only until then.
+- Release path: merge to Forgejo today, deploy the dogfood hub, tag
+  `v0.4.0-rc1`, put the soak hub on rc1 for a new 7-day soak, publish to
+  GitHub and update public site claims only after that soak passes.
+- Release gate: after learning, a home LAN in production mode averages 1
+  or fewer alerts per day that are not never-normal, over the soak.
+- One site per instance through 2027 H1, no MSP multi-tenant mode. 1.0
+  waits for an independent external security review, booked after v0.4
+  soaks clean.
 
 ## What done means
 
@@ -100,4 +120,13 @@ Dated note. These now run:
   `app/egress.py`. More modules join the list as they pass.
 
 Still open in this phase: TOTP, the hermetic CI run (no network, no
-writable home) and the 7-day soak.
+writable home), the 7-day soak, TLS as the default for remote sensors,
+signed releases, upgrade tests from 0.2.x, and the external review.
+
+## Agreed gates, 2026-12-15
+
+The gate table at the top was rewritten on 2026-12-15: backup and restore
+is done, TOTP is in flight on `feat/admin-auth`, the soak is in flight on
+the soak hub, and signed releases, the 0.2.x upgrade test, the hermetic CI
+run and the external review stay open. The release path, freeze and
+release gate are recorded under "Decisions, 2026-12-15" above.
