@@ -632,7 +632,7 @@
 
 .arch-diagram {
   width: 100%;
-  min-width: 560px;
+  min-width: 0;
   height: auto;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -946,13 +946,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .diagram-hint {
-    display: block;
-  }
-
   .console-pane {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 620px) {
+  .arch-diagram {
+    min-width: 560px;
+  }
+
+  .diagram-hint {
+    display: block;
   }
 }
 
