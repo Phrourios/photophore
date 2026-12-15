@@ -73,6 +73,43 @@
 {% endif %}
 
 <div class="card">
-  <p class="sub">{% if webhook %}A webhook is configured. The alert drain sends queued rows through the ledger.{% else %}No webhook is configured. Alerts stay in this inbox. Set <code>PHOTOPHORE_ALERT_WEBHOOK</code>, restart the services, then let the timer run <code>scripts/run_alerts.py</code>. An invalid value is disabled, not queued.{% endif %}</p>
+  <h2>Channels</h2>
+  {% if channel_status.errors %}
+  {% for err in channel_status.errors %}
+  <p class="sub"><span class="badge sev-medium">config</span> {{ err }}</p>
+  {% endfor %}
+  {% endif %}
+  {% if channel_status.channels %}
+  <div class="tablewrap mobile-list">
+  <table class="mobile-table">
+    <thead><tr><th>Name</th><th>Type</th><th>Route</th><th>Filters</th><th>Last send</th><th></th></tr></thead>
+    <tbody>
+    {% for ch in channel_status.channels %}
+      <tr>
+        <td class="mono">{{ ch.name }}</td>
+        <td>{{ ch.type }}</td>
+        <td class="mono">{{ ch.target }}</td>
+        <td class="muted">min {{ ch.min_severity }}{% if ch.kinds %}, kinds {{ ch.kinds | join(', ') }}{% endif %}, {{ ch.rate_limit }}/{{ ch.rate_window }}s</td>
+        <td>
+          {% if ch.last %}
+          <span class="muted">{{ ch.last.state }}</span> <span class="muted">{{ ch.last.ts | age }}</span><br>
+          <span class="cell-note mono">{{ ch.last.note }}</span>
+          {% else %}<span class="muted">never</span>{% endif %}
+        </td>
+        <td>
+          <form method="post" action="/alerts/channels/test" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="channel" value="{{ ch.name }}">
+            <button class="small" type="submit">Send test</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="sub">No channels are configured. Alerts stay in this inbox. Set <code>PHOTOPHORE_ALERT_CHANNELS</code> to an operator TOML file (mode 0640 or stricter, see <code>docs/ALERTS.md</code>) or <code>PHOTOPHORE_ALERT_WEBHOOK</code>, restart the services, then let the timer run <code>scripts/run_alerts.py</code>. Channels are read-only here: the UI never edits them and never shows a secret.</p>
+  {% endif %}
 </div>
 {% endblock %}

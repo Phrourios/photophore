@@ -51,6 +51,19 @@ follow [Semantic Versioning](https://semver.org/).
   `app/mcp_tools_manifest.json`; the server exits with code 2 when a
   description changed without a manifest update and version bump. See
   `docs/MCP.md`.
+- Alert channels (2026-12-15): operator-only TOML file
+  (`PHOTOPHORE_ALERT_CHANNELS`, mode 0640 or stricter, secrets only in
+  `*_file` files). Channel types: Discord, Slack, Microsoft Teams Workflows,
+  Telegram, ntfy, Gotify, Pushover, Matrix, local signal-cli REST API,
+  generic webhook with HMAC-SHA256 (`X-Photophore-Signature`, 300 s replay
+  window), and SMTP email (port 465 TLS or 587 STARTTLS, verified
+  certificate). Per channel `min_severity`, `kinds` and rate limit (default
+  10 messages per 10 minutes), with held alerts folded into one digest at
+  the window end. Migration 5 adds `alert_deliveries`. Every send is
+  ledgered with secrets redacted; message text is plain and escaped per
+  channel. `scripts/run_alerts.py --list` and `--test CHANNEL` added, plus a
+  channel list with "Send test" on the Alerts page. `PHOTOPHORE_ALERT_WEBHOOK`
+  keeps working as one channel. Docs: `docs/ALERTS.md`.
 - Numbered schema migrations (2026-12-15): `app/schema.py` runs the
   forward-only files in `app/migrations/`, each in one transaction, and
   keeps the applied number in `PRAGMA user_version`. Migration 1 is the
