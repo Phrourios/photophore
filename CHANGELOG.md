@@ -6,6 +6,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed (soak day 1, 2026-12-15)
+- An integration sync derives findings at once. `vuln.match` findings used to wait for the next
+  sensor batch or page view.
+- The appliance installs `photophore-integrations.timer` (hourly, no network). Before, nothing ran
+  the integrations on an appliance.
+- Community scripts download v0.3.0, not v0.1.0. The scanner config they write sets
+  `allow_plaintext = true`; without it the scanner refused the plain-HTTP appliance hub and exited.
+- Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
+  `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
+  secret name.
+- Host sensor README: a wildcard listener or publish on a non-AI port is not a finding; two table
+  rows said it was. UniFi README: the install steps copy `photophore_sdk`, which the sensor imports.
+
 ### Fixed
 - New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
   Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now

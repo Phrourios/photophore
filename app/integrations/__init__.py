@@ -69,6 +69,13 @@ def run(conn, name: str) -> dict:
     if status == "error":
         store.record_integration_events(conn, name, [
             ("integ.sync", "low", name, f"{mod.TITLE} sync failed", {"error": summary.get("error", "")})])
+    # Turn new vuln.match and asset events into findings now. Without this
+    # they waited for the next sensor batch or page view (soak day 1).
+    try:
+        from .. import findings as findings_mod
+        findings_mod.derive(conn)
+    except Exception as exc:  # derivation must not fail the sync record
+        summary["derive_error"] = f"{type(exc).__name__}: {exc}"[:300]
     return {"status": status, **summary}
 
 

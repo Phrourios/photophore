@@ -1,0 +1,10 @@
+[Unit]
+Description=Photophore integrations sync every hour
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
