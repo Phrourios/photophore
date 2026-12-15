@@ -30,6 +30,9 @@
   <symbol id="i-events" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 12h4l3-8 4 16 3-8h4"></path>
   </symbol>
+  <symbol id="i-cases" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+  </symbol>
   <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
   </symbol>
@@ -106,6 +109,10 @@
       <a href="/findings"{% if path.startswith('/findings') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
         <span>Findings</span>
+      </a>
+      <a href="/cases"{% if path.startswith('/cases') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-cases"></use></svg>
+        <span>Cases</span>
       </a>
       {% set nav_unread = unread_alerts(auth.conn) %}
       <a href="/alerts"{% if path.startswith('/alerts') %} class="active" aria-current="page"{% endif %}>

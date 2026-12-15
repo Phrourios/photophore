@@ -60,6 +60,8 @@
           <button class="small" type="submit">Mark read</button>
         </form>
         {% endif %}
+        {% set tag_entity = "alert:" ~ a.id %}
+        {% include "cases_tag_form.html" %}
       </td>
     </tr>
   {% endfor %}

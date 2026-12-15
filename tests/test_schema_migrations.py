@@ -14,7 +14,7 @@ from app import keystore, schema
 
 ROOT = Path(__file__).resolve().parent.parent
 V030_SQL = ROOT / "tests" / "fixtures" / "schema-v0.3.0.sql"
-# The tables release 0.3.0 created. Migration 2 adds fleet_artifacts.
+# The tables release 0.3.0 created. Later migrations add fleet_artifacts and cases.
 V030_TABLES = {
     "users", "sessions", "login_failures", "ledger", "audits", "audit_checks", "drops",
     "drop_links", "optouts", "optout_profiles", "watch_targets", "watch_runs",
@@ -103,7 +103,8 @@ def test_fresh_database_gets_every_migration(tmp_path):
     assert result == {"from": 0, "to": schema.latest(),
                       "applied": list(range(1, schema.latest() + 1)), "adopted": False}
     assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
-    assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox"}
+    assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox", "assets", "cases",
+                                                 "case_items", "case_notes"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.
@@ -117,8 +118,8 @@ def test_fresh_schema_matches_v030_plus_later_migrations(tmp_path):
     schema.migrate(new)
     old = sqlite3.connect(tmp_path / "old.db")
     old.executescript(V030_SQL.read_text())
-    old.executescript(schema.load()[1].sql())
-    old.executescript(schema.load()[2].sql())
+    for mig in schema.load()[1:]:
+        old.executescript(mig.sql())
     q = "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
     assert new.execute(q).fetchall() == old.execute(q).fetchall()
 
