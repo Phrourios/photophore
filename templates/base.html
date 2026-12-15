@@ -205,6 +205,10 @@
 
 <div class="workspace">
 {% if auth.is_admin %}
+{% set ls = learning_state(auth.conn) %}
+{% if ls and ls.mode == 'learning' %}
+{% include "_learning_banner.html" %}
+{% endif %}
 {% include "_pulse.html" %}
 {% endif %}
 <main id="main">

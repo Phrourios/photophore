@@ -22,7 +22,7 @@ import json
 import time
 from datetime import datetime, timezone
 
-from . import alert_channels, outbox
+from . import alert_channels, learning, outbox
 from .auth import now_iso
 
 MIN_SEVERITY = ("medium", "high")
@@ -37,30 +37,71 @@ def unread_count(conn) -> int:
     return int(row[0]) if row else 0
 
 
+def _insert_alert(conn, *, finding_id, severity: str, kind: str, target: str,
+                  title: str, delivery: str) -> int | None:
+    ts = now_iso()
+    kind = str(kind or "")[:40]
+    target = str(target or "")[:MAX_TITLE]
+    title = str(title or "")[:MAX_TITLE]
+    cur = conn.execute(
+        "INSERT INTO alerts (ts, finding_id, severity, kind, target, title, state, delivery) "
+        "VALUES (?,?,?,?,?,?, 'new', ?)",
+        (ts, finding_id, severity, kind, target, title, delivery),
+    )
+    alert_pk = int(cur.lastrowid or 0)
+    outbox.write(conn, "alert", f"alert:{alert_pk}", {
+        "alert_id": alert_pk, "finding_id": finding_id,
+        "severity": severity, "kind": kind, "target": target,
+        "title": title, "state": "new", "ts": ts,
+    }, ts=ts)
+    return cur.lastrowid
+
+
 def record(conn, finding: dict) -> int | None:
     """Insert one alert for a new or reopened finding.
 
+    In learning mode only never-normal classes go to channels. Other
+    medium and high findings stay in the local inbox with delivery
+    "learning" and are never sent. In production, non-never-normal alerts
+    come from the baseline triggers in learning.tick, so this returns None.
     Severity is filtered here; any database error propagates to the caller.
     """
     if finding.get("severity") not in MIN_SEVERITY:
         return None
-    delivery = "pending" if alert_channels.has_channels() else "local"
-    ts = now_iso()
     kind = str(finding.get("kind", ""))[:40]
-    target = str(finding.get("target", ""))[:MAX_TITLE]
-    title = str(finding.get("title", ""))[:MAX_TITLE]
-    cur = conn.execute(
-        "INSERT INTO alerts (ts, finding_id, severity, kind, target, title, state, delivery) "
-        "VALUES (?,?,?,?,?,?, 'new', ?)",
-        (ts, finding.get("id"), finding["severity"], kind, target, title, delivery),
-    )
-    alert_pk = int(cur.lastrowid or 0)
-    outbox.write(conn, "alert", f"alert:{alert_pk}", {
-        "alert_id": alert_pk, "finding_id": finding.get("id"),
-        "severity": finding["severity"], "kind": kind, "target": target,
-        "title": title, "state": "new", "ts": ts,
-    }, ts=ts)
-    return cur.lastrowid
+    code = str(finding.get("code") or "")
+    exposure = str(finding.get("exposure") or "")
+    payload = {"exposure": exposure} if exposure else None
+    mode = learning.mode_of(conn)
+    never = learning.is_never_normal(kind, code, payload)
+    if mode == learning.MODE_LEARNING:
+        if never:
+            delivery = "pending" if alert_channels.has_channels() else "local"
+        else:
+            delivery = "learning"
+    else:
+        if not never:
+            return None
+        delivery = "pending" if alert_channels.has_channels() else "local"
+    return _insert_alert(conn, finding_id=finding.get("id"), severity=finding["severity"],
+                         kind=kind, target=str(finding.get("target", "")),
+                         title=str(finding.get("title", "")), delivery=delivery)
+
+
+def record_alert(conn, *, kind: str, severity: str, target: str, title: str,
+                 finding_id=None, delivery: str | None = None) -> int | None:
+    """Insert one alert row for a baseline trigger or a never-normal event.
+
+    Pass delivery only to force a value such as "learning"; the default is
+    pending when channels exist, otherwise local. Channels and rate limits
+    apply to every pending row through deliver_pending().
+    """
+    if severity not in MIN_SEVERITY:
+        return None
+    if delivery is None:
+        delivery = "pending" if alert_channels.has_channels() else "local"
+    return _insert_alert(conn, finding_id=finding_id, severity=severity, kind=kind,
+                         target=target, title=title, delivery=delivery)
 
 
 def list_alerts(conn, limit: int = 200, state: str = "") -> list[dict]:

@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Learning mode: a hub that upgrades with data older than 24 hours starts in production with a
+  baseline of its existing data, so an upgrade never silently stops its alerts.
+
 ### Fixed
 - New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
   Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now
@@ -18,6 +21,25 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Learning mode (2026-12-15): a new install starts in learning for 14 days
+  (setting 7 to 30) and stores every event and finding without hiding any.
+  Only one never-normal table in `app/learning.py` alerts during learning:
+  internet exposure, exposed `.git`, `.env` or backup files, an AI endpoint
+  or MCP server without auth on the LAN, a honeypot hit, a validated proof, a
+  sensor key failure or tamper, and a broken audit chain. Other findings are
+  recorded with delivery `learning` (local inbox only, no channel send).
+  Findings in a learnable class are marked learned. At the end of the period
+  or after an admin ends it early, `/learning` shows the baseline counts and
+  the high and medium findings with accept as normal (suppress with reason),
+  keep as a finding, or fix later; `Start production` accepts the baseline.
+  Production alerts on a new host, port or service, listener, version change,
+  new pair, new finding, learned finding severity change and all never-normal
+  classes, and stays quiet on accepted items unless they change. Settings
+  extend the period, end it early or go back to learning with a confirm.
+  Mode changes and settings write audit rows. A banner shows learning status
+  on every admin page, and the Alerts page shows `learning only` delivery.
+  State lives in the existing `settings` table. Docs: `docs/LEARNING.md`;
+  short section in `docs/QUICKSTART.md`.
 - Web exposure checks (2026-12-15): the scanner runs data-only read-only
   GET checks from `checks/web.toml` against HTTP and HTTPS services and
   sends `web.exposure` events, which the hub turns into findings. Checks

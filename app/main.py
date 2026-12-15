@@ -130,9 +130,12 @@ def create_app() -> FastAPI:
     from . import platform_store as _store
     TEMPLATES.env.globals["pulse_sensors"] = _store.sensor_status
     TEMPLATES.env.globals["live_cursor"] = _outbox.max_id
+    from . import learning as _learning
+    TEMPLATES.env.globals["learning_state"] = _learning.state
 
     from .routers import (cases as cases_routes, drop, fleet, integrations, ledger,
-                          live, optout, pages, platform, sanitize, scorecard, watch)
+                          learning as learning_routes, live, optout, pages, platform,
+                          sanitize, scorecard, watch)
 
     def case_choices(conn) -> list[dict]:
         from . import cases as cases_mod
@@ -149,6 +152,7 @@ def create_app() -> FastAPI:
     app.include_router(optout.router)
     app.include_router(watch.router)
     app.include_router(platform.router)
+    app.include_router(learning_routes.router)
     app.include_router(fleet.router)
     app.include_router(integrations.router)
     app.include_router(live.router)
