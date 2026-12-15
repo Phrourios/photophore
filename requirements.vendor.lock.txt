@@ -1,0 +1,7 @@
+# Phrourios companion packages built into the image from vendor/wheels/.
+# Installed with: pip install --require-hashes --no-index --no-deps
+#   --find-links vendor/wheels -r requirements.vendor.lock.txt
+# ExploitGraph has no runtime dependencies. Source and rebuild steps:
+# vendor/wheels/README.md.
+phrour-exploitgraph==0.3.0 \
+    --hash=sha256:1131a4edf2f044e9047f97959a2ab0598e6a98776e2844128d1a46809665e67b

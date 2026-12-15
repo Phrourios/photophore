@@ -8,6 +8,24 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Standalone stack, the first fleet role (`deploy/standalone/`): the hub,
+  ingest and an alert loop from the published image, with ExploitGraph
+  inside it and the host's PhrourRepograph as a local code node.
+  `node-sync.sh` runs the four-step trio sync and moves files into the data
+  volume with `docker compose exec`; it never opens the hub database. User
+  timer units are in the same folder. Not run end to end on a host yet.
+- `scripts/migrate.py export|import`: one encrypted bundle (database, KEK,
+  TLS files, drops, integration files) moves a hub between a native install,
+  the Docker image and an LXC. The bundle uses the backup scheme (hybrid
+  X25519 + ML-KEM-768, AES-256-GCM); import checks every file against the
+  manifest and the database integrity before it writes, and refuses an
+  existing database or a different KEK without `--force`. A drill on the
+  omarchy hub data on 2026-12-14 moved 13 files and the KEK byte for byte.
+- The image installs ExploitGraph 0.3.0 from a vendored, hash-pinned wheel
+  (`vendor/wheels/`, `requirements.vendor.lock.txt`) with no network access,
+  so the ExploitGraph integration runs inside the container. The image also
+  carries `restore.py` and `migrate.py`.
+
 - ExploitGraph owns the product-to-package map. The sync writes the observed
   product and version text to `observed-products.json` and calls
   `exploit-graph map-products`; the 20-entry `PRODUCT_TO_PACKAGE` table, the
