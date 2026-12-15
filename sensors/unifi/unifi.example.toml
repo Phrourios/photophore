@@ -26,3 +26,7 @@ timeout_s = 15.0
 # flows_file = "/var/lib/photophore-unifi/flows.json"
 # threats_file = "/var/lib/photophore-unifi/threats.json"
 # health_file = "/var/lib/photophore-unifi/health.json"
+# WAN port forwards: the classic API answer of rest/portforward saved as JSON,
+# or rows {wan_port, lan_ip, lan_port, proto, enabled, name}. A forward makes
+# the hub send that host and port to ExploitGraph as exposure: internet.
+# port_forwards_file = "/var/lib/photophore-unifi/portforward.json"

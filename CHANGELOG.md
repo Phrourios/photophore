@@ -22,6 +22,20 @@ follow [Semantic Versioning](https://semver.org/).
   Passkeys stay planned in docs/SECURITY.md.
 - Learning mode: a hub that upgrades with data older than 24 hours starts in production with a
   baseline of its existing data, so an upgrade never silently stops its alerts.
+- Exposure from WAN port forwards. A new state kind, `net.portforward`, lets a gateway sensor
+  (`unifi`, `opnsense`) report each forward; the UniFi sensor reads it from
+  `exports.port_forwards_file` (plain rows or the classic `rest/portforward` answer) and re-sends
+  unchanged forwards every 20 hours. The ExploitGraph sync marks a host and port with an enabled
+  TCP forward `exposure: internet`, so a reachable finding there ranks `high`. Every other
+  service stays `internal`.
+- The ExploitGraph sync sends a versioned package reference per service (the purl with its
+  version, else `name@version`). With ExploitGraph 0.4.0, hosts on different releases each get
+  only their own finding.
+
+### Changed
+- The ExploitGraph sync checks the `assess` contract: another schema name or a major version
+  other than 1 stops the sync in the `error` state with a named reason, and output that is not
+  JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
 
 ### Fixed
 - Audit detail redaction is recursive (critique 4.1, 2026-12-15):

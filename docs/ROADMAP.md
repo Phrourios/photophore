@@ -205,7 +205,11 @@ matching through ExploitGraph and those bugs make it wrong.
 - `build_inputs` sends every service as `exposure: internal`, so ExploitGraph
   can never rate a finding high. Fill `exposure` from WAN port-forward data in
   the UniFi and OPNsense sensors. *Check:* a forwarded port yields
-  `exposure: internet` and a high ExploitGraph finding.
+  `exposure: internet` and a high ExploitGraph finding. *Done 2026-12-15
+  (hub and UniFi sensor):* the `net.portforward` kind, read from the UniFi
+  sensor's `exports.port_forwards_file`; `tests/test_exposure_seam.py` runs
+  the forwarded-port case against ExploitGraph 0.4.0. OPNsense may send the
+  kind, but no OPNsense sensor exists yet.
 
 Dated note 2026-12-12: the security half of Phase 0 shipped in release 0.2.0:
 sessions and lockout, response headers, native TLS 1.3, secrets at rest under

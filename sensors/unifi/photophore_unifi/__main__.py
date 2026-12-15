@@ -55,6 +55,11 @@ def collect(cfg, outbox: Outbox, api=None) -> dict:
                                         cfg.top_n))
     if cfg.threats_file:
         events.extend(parse.threat_events(cfg.sensor_name, _export(cfg.threats_file)))
+    forward_state = previous.get("port_forwards", {})
+    if cfg.port_forwards_file:
+        forward_ev, forward_state = parse.portforward_events(
+            cfg.sensor_name, _export(cfg.port_forwards_file), forward_state, time.time())
+        events.extend(forward_ev)
     events.append(parse.build(cfg.sensor_name, "sensor.health", cfg.sensor_name,
                               "sensor health", {
                                   "devices": len(devices), "clients": len(clients),
@@ -64,7 +69,7 @@ def collect(cfg, outbox: Outbox, api=None) -> dict:
     for event in events:
         outbox.enqueue(event)
     state.save(cfg.state_dir / "unifi-state.json",
-               {"devices": device_state, "clients": client_state})
+               {"devices": device_state, "clients": client_state, "port_forwards": forward_state})
     counts: dict[str, int] = {}
     for event in events:
         counts[event["kind"]] = counts.get(event["kind"], 0) + 1

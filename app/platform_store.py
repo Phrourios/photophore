@@ -55,7 +55,11 @@ FLEET_EVENT_KINDS = ("node.heartbeat",)
 EVENT_KINDS = EVENT_KINDS + FLEET_EVENT_KINDS
 # Web exposure lane (additive, 2026-12-15): read-only GET proofs from the scanner.
 WEB_EVENT_KINDS = ("web.exposure",)
-EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS
+# Exposure lane (additive, 2026-12-15). A gateway sensor reports its WAN port
+# forwards as state: the latest event per forward wins (see port_forwards).
+# Not a rollup kind, so it stays out of TELEMETRY_EVENT_KINDS.
+EXPOSURE_EVENT_KINDS = ("net.portforward",)
+EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS + EXPOSURE_EVENT_KINDS
 # A node row is made by the join route, never by the Sensors form, so the
 # kind is not in SENSOR_KINDS.
 NODE_SENSOR_KIND = "node"
@@ -91,9 +95,10 @@ KINDS_BY_SENSOR = {
     "other": ("sensor.health",),
     # Telemetry sensors send aggregates and change-driven inventory only.
     "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
-              "net.alert", "ai.egress", "sensor.health"),
+              "net.alert", "ai.egress", "sensor.health", "net.portforward"),
     "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
-                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health",
+                 "net.portforward"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
     # Fleet nodes (code, review) send heartbeats only, and only once approved.
     "node": ("node.heartbeat", "sensor.health"),
@@ -659,6 +664,42 @@ def current_inventory(conn) -> list[dict]:
                 "ports": ports, "ai_ports": data.get("ai_ports", []),
             }
     return [hosts[k] for k in sorted(hosts, key=lambda a: tuple(int(x) for x in a.split(".")) if a.count(".") == 3 else (999,))]
+
+
+PORTFORWARD_PROTOCOLS = {"tcp": ("tcp",), "udp": ("udp",), "tcp_udp": ("tcp", "udp"),
+                         "both": ("tcp", "udp"), "any": ("tcp", "udp")}
+
+
+def port_forwards(conn) -> list[dict]:
+    """WAN port forwards that are enabled now, from net.portforward events.
+
+    The latest event per (sensor, target) wins; `state: gone` or `enabled:
+    false` removes the forward. Only active gateway sensors count. Each row is
+    {lan_ip, lan_port, proto, wan_port, name, sensor}; lan_port is an int.
+    """
+    rows = conn.execute(
+        "SELECT e.target, e.data, s.name AS sensor FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        "WHERE e.site_id=? AND e.kind='net.portforward' AND s.revoked_at IS NULL AND e.id IN ("
+        " SELECT MAX(id) FROM events WHERE site_id=? AND kind='net.portforward' GROUP BY sensor_pk, target)",
+        (SITE_ID, SITE_ID),
+    ).fetchall()
+    out = []
+    for row in rows:
+        try:
+            dim = (json.loads(row["data"]) or {}).get("dim") or {}
+            lan_port = int(str(dim.get("lan_port", "")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if dim.get("state") == "gone" or dim.get("enabled") is False:
+            continue
+        lan_ip = str(dim.get("lan_ip") or "").strip()
+        proto = str(dim.get("proto") or "tcp").strip().lower()
+        if not lan_ip or not 0 < lan_port < 65536 or proto not in PORTFORWARD_PROTOCOLS:
+            continue
+        out.append({"lan_ip": lan_ip, "lan_port": lan_port, "proto": proto,
+                    "wan_port": str(dim.get("wan_port") or "")[:32], "name": str(dim.get("name") or "")[:120],
+                    "sensor": row["sensor"]})
+    return sorted(out, key=lambda f: (f["lan_ip"], f["lan_port"], f["proto"], f["sensor"]))
 
 # ---------------------------------------------------------------- overview
 

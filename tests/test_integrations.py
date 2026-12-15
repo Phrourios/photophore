@@ -202,7 +202,7 @@ def test_build_inputs(client):
         {"name": "openssh", "version": "9.6p1"},
     ]}
     entry = {s["entry_points"][0]: s["packages"] for s in svcs["services"]}
-    assert entry["http://192.168.1.20:11434"] == ["github.com/ollama/ollama"]
+    assert entry["http://192.168.1.20:11434"] == ["pkg:golang/github.com/ollama/ollama@0.12.6"]
     assert entry["http://192.168.1.20:8080"] == [] and unmapped == ["Golang net/http server"]
     # without a mapping every service is still listed, with no packages
     pkgs, svcs, _ = eg.build_inputs(conn)
