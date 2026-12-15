@@ -16,6 +16,9 @@ follow [Semantic Versioning](https://semver.org/).
 - Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
   `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
   secret name.
+- Honeypot egress sample: a reload kept the old hub allowed next to the new one. The file now
+  deletes its table before it adds the rules.
+- Fleet docs: the artifact push budget (70, then 1 per 10 s) and what to do with many repos.
 - `photophore_sdk node join` stored `--ca-file` as typed. A relative path broke every later
   push from the timer. It now stores the absolute path.
 - The SDK did not build with setuptools 77 or later: its licence classifier conflicts with the
