@@ -264,3 +264,35 @@ def test_advisories_on_our_own_decoy_are_information(client):
     assert rows["http://192.168.1.13:11434"]["severity"] == "info"
     assert rows["http://192.168.1.13:11434"]["title"].startswith("Decoy advertises")
     assert rows["http://192.168.1.40:11434"]["severity"] == "medium"
+
+
+def _insert_finding(conn, key, kind, severity, last_seen):
+    conn.execute(
+        "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
+        "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,'[]','open',?,?)",
+        (key, kind, severity, "192.168.1.10:8080", "t", "f", last_seen, last_seen))
+    conn.commit()
+
+
+def test_list_findings_sorts_before_the_row_limit(admin_client):
+    conn = dbmod.get_conn()
+    for i in range(500):
+        _insert_finding(conn, f"k-old-{i}", "ai.exposure", "high", "2026-12-01T00:00:00Z")
+    _insert_finding(conn, "k-new", "ai.exposure", "high", "2026-12-15T00:00:00Z")
+    rows = findings.list_findings(conn, state=findings.STATE_OPEN)
+    assert len(rows) == 500
+    assert rows[0]["key"] == "k-new"
+    assert any(r["key"] == "k-new" for r in rows)
+
+
+def test_dashboard_links_to_all_high_findings(admin_client):
+    conn = dbmod.get_conn()
+    for i in range(5):
+        _insert_finding(conn, f"k-high-confirmed-{i}", "ai.exposure", "high",
+                        "2026-12-15T00:00:00Z")
+    _insert_finding(conn, "k-high-possible", "unknown.kind", "high", "2026-12-14T00:00:00Z")
+    page = admin_client.get("/dashboard").text
+    assert 'href="/findings?severity=high&amp;state=open"' in page
+    assert "6 high" in page
+    all_high = admin_client.get("/findings?severity=high&state=open").text
+    assert "k-high-possible" in all_high or "unknown.kind" in all_high

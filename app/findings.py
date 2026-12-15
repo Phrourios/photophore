@@ -596,7 +596,16 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
-    sql += " LIMIT 500"
+    sev_case = " ".join(f"WHEN '{sev}' THEN {RANK[sev]}" for sev in SEVERITIES)
+    conf_case = " ".join(
+        f"WHEN '{kind}' THEN {CONFIDENCE_RANK[conf]}"
+        for kind, conf in _CONFIDENCE_BY_KIND.items())
+    kind_case = " ".join(f"WHEN '{kind}' THEN {rank}" for kind, rank in KIND_RANK.items())
+    sql += (
+        f" ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
+        f" CASE kind {conf_case} ELSE 0 END DESC,"
+        f" CASE kind {kind_case} ELSE 0 END DESC,"
+        " last_seen DESC LIMIT 500")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     marks = learning.learned_keys(conn)
     for row in rows:
