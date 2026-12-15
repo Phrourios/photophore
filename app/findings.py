@@ -543,6 +543,10 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             code = _clean(data.get("code"))
             if not code:
                 continue
+            if data.get("clear"):
+                wrote_outbox = _resolve(conn, target, code, pk, ts,
+                                        kinds=("hub.tls",), emit=emit) or wrote_outbox
+                continue
             title = row["summary"] or "Hub TLS certificate"
             wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
                     fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
