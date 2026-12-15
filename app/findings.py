@@ -12,7 +12,7 @@ import hashlib
 import json
 import sqlite3
 
-from . import alerts
+from . import alerts, outbox
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -82,9 +82,21 @@ def _evidence(raw: str) -> list:
     return value if isinstance(value, list) else []
 
 
-def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True) -> None:
+def _emit(conn, row, action: str, state: str, ts: str) -> bool:
+    finding_pk = int(row["id"])
+    outbox.write(conn, "finding", f"finding:{finding_pk}", {
+        "finding_id": finding_pk, "action": action, "kind": row["kind"],
+        "severity": row["severity"], "target": row["target"], "title": row["title"],
+        "state": state, "ts": ts,
+    }, ts=ts)
+    return True
+
+
+def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True,
+            emit=True) -> bool:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+    wrote = False
     if row is None:
         try:
             cur = conn.execute(
@@ -93,12 +105,16 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
                 (key, kind, severity, target, title, fix, json.dumps([event_pk]),
                  STATE_OPEN, ts, ts),
             )
+            finding_pk = int(cur.lastrowid or 0)
+            if emit:
+                wrote = _emit(conn, {"id": finding_pk, "kind": kind, "severity": severity,
+                                     "target": target, "title": title}, "opened", STATE_OPEN, ts)
             if notify:
                 alerts.record(conn, {
-                    "id": cur.lastrowid, "kind": kind, "target": target,
+                    "id": finding_pk, "kind": kind, "target": target,
                     "title": title, "severity": severity,
                 })
-            return
+            return wrote
         except sqlite3.IntegrityError:
             # Another page load inserted the same key between SELECT and INSERT.
             row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
@@ -119,14 +135,21 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
         "last_seen=? WHERE key=?",
         (severity, title, fix, json.dumps(ids), state, last_seen, key),
     )
+    if emit:
+        action = "reopened" if row["state"] == STATE_RESOLVED and state == STATE_OPEN else "updated"
+        updated = dict(row)
+        updated.update(severity=severity, title=title)
+        wrote = _emit(conn, updated, action, state, ts)
     if notify and row["state"] == STATE_RESOLVED and state == STATE_OPEN:
         alerts.record(conn, {
             "id": row["id"], "kind": kind, "target": target,
             "title": title, "severity": severity,
         })
+    return wrote
 
 
-def _resolve_rows(conn, rows, event_pk, ts) -> None:
+def _resolve_rows(conn, rows, event_pk, ts, emit=True) -> bool:
+    wrote = False
     for row in rows:
         if row["state"] != STATE_OPEN:
             continue
@@ -137,13 +160,17 @@ def _resolve_rows(conn, rows, event_pk, ts) -> None:
             "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=? WHERE id=?",
             (STATE_RESOLVED, json.dumps(ids[-MAX_EVIDENCE:]), max(row["last_seen"], ts), row["id"]),
         )
+        if emit:
+            wrote = _emit(conn, row, "resolved", STATE_RESOLVED, ts) or wrote
+    return wrote
 
 
-def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff")) -> None:
+def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"),
+             emit=True) -> bool:
     keys = [key_for(kind, target, code) for kind in kinds]
     marks = ",".join("?" * len(keys))
     rows = conn.execute(f"SELECT * FROM findings WHERE key IN ({marks})", keys).fetchall()
-    _resolve_rows(conn, rows, event_pk, ts)
+    return _resolve_rows(conn, rows, event_pk, ts, emit=emit)
 
 
 def _decoy_hosts(conn) -> set:
@@ -227,7 +254,8 @@ def _set_watermark(conn, event_id: int) -> None:
     )
 
 
-def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -> dict:
+def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
+           emit: bool = True) -> dict:
     """Upsert findings from the events not seen yet. Returns counts by state.
 
     The watermark keeps the work small on a long-lived instance: each event is
@@ -250,6 +278,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
     decoys = _decoy_hosts(conn)
+    wrote_outbox = False
     for row in rows:
         data = _data(row)
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
@@ -259,20 +288,20 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
             if change == "finding-resolved":
                 code = _clean(data.get("finding"))
                 if code:
-                    _resolve(conn, target, code, pk, ts)
+                    wrote_outbox = _resolve(conn, target, code, pk, ts, emit=emit) or wrote_outbox
                 continue
             if change == "ai-gone":
                 open_rows = conn.execute(
                     "SELECT * FROM findings WHERE kind='ai.exposure' AND target=? AND state=?",
                     (target, STATE_OPEN),
                 ).fetchall()
-                _resolve_rows(conn, open_rows, pk, ts)
+                wrote_outbox = _resolve_rows(conn, open_rows, pk, ts, emit=emit) or wrote_outbox
                 continue
             if change == "auth-back":
-                _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",))
+                wrote_outbox = _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             if change == "port-closed":
-                _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",))
+                wrote_outbox = _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             code = _clean(data.get("finding")) or change
             if not code:
@@ -281,8 +310,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             service = _clean(data.get("service"))
             title = row["summary"] or f"Scan change: {change}"
-            _upsert(conn, "scan.diff", target, code, sev, _clean(title),
-                    fix_for("scan.diff", code, service), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "scan.diff", target, code, sev, _clean(title),
+                    fix_for("scan.diff", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "ai.exposure":
@@ -291,15 +320,15 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             service = _clean(data.get("service"))
             title = row["summary"] or f"{service} needs attention"
-            _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
-                    fix_for("ai.exposure", code, service), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
+                    fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "host.exposure":
             code = _clean(data.get("code")) or "host-exposure"
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "vuln.match":
@@ -314,13 +343,13 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
             if _is_decoy(decoys, target):
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
-            _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
-                    fix_for("vuln.match", code), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
+                    fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "pot.hit":
-            _upsert(conn, "pot.hit", target, "pot-hit", sev,
-                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "pot.hit", target, "pot-hit", sev,
+                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "ext.finding":
@@ -329,16 +358,18 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             title = _clean(data.get("title")) or row["summary"] or "External finding"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "ext", target, code, sev, title, fix, pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "ext", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "ext.clear":
             code = _clean(data.get("code"))
             if code:
-                _resolve(conn, target, code, pk, ts, kinds=("ext",))
+                wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("ext",), emit=emit) or wrote_outbox
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
+    if wrote_outbox:
+        outbox.publish()
 
     counts = {state: 0 for state in STATES}
     for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
@@ -360,7 +391,7 @@ def rebuild(conn) -> dict:
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         _set_watermark(conn, 0)
         _set_rules(conn)
-        result = derive(conn, notify=False, force=True)
+        result = derive(conn, notify=False, force=True, emit=False)
         conn.commit()
         return result
     except Exception:
@@ -396,7 +427,14 @@ def set_state(conn, finding_pk: int, state: str) -> dict:
     if row is None:
         raise ValueError("no such finding")
     conn.execute("UPDATE findings SET state=? WHERE id=?", (state, finding_pk))
+    if row["state"] != state:
+        outbox.write(conn, "finding", f"finding:{finding_pk}", {
+            "finding_id": finding_pk, "action": "state", "kind": row["kind"],
+            "severity": row["severity"], "target": row["target"], "title": row["title"],
+            "state": state, "previous_state": row["state"],
+        })
     conn.commit()
+    outbox.publish()
     return {"id": finding_pk, "state": state}
 
 

@@ -13,7 +13,7 @@ webhook path is never written to the ledger.
 import json
 import re
 
-from . import config
+from . import config, outbox
 from .auth import now_iso
 
 MIN_SEVERITY = ("medium", "high")
@@ -35,19 +35,21 @@ def record(conn, finding: dict) -> int | None:
     if finding.get("severity") not in MIN_SEVERITY:
         return None
     delivery = "pending" if config.ALERT_WEBHOOK else "local"
+    ts = now_iso()
+    kind = str(finding.get("kind", ""))[:40]
+    target = str(finding.get("target", ""))[:MAX_TITLE]
+    title = str(finding.get("title", ""))[:MAX_TITLE]
     cur = conn.execute(
         "INSERT INTO alerts (ts, finding_id, severity, kind, target, title, state, delivery) "
         "VALUES (?,?,?,?,?,?, 'new', ?)",
-        (
-            now_iso(),
-            finding.get("id"),
-            finding["severity"],
-            str(finding.get("kind", ""))[:40],
-            str(finding.get("target", ""))[:MAX_TITLE],
-            str(finding.get("title", ""))[:MAX_TITLE],
-            delivery,
-        ),
+        (ts, finding.get("id"), finding["severity"], kind, target, title, delivery),
     )
+    alert_pk = int(cur.lastrowid or 0)
+    outbox.write(conn, "alert", f"alert:{alert_pk}", {
+        "alert_id": alert_pk, "finding_id": finding.get("id"),
+        "severity": finding["severity"], "kind": kind, "target": target,
+        "title": title, "state": "new", "ts": ts,
+    }, ts=ts)
     return cur.lastrowid
 
 

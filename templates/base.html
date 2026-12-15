@@ -74,6 +74,9 @@
   <symbol id="i-ledger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"></path>
   </symbol>
+  <symbol id="i-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12h4l2-5 4 10 2-5h6"></path>
+  </symbol>
 </svg>
 
 {% if signed_in %}
@@ -96,6 +99,10 @@
         <span>Overview</span>
       </a>
       {% if auth.is_admin %}
+      <a href="/live"{% if path.startswith('/live') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-live"></use></svg>
+        <span>Live</span>
+      </a>
       <a href="/findings"{% if path.startswith('/findings') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
         <span>Findings</span>
@@ -190,6 +197,9 @@
 </aside>
 
 <div class="workspace">
+{% if auth.is_admin %}
+{% include "_pulse.html" %}
+{% endif %}
 <main id="main">
 {% else %}
 <main id="main" class="auth-main">
@@ -206,6 +216,9 @@
 {% block content %}{% endblock %}
 {% if signed_in %}
 </main>
+{% if auth.is_admin %}
+<script src="/static/js/live.js" defer></script>
+{% endif %}
 <footer class="app-footer">
   Your data stays on this instance. Every hub outbound call is listed in the
   <a href="/ledger">ledger</a>.

@@ -103,7 +103,7 @@ def test_fresh_database_gets_every_migration(tmp_path):
     assert result == {"from": 0, "to": schema.latest(),
                       "applied": list(range(1, schema.latest() + 1)), "adopted": False}
     assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
-    assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts"}
+    assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.
@@ -118,6 +118,7 @@ def test_fresh_schema_matches_v030_plus_later_migrations(tmp_path):
     old = sqlite3.connect(tmp_path / "old.db")
     old.executescript(V030_SQL.read_text())
     old.executescript(schema.load()[1].sql())
+    old.executescript(schema.load()[2].sql())
     q = "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
     assert new.execute(q).fetchall() == old.execute(q).fetchall()
 

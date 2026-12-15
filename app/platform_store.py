@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from . import keystore
+from . import keystore, outbox
 
 SITE_ID = 1  # one site per instance; the column is there for later
 
@@ -397,6 +397,8 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     result: dict[str, Any] = {"accepted": 0, "duplicates": 0, "rejected": []}
     accepted_rollups = []
     received = now_iso()
+    seen_at = time.time()
+    wrote_outbox = False
     allowed = KINDS_BY_SENSOR.get(sensor["kind"])
     if allowed is not None:
         kinds = tuple(k for k in kinds if k in allowed)
@@ -418,6 +420,14 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             result["duplicates"] += 1
             continue
         result["accepted"] += 1
+        event_pk = int(cur.lastrowid or 0)
+        outbox.write(conn, "event", f"event:{event_pk}", {
+            "event_id": event_pk, "sensor": sensor["name"], "sensor_kind": sensor["kind"],
+            "kind": clean["kind"], "severity": clean["severity"], "target": clean["target"],
+            "summary": clean["summary"], "ts": clean["ts"], "received_at": received,
+            "last_seen": seen_at, "interval_s": sensor["interval_s"],
+        }, ts=clean["ts"], site_id=sensor["site_id"])
+        wrote_outbox = True
         if clean["kind"] in TELEMETRY_EVENT_KINDS:
             accepted_rollups.append(clean)
         if clean["kind"] == "node.heartbeat":
@@ -436,7 +446,7 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
         rollups.store_events(conn, sensor["site_id"], sensor["id"], accepted_rollups)
     conn.execute(
         "UPDATE sensors SET last_seen=?, accepted=accepted+?, rejected=rejected+? WHERE id=?",
-        (time.time(), result["accepted"], len(result["rejected"]), sensor["id"]),
+        (seen_at, result["accepted"], len(result["rejected"]), sensor["id"]),
     )
     if result["rejected"]:
         conn.execute(
@@ -444,6 +454,8 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             (result["rejected"][-1]["reason"][:200], received, sensor["id"]),
         )
     conn.commit()
+    if wrote_outbox:
+        outbox.publish()
     return result
 
 
@@ -663,6 +675,7 @@ def sensor_status(conn, now: float | None = None) -> list[dict]:
             "name": s["name"], "kind": s["kind"], "label": s["label"],
             "interval_s": s["interval_s"], "last_seen": last,
             "last_seen_iso": _unix_iso(last), "up": up,
+            "age_s": None if last is None else max(0.0, now - last),
         })
     return out
 
@@ -828,6 +841,7 @@ def maybe_prune(conn, now: float | None = None) -> int:
     if last is not None and 0 <= now - last < PRUNE_MIN_INTERVAL_S:
         return 0
     pruned = prune_events(conn, now=now)
+    outbox.prune(conn)
     from . import rollups  # hourly rollup retention, 90 days by default
 
     rollups.prune(conn, now=now)

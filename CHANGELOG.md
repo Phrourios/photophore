@@ -18,6 +18,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Live center transport (2026-12-15): migration 3 adds the `outbox`
+  table, capped at 2000 rows. Stored events, finding changes and alerts
+  write an outbox row in the same transaction. `GET /live/stream` sends
+  server-sent events with `fastapi.sse.EventSourceResponse`, resumes from
+  `Last-Event-ID` and sends a keep-alive comment every 15 s;
+  `GET /live/poll` is the JSON fallback. `GET /live` is the live feed page
+  with site, severity and topic filters. Every admin page carries a pulse
+  strip with each sensor's last contact, data age and stale state, updated
+  from the stream. Doc in `docs/LIVE.md`.
+
 - Numbered schema migrations (2026-12-15): `app/schema.py` runs the
   forward-only files in `app/migrations/`, each in one transaction, and
   keeps the applied number in `PRAGMA user_version`. Migration 1 is the

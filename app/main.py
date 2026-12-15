@@ -126,8 +126,12 @@ def create_app() -> FastAPI:
     from .version import VERSION as _version
     TEMPLATES.env.globals["app_version"] = _version
     TEMPLATES.env.globals["suite"] = _suite
+    from . import outbox as _outbox
+    from . import platform_store as _store
+    TEMPLATES.env.globals["pulse_sensors"] = _store.sensor_status
+    TEMPLATES.env.globals["live_cursor"] = _outbox.max_id
 
-    from .routers import drop, fleet, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
+    from .routers import drop, fleet, integrations, ledger, live, optout, pages, platform, sanitize, scorecard, watch
 
     app.include_router(pages.router)
     app.include_router(ledger.router)
@@ -139,6 +143,7 @@ def create_app() -> FastAPI:
     app.include_router(platform.router)
     app.include_router(fleet.router)
     app.include_router(integrations.router)
+    app.include_router(live.router)
 
     @app.get("/manifest.webmanifest", include_in_schema=False)
     async def manifest():
