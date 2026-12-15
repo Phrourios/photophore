@@ -262,3 +262,14 @@ def test_target_file_rejects_unknown_names(filename):
         assert path is not None
     else:
         assert path is None
+
+
+def test_no_scope_target_files_are_listed_and_accepted(client):
+    conn = dbmod.get_conn()
+    res = strix.export_targets(conn, {}, now="2026-12-15T08:30:00Z")
+    assert res["scope_id"] == "none"
+    assert "targets-none.txt" in strix._export_files({})
+    assert strix.target_file({}, "targets-none.txt") is not None
+    assert strix.target_file({}, "targets-none.json") is not None
+    for bad in ("../targets-none.txt", "targets-NONE.txt", "targets-none.txt.tmp"):
+        assert strix.target_file({}, bad) is None
