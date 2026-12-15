@@ -2,21 +2,23 @@
   "name": "Photophore",
   "wordmark": "PHOTOPHORE",
   "positioning": "Safe local operations",
-  "description": "Self-hosted defense for the networks that run local AI.",
+  "description": "Local hub for networks that run local AI.",
   "canonical": "https://photophore.dev/",
   "docs_base": "https://docs.photophore.dev",
   "year": 2026,
   "contact": "contact@phrourios.com",
+  "product_line": "Photophore is the local hub. Local AI operations feed it. It is lightweight security on every layer, with SIEM-grade functions for local AI. It is never a pentest platform.",
   "metrics": {
     "hub_memory": "41 MB",
+    "soak_memory": "179 MB",
     "seeded": "6 of 6",
-    "tests": "1122",
+    "tests": "1307",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
   "hero": {
     "headline": "See what your local network exposes, and what changed.",
-    "sentence": "Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.",
+    "sentence": "It finds exposed AI services, records decoy touches, and shows what changed since the last scan.",
     "install": "./scripts/install.sh",
     "install_note": "Run from the source checkout. The installer never uses sudo and never downloads."
   },
@@ -60,6 +62,109 @@
       "body": "An MCP server can add or change a tool after it was approved. The next session inherits the new capability."
     }
   ],
+  "models": [
+    {
+      "name": "Full stack on one device",
+      "body": "Hub, ingest app and host sensor on one box with the Docker standalone compose file or one LXC.",
+      "best": "Home lab and first install."
+    },
+    {
+      "name": "Hub on the LAN (recommended)",
+      "body": "A small hub on an LXC, Docker host or the appliance installer. Sensors, code nodes and review nodes feed it one way.",
+      "best": "Teams and several machines."
+    }
+  ],
+  "duties": [
+    {
+      "role": "Development team",
+      "runs": "PhrourRepograph code nodes on coding machines",
+      "sends": "Declared inventory and reach documents. Source code stays local."
+    },
+    {
+      "role": "Security team",
+      "runs": "Photophore hub, sensors and ExploitGraph review nodes",
+      "sends": "Signed sensor events, findings and advisory matches"
+    },
+    {
+      "role": "Internal SOC",
+      "runs": "Photophore console, cases, MCP profiles and optional local Strix import",
+      "sends": "Case notes and imported Strix runs"
+    }
+  ],
+  "duty_note": "Photophore never needs to be on a code machine. PhrourRepograph and ExploitGraph run where the coding happens.",
+  "tiers": [
+    {
+      "tier": "Basic",
+      "who": "Home or small user",
+      "adds": "Hub, ingest app and host sensor. Basic view."
+    },
+    {
+      "tier": "Intermediate",
+      "who": "Small team with coding and security staff",
+      "adds": "ExploitGraph, PhrourRepograph code nodes and alert channels."
+    },
+    {
+      "tier": "Advanced (SOC)",
+      "who": "Internal SOC",
+      "adds": "Scanner and honeypot sensors (optional, for experienced users), fleet nodes, cases, MCP profiles, Strix import. Advanced view."
+    }
+  ],
+  "tier_note": "The scanner and honeypot stay in the repository and are optional. Do not install the scanner where you cannot scope probes with a deny list. Do not install the honeypot on a shared, guest or production network.",
+  "audience": [
+    "Home labs with local AI",
+    "Local image and video generation teams",
+    "Game studios",
+    "Open-source maintainers",
+    "Organizations that host applications",
+    "Teams that handle sensitive data",
+    "MSPs"
+  ],
+  "sizing": {
+    "anchor": "Measured 2026-12-15: the soak hub on a Debian 13 LXC with 2 cores and a 1 GB limit used 179 MB RAM with 3 sensors on day 1. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
+    "rows": [
+      {
+        "name": "Standalone",
+        "cpu": "2 cores",
+        "ram": "1 GB",
+        "disk": "8 GB",
+        "retention": "180 days, 2 GB cap",
+        "note": "Measured hub 179 MB with 3 sensors on day 1"
+      },
+      {
+        "name": "Hub, 1 to 10 sources",
+        "cpu": "2 cores",
+        "ram": "2 GB (estimate)",
+        "disk": "16 GB",
+        "retention": "180 days, 2 GB cap",
+        "note": "Soak box used 2 cores and 1 GB with 3 sensors"
+      },
+      {
+        "name": "Hub, 10 to 50 sources",
+        "cpu": "4 cores",
+        "ram": "4 GB (estimate)",
+        "disk": "32 GB",
+        "retention": "180 days; 90-day rollups",
+        "note": "Estimate, not yet load tested"
+      },
+      {
+        "name": "Hub, 50 to 250 sources",
+        "cpu": "8 cores",
+        "ram": "8 GB (estimate)",
+        "disk": "64 GB",
+        "retention": "180 days; 2 GB database cap",
+        "note": "Estimate, not yet load tested"
+      },
+      {
+        "name": "Hub, 250 sources and up",
+        "cpu": "16 cores",
+        "ram": "16 GB or more (estimate)",
+        "disk": "128 GB or more",
+        "retention": "180 days",
+        "note": "Estimate. Run one hub per site"
+      }
+    ],
+    "load_note": "A load test is planned to replace the estimated rows with measured CPU, RAM and ingest rates."
+  },
   "integrations": {
     "jobs": [
       {
@@ -103,25 +208,25 @@
   },
   "proof": [
     {
+      "value": "179 MB",
+      "label": "soak hub RAM, 3 sensors, day 1"
+    },
+    {
       "value": "41 MB",
-      "label": "hub idle memory"
+      "label": "hub idle memory, 512 MB LXC"
     },
     {
       "value": "6 of 6",
       "label": "seeded exposures found"
     },
     {
-      "value": "1122",
+      "value": "1307",
       "label": "tests in the suite"
-    },
-    {
-      "value": "none",
-      "label": "telemetry"
     }
   ],
   "install": {
     "primary": "./scripts/install.sh",
-    "status": "Pre-release. The Proxmox VE helper script is planned for beta testers this month and is not available yet.",
+    "status": "v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.",
     "options": [
       {
         "name": "Docker Compose",
@@ -130,18 +235,40 @@
       },
       {
         "name": "Manual",
-        "body": "Install and run the hub in about 15 minutes.",
+        "body": "Install and run the hub in about 15 minutes. This is the recommended path.",
         "link": "https://docs.photophore.dev/QUICKSTART/",
         "link_text": "Read the quickstart"
       },
       {
         "name": "Debian and Raspberry Pi 5",
-        "body": "A user install with scripts/install.sh, or the appliance path in the deployment plan.",
+        "body": "A user install with scripts/install.sh, or the appliance path in the install plan.",
         "link": "https://docs.photophore.dev/DEPLOYMENT/",
-        "link_text": "Read the deployment plan"
+        "link_text": "Read the install paths"
       }
     ]
   },
+  "status": [
+    {
+      "state": "Released",
+      "body": "v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image."
+    },
+    {
+      "state": "Running",
+      "body": "A 7-day soak test that started 2026-12-15."
+    },
+    {
+      "state": "In review",
+      "body": "Phase A (live feed, cases, MCP profiles, 11 alert channels), web exposure checks, local Strix import, fleet code nodes. None of these is released yet."
+    },
+    {
+      "state": "In progress",
+      "body": "Learning mode: a 14-day learning period before production alerts."
+    },
+    {
+      "state": "Planned",
+      "body": "Optional local encryption, passkeys and scoped API tokens."
+    }
+  ],
   "docs": [
     {
       "title": "Quickstart",
@@ -149,24 +276,24 @@
       "body": "Install and run the hub in about 15 minutes."
     },
     {
-      "title": "Platform",
-      "href": "https://docs.photophore.dev/PLATFORM/",
-      "body": "Architecture, trust boundaries and sensor rules."
+      "title": "Deployment models",
+      "href": "https://docs.photophore.dev/DEPLOYMENT-MODELS/",
+      "body": "One device or hub on the LAN, separation of duties and tiers."
     },
     {
-      "title": "Agent and swarm defense",
-      "href": "https://docs.photophore.dev/AGENT-SWARM/",
-      "body": "The four patterns that change with agents, and what Photophore cannot see."
+      "title": "Hardware and sizing",
+      "href": "https://docs.photophore.dev/HARDWARE/",
+      "body": "Measured anchors, sizing by source count and retention."
+    },
+    {
+      "title": "Fleet",
+      "href": "https://docs.photophore.dev/FLEET/",
+      "body": "Join tokens, code nodes and the Fleet page."
     },
     {
       "title": "Integrations",
       "href": "https://docs.photophore.dev/integrations/",
-      "body": "The file contracts for Repograph and ExploitGraph."
-    },
-    {
-      "title": "Security policy",
-      "href": "https://docs.photophore.dev/SECURITY/",
-      "body": "How to report a vulnerability."
+      "body": "The file contracts for Repograph, ExploitGraph and Strix."
     },
     {
       "title": "Why not Security Onion",
@@ -191,21 +318,36 @@
     },
     {
       "num": "03",
+      "id": "deployment",
+      "label": "Deployment"
+    },
+    {
+      "num": "04",
+      "id": "sizing",
+      "label": "Hardware"
+    },
+    {
+      "num": "05",
       "id": "integrations",
       "label": "Integrations"
     },
     {
-      "num": "04",
+      "num": "06",
       "id": "proof",
       "label": "Proof"
     },
     {
-      "num": "05",
+      "num": "07",
       "id": "install",
       "label": "Install"
     },
     {
-      "num": "06",
+      "num": "08",
+      "id": "status",
+      "label": "Status"
+    },
+    {
+      "num": "09",
       "id": "docs",
       "label": "Docs"
     }

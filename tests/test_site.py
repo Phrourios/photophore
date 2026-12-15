@@ -44,7 +44,7 @@ def test_mkdocs_directories_and_theme():
     assert re.search(r"^site_dir:\s*site\s*$", text, re.M)
     assert re.search(r"^\s*name:\s*material\s*$", text, re.M)
     assert re.search(r"^\s*font:\s*false\s*$", text, re.M)
-    assert re.search(r"^\s*scheme:\s*slate\s*$", text, re.M)
+    assert re.search(r"^\s*(?:-\s*)?scheme:\s*slate\s*$", text, re.M)
 
 
 def test_mkdocs_uses_brand_palette():

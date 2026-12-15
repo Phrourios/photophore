@@ -35,8 +35,9 @@ PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp --profile obser
 `local-full` returns every read tool as documented below. `observer` returns
 counts and statuses only; detail rows are withheld and `not_checked` says so.
 `cloud-need-to-know` returns aggregate counts and only cases marked shared.
-This branch has no `cases` table, so it returns no shared case rows and
-`not_checked` says that the table is absent. IP addresses and hostnames are
+The `cases` table has no shared marker on this schema, so the profile
+returns no shared case rows and `not_checked` says that the table has no
+shared marker. IP addresses and hostnames are
 replaced server-side by a keyed HMAC-SHA256 pseudonym (`ip-...` and
 `host-...`). The scheme is not prefix-preserving. The HMAC key comes from
 `PHOTOPHORE_MCP_PSEUDONYM_KEY`, the `mcp.pseudonym_key` setting, or the

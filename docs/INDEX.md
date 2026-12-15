@@ -1,25 +1,32 @@
 # Documentation index
 
 Every guide in this repository. Start with QUICKSTART for a working box, then
-read DESIGN and PLATFORM before you change code.
+read DEPLOYMENT-MODELS and HARDWARE for the path and the sizing, and DESIGN
+and PLATFORM before you change code.
 
 ## Core guides
 
 | Doc | What it covers |
 |---|---|
-| [QUICKSTART.md](QUICKSTART.md) | One box in 15 minutes: hub, ingest app and scanner. |
+| [QUICKSTART.md](QUICKSTART.md) | One box in 15 minutes: hub, ingest app and host sensor, then the scanner. |
+| [DEPLOYMENT-MODELS.md](DEPLOYMENT-MODELS.md) | One device or hub on the LAN, separation of duties, tiers and who it is for. |
+| [HARDWARE.md](HARDWARE.md) | Measured anchors, the sizing ladder and retention defaults. |
 | [DEPLOY.md](DEPLOY.md) | Install, run as a service, tailnet access and first run. |
 | [DESIGN.md](DESIGN.md) | Privacy modules, data model and privacy invariants. |
 | [PLATFORM.md](PLATFORM.md) | Hub and sensor platform: decisions, threat model, rules. |
 | [FLEET.md](FLEET.md) | The hub and its nodes: join tokens, code nodes, the Fleet page. |
 | [WHY.md](WHY.md) | Comparison with Security Onion, and when to choose it instead. |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Proxmox, Docker, Debian and Pi install paths, with the beta gate. |
+| [LIVE.md](LIVE.md) | Live feed, outbox transport and the sensor pulse strip. |
+| [CASES.md](CASES.md) | Cases, entity ids, state machine and timeline exports. |
+| [ALERTS.md](ALERTS.md) | Alert channel file, the 11 channel types and security rules. |
+| [CHECKS-WEB.md](CHECKS-WEB.md) | Read-only web exposure checks, proofs and severities. |
 | [RELEASE.md](RELEASE.md) | The checklist for cutting a public release. |
 | [PWA.md](PWA.md) | Install the hub as an app: manifest, icons and the service worker. |
 | [STORAGE.md](STORAGE.md) | What is stored, what is thrown away, and the 4 GB budget. |
 | [SDK.md](SDK.md) | External integrations: the event contract and the Python client. |
 | [SARIF.md](SARIF.md) | Export findings as SARIF 2.1.0 for other scanning tools. |
-| [MCP.md](MCP.md) | Read-only MCP server: run it, client config, tools and pair gating. |
+| [MCP.md](MCP.md) | Read-only MCP server: run it, client config, tools and profiles. |
 | [ROADMAP.md](ROADMAP.md) | Phases, targets and what the project will not build. |
 | [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) | Phase 0 gates and their status, with the evidence for each. |
 | [AGENT-SWARM.md](AGENT-SWARM.md) | What agent swarms change, what Photophore sees, and what it does not. |
@@ -34,6 +41,7 @@ read DESIGN and PLATFORM before you change code.
 | [integrations/index.md](integrations/index.md) | Independent tools, the pair matrix and the trio flow. |
 | [integrations/repograph.md](integrations/repograph.md) | File bridge contract with PhrourRepograph. |
 | [integrations/exploitgraph.md](integrations/exploitgraph.md) | File and subprocess contract with ExploitGraph. |
+| [integrations/strix.md](integrations/strix.md) | Optional local Strix run import, target export and observer access. |
 | [README-SITE.md](README-SITE.md) | How to build and check the docs site. |
 
 ## Sensors
@@ -51,9 +59,9 @@ read DESIGN and PLATFORM before you change code.
 
 | Doc | What it covers |
 |---|---|
-| [README.md](../README.md) | Project overview, privacy invariants and status. |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, code rules, writing rules and pull requests. |
-| [SECURITY.md](../SECURITY.md) | How to report a vulnerability and what happens next. |
-| [SUPPORT.md](../SUPPORT.md) | Where to ask for help and what to include. |
-| [CHANGELOG.md](../CHANGELOG.md) | Notable changes per release. |
-| [GLOSSARY.md](../GLOSSARY.md) | Terms used in the docs. |
+| [README.md](https://github.com/Phrourios/photophore/blob/master/README.md) | Project overview, privacy invariants and status. |
+| [CONTRIBUTING.md](https://github.com/Phrourios/photophore/blob/master/CONTRIBUTING.md) | Setup, code rules, writing rules and pull requests. |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability and what happens next. |
+| [SUPPORT.md](https://github.com/Phrourios/photophore/blob/master/SUPPORT.md) | Where to ask for help and what to include. |
+| [CHANGELOG.md](https://github.com/Phrourios/photophore/blob/master/CHANGELOG.md) | Notable changes per release. |
+| [GLOSSARY.md](https://github.com/Phrourios/photophore/blob/master/GLOSSARY.md) | Terms used in the docs. |

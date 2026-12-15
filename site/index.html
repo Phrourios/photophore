@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Safe local operations.">
+        <meta name="description" content="Safe local operations. Deployment, sensors, integrations and reference for the local Photophore hub.">
       
       
       
@@ -72,6 +72,8 @@
   
   
     
+    
+      
     
     
     
@@ -141,7 +143,33 @@
     </div>
     
       
+        <form class="md-header__option" data-md-component="palette">
+  
     
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
@@ -346,10 +374,43 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#start-from-your-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start from your role
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
         Status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-in-one-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment in one line
       
     </span>
   </a>
@@ -400,14 +461,14 @@
   
   
     <li class="md-nav__item">
-      <a href="PLATFORM/" class="md-nav__link">
+      <a href="DEPLOYMENT-MODELS/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Platform
+    Deployment models
   
 
     
@@ -428,14 +489,42 @@
   
   
     <li class="md-nav__item">
-      <a href="FLEET/" class="md-nav__link">
+      <a href="HARDWARE/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Fleet
+    Hardware and sizing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Status and roadmap
   
 
     
@@ -514,7 +603,7 @@
   <span class="md-ellipsis">
     
   
-    Operate
+    Deploy
   
 
     
@@ -530,39 +619,11 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operate
+    Deploy
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="DEPLOYMENT/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Deployment plan
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
             
               
                 
@@ -599,14 +660,14 @@
   
   
     <li class="md-nav__item">
-      <a href="RELEASE/" class="md-nav__link">
+      <a href="DEPLOYMENT/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Release checklist
+    Install paths
   
 
     
@@ -627,14 +688,14 @@
   
   
     <li class="md-nav__item">
-      <a href="PRODUCTION-READINESS/" class="md-nav__link">
+      <a href="FLEET/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Production readiness
+    Fleet
   
 
     
@@ -683,70 +744,14 @@
   
   
     <li class="md-nav__item">
-      <a href="ROADMAP/" class="md-nav__link">
+      <a href="PWA/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Roadmap
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="AGENT-SWARM/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Agent and swarm defense
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="SECURITY/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Security policy
+    Install as an app
   
 
     
@@ -775,34 +780,6 @@
     
   
     Onion service
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="PWA/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Install as an app
   
 
     
@@ -853,7 +830,7 @@
   <span class="md-ellipsis">
     
   
-    Sensors
+    Operate
   
 
     
@@ -866,6 +843,261 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="LIVE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="CASES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ALERTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alert channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="CHECKS-WEB/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web exposure checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="AGENT-SWARM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent and swarm defense
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="SARIF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensors
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1029,7 +1261,7 @@
   <span class="md-ellipsis">
     
   
-    Telemetry
+    Network telemetry
   
 
     
@@ -1070,10 +1302,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -1091,8 +1323,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1193,14 +1425,14 @@
   
   
     <li class="md-nav__item">
-      <a href="SDK/" class="md-nav__link">
+      <a href="integrations/strix/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Integration SDK
+    Strix
   
 
     
@@ -1221,14 +1453,14 @@
   
   
     <li class="md-nav__item">
-      <a href="MCP/" class="md-nav__link">
+      <a href="SDK/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    MCP server
+    Integration SDK
   
 
     
@@ -1269,17 +1501,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    Reference
+    Architecture
   
 
     
@@ -1290,12 +1522,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Reference
+    Architecture
   
 
           </label>
@@ -1308,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="BLUEPRINT/" class="md-nav__link">
+      <a href="PLATFORM/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Blueprint
+    Platform
   
 
     
@@ -1364,14 +1596,185 @@
   
   
     <li class="md-nav__item">
-      <a href="SARIF/" class="md-nav__link">
+      <a href="BLUEPRINT/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    SARIF export
+    Blueprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation index
   
 
     
@@ -1400,34 +1803,6 @@
     
   
     Brand
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="INDEX/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Documentation index
   
 
     
@@ -1505,10 +1880,43 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#start-from-your-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start from your role
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
         Status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-in-one-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment in one line
       
     </span>
   </a>
@@ -1541,30 +1949,87 @@
 <h1 id="photophore">Photophore<a class="headerlink" href="#photophore" title="Permanent link">&para;</a></h1>
 <p><strong>Safe local operations.</strong></p>
 <p><img class="hero" src="brand/hero.svg" alt="Photophore: a dark field of sonar rings with one point of light"></p>
-<p>Photophore is a self-hosted platform for networks that run local AI. It finds
-what is exposed, records who touches the decoys, and shows what changed since
-yesterday. One instance per household or team, on hardware you control.</p>
+<p>Photophore is the local hub for networks that run local AI. It finds
+exposed AI services, records who touches the decoys, and shows what changed
+since the last scan. It is lightweight security on every layer, with
+SIEM-grade functions for local AI: findings, events, cases, alerts, live
+feed, audit and evidence exports. It is never a pentest platform.</p>
+<p>One hub per site, on hardware you control. Apache-2.0, no telemetry, no
+remote fonts, no hosted control plane.</p>
 <div class="hero-links">
 <p><a class="md-button md-button--primary" href="QUICKSTART/">Quickstart</a>
-<a class="md-button" href="DEPLOYMENT/">Deployment</a>
-<a class="md-button" href="DESIGN/">Design</a></p>
+<a class="md-button" href="DEPLOYMENT-MODELS/">Deployment models</a>
+<a class="md-button" href="HARDWARE/">Hardware and sizing</a></p>
 </div>
+<h2 id="start-from-your-role">Start from your role<a class="headerlink" href="#start-from-your-role" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Role or tier</th>
+<th>Start here</th>
+<th>What you run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home or small user (basic)</td>
+<td><a href="QUICKSTART/">Quickstart</a> and <a href="DEPLOYMENT-MODELS/#basic">Deployment models</a></td>
+<td>Hub, ingest app and host sensor on one device, or a hub on the LAN</td>
+</tr>
+<tr>
+<td>Team with developers and security staff (intermediate)</td>
+<td><a href="FLEET/">Fleet</a>, <a href="ALERTS/">Alert channels</a> and <a href="integrations/">Integrations</a></td>
+<td>Hub, code nodes with PhrourRepograph, ExploitGraph, alert channels</td>
+</tr>
+<tr>
+<td>Internal SOC (advanced)</td>
+<td><a href="DEPLOYMENT-MODELS/#advanced-soc">Deployment models</a>, <a href="CASES/">Cases</a> and <a href="MCP/">MCP server</a></td>
+<td>Scanner and honeypot sensors, fleet nodes, cases, MCP profiles, Strix import</td>
+</tr>
+<tr>
+<td>Developer with a code machine</td>
+<td><a href="integrations/repograph/">PhrourRepograph integration</a> and <a href="FLEET/#code-node-step-2">Fleet code node</a></td>
+<td>PhrourRepograph code node. Source code stays on the machine</td>
+</tr>
+<tr>
+<td>Security analyst</td>
+<td><a href="integrations/exploitgraph/">ExploitGraph integration</a> and <a href="CASES/">Cases</a></td>
+<td>ExploitGraph review node and the Photophore console</td>
+</tr>
+</tbody>
+</table>
+<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Released:</strong> v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
+  <code>scripts/migrate.py</code> and ExploitGraph 0.3.0 in the image.</li>
+<li><strong>Running:</strong> a 7-day soak test that started 2026-12-15.</li>
+<li><strong>In review:</strong> Phase A (live feed, cases, MCP profiles, 11 alert
+  channels), web exposure checks, local Strix import, fleet code nodes.
+  These are on the review branch and are not released.</li>
+<li><strong>In progress:</strong> learning mode, a 14-day learning period before
+  production alerts.</li>
+<li><strong>Planned:</strong> optional local encryption (design note
+  <code>research/2026-12-15-local-encryption.md</code> in the repository), passkeys
+  and scoped API tokens.</li>
+</ul>
+<p>Nothing is called production yet. See <a href="ROADMAP/">Roadmap</a> for phases,
+targets and the exit criteria, and
+<a href="PRODUCTION-READINESS/">Production readiness</a> for the gate evidence.</p>
+<h2 id="what-it-is-for">What it is for<a class="headerlink" href="#what-it-is-for" title="Permanent link">&para;</a></h2>
+<p>Home labs with local AI, local image and video generation teams, game
+studios, open-source maintainers, organizations that host applications,
+teams that handle sensitive data, and MSPs. Full list and limits in
+<a href="DEPLOYMENT-MODELS/#who-it-is-for">Deployment models</a>.</p>
+<h2 id="deployment-in-one-line">Deployment in one line<a class="headerlink" href="#deployment-in-one-line" title="Permanent link">&para;</a></h2>
+<p>A full stack on one device, or the recommended hub on the LAN with nodes
+that feed it. PhrourRepograph and ExploitGraph run on the machines that do
+the coding. Photophore never needs to be on a code machine. See
+<a href="DEPLOYMENT-MODELS/">Deployment models</a>.</p>
 <div class="ph-license">
 <p>Free and open source under Apache-2.0. The project home is
-<a href="https://photophore.dev/">photophore.dev</a>.</p>
+<a href="https://photophore.dev/">photophore.dev</a>. Design rules for the brand are in
+<a href="brand/BRAND/">Brand</a>.</p>
 </div>
-<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
-<p>The current release is 0.3.0 (2026-12-14): fleet step 1 (node identity,
-join tokens and the Fleet page), the standalone stack, <code>scripts/migrate.py</code>
-and ExploitGraph 0.3.0 inside the image. No deployment target is called
-production yet. The suite collects 1122 tests (2026-12-14). Since the 0.3.0 tag,
-<code>master</code> adds fleet step 2 (code nodes, <a href="FLEET/">FLEET.md</a>), which is
-unreleased.</p>
-<p>See the <a href="ROADMAP/">roadmap</a> for the phases, the
-<a href="BLUEPRINT/">blueprint</a> for the v0.1 status on 2026-12-12, and the
-<a href="INDEX/">documentation index</a> for every guide.</p>
-<p>Nothing leaves the machine unless you can see it in a ledger. No analytics, no
-telemetry, no remote fonts.</p>
 
 
 

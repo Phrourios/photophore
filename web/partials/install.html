@@ -4,7 +4,7 @@
       <h2 id="install-title">Install on hardware you own</h2>
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
-    <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
+    <p class="status"><strong>{{install.status}}</strong></p>
     <p class="install-license">{{license.short}}. Self-hosted, with no hosted service and no vendor account.</p>
     <ul class="options">
       {{#each install.options}}
@@ -16,5 +16,6 @@
       </li>
       {{/each}}
     </ul>
+    <p class="limit"><strong>Install with an AI agent is secondary.</strong> An agent must not handle secrets, the setup token, env files or keys. Run the manual path and type the secret steps yourself.</p>
   </div>
 </section>

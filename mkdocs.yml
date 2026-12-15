@@ -1,5 +1,5 @@
 site_name: Photophore
-site_description: Safe local operations.
+site_description: Safe local operations. Deployment, sensors, integrations and reference for the local Photophore hub.
 site_url: https://docs.photophore.dev/
 copyright: Phrourios Security
 
@@ -14,9 +14,18 @@ theme:
   favicon: brand/favicon.svg
   custom_dir: overrides
   palette:
-    scheme: slate
-    primary: custom
-    accent: custom
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
   features:
     - navigation.sections
     - navigation.path
@@ -60,37 +69,46 @@ nav:
   - Start:
       - Home: index.md
       - Quickstart: QUICKSTART.md
-      - Platform: PLATFORM.md
-      - Fleet: FLEET.md
+      - Deployment models: DEPLOYMENT-MODELS.md
+      - Hardware and sizing: HARDWARE.md
+      - Status and roadmap: ROADMAP.md
       - Why not Security Onion: WHY.md
-  - Operate:
-      - Deployment plan: DEPLOYMENT.md
+  - Deploy:
       - Install and run: DEPLOY.md
-      - Release checklist: RELEASE.md
-      - Production readiness: PRODUCTION-READINESS.md
+      - Install paths: DEPLOYMENT.md
+      - Fleet: FLEET.md
       - Storage: STORAGE.md
-      - Roadmap: ROADMAP.md
-      - Agent and swarm defense: AGENT-SWARM.md
-      - Security policy: SECURITY.md
-      - Onion service: ONION.md
       - Install as an app: PWA.md
+      - Onion service: ONION.md
+  - Operate:
+      - Live feed: LIVE.md
+      - Cases: CASES.md
+      - Alert channels: ALERTS.md
+      - Web exposure checks: CHECKS-WEB.md
+      - Agent and swarm defense: AGENT-SWARM.md
+      - MCP server: MCP.md
+      - SARIF export: SARIF.md
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
       - Honeypot: sensors/honeypot.md
       - Prometheus: sensors/prometheus.md
       - Wazuh: sensors/wazuh.md
-      - Telemetry: TELEMETRY.md
+      - Network telemetry: TELEMETRY.md
   - Integrations:
       - Overview: integrations/index.md
       - PhrourRepograph: integrations/repograph.md
       - ExploitGraph: integrations/exploitgraph.md
+      - Strix: integrations/strix.md
       - Integration SDK: SDK.md
-      - MCP server: MCP.md
-  - Reference:
-      - Blueprint: BLUEPRINT.md
+  - Architecture:
+      - Platform: PLATFORM.md
       - Design: DESIGN.md
-      - SARIF export: SARIF.md
-      - Brand: brand/BRAND.md
+      - Blueprint: BLUEPRINT.md
+      - Production readiness: PRODUCTION-READINESS.md
+      - Release checklist: RELEASE.md
+      - Security policy: SECURITY.md
+  - Reference:
       - Documentation index: INDEX.md
+      - Brand: brand/BRAND.md
       - Building this site: README-SITE.md

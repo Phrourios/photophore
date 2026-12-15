@@ -23,7 +23,7 @@ has the usual `alerts.json` shape: `rule.id`, `rule.level`, `rule.description`,
 `data` are never read.
 
 The full install, Wazuh XML block and heartbeat unit are in
-[sensors/wazuh/README.md](../../sensors/wazuh/README.md). The integration
+[sensors/wazuh/README.md](https://github.com/Phrourios/photophore/blob/master/sensors/wazuh/README.md). The integration
 shape comes from the Wazuh manual integration documentation, read on
 2026-12-12.
 

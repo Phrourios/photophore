@@ -64,7 +64,7 @@ keys and only performs GET requests.
 5. Make the plugin idempotent: sending the same finding twice is safe.
 
 The full client reference and the manifest are in
-[sdk/README.md](../sdk/README.md). A connector ships `connector.json` with its
+[sdk/README.md](https://github.com/Phrourios/photophore/blob/master/sdk/README.md). A connector ships `connector.json` with its
 id, version, event kinds, settings schema, declared permissions and file
 hashes. The SDK checks it offline with `python3 -m photophore_sdk verify`.
 The hub still does not install or run third-party code. The operator runs the

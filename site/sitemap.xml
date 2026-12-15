@@ -9,11 +9,27 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://docs.photophore.dev/ALERTS/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://docs.photophore.dev/BLUEPRINT/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://docs.photophore.dev/CASES/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.photophore.dev/CHECKS-WEB/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://docs.photophore.dev/DEPLOY/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.photophore.dev/DEPLOYMENT-MODELS/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
@@ -29,7 +45,15 @@
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
+         <loc>https://docs.photophore.dev/HARDWARE/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
          <loc>https://docs.photophore.dev/INDEX/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.photophore.dev/LIVE/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>
@@ -106,6 +130,10 @@
     </url>
     <url>
          <loc>https://docs.photophore.dev/integrations/repograph/</loc>
+         <lastmod>2026-12-15</lastmod>
+    </url>
+    <url>
+         <loc>https://docs.photophore.dev/integrations/strix/</loc>
          <lastmod>2026-12-15</lastmod>
     </url>
     <url>

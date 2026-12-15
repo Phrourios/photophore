@@ -1,0 +1,99 @@
+<section id="deployment" class="section" aria-labelledby="deployment-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="deployment-title">Run one hub, feed it from the machines that do the work</h2>
+      <p class="lead">A full stack on one device for a home lab, or the recommended hub on the LAN with nodes and sensors that send one way.</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Deployment models</h3>
+      <table class="ledger-table matrix">
+        <caption class="sr-only">Deployment models</caption>
+        <colgroup>
+          <col style="width: 26%">
+          <col style="width: 48%">
+          <col style="width: 26%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col">What runs</th>
+            <th scope="col">Best for</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each models}}
+          <tr>
+            <th scope="row">{{name}}</th>
+            <td>{{body}}</td>
+            <td class="meta">{{best}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Separation of duties</h3>
+      <table class="ledger-table roles-table">
+        <caption class="sr-only">Separation of duties by role</caption>
+        <colgroup>
+          <col style="width: 20%">
+          <col style="width: 44%">
+          <col style="width: 36%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Role</th>
+            <th scope="col">Runs</th>
+            <th scope="col">Sends to the hub</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each duties}}
+          <tr>
+            <th scope="row">{{role}}</th>
+            <td>{{runs}}</td>
+            <td class="meta">{{sends}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <p class="limit">{{duty_note}}</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Tiers</h3>
+      <table class="ledger-table tiers-table">
+        <caption class="sr-only">Tiers from basic to advanced</caption>
+        <colgroup>
+          <col style="width: 18%">
+          <col style="width: 26%">
+          <col style="width: 56%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Tier</th>
+            <th scope="col">Who</th>
+            <th scope="col">Adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each tiers}}
+          <tr>
+            <th scope="row">{{tier}}</th>
+            <td class="meta">{{who}}</td>
+            <td>{{adds}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <p class="limit">{{tier_note}}</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Who it is for</h3>
+      <ul class="audience-list">
+        {{#each audience}}
+        <li>{{this}}</li>
+        {{/each}}
+      </ul>
+    </div>
+  </div>
+</section>

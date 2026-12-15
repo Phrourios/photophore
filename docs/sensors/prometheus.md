@@ -42,7 +42,7 @@ target already down at install reaches the threshold on later polls.
 ## Install
 
 The full install, config keys and systemd unit are in
-[sensors/prometheus/README.md](../../sensors/prometheus/README.md).
+[sensors/prometheus/README.md](https://github.com/Phrourios/photophore/blob/master/sensors/prometheus/README.md).
 
 The bridge needs Python 3.12 or later and the Photophore SDK. It runs as its
 own user and writes only its `state_dir`, which must be mode 0700. The hub
