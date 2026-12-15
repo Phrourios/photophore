@@ -6,8 +6,8 @@ the hub setting ``mcp.profile``), never from the JSON-RPC client. Profiles:
 - ``local-full``: the full typed read tools, as before.
 - ``observer``: counts and statuses only. Detail rows are withheld.
 - ``cloud-need-to-know``: aggregate counts and only cases marked shared.
-  No cases table exists on this schema yet, so no shared case rows are
-  returned and ``not_checked`` says so. IP addresses and hostnames are
+  The cases table has no shared marker yet, so no case rows are returned
+  and ``not_checked`` says so. IP addresses and hostnames are
   replaced server-side by a keyed HMAC-SHA256 pseudonym. The scheme is not
   prefix-preserving.
 
