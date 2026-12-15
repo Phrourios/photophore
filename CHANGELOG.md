@@ -6,6 +6,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0rc1] - 2026-12-15
+
+Release candidate. It starts the 7-day soak; public release and site claims follow only if the soak passes.
+
 - Admin second factor and API tokens (2026-12-15): the Security page has a
   basic view with the two-step login status and an advanced view with TOTP
   enrolment, recovery codes, the `auth.require_2fa` setting and scoped API

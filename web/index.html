@@ -508,7 +508,7 @@
       <h2 id="sizing-title">Hardware and sizing</h2>
       <p class="lead">Size the hub by the number of sources that send to it. Storage keeps decisions and novelty, not raw traffic.</p>
     </div>
-    <p class="sizing-anchor">Measured 2026-12-15: the soak hub on a Debian 13 LXC with 2 cores and a 1 GB limit used 179 MB RAM with 3 sensors on day 1. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.</p>
+    <p class="sizing-anchor">The 7-day soak of 0.4.0rc1 started 2026-12-15 on a Debian 13 LXC with 2 cores and a 1 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.</p>
     <div class="matrix-block">
       <table class="ledger-table sizing-table">
         <caption class="sr-only">Hardware sizing by source count</caption>
@@ -538,7 +538,7 @@
             <td>1 GB</td>
             <td>8 GB</td>
             <td class="meta">180 days, 2 GB cap (planned)</td>
-            <td class="meta">Measured hub 179 MB with 3 sensors on day 1</td>
+            <td class="meta">Measured numbers publish after the 7-day soak; hub idle 41 MB in 0.3.0</td>
           </tr>
           
           <tr>
@@ -681,8 +681,8 @@
     <div class="stats">
       
       <div class="stat">
-        <p class="value">179 MB</p>
-        <p class="label">soak hub RAM, 3 sensors, day 1</p>
+        <p class="value">7 days</p>
+        <p class="label">soak of 0.4.0rc1 running, numbers after it passes</p>
       </div>
       
       <div class="stat">

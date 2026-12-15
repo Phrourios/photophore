@@ -1,4 +1,5 @@
 """Built-in integrations expose the same manifest shape without changing."""
+import re
 import sys
 from pathlib import Path
 
@@ -19,8 +20,8 @@ def test_both_builtins_describe_as_valid_in_process_manifests():
         assert value["api"] == "integration.v1"
         assert value["sensor_kind"] == "integration"
         assert value["first_party"] is True
-        assert value["version"] == version.VERSION
-        assert value["requires_hub"] == f">={version.VERSION}"
+        assert value["version"] == version.RELEASE
+        assert value["requires_hub"] == f">={version.RELEASE}"
         assert value["events"]
 
 
@@ -40,3 +41,10 @@ def test_describe_does_not_execute_sync_or_status(monkeypatch):
     monkeypatch.setattr(integrations.repograph, "status", lambda *a, **k: called.append("status"))
     assert manifest.describe("repograph")["id"] == "repograph"
     assert called == []
+
+
+def test_release_is_the_numeric_part_of_a_prerelease_version():
+    from app import version
+
+    assert version.VERSION.startswith(version.RELEASE)
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version.RELEASE)
