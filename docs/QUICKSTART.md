@@ -20,7 +20,7 @@ What you need:
 Clone the repo:
 
 ```sh
-git clone <repo-url> ~/photophore
+git clone https://github.com/Phrourios/photophore.git ~/photophore
 cd ~/photophore
 ```
 

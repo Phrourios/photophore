@@ -49,9 +49,9 @@ go to DevScripts first, not to the ProxmoxVE repository.
 
 We ship two files that follow their format:
 
-- `ct/photophore.sh`: application name, tags, resources, Debian 13, and the
+- `deploy/community-scripts/ct/photophore.sh`: application name, tags, resources, Debian 13, and the
   update function.
-- `install/photophore-install.sh`: what runs inside the container.
+- `deploy/community-scripts/install/photophore-install.sh`: what runs inside the container.
 
 Default container: Debian 13, 1 core, 512 MB RAM, 4 GB disk, unprivileged,
 no root SSH. The install script:
