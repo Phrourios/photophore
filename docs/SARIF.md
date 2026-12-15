@@ -27,7 +27,7 @@ Options:
 | `--out` | `-` | Output file, or `-` for stdout. |
 | `--state` | `open` | `open`, `resolved`, `suppressed` or `all`. |
 | `--severity` | all | Only findings at this severity. |
-| `--version` | `0.2.0` | Version recorded in `tool.driver.version`. |
+| `--version` | `0.3.0` | Version recorded in `tool.driver.version`. |
 
 The script exits `0` on success and `2` on a usage error or a missing
 database. It never writes the database.

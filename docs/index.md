@@ -21,12 +21,12 @@ Free and open source under Apache-2.0. The project home is
 
 ## Status
 
-The current release is 0.2.0 (2026-12-12), the first production hardening.
-The v0.1 scope is exposure truth: findings, AI service checks, host checks
-and decoy tool-call logging. No deployment target is called production yet.
-The suite is 1011 tests (2026-12-13). Since the 0.2.0 tag, `main` adds a
-read-only MCP server ([MCP.md](MCP.md)), SARIF export ([SARIF.md](SARIF.md))
-and the ExploitGraph match trace.
+The current release is 0.3.0 (2026-12-14): fleet step 1 (node identity,
+join tokens and the Fleet page), the standalone stack, `scripts/migrate.py`
+and ExploitGraph 0.3.0 inside the image. No deployment target is called
+production yet. The suite collects 1122 tests (2026-12-14). Since the 0.3.0 tag,
+`master` adds fleet step 2 (code nodes, [FLEET.md](FLEET.md)), which is
+unreleased.
 
 See the [roadmap](ROADMAP.md) for the phases, the
 [blueprint](BLUEPRINT.md) for the v0.1 status on 2026-12-12, and the

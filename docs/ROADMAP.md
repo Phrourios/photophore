@@ -1,8 +1,11 @@
 # Roadmap
 
-Status: v0.1 in progress, 2026-12-12. Release 0.2.0, the first production
-hardening, shipped 2026-12-12. Dates are targets for a small team,
-not promises. The detailed phase plan and exit criteria are in
+Status: 2026-12-14. Release 0.2.0, the first production hardening, shipped
+2026-12-12. Release 0.3.0 shipped 2026-12-14 (tag `v0.3.0`, commit
+`ca517c4`): fleet step 1, the standalone stack, `scripts/migrate.py` and
+ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes) is on `master`
+and unreleased; steps 3 to 6 of the fleet plan are not built. Dates are
+targets for a small team, not promises. The detailed phase plan and exit criteria are in
 [BLUEPRINT.md](BLUEPRINT.md).
 
 ## Scope and sequence, 2026-12-12
@@ -169,6 +172,15 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
 The operator set a fleet direction on 2026-12-14. This section adds to the
 plan; it does not change the dates above. The design is the research note
 `research/2026-12-14-fleet-architecture.md` (proposal, not built).
+
+Dated note 2026-12-14 (later the same day): steps 1 and 2 are built. Step 1
+(node identity: join tokens, approval, heartbeats, the Fleet page) shipped
+in release 0.3.0. Step 2 (code nodes: `POST /ingest/v1/artifact`,
+`photophore_sdk node push`, `deploy/code-node/`) is on `master` and
+unreleased; it is the Unreleased section of `CHANGELOG.md`. Steps 3 to 6
+are not built. The user docs are [FLEET.md](FLEET.md). The "proposal, not
+built" line above is the state when this section was written; this note is
+the current state.
 
 - Photophore is the hub of a modular fleet, with roles like Security
   Onion's: standalone, hub, code node (PhrourRepograph on each developer

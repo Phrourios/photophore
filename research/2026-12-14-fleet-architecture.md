@@ -5,6 +5,14 @@ built. It extends what the code already has: signed sensor batches on the
 ingest app (HMAC, nonce, timestamp, per-sensor source allow list, TLS 1.3),
 the `ext` sensor contract, and the file contracts in `docs/integrations/`.
 
+Update 2026-12-14 (later the same day): step 1 (node identity) shipped in
+release 0.3.0, tag `v0.3.0`, commit `ca517c4`. Step 2 (code node) is on
+`master` and unreleased, built as `POST /ingest/v1/artifact`,
+`photophore_sdk node push` and `deploy/code-node/`, not as
+`phrour-repograph node`. Steps 3 to 6 are not built. The built behavior is
+documented in `docs/FLEET.md`. The status line above is the state when this
+note was written; this update is the current state.
+
 ## Operator direction and decisions
 
 The operator asked on 2026-12-14 for Photophore to work as the hub of a
