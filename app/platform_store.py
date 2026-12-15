@@ -99,7 +99,7 @@ KINDS_BY_SENSOR = {
     "node": ("node.heartbeat", "sensor.health"),
 }
 # Kinds only an integration may write (never accepted from the ingest app).
-INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted", "asset.down")
 SEVERITIES = ("info", "low", "medium", "high")
 EVENT_KEYS = {"v", "sensor_id", "event_id", "ts", "kind", "severity", "target", "summary", "data"}
 

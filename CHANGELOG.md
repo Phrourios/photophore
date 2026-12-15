@@ -30,6 +30,7 @@ follow [Semantic Versioning](https://semver.org/).
   per check, 4 per second per host, a total cap per host per scan, scope
   and `no_probe` enforced, and per-target `scan.web_opt_out`. A random-path
   probe rejects SPA catch-all false positives. Docs: `docs/CHECKS-WEB.md`.
+- Strix integration (2026-12-15), optional and local only: `app/integrations/strix.py` imports finished Strix run folders read-only under `integ-strix` as `vuln.validated` events, exports a scoped local target list with an asset sidecar (download only), and documents MCP observer access. Photophore never runs or ships Strix. The findings rule ranks a validated finding above a `vuln.match` on the same asset and lifts high or critical Strix findings to at least high. Doc in `docs/integrations/strix.md`.
 - Live center transport (2026-12-15): migration 3 adds the `outbox`
   table, capped at 2000 rows. Stored events, finding changes and alerts
   write an outbox row in the same transaction. `GET /live/stream` sends

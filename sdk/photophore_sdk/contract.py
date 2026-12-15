@@ -15,7 +15,7 @@ MANIFEST_VERSION = 1
 EXT_EVENTS = ("ext.finding", "ext.clear", "sensor.health")
 
 # First-party integrations run inside the hub and may send these kinds.
-INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
+INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted", "asset.down")
 
 # Telemetry lane (additive). Out-of-process first-class sensors send
 # pre-aggregated rollups and change-driven inventory. The hub gate is
