@@ -97,7 +97,7 @@ def join(hub_url: str, token: str, name: str, ca_file=None, config_dir=None,
                         "and that this machine's address is in the token's sources")
     _write_private(config_dir / "node.key", result["key"] + "\n")
     config = {"hub": hub_url, "sensor": result["sensor"], "role": result.get("role", ""),
-              "team": result.get("team", ""), "ca_file": str(ca_file) if ca_file else "",
+              "team": result.get("team", ""), "ca_file": str(Path(ca_file).resolve()) if ca_file else "",
               "heartbeat_s": result.get("heartbeat_s", 300)}
     _write_private(config_dir / "node.json", json.dumps(config, indent=2, sort_keys=True) + "\n")
     return {"sensor": result["sensor"], "status": result.get("status", "pending"),

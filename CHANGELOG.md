@@ -16,6 +16,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
   `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
   secret name.
+- `photophore_sdk node join` stored `--ca-file` as typed. A relative path broke every later
+  push from the timer. It now stores the absolute path.
 - The SDK did not build with setuptools 77 or later: its licence classifier conflicts with the
   PEP 639 `license` expression. The classifier is gone, so `pip install ./sdk` works on a code node.
 - `install-appliance.sh` did not restart running services on an upgrade, so the old code kept
