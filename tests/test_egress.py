@@ -74,3 +74,28 @@ def test_only_egress_imports_httpx():
 def test_allowlist_covers_expected_hosts():
     assert "haveibeenpwned.com" in config.EGRESS_ALLOWLIST
     assert "dns.google" in config.EGRESS_ALLOWLIST
+
+@pytest.mark.parametrize("encoding", ["gzip", "deflate"])
+def test_capped_fetch_returns_a_compressed_body_decoded_once(client, encoding):
+    # Dogfood 2026-12-15: pveproxy gzips large responses. The capped path
+    # rebuilt the response with Content-Encoding still set, so httpx decoded
+    # the already decoded body again and every Proxmox sync failed.
+    import gzip
+    import zlib
+
+    conn = dbmod.get_conn()
+    user = make_user(conn, "compressed")
+    body = b'{"data": [' + b",".join(b'{"vmid": %d}' % i for i in range(200)) + b"]}"
+    packed = gzip.compress(body) if encoding == "gzip" else zlib.compress(body)
+
+    def handler(request):
+        return httpx.Response(200, content=packed,
+                              headers={"Content-Encoding": encoding, "Content-Type": "application/json"})
+
+    def factory(**kw):
+        return httpx.Client(transport=httpx.MockTransport(handler), **kw)
+
+    resp = egress.fetch(conn, user["id"], "haveibeenpwned.com", "compressed body",
+                        path="/x", client_factory=factory, max_bytes=1 << 20)
+    assert resp.content == body
+    assert resp.json()["data"][199] == {"vmid": 199}

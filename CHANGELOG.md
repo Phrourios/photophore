@@ -36,6 +36,21 @@ follow [Semantic Versioning](https://semver.org/).
 - The ExploitGraph sync checks the `assess` contract: another schema name or a major version
   other than 1 stops the sync in the `error` state with a named reason, and output that is not
   JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
+### Fixed (dogfood, 2026-12-15)
+
+Found by running 0.4.0 on our own hub against real Proxmox VE 9.2 nodes.
+
+- Egress: a size-capped fetch of a gzip or deflate response failed with a
+  decompress error, because the rebuilt response kept `Content-Encoding` and
+  httpx decoded the body twice. Every Proxmox sync failed this way.
+- The integrations timer unit allowed `AF_UNIX` only, so hypervisor syncs had no
+  network. It now allows IPv4 and IPv6 to loopback and private ranges only
+  (`IPAddressDeny=any` plus a private `IPAddressAllow` list).
+- The appliance installer made `/etc/photophore` `root:root 0750`, so services
+  running as `photophore` could not read configs placed there, such as
+  `hypervisors.toml`. It is now `root:photophore 0750`; a rerun fixes an
+  existing install.
+
 ### Fixed (pre-merge review, 2026-12-15)
 
 - Alert channels and hypervisor endpoints: one bad entry no longer drops the

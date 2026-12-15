@@ -21,7 +21,12 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX
+# Hypervisor integrations call LAN APIs (Proxmox VE, PBS, Incus). Network is
+# allowed to loopback and private ranges only; the hub's egress ledger still
+# records every call. A public address is refused here and in the code.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10
 RestrictNamespaces=yes
 LockPersonality=yes
 RestrictSUIDSGID=yes
