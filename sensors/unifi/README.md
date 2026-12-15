@@ -28,6 +28,13 @@ config has no path:
   become `net.alert`.
 - `exports.health_file` `{device, wan: {latency_ms, loss_pct, uptime_pct}}`
   becomes `net.health`.
+- `exports.port_forwards_file` rows `{wan_port, lan_ip, lan_port, proto,
+  enabled, name}` become `net.portforward` (added 2026-12-15). The file may
+  also hold the classic API's `rest/portforward` answer (`{"data": [...]}`
+  with `dst_port`, `fwd`, `fwd_port`, `proto`, `enabled`). Those field names
+  follow the classic API as documented by the community; they are not yet
+  checked against live gear. A port-range forward is skipped. The hub uses
+  the forwards to mark a host and port `exposure: internet` for ExploitGraph.
 
 The live Network API route for flows, threats and health is not used in this
 slice. The UI Traffic Flows export and the classic API are not stable enough

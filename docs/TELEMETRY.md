@@ -42,18 +42,25 @@ id suffix or a new kind.
 | `net.device` | unifi, opnsense | device name | `dim.id`, `dim.state`, `dim.model`, `dim.firmware`, `dim.mac`; change-driven |
 | `net.client` | unifi, opnsense | client address | `dim.vendor`, `dim.ap`, `dim.signal`, `dim.type`; `raw_hostname`; change-driven |
 | `net.alert` | unifi, opnsense | source | `dim.action`, `dim.signature`, `dim.category`, `dim.dest` |
+| `net.portforward` | unifi, opnsense | `wan:<proto>/<wan port>-><lan ip>:<lan port>` | `dim.lan_ip`, `dim.lan_port`, `dim.wan_port`, `dim.proto`, `dim.enabled`, `dim.name`, `dim.state`; state, not a rollup (added 2026-12-15) |
 
 Sensors and the kinds they may send:
 
 | Sensor kind | Kinds |
 |---|---|
-| `unifi` | `net.flow.rollup`, `ai.egress`, `net.health`, `net.device`, `net.client`, `net.alert`, `sensor.health` |
-| `opnsense` | `net.flow.rollup`, `ai.egress`, `net.dns.rollup`, `web.category.rollup`, `net.health`, `net.device`, `net.alert`, `sensor.health` |
+| `unifi` | `net.flow.rollup`, `ai.egress`, `net.health`, `net.device`, `net.client`, `net.alert`, `sensor.health`, `net.portforward` |
+| `opnsense` | `net.flow.rollup`, `ai.egress`, `net.dns.rollup`, `web.category.rollup`, `net.health`, `net.device`, `net.alert`, `sensor.health`, `net.portforward` |
 | `dnswatch` | `net.dns.rollup`, `web.category.rollup`, `sensor.health` |
 
 A sensor key for one kind cannot send another kind's events. The gate is
 `KINDS_BY_SENSOR` in `app/platform_store.py`, and the ingest app still
 applies it.
+
+`net.portforward` is the exposure lane (`EXPOSURE_EVENT_KINDS`), not a rollup kind: it never
+enters `net_rollups`. A sensor sends one event per forward on first sight, on change, once every
+20 hours while unchanged (so a 1-day event retention cannot drop it), and with `dim.state: gone`
+when it disappears. The hub reads the latest event per forward; the ExploitGraph sync turns an
+enabled TCP forward into `exposure: internet` for that host and port.
 
 Every rollup carries `data.schema` (`photophore.<kind>/1`), `data.window`
 (`seconds`, and `start`/`end` when the sensor knows them) and

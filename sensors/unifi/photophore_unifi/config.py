@@ -41,6 +41,7 @@ class Config:
     health_file: Path | None = None
     flows_file: Path | None = None
     threats_file: Path | None = None
+    port_forwards_file: Path | None = None
 
 
 def _absolute(value, field: str) -> Path:
@@ -102,5 +103,7 @@ def load(path: str | Path) -> Config:
         health_file=_absolute(exports["health_file"], "exports.health_file") if exports.get("health_file") else None,
         flows_file=_absolute(exports["flows_file"], "exports.flows_file") if exports.get("flows_file") else None,
         threats_file=_absolute(exports["threats_file"], "exports.threats_file") if exports.get("threats_file") else None,
+        port_forwards_file=(_absolute(exports["port_forwards_file"], "exports.port_forwards_file")
+                            if exports.get("port_forwards_file") else None),
     )
     return cfg

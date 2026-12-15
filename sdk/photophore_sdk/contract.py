@@ -26,9 +26,10 @@ TELEMETRY_EVENTS = (
 )
 TELEMETRY_KINDS_BY_SENSOR = {
     "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
-              "net.alert", "ai.egress", "sensor.health"),
+              "net.alert", "ai.egress", "sensor.health", "net.portforward"),
     "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
-                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health",
+                 "net.portforward"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
 }
 TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
@@ -38,6 +39,12 @@ TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
 # is FLEET_EVENT_KINDS / KINDS_BY_SENSOR["node"] in app/platform_store.py.
 FLEET_EVENTS = ("node.heartbeat",)
 FLEET_KINDS_BY_SENSOR = {"node": ("node.heartbeat", "sensor.health")}
+
+# Exposure lane (additive, 2026-12-15). A gateway sensor (unifi, opnsense)
+# reports each WAN port forward as state, on change and once a day. The hub
+# gate is EXPOSURE_EVENT_KINDS in app/platform_store.py.
+EXPOSURE_EVENTS = ("net.portforward",)
+PORTFORWARD_SCHEMA = "photophore.net.portforward/1"
 
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024
