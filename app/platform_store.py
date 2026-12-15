@@ -818,7 +818,7 @@ def port_forwards(conn) -> list[dict]:
     for row in rows:
         try:
             dim = (json.loads(row["data"]) or {}).get("dim") or {}
-            lan_port = int(dim.get("lan_port"))
+            lan_port = int(str(dim.get("lan_port", "")))
         except (TypeError, ValueError, AttributeError):
             continue
         if dim.get("state") == "gone" or dim.get("enabled") is False:
