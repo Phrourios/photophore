@@ -673,7 +673,7 @@ def _pending_events(conn) -> int:
 
 FINDINGS_NOT_CHECKED = [
     "hosts and services no sensor reported",
-    "events the hub has not folded into findings yet (see pending_events; an admin page load folds them)",
+    "events the hub has not folded into findings yet (see pending_events; ingest and integration runs fold them)",
 ]
 
 

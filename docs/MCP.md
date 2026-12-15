@@ -216,7 +216,7 @@ Example, `list_findings` with `{"severity": "high", "limit": 1}`:
   "data_age_seconds": 412,
   "not_checked": [
     "hosts and services no sensor reported",
-    "events the hub has not folded into findings yet (see pending_events; an admin page load folds them)"
+    "events the hub has not folded into findings yet (see pending_events; ingest and integration runs fold them)"
   ]
 }
 ```
