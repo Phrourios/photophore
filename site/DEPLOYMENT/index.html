@@ -368,6 +368,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../WHY/" class="md-nav__link">
         
   
@@ -1863,9 +1891,9 @@ application, and a shared engine in <code>core</code> builds the container. New 
 go to DevScripts first, not to the ProxmoxVE repository.</p>
 <p>We ship two files that follow their format:</p>
 <ul>
-<li><code>ct/photophore.sh</code>: application name, tags, resources, Debian 13, and the
+<li><code>deploy/community-scripts/ct/photophore.sh</code>: application name, tags, resources, Debian 13, and the
   update function.</li>
-<li><code>install/photophore-install.sh</code>: what runs inside the container.</li>
+<li><code>deploy/community-scripts/install/photophore-install.sh</code>: what runs inside the container.</li>
 </ul>
 <p>Default container: Debian 13, 1 core, 512 MB RAM, 4 GB disk, unprivileged,
 no root SSH. The install script:</p>
@@ -1933,7 +1961,7 @@ and first tag come first.</p>
 <p>Build locally with <code>docker compose build</code>, or pull the published image
 <code>docker.io/ttindall/photophore</code> by tag. The published-image file is
 <code>deploy/docker/compose.published.yaml</code>; it has no build section and defaults
-to tag <code>0.2.0</code>. Host networking, ports, backup and rollback are documented in
+to tag <code>0.3.0</code>. Host networking, ports, backup and rollback are documented in
 <code>deploy/docker/README.md</code>. Health checks cover the login page and the ingest
 port.</p>
 <p>Sensors do not run in this compose file. Scanner raw sockets, decoy LAN
@@ -1947,14 +1975,16 @@ so the ingest app cannot enforce per-sensor allow lists in that setup. Use
 host networking on Linux. On a Mac or Windows host, only the UI is supported.</p>
 <p>Registry decision, 2026-12-12: the operator chose Docker Hub under
 <code>docker.io/ttindall/photophore</code>. That replaces the GHCR option in D4 below.</p>
-<p>The image is published on 2026-12-12:</p>
-<pre><code class="language-sh">sudo docker pull docker.io/ttindall/photophore:0.2.0
-sudo PHOTOPHORE_TAG=0.2.0 docker compose -f deploy/docker/compose.published.yaml up -d
+<p>The current image is 0.3.0, published 2026-12-15 03:38 UTC:</p>
+<pre><code class="language-sh">sudo docker pull docker.io/ttindall/photophore:0.3.0
+sudo PHOTOPHORE_TAG=0.3.0 docker compose -f deploy/docker/compose.published.yaml up -d
 </code></pre>
 <p>The multi-arch index digest is
-<code>sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3</code>.
-SBOM and provenance attestations are attached. The image is not cosign-signed
-yet. Use a version tag, not <code>latest</code>, for a real deployment.</p>
+<code>sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a</code>
+(linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
+The image is not cosign-signed yet. Use a version tag, not <code>latest</code>, for a
+real deployment. The 0.1.0 and 0.2.0 digests and status notes are in
+<code>deploy/docker/README.md</code>.</p>
 <h2 id="c-debian-and-raspberry-pi">C. Debian and Raspberry Pi<a class="headerlink" href="#c-debian-and-raspberry-pi" title="Permanent link">&para;</a></h2>
 <p><code>scripts/install.sh</code> already installs the hub from a checkout without root
 and without network access. The appliance variant adds:</p>
@@ -2084,6 +2114,13 @@ are in <a href="../STORAGE/">STORAGE.md</a>, "Backups and restore".</p>
 <li>D4. Image registry: GHCR under Phrourios-Labs, or local builds only for the
   beta.</li>
 </ul>
+<p>Dated note 2026-12-14: the standalone stack (<code>deploy/standalone/</code>) is the
+first role of the fleet design in
+<code>research/2026-12-14-fleet-architecture.md</code>. It runs method B with
+ExploitGraph inside the image and PhrourRepograph on the host as a local code
+node. <code>scripts/migrate.py</code> moves a hub between methods B, C and an LXC with
+one encrypted export and one import. Neither is a supported target until it
+has run end to end on a host.</p>
 
 
 

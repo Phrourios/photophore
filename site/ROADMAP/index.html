@@ -368,6 +368,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../WHY/" class="md-nav__link">
         
   
@@ -694,6 +722,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fleet-hub-and-nodes-2026-12-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fleet: hub and nodes, 2026-12-14
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1623,6 +1662,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fleet-hub-and-nodes-2026-12-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fleet: hub and nodes, 2026-12-14
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#v01-exposure-truth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1723,9 +1773,12 @@
 
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h1>
-<p>Status: v0.1 in progress, 2026-12-12. Release 0.2.0, the first production
-hardening, shipped 2026-12-12. Dates are targets for a small team,
-not promises. The detailed phase plan and exit criteria are in
+<p>Status: 2026-12-14. Release 0.2.0, the first production hardening, shipped
+2026-12-12. Release 0.3.0 shipped 2026-12-14 (tag <code>v0.3.0</code>, commit
+<code>ca517c4</code>): fleet step 1, the standalone stack, <code>scripts/migrate.py</code> and
+ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes) is on <code>master</code>
+and unreleased; steps 3 to 6 of the fleet plan are not built. Dates are
+targets for a small team, not promises. The detailed phase plan and exit criteria are in
 <a href="../BLUEPRINT/">BLUEPRINT.md</a>.</p>
 <h2 id="scope-and-sequence-2026-12-12">Scope and sequence, 2026-12-12<a class="headerlink" href="#scope-and-sequence-2026-12-12" title="Permanent link">&para;</a></h2>
 <p>An internal production-path review of this repository set the scope and the
@@ -1830,7 +1883,14 @@ matching through ExploitGraph and those bugs make it wrong.</p>
 <li>The integration manifest (<code>app/integrations/manifest.py</code>) hardcodes
   <code>Apache-2.0</code> for both first-party integrations. Read the licence from each
   integration module. <em>Check:</em> a test asserts PhrourRepograph reports its
-  real licence.</li>
+  real licence. <em>Done 2026-12-14:</em> each module sets <code>LICENSE</code>;
+  <code>tests/test_repograph_declared.py</code> checks <code>LicenseRef-Proprietary</code> and
+  <code>Apache-2.0</code>.</li>
+<li>Read PhrourRepograph's declared inventory instead of <code>graph.db</code>, and turn
+  it into port drift (added 2026-12-14). <em>Check:</em> with the file present the
+  sync never opens <code>graph.db</code>, and an undeclared open port raises one
+  <code>asset.unlisted</code>. <em>Done 2026-12-14:</em> rules in
+  <code>docs/integrations/repograph.md</code>; <code>graph.db</code> is the fallback.</li>
 <li><code>build_inputs</code> sends every service as <code>exposure: internal</code>, so ExploitGraph
   can never rate a finding high. Fill <code>exposure</code> from WAN port-forward data in
   the UniFi and OPNsense sensors. <em>Check:</em> a forwarded port yields
@@ -1847,7 +1907,11 @@ chain. The gate status and what is still open are in
   code into an ExploitGraph data pack with CPE to purl; the hub passes product
   and version strings. ExploitGraph owns the map (operator decision,
   2026-12-12).
-  <em>Check:</em> the hub no longer holds the table.</li>
+  <em>Check:</em> the hub no longer holds the table.
+  <em>Done 2026-12-14:</em> the hub writes <code>observed-products.json</code> and calls
+  ExploitGraph's <code>map-products</code>; the table, the ecosystem map and the version
+  cleaner are gone from hub code, and a test asserts it. No CPE yet: that
+  comes with a later pack version.</li>
 <li>Code evidence may lower an ExploitGraph finding to <code>installed-not-reached</code>
   only when PhrourRepograph reports full coverage for that ecosystem and
   package; it never raises one (operator decision, 2026-12-12). The finding
@@ -1899,6 +1963,37 @@ the only path.</p>
   licence holder (operator decision, 2026-12-12). It stays proprietary while
   Photophore and ExploitGraph are Apache-2.0. Fix the manifest licence field
   (Phase 0) first, so the hub reports the real terms.</li>
+</ul>
+<h2 id="fleet-hub-and-nodes-2026-12-14">Fleet: hub and nodes, 2026-12-14<a class="headerlink" href="#fleet-hub-and-nodes-2026-12-14" title="Permanent link">&para;</a></h2>
+<p>The operator set a fleet direction on 2026-12-14. This section adds to the
+plan; it does not change the dates above. The design is the research note
+<code>research/2026-12-14-fleet-architecture.md</code> (proposal, not built).</p>
+<p>Dated note 2026-12-14 (later the same day): steps 1 and 2 are built. Step 1
+(node identity: join tokens, approval, heartbeats, the Fleet page) shipped
+in release 0.3.0. Step 2 (code nodes: <code>POST /ingest/v1/artifact</code>,
+<code>photophore_sdk node push</code>, <code>deploy/code-node/</code>) is on <code>master</code> and
+unreleased; it is the Unreleased section of <code>CHANGELOG.md</code>. Steps 3 to 6
+are not built. The user docs are <a href="../FLEET/">FLEET.md</a>. The "proposal, not
+built" line above is the state when this section was written; this note is
+the current state.</p>
+<ul>
+<li>Photophore is the hub of a modular fleet, with roles like Security
+  Onion's: standalone, hub, code node (PhrourRepograph on each developer
+  machine, one graph per codebase), review node (ExploitGraph for the
+  security team), sensor node, and later relay and offline import.</li>
+<li>Audience is tiered (operator decision, 2026-12-14). Standalone, all three
+  products on one box, stays the home and small-site path and must migrate
+  to an LXC or Docker hub with one export and one import. Hub plus nodes is
+  the team and organisation path. The "Not doing" list still holds for both:
+  the hub adds fleet management and joins, not PCAP, Strelka or sensor grids.</li>
+<li>Nodes enroll with a one-time join token, push signed batches through the
+  existing ingest gate and pull only signed policy. Source code never leaves
+  a code node.</li>
+<li>The hub web UI gets a fleet page and a basic and an advanced SOC view.</li>
+<li>Order (operator decision, 2026-12-14): fleet work starts after Phase 0
+  exits. The first fleet step is node identity (join, approve, heartbeat,
+  fleet page). <em>Check:</em> a batch from an unapproved node is rejected and one
+  from an approved node is accepted.</li>
 </ul>
 <h2 id="v01-exposure-truth">v0.1: exposure truth<a class="headerlink" href="#v01-exposure-truth" title="Permanent link">&para;</a></h2>
 <p>Target: 2027-01-05.</p>

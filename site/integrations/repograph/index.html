@@ -368,6 +368,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../WHY/" class="md-nav__link">
         
   
@@ -1135,6 +1163,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#direction-1b-repograph-to-photophore-the-declared-inventory-added-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direction 1b: Repograph to Photophore, the declared inventory (added 2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#live-verification-2026-12-12" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1534,6 +1573,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#direction-1b-repograph-to-photophore-the-declared-inventory-added-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Direction 1b: Repograph to Photophore, the declared inventory (added 2026-12-13)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#live-verification-2026-12-12" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1627,6 +1677,14 @@ store read only (<code>sqlite3</code> URI <code>mode=ro</code>):</p>
 </tr>
 </tbody>
 </table>
+<p>Added 2026-12-13: the declared inventory below carries these facts with a file and a line for each,
+and is the way to read them in the appliance (ROADMAP.md, Phase 0). These two opens stay for the
+standalone install until the hub switches.</p>
+<p>Added 2026-12-14: the hub switched. When the store folder holds <code>declared-inventory.json</code>, the
+integration reads that file and never opens <code>graph.db</code>; <code>graph.db</code> stays the fallback for a store
+without the file. <code>observations.db</code> (the frozen ping map) is still read when present. With the
+declared file, the integration raises no <code>vuln.match</code> from the graph: ExploitGraph owns advisories,
+and the hub reads them from the ExploitGraph integration.</p>
 <h2 id="direction-2-photophore-to-repograph-the-observed-inventory">Direction 2: Photophore to Repograph (the observed inventory)<a class="headerlink" href="#direction-2-photophore-to-repograph-the-observed-inventory" title="Permanent link">&para;</a></h2>
 <p>Each sync writes <code>observed-inventory.json</code> (default
 <code>data/integrations/observed-inventory.json</code> in the Photophore data folder).
@@ -1635,7 +1693,7 @@ gives the same bytes.</p>
 <pre><code class="language-json">{
   &quot;schema&quot;: &quot;photophore.observed-inventory&quot;,
   &quot;schema_version&quot;: &quot;1.0&quot;,
-  &quot;generator&quot;: {&quot;name&quot;: &quot;photophore&quot;, &quot;version&quot;: &quot;0.2.0&quot;},
+  &quot;generator&quot;: {&quot;name&quot;: &quot;photophore&quot;, &quot;version&quot;: &quot;0.3.0&quot;},
   &quot;site&quot;: &quot;home&quot;,
   &quot;observed_at&quot;: &quot;2026-12-12T16:32:59Z&quot;,
   &quot;provenance&quot;: &quot;observed&quot;,
@@ -1666,6 +1724,23 @@ gives the same bytes.</p>
 <li><code>ai_service</code> is true when a Photophore AI check identified the service; then
   <code>product</code> is the check name (<code>llama-swap</code>, <code>ollama</code>, <code>open-webui</code>, <code>vllm</code>,
   <code>lm-studio</code>, <code>llama.cpp-server</code>, <code>comfyui</code>, <code>openai-compatible</code>).</li>
+<li><code>exposure</code> (added 2026-12-13, optional on a host or a port): <code>internet</code>,
+  <code>internal</code> or <code>unknown</code>. It says which network the answer came from, which
+  changes what an open port means. Repograph copies it onto the host and port
+  node attrs, lets a port override its host, and drops a value outside those
+  three words.</li>
+</ul>
+<p>Versioning and the site (added 2026-12-13):</p>
+<ul>
+<li>Repograph reads any <code>schema_version</code> whose major part is <code>1</code> as text (<code>"1.0"</code>,
+  <code>"1.1"</code>), ignores fields it does not know, and refuses another major with a
+  message that names the version it was given. A <code>schema_version</code> that is not
+  text is refused rather than guessed at.</li>
+<li>One inventory means one site. When the store already holds observed hosts and
+  the incoming file names a different <code>site</code>, <code>import-observed</code> refuses and
+  prints both sites, because the import deletes the stored hosts and their
+  drift history. <code>--replace-site</code> accepts the change. Keys that hold the site
+  come with the <code>phr:</code> work, so until then a store holds one site.</li>
 </ul>
 <p>Repograph import (<code>phrour-repograph --db DB import-observed FILE</code>) maps it to
 the graph:</p>
@@ -1703,6 +1778,100 @@ the graph:</p>
 for host and port, 0.8 for service (banners can lie). A re-import replaces
 all <code>*:observed:*</code> nodes and their edges, so a host that left the network
 leaves the graph. An import never opens a network connection.</p>
+<h2 id="direction-1b-repograph-to-photophore-the-declared-inventory-added-2026-12-13">Direction 1b: Repograph to Photophore, the declared inventory (added 2026-12-13)<a class="headerlink" href="#direction-1b-repograph-to-photophore-the-declared-inventory-added-2026-12-13" title="Permanent link">&para;</a></h2>
+<p><code>phrour-repograph --db STORE declared --json</code> writes <code>phrour-repograph.declared-inventory</code> 1.0 to
+stdout, or to <code>--out FILE</code>. Photophore can compute declared-versus-observed drift from this one
+file, with no <code>graph.db</code> handle. Dated note 2026-12-14: the <code>declared</code> command ships in
+PhrourRepograph 0.4.0; 0.3.3 and older do not have it. Until the file exists the hub keeps the
+<code>graph.db</code> fallback. See PhrourRepograph's <code>CHANGELOG.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code>, <code>schema_version</code>, <code>generator</code></td>
+<td><code>phrour-repograph.declared-inventory</code>, <code>1.0</code>, the engine version and the ontology version</td>
+</tr>
+<tr>
+<td><code>store.content_sha256</code></td>
+<td>the store fingerprint, with <code>method</code> naming how it is computed, so the hub can tell a refresh from a change</td>
+</tr>
+<tr>
+<td><code>coverage.iac_read</code>, <code>coverage.iac_not_read</code></td>
+<td>which infrastructure formats were read (Dockerfile, Compose, Kubernetes, Terraform, CloudFormation) and which were not (Ansible, Proxmox or QEMU, systemd, firewall or router config). A declared address from an unread format cannot appear in the file</td>
+</tr>
+<tr>
+<td><code>counts</code></td>
+<td>the store-wide counts the hub shows: <code>repositories</code>, <code>files</code>, <code>nodes</code>, <code>edges</code>, <code>dependencies</code>, <code>endpoints</code>, <code>advisories</code>, <code>hosts</code>, <code>services</code>, and the declared <code>declared_ports</code>, <code>declared_images</code>, <code>declared_bindings</code></td>
+</tr>
+<tr>
+<td><code>repos[]</code></td>
+<td>one entry per repository, with <code>services</code>, <code>ports</code>, <code>images</code>, <code>bindings</code> and <code>hosts</code></td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>what a consumer must not read into the file</td>
+</tr>
+</tbody>
+</table>
+<p>Every entry names the file and the line that declares it and carries the graph's <code>provenance</code> and
+<code>confidence</code>. A port entry is <code>{"number", "protocol", "declared_by", "declared_kind", "source",
+"provenance", "confidence"}</code>; a binding adds <code>address</code>, <code>host_port</code>, <code>container_port</code> and the
+service it belongs to. The line points at the block that holds the declaration, which is where the
+indexer records it (the Compose service key, not the port list a few lines below). A Compose
+mapping that names no host port is a port and not a binding, because the runtime picks that port.
+Keys that contain <code>:observed:</code> are Photophore's own answers, so no declared list holds one; the
+<code>counts</code> block covers the whole store, those nodes included, and <code>limits</code> says so.</p>
+<p>Drift, from this file alone: a scanner host or open port with no matching <code>ports</code> or <code>bindings</code>
+entry is <code>asset.unlisted</code>, and a declared binding the scanner never saw is the reverse case. The
+bytes are deterministic (sorted keys, sorted lists, no wall clock), so a hash of the file is a valid
+change signal.</p>
+<p>Where the file is (added 2026-12-14): <code>phrour-repograph up</code> writes <code>declared-inventory.json</code> beside
+<code>graph.db</code> after the baseline and after every record loop, atomically, and only when the bytes
+change. Without <code>up</code>, run <code>phrour-repograph --db STORE declared --out STORE_DIR/declared-inventory.json</code>.
+Photophore looks for it in <code>PHOTOPHORE_REPOGRAPH_STORE_DIR</code>.</p>
+<p>How Photophore computes port drift (added 2026-12-14):</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Match</td>
+<td>An observed open TCP port matches a binding when <code>host_port</code> equals the port and the binding <code>address</code> is the host's address or a wildcard (<code>0.0.0.0</code>, <code>::</code>, empty)</td>
+</tr>
+<tr>
+<td>Undeclared</td>
+<td>An observed open port with no match raises <code>asset.unlisted</code> (low), target <code>ADDRESS:PORT</code>, data <code>source: declared</code>, once per port until it closes</td>
+</tr>
+<tr>
+<td>Not seen</td>
+<td>A binding no observed host matches is listed in the sync summary and the <code>asset_drift</code> MCP tool; it raises no event</td>
+</tr>
+<tr>
+<td>Loopback</td>
+<td>A binding on <code>127.0.0.0/8</code> or <code>::1</code> matches only that observed address and is never listed as not seen: a network scan cannot see it</td>
+</tr>
+<tr>
+<td>Off</td>
+<td>With no host bindings in the file, port drift is off and the summary says so, rather than calling every port undeclared</td>
+</tr>
+<tr>
+<td>Refused</td>
+<td>A file over 16 MiB, not JSON, another <code>schema</code>, or a <code>schema_version</code> whose major part is not <code>1</code> is refused with the reason, and the hub falls back to <code>graph.db</code></td>
+</tr>
+</tbody>
+</table>
+<p>A Compose binding does not say which machine runs it, so a wildcard binding covers that port on
+every scanned host. Ports declared only as container ports (Kubernetes, Dockerfile <code>EXPOSE</code>) are
+not host bindings and do not count as declared for drift.</p>
 <h2 id="live-verification-2026-12-12">Live verification (2026-12-12)<a class="headerlink" href="#live-verification-2026-12-12" title="Permanent link">&para;</a></h2>
 <p>Both directions were exercised with the real Photophore code, not fixtures:</p>
 <ul>
@@ -1725,6 +1894,12 @@ leaves the graph. An import never opens a network connection.</p>
 <p>It does not probe anything, run code, or test a vulnerability. Repograph's own
 <code>observe</code> stays its own TCP probe of the operator's named targets; the
 observed inventory adds what the Photophore scanner found beyond that list.</p>
+<p>The network answer has one owner. While the store holds hosts from an imported inventory, <code>up</code>
+does not schedule <code>observe</code> and prints <code>observe off: Photophore inventory present</code>, because probes
+of hosts the hub already reports add load and a weaker second answer. Import an inventory with an
+empty <code>hosts</code> list and <code>observe</code> returns to its own schedule; <code>has_observed_inventory</code> in
+<code>photophore_bridge.py</code> is the single test both <code>up</code> and the map view use, and the Network view
+header names the source: <code>photophore</code>, <code>observe</code> or <code>none</code>.</p>
 
 
 

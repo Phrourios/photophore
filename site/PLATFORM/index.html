@@ -16,7 +16,7 @@
         <link rel="prev" href="../QUICKSTART/">
       
       
-        <link rel="next" href="../WHY/">
+        <link rel="next" href="../FLEET/">
       
       
         
@@ -572,6 +572,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1883,7 +1911,8 @@ events and returns a fixed verdict.</p>
   UI, auth, ledgers, events, alerts, reports, analyst
         |  shared database
 Photophore ingest app (127.0.0.1 by default, or one LAN address)
-  POST /ingest/v1/events, GET /metrics, nothing else
+  POST /ingest/v1/events, POST /ingest/v1/join,
+  POST /ingest/v1/artifact, GET /metrics
         ^  signed events, one way (sensor -&gt; ingest)
         |
   +-----+-----------+--------------+---------------+
@@ -1927,18 +1956,31 @@ with the hub but shares no routes, sessions or templates.</p>
   compose file). For sensors on other hosts the operator sets
   <code>PHOTOPHORE_INGEST_BIND</code> to one LAN address. It never binds 0.0.0.0, and it
   is never published to the internet.</li>
-<li>Routes: <code>POST /ingest/v1/events</code> and <code>GET /metrics</code>. Every other path
+<li>Routes: <code>POST /ingest/v1/events</code>, <code>POST /ingest/v1/join</code>,
+  <code>POST /ingest/v1/artifact</code> and <code>GET /metrics</code>. Every other path
   returns 404.</li>
 <li><code>POST /ingest/v1/events</code> requires a valid sensor signature (see the event
   contract) and a source address on that sensor's allow list. Body cap 1 MiB,
   at most 500 events per batch, a rate limit per sensor.</li>
 <li><code>GET /metrics</code> requires a bearer token set at install. Prometheus sends
   it with <code>authorization</code> in its scrape config.</li>
-<li>It writes only to <code>events</code>, <code>scan_ledger</code> and <code>sensors.last_seen</code>,
+<li>It writes only to <code>events</code>, <code>scan_ledger</code>, <code>sensors.last_seen</code> and the
+  fleet tables (<code>fleet_nodes</code>, <code>fleet_join_tokens</code>, <code>fleet_artifacts</code>),
   through one module. A tree test fails if the ingest app imports any other
   table module, router or auth code.</li>
 <li>It never calls out and never connects to a sensor.</li>
 </ul>
+<p>Dated note 2026-12-14 (fleet, additive): a third route,
+<code>POST /ingest/v1/join</code>, trades a one-time join token for a node key. The new
+node is pending and its batches get 403 until an admin approves it. Nodes
+are sensors of kind <code>node</code>, may send only <code>node.heartbeat</code> and
+<code>sensor.health</code>, and write <code>fleet_nodes</code> and <code>fleet_join_tokens</code> through the
+same module. No existing kind, key or route changed. See <a href="../FLEET/">FLEET.md</a>.</p>
+<p>Dated note 2026-12-14 (fleet step 2, additive): a fourth route,
+<code>POST /ingest/v1/artifact</code>, takes a declared inventory or a reach document
+from an approved code node. It runs the same signed gate as
+<code>/ingest/v1/events</code> (one shared function) and writes <code>fleet_artifacts</code>
+through the same module. See <a href="../FLEET/#code-node-step-2">FLEET.md</a>.</p>
 <p>Why not the tailnet: the honeypot would join the tailnet, which puts the
 least trusted container next to every tailnet service, and the product
 would need Tailscale on every sensor. A user wants sensors that work on a
@@ -2151,13 +2193,13 @@ lure prey.</p>
         
         
           
-          <a href="../WHY/" class="md-footer__link md-footer__link--next" aria-label="Next: Why not Security Onion">
+          <a href="../FLEET/" class="md-footer__link md-footer__link--next" aria-label="Next: Fleet">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Why not Security Onion
+                Fleet
               </div>
             </div>
             <div class="md-footer__button md-icon">
