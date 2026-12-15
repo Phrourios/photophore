@@ -52,6 +52,10 @@ def _header_cursor(request: Request) -> int | None:
     return None
 
 
+STREAM_MAX_S = 900
+SESSION_RECHECK_S = 30
+
+
 async def _stream(request: Request, *, site_id: int | None, severity: str, topic: str,
                   after: int | None) -> AsyncIterator[bytes]:
     conn = dbmod.get_conn()
@@ -66,10 +70,22 @@ async def _stream(request: Request, *, site_id: int | None, severity: str, topic
     wake = asyncio.Event()
     token = outbox.PUBLISHER.register(loop, wake)
     last_sent = time.monotonic()
+    started = last_checked = time.monotonic()
     try:
         while True:
             if await request.is_disconnected():
                 return
+            now = time.monotonic()
+            # A stream must not outlive its session. Re-check it often, and end
+            # every stream after STREAM_MAX_S; EventSource reconnects with
+            # Last-Event-ID, and that request passes the auth check again.
+            if now - started >= STREAM_MAX_S:
+                return
+            if now - last_checked >= SESSION_RECHECK_S:
+                last_checked = now
+                _auth, deny = _admin(request)
+                if deny:
+                    return
             rows, scanned, raw_count = outbox.fetch_after(
                 conn, cursor, site=site_id, severity=severity, topic=topic, limit=POLL_LIMIT)
             if scanned > cursor:

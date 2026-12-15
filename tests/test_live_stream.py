@@ -194,3 +194,28 @@ def test_stream_resumes_from_last_event_id_and_sends_keepalive(admin_client, mon
         _stop_server(server, thread, sock)
     assert r1 < r2 < r3
     assert schema.latest() >= 3
+
+
+def test_stream_ends_when_the_session_is_gone(admin_client, monkeypatch):
+    from app.main import create_app
+    from app.routers import live as live_router
+
+    monkeypatch.setattr(outbox, "POLL_INTERVAL", 0.05)
+    monkeypatch.setattr(outbox, "KEEPALIVE_S", 0.1)
+    monkeypatch.setattr(live_router, "SESSION_RECHECK_S", 0.1)
+    server, thread, sock, port = _start_server(create_app())
+    headers = {"Cookie": _cookie_header(admin_client)}
+    try:
+        with httpx.stream("GET", f"http://127.0.0.1:{port}/live/stream", headers=headers,
+                          timeout=httpx.Timeout(5.0, read=3.0)) as resp:
+            assert resp.status_code == 200
+            lines = resp.iter_lines()
+            assert any(line.startswith(":") for line in lines)  # stream is open
+            conn = dbmod.get_conn()
+            conn.execute("DELETE FROM sessions")  # logout everywhere
+            conn.commit()
+            # The server must close the stream; iteration then ends without a read timeout.
+            for _ in lines:
+                pass
+    finally:
+        _stop_server(server, thread, sock)
