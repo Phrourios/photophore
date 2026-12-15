@@ -276,7 +276,10 @@ def findings_resolve(request: Request, finding_pk: int = Form(...), csrf: str = 
         return deny
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
-    findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_RESOLVED)
+    try:
+        findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_RESOLVED)
+    except ValueError:
+        return Response(status_code=404)
     audit_mod.record(auth.conn, auth.username, "finding.resolved",
                      _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
@@ -289,7 +292,10 @@ def findings_reopen(request: Request, finding_pk: int = Form(...), csrf: str = F
         return deny
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
-    findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_OPEN)
+    try:
+        findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_OPEN)
+    except ValueError:
+        return Response(status_code=404)
     audit_mod.record(auth.conn, auth.username, "finding.reopened",
                      _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)

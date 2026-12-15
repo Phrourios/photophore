@@ -8,6 +8,7 @@ failed attempt is audited and rate limited per client address.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -42,45 +43,104 @@ def _auth(request: Request, scope: str):
 
 
 @router.get("/findings")
-def api_findings(request: Request, state: str = "open", severity: str = ""):
+def api_findings(request: Request, state: str = "open", severity: str = "",
+                 limit: int = 100, offset: int = 0):
     row, deny = _auth(request, "read:findings")
     if deny:
         return deny
     from .. import db as dbmod
 
+    if state not in ("", "all", *findings_mod.STATES):
+        return _fail(400, "state must be open, resolved, suppressed or all")
+    if severity and severity not in findings_mod.SEVERITIES:
+        return _fail(400, "severity must be info, low, medium or high")
+    limit = max(1, min(int(limit), 500))
+    offset = max(0, min(int(offset), 1_000_000))
     conn = dbmod.get_conn()
-    if state == "all":
-        state = ""
-    items = findings_mod.list_findings(conn, severity=severity, state=state)
-    return JSONResponse({"findings": [
-        {k: f.get(k) for k in ("id", "key", "kind", "severity", "state", "target", "title",
-                               "fix", "first_seen", "last_seen")}
-        for f in items[:500]
-    ]})
+    filter_state = "" if state in ("", "all") else state
+    items = findings_mod.list_findings(conn, severity=severity, state=filter_state)
+    conn_state = "" if state == "all" else state
+    total = conn.execute(
+        "SELECT COUNT(*) FROM findings WHERE (?='' OR state=?) AND (?='' OR severity=?)",
+        (conn_state, conn_state, severity, severity),
+    ).fetchone()[0]
+    page = items[offset:offset + limit]
+    return JSONResponse({
+        "total": total,
+        "returned": len(page),
+        "offset": offset,
+        "truncated": offset + len(page) < total,
+        "findings": [
+            {k: f.get(k) for k in ("id", "key", "kind", "severity", "state", "target", "title",
+                                   "fix", "confidence", "coverage", "first_seen", "last_seen")}
+            for f in page
+        ],
+    })
 
 
 @router.get("/events")
-def api_events(request: Request, kind: str = "", limit: int = 100):
+def api_events(request: Request, kind: str = "", limit: int = 100, offset: int = 0, since: str = ""):
     row, deny = _auth(request, "read:events")
     if deny:
         return deny
     from .. import db as dbmod
 
-    conn = dbmod.get_conn()
+    kinds = store.EVENT_KINDS + store.INTEGRATION_EVENT_KINDS
+    if kind and kind not in kinds:
+        return _fail(400, "unknown event kind")
+    if since:
+        try:
+            since = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            return _fail(400, "since must be an ISO 8601 UTC time such as 2026-12-12T00:00:00Z")
     limit = max(1, min(int(limit), 500))
-    rows = store.list_events(conn, kind=kind, limit=limit)
-    return JSONResponse({"events": [dict(r) for r in rows]})
+    offset = max(0, min(int(offset), 1_000_000))
+    conn = dbmod.get_conn()
+    args: list = [store.SITE_ID, kind, kind, since, since]
+    total = conn.execute(
+        "SELECT COUNT(*) FROM events e WHERE e.site_id=? AND (?='' OR e.kind=?) AND (?='' OR e.ts>=?)",
+        args,
+    ).fetchone()[0]
+    rows = conn.execute(
+        "SELECT e.*, s.name AS sensor_name FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        "WHERE e.site_id=? AND (?='' OR e.kind=?) AND (?='' OR e.ts>=?) "
+        "ORDER BY e.id DESC LIMIT ? OFFSET ?",
+        (*args, limit, offset),
+    ).fetchall()
+    return JSONResponse({
+        "total": total,
+        "returned": len(rows),
+        "offset": offset,
+        "truncated": offset + len(rows) < total,
+        "events": [dict(r) for r in rows],
+    })
 
 
 @router.get("/cases")
-def api_cases(request: Request, state: str = ""):
+def api_cases(request: Request, state: str = "", entity: str = ""):
     row, deny = _auth(request, "read:cases")
     if deny:
         return deny
     from .. import db as dbmod
+    from .. import entities as entities_mod
 
+    if state and state not in cases_mod.STATES:
+        return _fail(400, "state must be open, investigating, contained or closed")
+    canonical = ""
+    if entity:
+        try:
+            kind, pk = entities_mod.parse_id(entity)
+        except ValueError:
+            return _fail(400, "entity must look like finding:<id> or event:<id>")
+        canonical = f"{kind}:{pk}"
     conn = dbmod.get_conn()
-    return JSONResponse({"cases": cases_mod.list_cases(conn, state)})
+    cases = cases_mod.list_cases(conn, state)
+    if canonical:
+        ids = {r["case_id"] for r in conn.execute(
+            "SELECT case_id FROM case_items WHERE entity_id=?", (canonical,)
+        )}
+        cases = [c for c in cases if c["id"] in ids]
+    return JSONResponse({"cases": cases})
 
 
 @router.get("/cases/{case_id}")
@@ -94,7 +154,8 @@ def api_case_detail(request: Request, case_id: int):
     case = cases_mod.get_case(conn, case_id)
     if case is None:
         return _fail(404, "case not found")
-    return JSONResponse({"case": case, "notes": cases_mod.list_notes(conn, case_id)})
+    return JSONResponse({"case": case, "notes": cases_mod.list_notes(conn, case_id),
+                         "items": cases_mod.list_items(conn, case_id)})
 
 
 async def _body(request: Request):
