@@ -34,6 +34,7 @@ def _page(request, auth, view: str, status: int = 200, **extra):
         "members": items, "summary": fleet_mod.summary(items),
         "attention": fleet_mod.attention(items),
         "tokens": fleet_mod.tokens(auth.conn) if view == "advanced" else [],
+        "artifacts": fleet_mod.artifacts(auth.conn) if view == "advanced" else [],
         "roles": store.NODE_ROLES, "max_hours": store.JOIN_TOKEN_MAX_HOURS,
         "ingest_port": 8421,
     }

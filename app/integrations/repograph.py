@@ -144,6 +144,53 @@ def port_drift(hosts: list[dict], bindings: list[dict]) -> tuple[list[dict], lis
     return undeclared, not_seen
 
 
+def fleet_bindings(items: list[dict]) -> tuple[list[dict], dict]:
+    """Bindings from code nodes' declared inventories, each tagged with node and team.
+
+    No cross-team join without a shared host: a wildcard binding (0.0.0.0,
+    ::) from a code node covers only the hosts its own team declares by
+    address. A team with no such host has its wildcard bindings counted as
+    unplaced and never matched, so one team's compose file cannot claim
+    another team's server. Returns (bindings, info).
+    """
+    explicit: list[dict] = []
+    wildcard: list[dict] = []
+    inventories = []
+    for item in items:
+        bs = declared_bindings(item["doc"])
+        repos = [str(r.get("repo") or "")[:200] for r in item["doc"].get("repos") or [] if isinstance(r, dict)]
+        inventories.append({"node": item["node"], "team": item["team"], "name": item["name"],
+                            "repos": len(repos), "bindings": len(bs),
+                            "received_at": item["received_at"], "sha256": item["sha256"][:12]})
+        for b in bs:
+            b = {**b, "node": item["node"], "team": item["team"]}
+            (wildcard if b["address"] in WILDCARD_ADDRESSES else explicit).append(b)
+    team_hosts: dict[str, set] = {}
+    for b in explicit:
+        if not _loopback(b["address"]):
+            team_hosts.setdefault(b["team"], set()).add(b["address"])
+    placed, unplaced = [], 0
+    for b in wildcard:
+        hosts = sorted(team_hosts.get(b["team"], ()))
+        if not hosts:
+            unplaced += 1
+        placed.extend({**b, "address": h, "via": "wildcard"} for h in hosts)
+    return explicit + placed, {"inventories": inventories, "unplaced_wildcard": unplaced}
+
+
+def team_seen(hosts: list[dict], bindings: list[dict]) -> dict[str, list[str]]:
+    """Per team, the observed address:port pairs one of its bindings declares."""
+    out: dict[str, set] = {}
+    for h in hosts:
+        for p in h["ports"]:
+            for b in bindings:
+                if b.get("protocol", "tcp") != "tcp" or b["port"] != p["port"] or "team" not in b:
+                    continue
+                if b["address"] == h["address"]:
+                    out.setdefault(b["team"], set()).add(f"{h['address']}:{p['port']}")
+    return {team: sorted(v)[:MAX_DRIFT_LIST] for team, v in sorted(out.items())}
+
+
 def export_path(cfg: dict) -> Path:
     return config.DATA_DIR / "integrations" / "observed-inventory.json"
 
@@ -212,13 +259,18 @@ def _declared_summary(doc: dict) -> dict:
 def status(conn, cfg: dict) -> dict:
     graph_db, obs_db = _paths(cfg)
     doc, note = read_declared(declared_path(cfg))
-    out = {"available": doc is not None or graph_db.exists(), "store_dir": str(graph_db.parent),
+    fleet = store.list_artifacts(conn)
+    fleet_declared = sum(1 for a in fleet if a["kind"] == "declared-inventory" and a["status"] == "approved")
+    out = {"available": doc is not None or graph_db.exists() or fleet_declared > 0,
+           "store_dir": str(graph_db.parent), "fleet_inventories": fleet_declared,
            "ui_url": cfg.get("ui_url", ""), "export_present": export_path(cfg).is_file(),
            "source": "declared" if doc is not None else ("graph.db" if graph_db.exists() else "none")}
     if note:
         out["declared_note"] = note
     if not out["available"]:
-        out["reason"] = f"no {DECLARED_FILE} or graph.db in {graph_db.parent}"
+        out["reason"] = f"no {DECLARED_FILE} or graph.db in {graph_db.parent}, and no code node has pushed one"
+        return out
+    if doc is None and not graph_db.exists():
         return out
     if doc is not None:
         out["graph"] = declared_counts(doc)
@@ -235,13 +287,16 @@ def status(conn, cfg: dict) -> dict:
 def sync(conn, cfg: dict) -> dict:
     graph_db, obs_db = _paths(cfg)
     doc, note = read_declared(declared_path(cfg))
-    if doc is None and not graph_db.exists():
-        reason = note or f"no {DECLARED_FILE} or graph.db in {graph_db.parent}"
+    fleet_items = store.artifact_documents(conn, "declared-inventory")
+    if doc is None and not graph_db.exists() and not fleet_items:
+        reason = note or f"no {DECLARED_FILE} or graph.db in {graph_db.parent}, and no code node has pushed one"
         return {"_status": "unavailable", "reason": reason}
     prev = (store.last_integration_run(conn, NAME) or {}).get("summary", {})
     events: list[tuple] = []
-    summary: dict = {"source": "declared" if doc is not None else "graph.db",
-                     "graph": declared_counts(doc) if doc is not None else graph_stats(graph_db)}
+    local = "declared" if doc is not None else ("graph.db" if graph_db.exists() else "")
+    summary: dict = {"source": "+".join(s for s in (local, "fleet" if fleet_items else "") if s),
+                     "graph": (declared_counts(doc) if doc is not None
+                               else graph_stats(graph_db) if graph_db.exists() else {})}
     if note:
         summary["declared_note"] = note
 
@@ -272,14 +327,22 @@ def sync(conn, cfg: dict) -> dict:
                        {"source": "scanner"}))
     summary["unlisted"] = unlisted
 
+    bindings: list[dict] = []
     if doc is not None:
-        # Declared versus observed, port by port, from the declared file alone.
-        bindings = declared_bindings(doc)
         summary["declared"] = _declared_summary(doc)
-        if not bindings:
-            summary["port_drift"] = "off: the declared inventory holds no host bindings"
+        bindings = declared_bindings(doc)
+    if fleet_items:
+        fb, info = fleet_bindings(fleet_items)
+        bindings = bindings + fb
+        summary["fleet"] = info
+    if doc is not None or fleet_items:
+        # Declared versus observed, port by port: the local declared file plus
+        # every code node's inventory.
+        if not bindings and not summary.get("fleet", {}).get("unplaced_wildcard"):
+            summary["port_drift"] = "off: the declared inventories hold no host bindings"
         else:
-            undeclared, not_seen = port_drift(store.current_inventory(conn), bindings)
+            hosts = store.current_inventory(conn)
+            undeclared, not_seen = port_drift(hosts, bindings)
             keys = [f"{u['address']}:{u['port']}" for u in undeclared]
             fresh = [u for u, k in zip(undeclared, keys) if k not in set(prev.get("undeclared_ports", []))]
             for u in fresh[:MAX_DRIFT_EVENTS]:
@@ -292,9 +355,11 @@ def sync(conn, cfg: dict) -> dict:
             summary["undeclared_total"] = len(keys)
             summary["declared_not_seen"] = not_seen[:MAX_DRIFT_LIST]
             summary["declared_not_seen_total"] = len(not_seen)
+            if fleet_items:
+                summary["fleet"]["teams_seen"] = team_seen(hosts, bindings)
             if len(fresh) > MAX_DRIFT_EVENTS:
                 summary["drift_events_capped"] = len(fresh) - MAX_DRIFT_EVENTS
-    else:
+    if doc is None and graph_db.exists():
         # Advisories linked in the code graph (from ExploitGraph import-findings).
         # With the declared file the hub reads advisories from ExploitGraph only.
         adv = advisories(graph_db)

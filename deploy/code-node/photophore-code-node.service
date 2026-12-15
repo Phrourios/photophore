@@ -1,0 +1,11 @@
+[Unit]
+Description=Photophore code node: push PhrourRepograph facts to the hub
+Documentation=file://%h/photophore-code-node/README.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Copy this folder to ~/photophore-code-node (or edit the path).
+ExecStart=%h/photophore-code-node/code-node-sync.sh
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -175,6 +175,20 @@ CREATE TABLE IF NOT EXISTS fleet_nodes (
   last_heartbeat REAL,
   heartbeat TEXT NOT NULL DEFAULT '{}'
 );
+-- Fleet step 2 (additive, 2026-12-14): the newest artifact per node, kind
+-- and name. A code node pushes its declared inventory and its reach
+-- documents; the content is derived facts, never source code.
+CREATE TABLE IF NOT EXISTS fleet_artifacts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  received_at TEXT NOT NULL,
+  content BLOB NOT NULL,
+  UNIQUE (sensor_pk, kind, name)
+);
 """
 
 SENSOR_KINDS = (
@@ -209,6 +223,18 @@ JOIN_TOKEN_PREFIX = "ppj_"
 JOIN_TOKEN_MAX_HOURS = 168
 TEAM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$")
 MAX_HEARTBEAT_VERSIONS = 20
+# Fleet step 2: what each node role may push to POST /ingest/v1/artifact,
+# and the schema (name, major version) each artifact kind must carry.
+ARTIFACT_SCHEMAS = {
+    "declared-inventory": ("phrour-repograph.declared-inventory", "1"),
+    "reach": ("phrour-repograph.reach", "1"),
+}
+ARTIFACTS_BY_ROLE = {"code": ("declared-inventory", "reach")}
+MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
+MAX_ARTIFACT_BODY_BYTES = MAX_ARTIFACT_BYTES + 4096
+MAX_ARTIFACTS_PER_NODE = 64
+ARTIFACT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}$")
+ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
@@ -1112,3 +1138,115 @@ def list_nodes(conn):
         "JOIN sensors s ON s.id=n.sensor_pk WHERE s.site_id=? ORDER BY n.joined_at",
         (SITE_ID,),
     ).fetchall()
+
+
+def node_row(conn, sensor_pk: int):
+    return conn.execute("SELECT * FROM fleet_nodes WHERE sensor_pk=?", (sensor_pk,)).fetchone()
+
+
+def store_artifact(conn, sensor, envelope) -> tuple[dict | None, str | None]:
+    """Keep a node's artifact: (result, None), or (None, why it was refused).
+
+    The envelope is the signed body: {"v": 1, "kind", "name", "sha256",
+    "content"}. content is the artifact's exact JSON text; sha256 is over its
+    UTF-8 bytes. The hub checks the role, the size, the hash and the schema
+    before it writes anything. One row per node, kind and name: a newer push
+    replaces the older one, and the same hash again only refreshes the time.
+    """
+    node = node_row(conn, sensor["id"])
+    if node is None or node["status"] != "approved":
+        return None, "node is not approved"
+    if not isinstance(envelope, dict) or set(envelope) != ARTIFACT_KEYS or envelope.get("v") != 1:
+        return None, "artifact body needs exactly v=1, kind, name, sha256 and content"
+    kind, name, digest, content = (envelope.get(k) for k in ("kind", "name", "sha256", "content"))
+    if kind not in ARTIFACT_SCHEMAS:
+        return None, "unknown artifact kind"
+    if kind not in ARTIFACTS_BY_ROLE.get(node["role"], ()):
+        return None, f"a {node['role']} node may not push {kind}"
+    if not isinstance(name, str) or not ARTIFACT_NAME_RE.match(name):
+        return None, "artifact name: 1 to 120 letters, digits, space, dot, dash or underscore"
+    if not isinstance(content, str):
+        return None, "artifact content must be the document's JSON text"
+    raw = content.encode("utf-8")
+    if len(raw) > MAX_ARTIFACT_BYTES:
+        return None, f"artifact over {MAX_ARTIFACT_BYTES} bytes"
+    actual = hashlib.sha256(raw).hexdigest()
+    if not isinstance(digest, str) or digest.lower() != actual:
+        return None, "artifact sha256 does not match its content"
+    try:
+        doc = json.loads(content)
+    except ValueError:
+        return None, "artifact content is not JSON"
+    schema, major = ARTIFACT_SCHEMAS[kind]
+    version = doc.get("schema_version") if isinstance(doc, dict) else None
+    if not isinstance(doc, dict) or doc.get("schema") != schema:
+        return None, f"{kind} must be a {schema} document"
+    if not isinstance(version, str) or version.split(".")[0] != major:
+        return None, f"{kind} schema_version must be {major}.x"
+    if kind == "reach" and doc.get("repo") != name:
+        return None, "a reach artifact is named after its repo"
+    prev = conn.execute(
+        "SELECT id, sha256 FROM fleet_artifacts WHERE sensor_pk=? AND kind=? AND name=?",
+        (sensor["id"], kind, name),
+    ).fetchone()
+    received = now_iso()
+    if prev is not None and prev["sha256"] == actual:
+        conn.execute("UPDATE fleet_artifacts SET received_at=? WHERE id=?", (received, prev["id"]))
+        changed = False
+    else:
+        if prev is None:
+            count = conn.execute("SELECT COUNT(*) FROM fleet_artifacts WHERE sensor_pk=?",
+                                 (sensor["id"],)).fetchone()[0]
+            if count >= MAX_ARTIFACTS_PER_NODE:
+                return None, f"node already holds {MAX_ARTIFACTS_PER_NODE} artifacts"
+        conn.execute(
+            "INSERT INTO fleet_artifacts (sensor_pk, kind, name, sha256, size, received_at, content) "
+            "VALUES (?,?,?,?,?,?,?) ON CONFLICT (sensor_pk, kind, name) DO UPDATE SET "
+            "sha256=excluded.sha256, size=excluded.size, received_at=excluded.received_at, "
+            "content=excluded.content",
+            (sensor["id"], kind, name, actual, len(raw), received, raw),
+        )
+        changed = True
+    conn.execute("UPDATE sensors SET last_seen=?, accepted=accepted+1 WHERE id=?",
+                 (time.time(), sensor["id"]))
+    conn.commit()
+    return {"kind": kind, "name": name, "sha256": actual, "size": len(raw), "changed": changed}, None
+
+
+def list_artifacts(conn, sensor_pk: int | None = None):
+    """Artifact rows without their content, newest first."""
+    sql = ("SELECT a.id, a.sensor_pk, a.kind, a.name, a.sha256, a.size, a.received_at, "
+           "s.name AS node_name, n.team, n.role, n.status FROM fleet_artifacts a "
+           "JOIN sensors s ON s.id=a.sensor_pk JOIN fleet_nodes n ON n.sensor_pk=a.sensor_pk "
+           "WHERE s.site_id=?")
+    args: list = [SITE_ID]
+    if sensor_pk is not None:
+        sql += " AND a.sensor_pk=?"
+        args.append(sensor_pk)
+    return conn.execute(sql + " ORDER BY a.received_at DESC, a.id DESC", args).fetchall()
+
+
+def artifact_documents(conn, kind: str) -> list[dict]:
+    """Parsed artifacts of one kind from approved, unrevoked nodes, newest first.
+
+    Each item: node, team, name, received_at, sha256 and doc. A row that no
+    longer parses (it cannot, since the hub checked it) is skipped.
+    """
+    rows = conn.execute(
+        "SELECT a.name, a.sha256, a.received_at, a.content, s.name AS node_name, n.team "
+        "FROM fleet_artifacts a JOIN sensors s ON s.id=a.sensor_pk "
+        "JOIN fleet_nodes n ON n.sensor_pk=a.sensor_pk "
+        "WHERE s.site_id=? AND a.kind=? AND n.status='approved' AND s.revoked_at IS NULL "
+        "ORDER BY a.received_at DESC, a.id DESC",
+        (SITE_ID, kind),
+    ).fetchall()
+    out = []
+    for r in rows:
+        try:
+            doc = json.loads(bytes(r["content"]).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        out.append({"node": r["node_name"], "team": r["team"], "name": r["name"],
+                    "received_at": r["received_at"], "sha256": r["sha256"], "doc": doc})
+    return out
+

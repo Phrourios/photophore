@@ -2,12 +2,15 @@
 
 It runs as its own process (scripts/run_ingest.py), apart from the hub UI.
 It shares the database, but no routes, sessions, templates or auth code.
-Three routes exist; every other path is a 404:
+Four routes exist; every other path is a 404:
 
 - POST /ingest/v1/events: one signed batch from one sensor.
 - POST /ingest/v1/join: a fleet node trades a one-time join token for a
   key. The node stays pending, and its batches are refused, until an admin
   approves it on the Fleet page (added 2026-12-14).
+- POST /ingest/v1/artifact: an approved code node pushes a declared
+  inventory or a reach document, signed like a batch (fleet step 2,
+  added 2026-12-14).
 - GET /metrics: Prometheus text, behind a bearer token.
 
 It never calls out and never connects to a sensor. See docs/PLATFORM.md.
@@ -81,6 +84,9 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
     # Join attempts: a few per minute per address, so a token cannot be
     # guessed online. Tokens carry 192 bits anyway.
     per_join = TokenBucket(0.05, 5)
+    # Artifact pushes: one declared inventory plus a reach document per repo
+    # each sync. Up to 70 at once (the per-node cap is 64), then one per 10 s.
+    per_artifact = TokenBucket(0.1, 70)
 
     @app.post("/ingest/v1/join")
     async def join(request: Request):
@@ -109,13 +115,18 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
             return _deny()
         return JSONResponse(result, status_code=201)
 
-    @app.post("/ingest/v1/events")
-    async def ingest_events(request: Request):
+    async def signed(request: Request, limit: int):
+        """Run the sensor gate: (conn, sensor, body), or a refusal response.
+
+        Size cap, known active sensor, source allow list, signature with any
+        key still in its overlap window, single-use nonce, node approval and
+        the per-sensor rate limit, in that order. Both signed routes use it.
+        """
         address = request.client.host if request.client else ""
         if not per_source.allow(address):
             return JSONResponse({"error": "rate limited"}, status_code=429)
         try:
-            body = await _read_capped(request, store.MAX_BODY_BYTES)
+            body = await _read_capped(request, limit)
         except TooLarge:
             return JSONResponse({"error": "body too large"}, status_code=413)
 
@@ -149,6 +160,38 @@ def create_ingest_app(source_rate: float = 2.0, source_burst: int = 120,
             return _deny(403)
         if not per_sensor.allow(sensor["name"]):
             return JSONResponse({"error": "rate limited"}, status_code=429)
+        return conn, sensor, body
+
+    @app.post("/ingest/v1/artifact")
+    async def ingest_artifact(request: Request):
+        # Only fleet nodes push artifacts. The per-node bucket keeps large
+        # uploads rare: a code node pushes a few documents per sync.
+        gate = await signed(request, store.MAX_ARTIFACT_BODY_BYTES)
+        if isinstance(gate, Response):
+            return gate
+        conn, sensor, body = gate
+        if sensor["kind"] != store.NODE_SENSOR_KIND:
+            store.record_reject(conn, sensor["id"], "only fleet nodes push artifacts")
+            return _deny(403)
+        if not per_artifact.allow(sensor["name"]):
+            return JSONResponse({"error": "rate limited"}, status_code=429)
+        try:
+            envelope = json.loads(body)
+        except (ValueError, UnicodeDecodeError):
+            store.record_reject(conn, sensor["id"], "body is not JSON")
+            return JSONResponse({"error": "body is not JSON"}, status_code=400)
+        result, reason = store.store_artifact(conn, sensor, envelope)
+        if reason:
+            store.record_reject(conn, sensor["id"], reason[:200])
+            return JSONResponse({"error": reason}, status_code=422)
+        return JSONResponse(result, status_code=201 if result["changed"] else 200)
+
+    @app.post("/ingest/v1/events")
+    async def ingest_events(request: Request):
+        gate = await signed(request, store.MAX_BODY_BYTES)
+        if isinstance(gate, Response):
+            return gate
+        conn, sensor, body = gate
 
         try:
             payload = json.loads(body)
