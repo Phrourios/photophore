@@ -88,7 +88,9 @@ say "user and directories"
 id photophore >/dev/null 2>&1 || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin photophore
 install -d -m 0750 -o photophore -g photophore "$DATA_DIR"
 install -d -m 0755 /opt/photophore
-install -d -m 0750 /etc/photophore
+# root:photophore so the services can read photophore.env (0640) and the
+# integration configs in this folder.
+install -d -m 0750 -o root -g photophore /etc/photophore
 
 say "source into /opt/photophore"
 tar -C "$SOURCE" \

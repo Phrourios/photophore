@@ -34,3 +34,23 @@ def test_unit_has_hardening_baseline(unit):
 def test_backup_unit_has_no_ip_network():
     lines = _service_lines(UNITS[0].parent / "photophore-backup.service")
     assert "IPAddressDeny=any" in lines
+
+
+def test_integrations_unit_reaches_lan_only():
+    # Dogfood 2026-12-15: AF_UNIX only blocked every hypervisor sync.
+    unit = (Path(__file__).resolve().parent.parent / "deploy" / "appliance"
+            / "photophore-integrations.service").read_text()
+    families = [ln for ln in unit.splitlines() if ln.startswith("RestrictAddressFamilies=")]
+    assert families and "AF_INET" in families[0] and "AF_INET6" in families[0]
+    assert "IPAddressDeny=any" in unit
+    allow = [ln for ln in unit.splitlines() if ln.startswith("IPAddressAllow=")][0]
+    assert "10.0.0.0/8" in allow and "192.168.0.0/16" in allow
+    assert "0.0.0.0/0" not in allow and "::/0" not in allow
+
+
+def test_etc_photophore_is_group_readable_by_the_service():
+    # Dogfood 2026-12-15: root:root 0750 hid photophore.env and integration
+    # configs from the services that run as photophore.
+    script = (Path(__file__).resolve().parent.parent / "scripts" / "install-appliance.sh").read_text()
+    assert "install -d -m 0750 -o root -g photophore /etc/photophore" in script
+    assert script.index("useradd --system") < script.index("-g photophore /etc/photophore")

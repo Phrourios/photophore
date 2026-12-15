@@ -221,7 +221,11 @@ def fetch(conn, user_id, host, purpose, *, method="GET", path="/", params=None,
                         finish("error", f"response larger than {max_bytes} bytes", total)
                         raise EgressError(f"response larger than {max_bytes} bytes")
                     chunks.append(chunk)
-                resp = httpx.Response(stream.status_code, headers=stream.headers,
+                # iter_bytes() already decoded gzip or deflate. Drop the
+                # encoding headers, or httpx decodes the body a second time.
+                plain = [(k, v) for k, v in stream.headers.multi_items()
+                         if k.lower() not in ("content-encoding", "content-length")]
+                resp = httpx.Response(stream.status_code, headers=plain,
                                       content=b"".join(chunks), request=stream.request)
         finish("ok", f"http {resp.status_code}", len(resp.content))
         return resp
