@@ -176,9 +176,97 @@ Integration order:
 4. **Later product seams:** MalCap Console and MDR toolkit stay MalCap products. They can read the hub's OCSF or STIX exports for cross-source cases. MalCap Intelligence indicators can feed the hub through an indicator feed or STIX bundle. MalCap Deception and the Photophore decoy should not duplicate the same sensor role; pick one as the sensor and keep the other as a separate product. MalCap SIEM/XDR overlaps the hub's evidence plane, so the planning rule is that the hub is the local evidence and case layer for small sites, and MalCap SIEM is the endpoint-heavy fleet product.
 5. **Licence boundary:** Photophore stays Apache-2.0 and MalCap ships under Apache-2.0 at release per D-031 (D2). PhrourRepograph is proprietary; Photophore ships it only under a written grant and reports its real licence in the manifest (P4 `app/integrations/repograph.py`; D5).
 
-## 4. Attack surface and red team for locally hosted services
+## 4. Strix as an optional integration
 
-### 4.1 Scope and the two functions
+Date of this section: 2026-12-15. Strix facts come from `docs.strix.ai` and the `usestrix/strix` source at `main` commit `394a652971850271bb838fd6e3976199bc7415ef` (commit date 2026-12-14 19:06 UTC). The docs pages do not show a last-updated date, so each docs fact gives the page URL and the read date. Photophore must not depend on Strix or on any upstream repository. All three seams below are optional, read-only where they read, and removeable without breaking the hub or Strix.
+
+### 4.1 Strix run output format
+
+**FACT:** Strix writes each run under `strix_runs/<run-name>` relative to the working directory. `strix view` reads those files from disk and serves them locally (docs `https://docs.strix.ai/usage/viewer`, read 2026-12-15; README `https://github.com/usestrix/strix`, read 2026-12-15; source `strix/core/paths.py` and `strix/report/state.py`, read 2026-12-15). The run directory name is the `run_name`, or `run-<8 hex>` when no name is set (source `strix/report/state.py`, read 2026-12-15).
+
+Files in one run folder:
+
+| File | Content | Source and date |
+|---|---|---|
+| `run.json` | Run record: `run_id`, `run_name`, `start_time`, `end_time`, `status`, `auth_mode`, `targets_info`, `scan_mode`, `scope_mode`, `diff_scope`, `instruction`, `skills`, `llm_usage`, `mcp_connections`, `mcp_connection_status`, `scan_results`, and deleted-finding history when present | `strix/report/state.py` read 2026-12-15; `strix/core/paths.py` defines `run.json` |
+| `vulnerabilities.json` | JSON list of finding objects, one per vulnerability | `strix/report/writer.py` read 2026-12-15 |
+| `vulnerabilities/<id>.md` | One Markdown page per finding, named with the finding id such as `vuln-0001.md` | `strix/report/writer.py` and `state.py` read 2026-12-15 |
+| `vulnerabilities.csv` | Index with columns `id`, `title`, `severity`, `timestamp`, `file`; cells protected against spreadsheet formula injection | `strix/report/writer.py` read 2026-12-15 |
+| `findings.sarif` | SARIF 2.1.0 document, tool `Strix`; rules keyed on CWE, then CVE, then finding id, then title slug; result `properties.strix` carries Strix fields; PoC script body is not included, only `poc.description` and `poc.script_available`; `properties.synthetic_location` marks findings without a code location | `strix/report/sarif.py` read 2026-12-15 |
+| `penetration_test_report.md` | Executive report with summary, methodology, technical analysis and recommendations, written when a final scan result exists | `strix/report/writer.py` read 2026-12-15 |
+| `coverage.json` | Negative-space coverage record: `scope`, `summary`, `machine_observed`, `completeness`, `entries` (`surface`, `risk_area`, `outcome`, `evidence`, `recorded_by`), and `gaps` (unrecorded risk classes, silent agents, follow-ups) | `strix/report/coverage.py` read 2026-12-15 |
+| `events.jsonl` | Local telemetry stream; Strix also writes here when remote OTEL is configured | `https://docs.strix.ai/advanced/configuration` read 2026-12-15 |
+| `.state/` | Runtime state; includes `agents.json` agent graph used by the coverage record | `strix/core/paths.py` and `strix/report/coverage.py` read 2026-12-15 |
+| `findings.json` | Not written by current source; the index file is `vulnerabilities.json` | Checked in `strix/report/writer.py`, 2026-12-15 |
+
+**FACT:** Finding fields in `vulnerabilities.json` from `ReportState.add_vulnerability_report` and `update_vulnerability_report` (`strix/report/state.py`, read 2026-12-15):
+
+| Field group | Fields | Confirmed |
+|---|---|---|
+| Identity | `id` (`vuln-0001`), `title`, `severity`, `timestamp`, `finding_class` (`dynamic` or `dependency_cve`), `agent_id`, `agent_name`, `update_history`, `updated_at` | Yes |
+| Location and target | `target`, `endpoint`, `method`, `code_locations` with `file`, `start_line`, `end_line`, `snippet`, `fix_before`, `fix_after`, `label` | Yes |
+| Classification | `cve`, `cwe`, `cvss` (number), `cvss_breakdown`, `dependency_metadata` (`package_name`, `package_ecosystem`, `installed_version`, `fixed_version`, `introduced_by`, `dependency_path`, `advisory_cvss`, `contextual_cvss_vector`, `contextual_cvss_reasoning`) | Yes |
+| Proof | `poc_description`, `poc_script_code` (code, stored fenced with a language tag), `evidence`, `http_exchange_ids`, `technical_analysis`, `impact`, `assumptions`, `counterevidence` | Yes |
+| Assessment | `confidence`, `confidence_rationale`, `severity`, `severity_change_conditions`, `fix_effort`, `remediation_steps`, `fix_verification`, `fix_pr_body` | Yes |
+| OWASP class | No `owasp` field exists in the finding object or in the SARIF properties; SARIF rule tags are `security`, `CWE-*`, CVE and `stride:*`; README text says structured findings with CVSS scoring and OWASP classification, but a structured OWASP field is **not verified**; an OWASP class may appear only in free text or skill selection (`owasp-top-10-testing` skill) | Not verified |
+
+**FACT:** Severity values in the source scale are `critical`, `high`, `medium`, `low`, `info`, and `none` for the headless gate (source `strix/interface/main.py` and `strix/report/writer.py`, read 2026-12-15). The Markdown and CSV show the severity in uppercase. SARIF collapses severity to error, warning or note. CVSS is numeric and stored separately. CWE is normalized in SARIF to `CWE-NNN`.
+
+### 4.2 The three optional seams
+
+**(a) Photophore exports a scoped Strix target list.**
+
+**FACT:** Strix accepts targets from a file with `--target-list <path>`, one target per non-empty line, and lines starting with `#` are ignored (docs `https://docs.strix.ai/usage/cli.md`, read 2026-12-15). Targets can be URLs, repositories, local directories, domains, IP addresses or API specifications.
+
+Design: write `data/integrations/strix/targets-<scope-id>.txt` with one URL or endpoint per line, plus a sidecar `targets-<scope-id>.json` that maps each line to its Photophore asset id, scope id, consent hash and generation time. The exporter reads only the hub inventory and the scope file from section 5. It includes only assets the user marks as owned and lists explicitly, applies the deny list first, refuses wildcards and unknown assets, and omits external endpoints discovered by the scanner. Each line must resolve to one asset id. The file is a plain handoff. Photophore does not start Strix. The operator runs Strix with `-n --target-list <file>`, a budget and turn cap, and `STRIX_TELEMETRY=0` when local-only operation is required (telemetry default is 1 per configuration docs, read 2026-12-15). The sidecar mapping is what lets seam (b) join a finding back to one asset id without trusting the Strix target string.
+
+ESTIMATE: 2 to 3 days. Phase: v0.3, after the scope and consent core from section 5.
+
+**(b) Photophore reads a Strix run folder as a file contract.**
+
+Design: add an optional integration module `app/integrations/strix.py` modelled on `app/integrations/repograph.py`. It receives a host-only setting `PHOTOPHORE_STRIX_RUNS_DIR` (default empty, no network access), reads only files under that folder and writes only through the platform store under a keyless sensor row `integ-strix`. It never imports Strix code and never opens or executes a PoC script.
+
+Read `run.json` first and stop if its status is not `completed`. Read `vulnerabilities.json` as the authoritative finding list, hash the raw file, and hash each finding by `run_id`, finding `id`, `target` and file digest. Resolve `target` and `endpoint` through current asset inventory and the seam (a) sidecar to one `asset_id`. A finding whose target does not resolve to an owned asset is not raised. For each accepted finding, emit one `vuln.validated` event. Add `vuln.validated` to the integration kinds in `app/platform_store.py` and to the manifest event list in `app/integrations/manifest.py`. Data fields: `asset_id`, `run_id`, `run_name`, `run_status`, `finding_id`, `title`, `severity`, `cvss`, `cve`, `cwe`, `target`, `endpoint`, `method`, `poc_present`, `poc_sha256`, `poc_description` (capped `raw_` field), `evidence_sha256`, `run_record_sha256`, `scope_id`, `consent_sha256`, and `validation_level` `proved` only when the run is completed, a PoC is present and the asset matched. Keep `poc_script_code` out of the event unless a size-capped artifact reference is needed; store its hash and a path with a hash. Treat Strix text as untrusted data because it is LLM-authored and can quote attacker text. A deleted finding in `run.json` or a missing finding in a later completed run withdraws the proof. Missing folder means unavailable, never an error. This mirrors the Read-only store pattern in `app/integrations/repograph.py`.
+
+ESTIMATE: 4 to 6 days. Phase: v0.3, after seam (a).
+
+**(c) Strix uses the Photophore MCP server.**
+
+**FACT:** Strix reads `~/.strix/mcp-servers.json` at the start of each run. Each entry has `name`, `transport` (`stdio` or `http`), and for `stdio` the `command` and `args`; optional fields are `url`, `auth`, `allowed_tools` and `notes`. A different config path works with `--mcp-config` or `STRIX_MCP_CONFIG`. Per-run filtering uses `--mcp-server` and `--mcp-exclude`. The docs list no `env` field (docs `https://docs.strix.ai/integrations/mcp`, read 2026-12-15).
+
+Design: point Strix at the Photophore MCP server through a small wrapper command such as `/opt/photophore/bin/photophore-mcp` that sets `PHOTOPHORE_DATA` and the profile and then runs the existing `python -m app.mcp` stdio server (`app/mcp.py`). The wrapper exists because the documented Strix MCP entry has no `env` field. Set `allowed_tools` to an explicit read-only allowlist and use the `observer` profile by default. The `local-full` profile is only for an operator-run Strix on the hub host, and it must not expose write actions; `request_action` stays off because Strix must not create approvals on its own. A `notes` field should state that Photophore data is read-only and that tool results are evidence, not instructions. The observer profile is a Live-map design item and is not in `app/mcp.py` yet; until profile enforcement ships, stdio access is limited only by file permissions, so either ship profiles first or run the MCP server against a redacted copy. Photophore's MCP responses must quarantine `attacker_controlled` fields and never return raw `raw_*` text by default. This follows the Log-To-Leak result that tool metadata and tool results carry injection risk (arXiv:2610.36108). Every call is audited in the hub and shown in the Strix viewer.
+
+ESTIMATE: 2 to 3 days after MCP profiles land. Phase: v0.3.
+
+### 4.3 What each side does
+
+| Photophore does that Strix does not | Strix does that Photophore does not |
+|---|---|
+| Continuous monitoring with signed one-way sensors, scheduled scans, drift and history (P1, P4) | Point-in-time autonomous application pentesting with multi-agent LLM orchestration (README and docs, read 2026-12-15) |
+| Runs without any LLM; 41 MB idle hub; no Docker requirement for the hub (P1) | Dynamic exploitation with working PoC validation, code fixes and PR bodies, OWASP Top 10 testing, headless CI exit code 2 on findings (docs CLI, read 2026-12-15) |
+| Local AI exposure checks, MCP tool-list hashing, decoy LLM API with canaries and decoy keys, privacy modules (P1, P4) | Deep application source, web app and API spec testing, Caido proxy, browser automation, terminal and Python runtime in a Docker sandbox (README, read 2026-12-15) |
+| Egress ledger, audit chain, cases and timeline, local-only no-telemetry design (P1, P4) | Can connect to MCP servers as a client and write SARIF 2.1.0, JSON, CSV, Markdown and coverage artifacts (docs MCP, read 2026-12-15) |
+| Needs no model provider and no network for core operation (P1) | Needs an LLM. It can use local models through `LLM_API_BASE` or `STRIX_LLM` with an OpenAI-compatible endpoint (docs local, read 2026-12-15; D1 DR-013 row), but Strix docs warn that local models under about 70B parameters struggle with tool use, and Strix telemetry defaults on |
+
+**OPINION:** Photophore cannot prove exploitability from a version match, and Strix cannot watch a network continuously or replace signed sensor evidence. The integration works best as a one-way proof source from Strix into Photophore, plus read-only context from Photophore into Strix.
+
+### 4.4 How a proved finding changes the ExploitGraph rank
+
+**FACT:** ExploitGraph fixes its vocabulary to `installed`, `reachable` and `unknown`; the source says the word exploitable must not appear in a record. Its severity rule is: reachable on an internet exposure is high, other reachable is medium, everything else is low. Its SEF status maps reachable to `requires_review`, installed to `confirmed` and unknown to `unverified`. Code evidence never changes the classification (`ExploitGraph/src/exploitgraph/assess.py` and `report.py`, read 2026-12-15; D5).
+
+**OPINION:** Do not change ExploitGraph's vocabulary or its record. Keep validation as a separate Photophore join and apply this rank order:
+
+1. `proved` from `vuln.validated` where the run completed, a PoC is present, and the target maps to the same owned `asset_id` and vulnerability or endpoint.
+2. `reachable` with `code_evidence` `called-from-endpoint` or `imported-from-endpoint`.
+3. `reachable` with internet exposure.
+4. `reachable` with internal exposure.
+5. `installed`, then `unknown`.
+
+A proved finding raises the Photophore finding to at least high and to critical when Strix reports critical or CVSS is at least 9.0. A version match alone stays at the ExploitGraph level. Proof on another asset, an unowned target or an incomplete run does not raise the rank. Proof becomes stale when the asset changes version or the finding is fixed, and a later completed clean run or a deleted finding withdraws it. Show both levels in the UI: ExploitGraph classification and validation, run id, date, scope, consent hash and PoC hash. In the SEF and OCSF exports, place the proof in a separate evidence or property block; do not overwrite ExploitGraph's classification field. A proved finding beats a version-only match because it carries a reproducible PoC on the owned target, while a version match proves only that an advisory range contains an installed version.
+
+## 5. Attack surface and red team for locally hosted services
+
+### 5.1 Scope and the two functions
 
 **OPINION:** Build two functions over one scope model.
 
@@ -187,7 +275,7 @@ Integration order:
 
 The target classes are local web servers, local AI runtimes (Ollama, llama.cpp, llama-swap, vLLM, LM Studio, Open WebUI, ComfyUI, LocalAI, LiteLLM), MCP servers (stdio and HTTP), and local agent configs and skills (Checked: P4 `sensors/scanner/checks/ai.toml`; `research/2026-12-12-architecture.md`).
 
-### 4.2 Checks to build
+### 5.2 Checks to build
 
 **Passive and read-only first:**
 
@@ -206,7 +294,7 @@ The target classes are local web servers, local AI runtimes (Ollama, llama.cpp, 
 - Safe auth and access-control checks on the user's own test accounts, not credential stuffing and not brute force.
 - No destructive payload by default means no write, delete, drop, restart, shell, file upload beyond a harmless marker, no persistence, no reverse shell, no denial of service, no mass payload, and no third-party target.
 
-### 4.3 Tools to wrap or reimplement
+### 5.3 Tools to wrap or reimplement
 
 | Tool | Licence checked | Use | Boundary |
 |---|---|---|---|
@@ -221,7 +309,7 @@ The target classes are local web servers, local AI runtimes (Ollama, llama.cpp, 
 
 **OPINION:** Reimplement the small deterministic checks in Photophore's own scanner and check vocabulary. Wrap large tools only as optional out-of-process packs. This keeps the 41 MB hub, avoids GPL code in the Apache-2.0 core, and keeps one evidence format.
 
-### 4.4 Safety model
+### 5.4 Safety model
 
 **FACT:** Photophore's scanner already has a scope file, a deny list that wins over includes, a scan ledger, one-way sensors, least privilege and an outbox (`docs/PLATFORM.md` S1 to S6). The same rules should cover the red-team function.
 
@@ -237,7 +325,7 @@ Add these in code:
 8. **Evidence before action.** For any active run, snapshot the target's current record and the evidence first, record the scope and consent, and store the before and after hashes.
 9. **Stop and report.** One kill switch for all packs and a per-run cancel. A failed target never silently becomes a pass; findings carry `not_checked` and limits.
 
-### 4.5 arXiv and primary research basis
+### 5.5 arXiv and primary research basis
 
 - **Pentest agents are weak alone and better assisted:** AutoPenBench measured 21% success for a fully autonomous agent and 64% for the human-assisted agent (arXiv:2410.03225); CVE-Bench measured at most 13% of real web vulnerabilities solved by a state-of-the-art agent framework (arXiv:2503.17332); PentestGPT showed task-completion gains but context loss across steps (arXiv:2308.06782). **OPINION:** Ship scoped deterministic checks with a person approving active runs, not an end-to-end exploit bot.
 - **Prompt injection cannot be fully solved inside the model:** CaMeL solves 77% of AgentDojo tasks with provable security against 84% undefended (arXiv:2503.18813); Design Patterns gives architectural patterns for provable resistance (arXiv:2506.08837); an impossibility result argues that data-instruction separation fails under contextual manipulation (arXiv:2605.17634, NeurIPS 2026); adaptive attacks bypassed all eight tested defenses at more than 50% attack success (arXiv:2503.00061); AgentDojo provides the extensible test environment (arXiv:2406.13352). **OPINION:** Every red-team and defender design must quarantine attacker text and enforce policy outside the model, as Live-map section 3 already says.
@@ -246,7 +334,7 @@ Add these in code:
 - **Evidence and risk ranking matter more than alert volume:** SBOM-based scanners showed a 92.0% false-positive rate in a study of 2,414 repositories, and function-call analysis pruned 61.9% of false alarms (arXiv:2511.20313); VEX-Bench showed OSV-Scanner at F1 40.5 on 75 cases (arXiv:2609.08040, with figures recorded in D5); BlueSTAR shows a tiered architecture with deterministic containment and LLM reasoning (arXiv:2609.11852). **OPINION:** Exports should carry reachability, VEX state and code evidence, not only CVE names.
 - **Context from the deep-research base:** DR-027 confirms the December 2026 wave of AI-assisted attacks and records that unsourced numeric claims (for example "11 million locked out") must not be repeated (D4; `general/2026-12-14-ai-cyber-claims/findings.md`). DR-028 lists agentic pentest candidates and says every row is an unchecked lead (D3). DR-012 records that CISA named PentAGI and other agentic offensive frameworks, and that automated containment over-triggers in the one published benchmark (D1). **OPINION:** Photophore's red-team function must be defensive, scoped and evidence-first, not an offensive agent platform.
 
-### 4.6 First ten features, in order
+### 5.6 First ten features, in order
 
 1. **Scope and consent core for local apps.** Extend scope schema to URLs and endpoints, add signed consent records, rate limits, deny rules and ledger. This is the gate every other feature needs. ESTIMATE: 4 to 6 days.
 2. **Passive local web attack-surface checks.** Headers, TLS, cookies, CORS, methods, default and admin pages, directory listing, exposed config and API docs, Docker published ports, with positive and negative fixtures. ESTIMATE: 5 to 8 days.
@@ -259,7 +347,7 @@ Add these in code:
 9. **Case integration for red-team evidence.** Turn results into case items, timeline entries and a safe defaults report with limits and not-checked items; no auto-exploit and no auto-remediation. ESTIMATE: 4 to 6 days.
 10. **Published efficacy and safety evidence.** Replay fixture set for safe checks, prompt-injection injection residual for the assistant and published limits; align with the v1.0 evaluation-set promise. ESTIMATE: 5 to 8 days.
 
-## 5. Differentiators backed by research
+## 6. Differentiators backed by research
 
 Each differentiator names a citation and why a competitor cannot copy it quickly.
 
@@ -275,7 +363,7 @@ Each differentiator names a citation and why a competitor cannot copy it quickly
 
 6. **Human-supervised local red team with scope in code and no destructive defaults.** Research basis: AutoPenBench 21% autonomous vs 64% assisted (arXiv:2410.03225); CVE-Bench up to 13% (arXiv:2503.17332); PentestGPT context limits (arXiv:2308.06782); the DR-013 market note that autonomous pentest floors are around $3,000 to $3,500 and XBOW and Cobalt compete on autonomous breadth (D1, `phrourios/services/2026-12-01-advanced-pentest-methodology/` in the deep-research base; D3 lists D-057 and D-059). Why hard to copy: autonomous vendors optimize for exploit success and cloud scale, while a local hub must optimize for proof, consent, no damage and offline operation. A big platform could add ZAP or nuclei, but it cannot easily adopt signed per-target consent, local-only evidence and "no destructive payload by default" without changing its value proposition and liability posture.
 
-## 6. Ordered recommendations for the Live-map phases
+## 7. Ordered recommendations for the Live-map phases
 
 Phases follow the Live-map: Phase A v0.2 "evidence and pulse" (January to March 2027), Phase B v0.3 "assistant" (April to June 2027), Phase C v0.4 "assist" (July to September 2027), Phase D v1.0 "drive" (October to December 2027). Sizes are **ESTIMATE** person-days for one person part-time with agent sessions. Nothing here moves v0.1 or the soak.
 
@@ -323,7 +411,7 @@ Phases follow the Live-map: Phase A v0.2 "evidence and pulse" (January to March 
 
 Total ESTIMATE for v0.2 to v1.0: about 120 to 175 person-days, spread over four phases. The red-team path alone is about 60 to 90 days; the standards export path is about 35 to 55 days; the MalCap and stack seams are about 25 to 40 days.
 
-## 7. What could not be verified
+## 8. What could not be verified
 
 - **Competitor standards support:** OCSF, Sigma, STIX and ECS support was not checked for Security Onion, Malcolm, SELKS, CrowdSec, Firewalla, UniFi CyberSecure, Wazuh beyond WCS/Sigma/ATT&CK, Greenbone, ZAP, Elastic Security, LimaCharlie, Huntress, Snyk Agent Scan and PyRIT, except where the table says checked.
 - **Wazuh channel list:** the external API page did not render its body; the Slack, PagerDuty, Shuffle, Maltiverse, VirusTotal and `custom-*` list comes from an indexed snippet and is partly checked.
@@ -336,8 +424,10 @@ Total ESTIMATE for v0.2 to v1.0: about 120 to 175 person-days, spread over four 
 - **nightly-desk:** no README was found at the repo root; its role is inferred from the directory contents and is marked not checked.
 - **Specific effect sizes from the Live-map:** details such as Prompt Guard 2 AUROC 0.43 to 0.59, SecAlign-70B 88.2% unauthorized actions, 96.7% red-team success, BlueSTAR 3.8% precision and $37M annual cost were not re-derived from the papers in this pass. This note cites the abstracts read on 2026-12-15 and labels Live-map-only figures as such in the Live-map, not as newly verified here.
 - **arXiv 2605.17634, 2610.36108, 2609.11852, 2511.20313, 2609.08040, 2609.07115, 2508.14925, 2503.17332, 2410.03225, 2308.06782, 2503.00061, 2406.13352, 2503.18813, 2506.08837 and 2603.22489:** abstracts were read from arXiv on 2026-12-15; full PDFs and tables were not read, so numbers quoted are abstract-level unless a deep-research file recorded them (D5 for VEX-Bench, `research/2026-12-12-market-scan.md` for Ollama).
+- **Strix facts:** docs pages carry no last-updated date; each fact gives the page URL and the 2026-12-15 read date. Source files come from `usestrix/strix` at `main` commit `394a652971850271bb838fd6e3976199bc7415ef` (commit date 2026-12-14 19:06 UTC) and may change later. The exact CLI flag for setting a run name was not found in the `usage/cli.md` excerpt; run-name and run-directory mechanics are confirmed in source. A structured OWASP class field in Strix findings is not verified; the README claims OWASP classification, but no such field exists in the finding schema or SARIF properties. Strix on local models depends on inference-server tool-call configuration; the docs warn that small models fail, and no local Strix run was made in this pass.
+- **Strix to Photophore MCP profile:** the `observer` and `local-full` profiles are a Live-map design item and are not in `app/mcp.py` yet; the stdio server currently depends on file permissions.
 - **Photophore code facts:** read on this worktree branch, not on `main`; this branch is based on current master but release tags may differ.
-- **No scanners were run** against any host in this work, and no repository other than this worktree was edited.
+- **No scanners were run** against any host in this work, no Strix run was executed, and no repository other than this worktree was edited.
 
 ## Sources
 
@@ -399,3 +489,4 @@ Web pages and papers read on 2026-12-15:
 - PyRIT README: `https://github.com/microsoft/PyRIT`
 - Snyk Agent Scan README and LICENSE: `https://github.com/snyk/agent-scan`
 - arXiv abstracts: `https://arxiv.org/abs/2503.18813`, `https://arxiv.org/abs/2506.08837`, `https://arxiv.org/abs/2605.17634`, `https://arxiv.org/abs/2610.36108`, `https://arxiv.org/abs/2503.00061`, `https://arxiv.org/abs/2406.13352`, `https://arxiv.org/abs/2609.11852`, `https://arxiv.org/abs/2609.07115`, `https://arxiv.org/abs/2511.20313`, `https://arxiv.org/abs/2609.08040`, `https://arxiv.org/abs/2508.14925`, `https://arxiv.org/abs/2603.22489`, `https://arxiv.org/abs/2503.17332`, `https://arxiv.org/abs/2410.03225`, `https://arxiv.org/abs/2308.06782`
+- Strix documentation and source read 2026-12-15: `https://github.com/usestrix/strix` (README), `https://docs.strix.ai/usage/cli.md`, `https://docs.strix.ai/usage/viewer`, `https://docs.strix.ai/integrations/mcp`, `https://docs.strix.ai/llm-providers/local.md`, `https://docs.strix.ai/advanced/configuration.md`; source files at commit `394a652971850271bb838fd6e3976199bc7415ef`: `strix/core/paths.py`, `strix/report/state.py`, `strix/report/writer.py`, `strix/report/coverage.py`, `strix/report/sarif.py`, `strix/interface/main.py`, `strix/interface/viewer/cli.py`; commit metadata `https://api.github.com/repos/usestrix/strix/commits/main`; ExploitGraph source `src/exploitgraph/assess.py` and `src/exploitgraph/report.py` read 2026-12-15.
