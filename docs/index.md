@@ -4,33 +4,65 @@
 
 <img class="hero" src="brand/hero.svg" alt="Photophore: a dark field of sonar rings with one point of light">
 
-Photophore is a self-hosted platform for networks that run local AI. It finds
-what is exposed, records who touches the decoys, and shows what changed since
-yesterday. One instance per household or team, on hardware you control.
+Photophore is the local hub for networks that run local AI. It finds
+exposed AI services, records who touches the decoys, and shows what changed
+since the last scan. It is lightweight security on every layer, with
+SIEM-grade functions for local AI: findings, events, cases, alerts, live
+feed, audit and evidence exports. It is never a pentest platform.
+
+One hub per site, on hardware you control. Apache-2.0, no telemetry, no
+remote fonts, no hosted control plane.
 
 <div class="hero-links" markdown>
 [Quickstart](QUICKSTART.md){ .md-button .md-button--primary }
-[Deployment](DEPLOYMENT.md){ .md-button }
-[Design](DESIGN.md){ .md-button }
+[Deployment models](DEPLOYMENT-MODELS.md){ .md-button }
+[Hardware and sizing](HARDWARE.md){ .md-button }
 </div>
 
-<div class="ph-license" markdown>
-Free and open source under Apache-2.0. The project home is
-[photophore.dev](https://photophore.dev/).
-</div>
+## Start from your role
+
+| Role or tier | Start here | What you run |
+|---|---|---|
+| Home or small user (basic) | [Quickstart](QUICKSTART.md) and [Deployment models](DEPLOYMENT-MODELS.md#basic) | Hub, ingest app and host sensor on one device, or a hub on the LAN |
+| Team with developers and security staff (intermediate) | [Fleet](FLEET.md), [Alert channels](ALERTS.md) and [Integrations](integrations/index.md) | Hub, code nodes with PhrourRepograph, ExploitGraph, alert channels |
+| Internal SOC (advanced) | [Deployment models](DEPLOYMENT-MODELS.md#advanced-soc), [Cases](CASES.md) and [MCP server](MCP.md) | Scanner and honeypot sensors, fleet nodes, cases, MCP profiles, Strix import |
+| Developer with a code machine | [PhrourRepograph integration](integrations/repograph.md) and [Fleet code node](FLEET.md#code-node-step-2) | PhrourRepograph code node. Source code stays on the machine |
+| Security analyst | [ExploitGraph integration](integrations/exploitgraph.md) and [Cases](CASES.md) | ExploitGraph review node and the Photophore console |
 
 ## Status
 
-The current release is 0.3.0 (2026-12-14): fleet step 1 (node identity,
-join tokens and the Fleet page), the standalone stack, `scripts/migrate.py`
-and ExploitGraph 0.3.0 inside the image. No deployment target is called
-production yet. The suite collects 1122 tests (2026-12-14). Since the 0.3.0 tag,
-`master` adds fleet step 2 (code nodes, [FLEET.md](FLEET.md)), which is
-unreleased.
+- **Released:** v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
+  `scripts/migrate.py` and ExploitGraph 0.3.0 in the image.
+- **Running:** a 7-day soak test that started 2026-12-15.
+- **In review:** Phase A (live feed, cases, MCP profiles, 11 alert
+  channels), web exposure checks, local Strix import, fleet code nodes.
+  These are on the review branch and are not released.
+- **In progress:** learning mode, a 14-day learning period before
+  production alerts.
+- **Planned:** optional local encryption (design note
+  `research/2026-12-15-local-encryption.md` in the repository), passkeys
+  and scoped API tokens.
 
-See the [roadmap](ROADMAP.md) for the phases, the
-[blueprint](BLUEPRINT.md) for the v0.1 status on 2026-12-12, and the
-[documentation index](INDEX.md) for every guide.
+Nothing is called production yet. See [Roadmap](ROADMAP.md) for phases,
+targets and the exit criteria, and
+[Production readiness](PRODUCTION-READINESS.md) for the gate evidence.
 
-Nothing leaves the machine unless you can see it in a ledger. No analytics, no
-telemetry, no remote fonts.
+## What it is for
+
+Home labs with local AI, local image and video generation teams, game
+studios, open-source maintainers, organizations that host applications,
+teams that handle sensitive data, and MSPs. Full list and limits in
+[Deployment models](DEPLOYMENT-MODELS.md#who-it-is-for).
+
+## Deployment in one line
+
+A full stack on one device, or the recommended hub on the LAN with nodes
+that feed it. PhrourRepograph and ExploitGraph run on the machines that do
+the coding. Photophore never needs to be on a code machine. See
+[Deployment models](DEPLOYMENT-MODELS.md).
+
+<div class="ph-license" markdown>
+Free and open source under Apache-2.0. The project home is
+[photophore.dev](https://photophore.dev/). Design rules for the brand are in
+[Brand](brand/BRAND.md).
+</div>

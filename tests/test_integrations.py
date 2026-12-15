@@ -118,6 +118,9 @@ def test_repograph_status_and_sync(client, tmp_path, monkeypatch):
         ("asset.unlisted", "low", "192.168.1.99"),
         ("vuln.match", "medium", "vulnerability:osv:GHSA-xxxx")]
     assert hashlib.sha256((d / "graph.db").read_bytes()).hexdigest() == graph_hash  # read only
+    # the run derives findings at once (soak 2026-12-15: they waited for the next sensor batch)
+    assert conn.execute("SELECT COUNT(*) FROM findings WHERE kind='vuln.match' "
+                        "AND target='vulnerability:osv:GHSA-xxxx'").fetchone()[0] == 1
 
     inv_path = rg.export_path({})
     inv = json.loads(inv_path.read_text())
@@ -202,7 +205,7 @@ def test_build_inputs(client):
         {"name": "openssh", "version": "9.6p1"},
     ]}
     entry = {s["entry_points"][0]: s["packages"] for s in svcs["services"]}
-    assert entry["http://192.168.1.20:11434"] == ["github.com/ollama/ollama"]
+    assert entry["http://192.168.1.20:11434"] == ["pkg:golang/github.com/ollama/ollama@0.12.6"]
     assert entry["http://192.168.1.20:8080"] == [] and unmapped == ["Golang net/http server"]
     # without a mapping every service is still listed, with no packages
     pkgs, svcs, _ = eg.build_inputs(conn)

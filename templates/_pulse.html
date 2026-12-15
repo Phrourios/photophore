@@ -1,0 +1,59 @@
+{% set sensors = pulse_sensors(auth.conn) %}
+<style>
+.pulse-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 40px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font: 500 11.5px/1.4 var(--sans);
+}
+.pulse-label {
+  color: var(--faint);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.pulse-sensor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pulse-sensor .pulse-age {
+  color: var(--faint);
+  font: 11px/1.4 var(--mono);
+}
+.pulse-sensor.is-stale,
+.pulse-sensor.is-never {
+  color: var(--faint);
+  opacity: .7;
+}
+.pulse-sensor.is-stale .pulse-age,
+.pulse-sensor.is-never .pulse-age {
+  color: var(--faint);
+}
+@media (max-width: 720px) {
+  .pulse-strip { padding: 8px 20px; }
+}
+</style>
+<div class="pulse-strip" id="pulse-strip" data-pulse-strip data-cursor="{{ live_cursor(auth.conn) }}" aria-label="Sensor pulse">
+  <span class="pulse-label">Pulse</span>
+  {% if sensors %}
+    {% for s in sensors %}
+    <a class="pulse-sensor sensor-state {{ 'is-up' if s.up else ('is-never' if s.last_seen is none else 'is-stale') }}"
+       href="/sensors" data-sensor="{{ s.name }}" data-interval="{{ s.interval_s }}"
+       data-last-seen="{{ '' if s.last_seen is none else s.last_seen }}"
+       title="{{ s.kind }}{% if s.label %}: {{ s.label }}{% endif %}">
+      <span class="lure {{ 'lure-up' if s.up else ('lure-stale' if s.last_seen is not none else '') }}" aria-hidden="true"></span>
+      <span class="pulse-name">{{ s.name }}</span>
+      <span class="pulse-age" data-pulse-age>{% if s.last_seen is none %}never{% else %}{{ s.last_seen_iso }} ({{ s.age_s | round | int }} s ago){% endif %}</span>
+    </a>
+    {% endfor %}
+  {% else %}
+    <span class="muted">No sensors registered.</span>
+  {% endif %}
+</div>

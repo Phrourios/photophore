@@ -1,0 +1,35 @@
+{
+  "check": "tomcat-default",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h3>Apache Tomcat/10.1.16</h3></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "Apache Tomcat",
+      "version": "10.1.16"
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><p>Welcome</p></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

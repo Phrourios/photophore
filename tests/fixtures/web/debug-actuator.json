@@ -1,0 +1,52 @@
+{
+  "check": "debug-actuator",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/actuator",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "_links": {
+            "self": {},
+            "env": {},
+            "heapdump": {}
+          }
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "actuator-exposed",
+          "severity": "high",
+          "path": "/actuator"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/actuator",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "_links": {
+            "self": {},
+            "health": {}
+          }
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

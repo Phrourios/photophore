@@ -15,7 +15,8 @@ MANIFEST_VERSION = 1
 EXT_EVENTS = ("ext.finding", "ext.clear", "sensor.health")
 
 # First-party integrations run inside the hub and may send these kinds.
-INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
+INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted", "asset.down",
+                      "hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
 
 # Telemetry lane (additive). Out-of-process first-class sensors send
 # pre-aggregated rollups and change-driven inventory. The hub gate is
@@ -26,9 +27,10 @@ TELEMETRY_EVENTS = (
 )
 TELEMETRY_KINDS_BY_SENSOR = {
     "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
-              "net.alert", "ai.egress", "sensor.health"),
+              "net.alert", "ai.egress", "sensor.health", "net.portforward"),
     "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
-                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health",
+                 "net.portforward"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
 }
 TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
@@ -38,6 +40,12 @@ TELEMETRY_SENSORS = tuple(TELEMETRY_KINDS_BY_SENSOR)
 # is FLEET_EVENT_KINDS / KINDS_BY_SENSOR["node"] in app/platform_store.py.
 FLEET_EVENTS = ("node.heartbeat",)
 FLEET_KINDS_BY_SENSOR = {"node": ("node.heartbeat", "sensor.health")}
+
+# Exposure lane (additive, 2026-12-15). A gateway sensor (unifi, opnsense)
+# reports each WAN port forward as state, on change and once a day. The hub
+# gate is EXPOSURE_EVENT_KINDS in app/platform_store.py.
+EXPOSURE_EVENTS = ("net.portforward",)
+PORTFORWARD_SCHEMA = "photophore.net.portforward/1"
 
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024

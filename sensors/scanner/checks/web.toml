@@ -1,0 +1,374 @@
+# Web exposure checks for the Photophore scanner.
+#
+# Data only. The engine in photophore_scanner/webchecks.py runs read-only
+# GETs against HTTP and HTTPS services the scanner already found. A check
+# confirms a hit from the response content, never from the status code alone.
+# Each check makes at most two requests, plus one shared random-path probe
+# per service. No payloads, no login attempts and no write paths.
+#
+# check types:
+#   content  paths plus a content proof (git_head, env_file, backup,
+#            directory_listing, openapi, actuator_links, django_debug,
+#            phpinfo, werkzeug)
+#   admin    known app without login: steps (all must match) or paths plus
+#            a proof (json_keys, json_list, json_match, json_status,
+#            html_marker with require_no_password)
+#   cors     one GET with Origin; a finding when the origin is echoed and
+#            credentials are allowed
+#   headers  hsts on https, or missing frame protection and CSP on a login page
+#   tls      reads the TLS summary the native probe already made; no request
+#
+# version blocks detect a known default page and feed product and version
+# into the service fields for ExploitGraph matching. No finding by itself.
+
+# ---------------------------------------------------------------- source control
+
+[[check]]
+name = "git-head"
+type = "content"
+code = "git-exposed"
+severity = "high"
+proof = "git_head"
+paths = ["/.git/HEAD"]
+max_bytes = 256
+summary = "Git metadata is readable at {path}"
+fix = "Block /.git at the web server and remove the Git directory from the served root."
+
+# ---------------------------------------------------------------- environment files
+
+[[check]]
+name = "env-file"
+type = "content"
+code = "env-exposed"
+severity = "high"
+proof = "env_file"
+paths = ["/.env"]
+max_bytes = 16384
+summary = "Environment file is readable at {path}"
+fix = "Block dotfiles at the web server and keep .env outside the served root."
+
+# ---------------------------------------------------------------- backups and dumps
+
+[[check]]
+name = "backup-zip"
+type = "content"
+code = "backup-exposed"
+severity = "medium"
+proof = "backup"
+paths = ["/backup.zip"]
+ranged = true
+max_bytes = 512
+summary = "Backup archive is readable at {path}"
+fix = "Remove backup and dump files from the web root and block their extensions."
+
+[[check]]
+name = "backup-db"
+type = "content"
+code = "backup-exposed"
+severity = "medium"
+proof = "backup"
+paths = ["/db.sql"]
+ranged = true
+max_bytes = 512
+summary = "Database dump is readable at {path}"
+fix = "Remove backup and dump files from the web root and block their extensions."
+
+[[check]]
+name = "backup-dump"
+type = "content"
+code = "backup-exposed"
+severity = "medium"
+proof = "backup"
+paths = ["/dump.sql"]
+ranged = true
+max_bytes = 512
+summary = "Database dump is readable at {path}"
+fix = "Remove backup and dump files from the web root and block their extensions."
+
+[[check]]
+name = "backup-dsstore"
+type = "content"
+code = "backup-exposed"
+severity = "medium"
+proof = "backup"
+paths = ["/.DS_Store"]
+ranged = true
+max_bytes = 512
+summary = "macOS metadata file is readable at {path}"
+fix = "Remove .DS_Store files from the web root and block dotfiles."
+
+# ---------------------------------------------------------------- directory listing
+
+[[check]]
+name = "directory-listing"
+type = "content"
+code = "directory-listing"
+severity = "medium"
+proof = "directory_listing"
+paths = ["/"]
+max_bytes = 16384
+summary = "Directory listing is enabled at {path}"
+fix = "Disable directory listing (autoindex off) in the web server."
+
+# ---------------------------------------------------------------- admin without login
+
+[[check]]
+name = "admin-portainer"
+type = "admin"
+code = "admin-no-auth"
+severity = "high"
+app = "Portainer"
+steps = [
+  { path = "/api/status", proof = "json_keys", keys = ["Version"] },
+  { path = "/api/endpoints", proof = "json_list" },
+]
+summary = "{app} answers its API without authentication at {path}"
+fix = "Enable authentication on Portainer and restrict the port to localhost."
+
+[[check]]
+name = "admin-grafana"
+type = "admin"
+code = "admin-no-auth"
+severity = "high"
+app = "Grafana"
+steps = [
+  { path = "/api/health", proof = "json_keys", keys = ["database", "version"] },
+  { path = "/api/admin/stats", proof = "json_status", status = 200 },
+]
+summary = "{app} allows anonymous admin access to its API at {path}"
+fix = "Disable anonymous access in Grafana or set the anonymous role to Viewer."
+
+[[check]]
+name = "admin-jenkins"
+type = "admin"
+code = "admin-no-auth"
+severity = "high"
+app = "Jenkins"
+paths = ["/api/json"]
+proof = "json_keys"
+keys = ["mode", "nodeName"]
+summary = "{app} answers its API without authentication at {path}"
+fix = "Enable Jenkins security realm authentication and block anonymous read access."
+
+[[check]]
+name = "admin-traefik"
+type = "admin"
+code = "admin-no-auth"
+severity = "medium"
+app = "Traefik"
+paths = ["/api/rawdata"]
+proof = "json_keys"
+keys = ["routers", "services"]
+summary = "{app} dashboard API is readable without authentication at {path}"
+fix = "Enable authentication on the Traefik API and restrict it to localhost."
+
+[[check]]
+name = "admin-prometheus"
+type = "admin"
+code = "admin-no-auth"
+severity = "medium"
+app = "Prometheus"
+paths = ["/api/v1/status/config"]
+proof = "json_match"
+keys = ["status", "data"]
+equals = { status = "success" }
+summary = "{app} configuration is readable without authentication at {path}"
+fix = "Set web.config.file with basic auth on Prometheus and block public access."
+
+[[check]]
+name = "admin-kibana"
+type = "admin"
+code = "admin-no-auth"
+severity = "medium"
+app = "Kibana"
+paths = ["/api/status"]
+proof = "json_keys"
+keys = ["version", "status"]
+summary = "{app} status API answers without authentication at {path}"
+fix = "Enable Kibana security and require a login for the status API."
+
+[[check]]
+name = "admin-phpmyadmin"
+type = "admin"
+code = "admin-no-auth"
+severity = "high"
+app = "phpMyAdmin"
+paths = ["/phpmyadmin/", "/phpmyadmin/index.php"]
+proof = "html_marker"
+marker = "phpmyadmin"
+require_no_password = true
+summary = "{app} answers without a login form at {path}"
+fix = "Put phpMyAdmin behind an authenticated reverse proxy and remove public access."
+
+[[check]]
+name = "admin-adminer"
+type = "admin"
+code = "admin-no-auth"
+severity = "high"
+app = "Adminer"
+paths = ["/adminer.php", "/adminer/"]
+proof = "html_marker"
+marker = "adminer"
+require_no_password = true
+summary = "{app} answers without a login form at {path}"
+fix = "Remove Adminer from the web root or put it behind an authenticated proxy."
+
+# ---------------------------------------------------------------- public API spec
+
+[[check]]
+name = "api-spec-json"
+type = "content"
+code = "api-spec"
+severity = "low"
+proof = "openapi"
+paths = ["/openapi.json", "/swagger.json"]
+summary = "Public API specification is served at {path}"
+fix = "Restrict the API specification to trusted networks if clients do not need it."
+
+[[check]]
+name = "api-spec-v3"
+type = "content"
+code = "api-spec"
+severity = "low"
+proof = "openapi"
+paths = ["/v3/api-docs"]
+summary = "Public API specification is served at {path}"
+fix = "Restrict the API specification to trusted networks if clients do not need it."
+
+[[check]]
+name = "api-spec-ui"
+type = "content"
+code = "api-spec"
+severity = "low"
+proof = "openapi"
+paths = ["/swagger-ui/"]
+summary = "Swagger UI is public at {path}"
+fix = "Restrict Swagger UI to trusted networks if clients do not need it."
+
+# ---------------------------------------------------------------- debug endpoints
+
+[[check]]
+name = "debug-actuator"
+type = "content"
+code = "actuator-exposed"
+severity = "high"
+proof = "actuator_links"
+paths = ["/actuator"]
+links = ["env", "heapdump"]
+summary = "Spring Boot actuator lists sensitive endpoints at {path}"
+fix = "Expose only /actuator/health or require authentication on actuator endpoints."
+
+[[check]]
+name = "debug-django"
+type = "content"
+code = "django-debug"
+severity = "medium"
+proof = "django_debug"
+paths = ["/"]
+include_probe = true
+summary = "Django debug page is shown at {path}"
+fix = "Set DEBUG = False and review error pages for leaked settings."
+
+[[check]]
+name = "debug-phpinfo"
+type = "content"
+code = "phpinfo-exposed"
+severity = "medium"
+proof = "phpinfo"
+paths = ["/phpinfo.php", "/info.php"]
+summary = "phpinfo() page is readable at {path}"
+fix = "Remove the phpinfo page from the web root."
+
+[[check]]
+name = "debug-werkzeug"
+type = "content"
+code = "werkzeug-debugger"
+severity = "high"
+proof = "werkzeug"
+paths = ["/"]
+include_probe = true
+summary = "Werkzeug debugger is reachable at {path}"
+fix = "Turn off the Werkzeug debugger and run the app behind a production server."
+
+# ---------------------------------------------------------------- CORS
+
+[[check]]
+name = "cors-echo"
+type = "cors"
+code = "cors-credentials"
+severity = "medium"
+path = "/"
+origin = "https://photophore.invalid"
+summary = "CORS reflects arbitrary origins with credentials at {path}"
+fix = "Replace the reflected origin with an explicit allowlist and disable credentialed cross-origin requests."
+
+# ---------------------------------------------------------------- headers and TLS
+
+[[check]]
+name = "headers-hsts"
+type = "headers"
+code = "missing-hsts"
+severity = "low"
+proof = "hsts"
+paths = ["/"]
+only_scheme = "https"
+summary = "HSTS header is missing on an HTTPS service at {path}"
+fix = "Send Strict-Transport-Security on HTTPS responses with a 6-month max-age."
+
+[[check]]
+name = "headers-login"
+type = "headers"
+code = "missing-frame-csp"
+severity = "low"
+proof = "login_headers"
+paths = ["/login", "/admin/login"]
+max_bytes = 65536
+summary = "Login page has no frame protection or CSP at {path}"
+fix = "Send X-Frame-Options and a Content-Security-Policy with frame-ancestors on the login page."
+
+[[check]]
+name = "tls-facts"
+type = "tls"
+code_expired = "tls-expired"
+severity_expired = "low"
+code_selfsigned = "tls-self-signed"
+severity_selfsigned = "info"
+path = "/"
+summary_expired = "TLS certificate is expired at {path}"
+fix_expired = "Replace the expired certificate with a valid one."
+summary_selfsigned = "TLS certificate is self-signed at {path}"
+fix_selfsigned = "Use a certificate from a trusted CA for clients that verify certificates."
+
+# ---------------------------------------------------------------- default page versions
+
+[[version]]
+name = "nginx-default"
+product = "nginx"
+path = "/"
+match_body = "Welcome to nginx!"
+where = "server"
+regex = "nginx/(?P<version>[0-9][0-9A-Za-z._-]*)"
+
+[[version]]
+name = "apache-default"
+product = "Apache httpd"
+path = "/"
+match_body = ["Apache2 Debian Default Page", "Apache2 Ubuntu Default Page"]
+where = "server"
+regex = "Apache/(?P<version>[0-9][0-9A-Za-z._-]*)"
+
+[[version]]
+name = "tomcat-default"
+product = "Apache Tomcat"
+path = "/"
+match_body = "Apache Tomcat"
+where = "body"
+regex = "Apache Tomcat/(?P<version>[0-9][0-9A-Za-z._-]*)"
+
+[[version]]
+name = "lighttpd-default"
+product = "lighttpd"
+path = "/"
+match_body = "lighttpd"
+where = "server"
+regex = "lighttpd/(?P<version>[0-9][0-9A-Za-z._-]*)"

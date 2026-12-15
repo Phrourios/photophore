@@ -16,6 +16,11 @@ SECURE_SESSION_COOKIE = "__Host-photophore_session"
 # Set PHOTOPHORE_HTTPS=1 when the hub itself terminates TLS. The request
 # scheme is checked too, so a reverse proxy that sets X-Forwarded-Proto works.
 HTTPS_ONLY = os.environ.get("PHOTOPHORE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on")
+# Set when a local reverse proxy (tailscale serve, Caddy on the same host)
+# sits in front of the loopback bind. Only then does a loopback peer's
+# X-Forwarded-For header name the real client. Off by default so a LAN
+# client cannot spoof its address.
+TRUST_PROXY = os.environ.get("PHOTOPHORE_TRUST_PROXY", "").strip().lower() in ("1", "true", "yes", "on")
 SESSION_IDLE_USER_MINUTES = 15
 SESSION_IDLE_ADMIN_MINUTES = 10
 SESSION_ABSOLUTE_HOURS = 12
@@ -76,6 +81,16 @@ if ALERT_WEBHOOK:
         webhook_parts(ALERT_WEBHOOK)[0],
         "alert webhook (PHOTOPHORE_ALERT_WEBHOOK)",
     )
+
+# Optional alert channel config (TOML, mode 0640 or stricter). The file
+# holds no secrets: each secret is named by a *_file key. Channel hosts join
+# EGRESS_ALLOWLIST from that file only (app/alert_channels).
+ALERT_CHANNELS = os.environ.get("PHOTOPHORE_ALERT_CHANNELS", "").strip()
+
+# Optional hypervisor integration config (TOML, mode 0640 or stricter). The
+# file holds no secrets: each token is named by a token_file key. Endpoint
+# hosts join EGRESS_ALLOWLIST from that file only (app/hypervisors).
+HYPERVISORS = os.environ.get("PHOTOPHORE_HYPERVISORS", "").strip()
 
 # Browser egress the UI must announce before making (host, purpose).
 BROWSER_EGRESS = {

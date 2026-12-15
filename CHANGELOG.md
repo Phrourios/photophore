@@ -6,7 +6,89 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Admin second factor and API tokens (2026-12-15): the Security page has a
+  basic view with the two-step login status and an advanced view with TOTP
+  enrolment, recovery codes, the `auth.require_2fa` setting and scoped API
+  tokens. TOTP follows RFC 6238 (SHA-1, 6 digits, 30-second step) with the
+  secret wrapped under the KEK, replay protection by last counter, 10 one-time
+  recovery codes stored hashed, a 5-minute login challenge at step-up, and
+  failed codes counted in the sign-in lockout. API tokens use the `pph_`
+  prefix, 32 random bytes, a SHA-256 hash and display prefix, explicit scopes
+  (`read:findings`, `read:events`, `read:cases`, `read:fleet`, `read:audit`,
+  `write:cases`, `write:alerts-ack`), a required 1 to 365 day expiry (default
+  90), an optional LAN-only source list, per-address failure rate limit, and
+  audit rows for create, revoke, first use and failed use. Tokens work only on
+  the new `/api/v1` endpoints and never on HTML pages or session-only POSTs.
+  Passkeys stay planned in docs/SECURITY.md.
+- Learning mode: a hub that upgrades with data older than 24 hours starts in production with a
+  baseline of its existing data, so an upgrade never silently stops its alerts.
+- Exposure from WAN port forwards. A new state kind, `net.portforward`, lets a gateway sensor
+  (`unifi`, `opnsense`) report each forward; the UniFi sensor reads it from
+  `exports.port_forwards_file` (plain rows or the classic `rest/portforward` answer) and re-sends
+  unchanged forwards every 20 hours. The ExploitGraph sync marks a host and port with an enabled
+  TCP forward `exposure: internet`, so a reachable finding there ranks `high`. Every other
+  service stays `internal`.
+- The ExploitGraph sync sends a versioned package reference per service (the purl with its
+  version, else `name@version`). With ExploitGraph 0.4.0, hosts on different releases each get
+  only their own finding.
+
+### Changed
+- The ExploitGraph sync checks the `assess` contract: another schema name or a major version
+  other than 1 stops the sync in the `error` state with a named reason, and output that is not
+  JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
+### Fixed (pre-merge review, 2026-12-15)
+
+- Alert channels and hypervisor endpoints: one bad entry no longer drops the
+  valid ones; the bad entry is skipped and reported.
+- Hypervisors: a sync now derives findings at once; the integrations timer runs
+  due endpoints by `interval_s` as the reserved non-login user `@system`; `client_key_file` gets the same mode and
+  symlink checks as `token_file`.
+- API tokens behind a local proxy: with `PHOTOPHORE_TRUST_PROXY` set, the source
+  list and the failure lockout use the client address from `X-Forwarded-For`,
+  read only from a loopback peer. Without it, behavior is unchanged.
+- The first alert after an upgrade is classed by the hub's real mode, not as
+  learning.
+- Hub TLS findings resolve after a certificate renewal; an expiring certificate
+  that expires leaves one open finding, not two.
+- The findings list sorts in SQL before its 500-row limit, and the dashboard
+  links to every high finding instead of showing only five.
+- MCP `pending_events` counts every event kind that findings are derived from;
+  Strix no-scope target files can be listed and downloaded; hypervisor posture
+  findings carry direct confidence.
+- Docs: the disk cap, warning and stop-writing path are marked planned; the
+  MkDocs not-found link override is removed.
+
+### Fixed (soak day 1, 2026-12-15)
+- An integration sync derives findings at once. `vuln.match` findings used to wait for the next
+  sensor batch or page view.
+- The appliance installs `photophore-integrations.timer` (hourly, no network). Before, nothing ran
+  the integrations on an appliance.
+- Community scripts download v0.3.0, not v0.1.0. The scanner config they write sets
+  `allow_plaintext = true`; without it the scanner refused the plain-HTTP appliance hub and exited.
+- Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
+  `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
+  secret name.
+- Honeypot egress sample: a reload kept the old hub allowed next to the new one. The file now
+  deletes its table before it adds the rules.
+- Fleet docs: the artifact push budget (70, then 1 per 10 s) and what to do with many repos.
+- `photophore_sdk node join` stored `--ca-file` as typed. A relative path broke every later
+  push from the timer. It now stores the absolute path.
+- The SDK did not build with setuptools 77 or later: its licence classifier conflicts with the
+  PEP 639 `license` expression. The classifier is gone, so `pip install ./sdk` works on a code node.
+- `install-appliance.sh` did not restart running services on an upgrade, so the old code kept
+  running and new migrations never applied (soak day 1: schema stayed at 2). It now runs
+  `systemctl try-restart` after `enable --now`.
+- `install-appliance.sh` rewrote `/etc/photophore/photophore.env` on every run, so an upgrade
+  dropped TLS, webhook and other settings and the sensors lost the hub. A rerun now keeps the
+  file and its values, and changes only a key given as a flag.
+- Host sensor README: a wildcard listener or publish on a non-AI port is not a finding; two table
+  rows said it was. UniFi README: the install steps copy `photophore_sdk`, which the sensor imports.
+
 ### Fixed
+- Audit detail redaction is recursive (critique 4.1, 2026-12-15):
+  `app/audit.py` `_redact` now masks secret-named keys at any depth in
+  dicts, lists and tuples, not only one level deep. Test:
+  `tests/test_audit.py::test_redact_masks_secrets_at_any_depth`.
 - New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
   Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now
   prints the exact `pip install --require-hashes` command when dependencies
@@ -17,6 +99,132 @@ follow [Semantic Versioning](https://semver.org/).
   launcher's terminal; there is no systemd unit).
 
 ### Added
+
+- Hypervisor integrations (2026-12-15): read-only GET integrations for
+  Proxmox VE, Proxmox Backup Server, libvirt and Incus in
+  `app/hypervisors/`. Endpoints live in the operator-only TOML file named by
+  `PHOTOPHORE_HYPERVISORS`, one `[[hypervisor]]` block each. API tokens and
+  client certificates stay in mode 0600 files, every call goes through
+  `app/egress.py` with an egress ledger row, and hosts must be loopback or
+  private LAN addresses. Proxmox VE documents a custom `PhotophoreAudit`
+  role because `PVEAuditor` lacks Sys.Syslog and `PVESysAdmin` adds
+  Sys.Console. Adds asset upsert by MAC or IP, posture findings with fix
+  text, change events, syslog and task cursors in the settings table,
+  `hv.*` integration event kinds, and basic and advanced views on the
+  Integrations page. Incus TLS can pin a certificate sha256 or use a CA
+  file. Plan only for XCP-ng, ESXi/vCenter and Hyper-V. Docs:
+  `docs/integrations/hypervisors.md`.
+- Critique response (2026-12-15): findings carry two dimensions beside
+  severity, derived in code with no migration: `confidence` (confirmed,
+  likely, possible) and `coverage` (direct, derived, unverified). They
+  show in `findings.list_findings`, the MCP finding tools and the finding
+  outbox payload. Sort ranks severity, then confidence, then kind.
+  `tests/test_certcheck.py`.
+- Hub TLS certificate check (2026-12-15): `app/certcheck.py` reads the
+  certificate in `PHOTOPHORE_TLS_CERT` and the local CA `ca.crt.pem` beside
+  it, and records a `hub.tls` event when the certificate or CA is expired
+  or within 30 days of expiry, or when the CA is missing or unreadable. The
+  hub turns it into a finding with a plain fix. `tests/test_certcheck.py`.
+- Product direction and designs (2026-12-15, docs only): `docs/VISION.md`
+  (operator direction, tiers, product question, will-not-become list),
+  `docs/design/ai-integrity.md` (Phase 1 and Phase 2),
+  `docs/design/endpoint-ai-activity.md` (browser extension, desktop agents,
+  sandbox sensor, compliance constraints),
+  `docs/design/addon-catalog.md`, `docs/design/vuln-feeds.md`,
+  `docs/FEED-SAFETY.md`, `research/2026-12-15-critique-triage.md` and
+  `research/2026-12-15-repo-review-flow.md`. `docs/ROADMAP.md` adopts the
+  Phase 0 to Phase 5 order and the dated decisions;
+  `docs/PRODUCTION-READINESS.md` records the real gate state; `docs/MCP.md`
+  documents a low-privilege MCP account.
+- Learning mode (2026-12-15): a new install starts in learning for 14 days
+  (setting 7 to 30) and stores every event and finding without hiding any.
+  Only one never-normal table in `app/learning.py` alerts during learning:
+  internet exposure, exposed `.git`, `.env` or backup files, an AI endpoint
+  or MCP server without auth on the LAN, a honeypot hit, a validated proof, a
+  sensor key failure or tamper, and a broken audit chain. Other findings are
+  recorded with delivery `learning` (local inbox only, no channel send).
+  Findings in a learnable class are marked learned. At the end of the period
+  or after an admin ends it early, `/learning` shows the baseline counts and
+  the high and medium findings with accept as normal (suppress with reason),
+  keep as a finding, or fix later; `Start production` accepts the baseline.
+  Production alerts on a new host, port or service, listener, version change,
+  new pair, new finding, learned finding severity change and all never-normal
+  classes, and stays quiet on accepted items unless they change. Settings
+  extend the period, end it early or go back to learning with a confirm.
+  Mode changes and settings write audit rows. A banner shows learning status
+  on every admin page, and the Alerts page shows `learning only` delivery.
+  State lives in the existing `settings` table. Docs: `docs/LEARNING.md`;
+  short section in `docs/QUICKSTART.md`.
+- Web exposure checks (2026-12-15): the scanner runs data-only read-only
+  GET checks from `checks/web.toml` against HTTP and HTTPS services and
+  sends `web.exposure` events, which the hub turns into findings. Checks
+  cover exposed `.git`, `.env` (variable names only), backup and dump files
+  by magic bytes or SQL markers with a 512-byte ranged GET, directory
+  listing, admin apps without login, public API specs, debug endpoints
+  (actuator, Django, phpinfo, Werkzeug), credentialed CORS, missing HSTS
+  and login frame protection, TLS expiry and self-signed certificates, and
+  default page version fingerprints for ExploitGraph. At most 2 requests
+  per check, 4 per second per host, a total cap per host per scan, scope
+  and `no_probe` enforced, and per-target `scan.web_opt_out`. A random-path
+  probe rejects SPA catch-all false positives. Docs: `docs/CHECKS-WEB.md`.
+- Strix integration (2026-12-15), optional and local only: `app/integrations/strix.py` imports finished Strix run folders read-only under `integ-strix` as `vuln.validated` events, exports a scoped local target list with an asset sidecar (download only), and documents MCP observer access. Photophore never runs or ships Strix. The findings rule ranks a validated finding above a `vuln.match` on the same asset and lifts high or critical Strix findings to at least high. Doc in `docs/integrations/strix.md`.
+- Live center transport (2026-12-15): migration 3 adds the `outbox`
+  table, capped at 2000 rows. Stored events, finding changes and alerts
+  write an outbox row in the same transaction. `GET /live/stream` sends
+  server-sent events with `fastapi.sse.EventSourceResponse`, resumes from
+  `Last-Event-ID` and sends a keep-alive comment every 15 s;
+  `GET /live/poll` is the JSON fallback. `GET /live` is the live feed page
+  with site, severity and topic filters. Every admin page carries a pulse
+  strip with each sensor's last contact, data age and stale state, updated
+  from the stream. Doc in `docs/LIVE.md`.
+- Cases and entity ids (2026-12-15): `app/entities.py` gives stable
+  `kind:<row id>` ids for assets, findings, events, alerts, cases and
+  sensors, and `assets` rows are filled from `scan.host` and `host.inventory`
+  events at ingest. Migration 4 adds `assets`, `cases`, `case_items` and
+  `case_notes`. The Cases pages list, open and change cases with CSRF checks
+  and a state machine (`open`, `investigating`, `contained`, `closed`), keep
+  notes and items, and write each change to `audit_log`. Finding, event and
+  alert pages have a tag-to-case form. A case timeline exports as Timesketch
+  JSONL and as Markdown with an IP and domain indicator list. See
+  `docs/CASES.md`.
+
+- MCP typed read tool registry and need-to-know profiles (2026-12-15): all
+  read tools now live in one registry in `app/tools.py` with typed
+  arguments, row and byte caps, offset pagination, a `read` tag, and
+  provenance on every answer. Server-side profiles in
+  `app/mcp_profiles.py`: `local-full` (default), `observer` (counts and
+  statuses only) and `cloud-need-to-know` (aggregate counts; no shared
+  cases exist on this schema, and IP addresses and hostnames use a keyed
+  HMAC pseudonym). A client cannot choose the profile. Every tool call
+  appends one JSON line to `<data dir>/mcp-audit.jsonl` with mode 0600.
+  Tool descriptions are pinned by full-text SHA-256 in
+  `app/mcp_tools_manifest.json`; the server exits with code 2 when a
+  description changed without a manifest update and version bump. See
+  `docs/MCP.md`.
+- Alert channels (2026-12-15): operator-only TOML file
+  (`PHOTOPHORE_ALERT_CHANNELS`, mode 0640 or stricter, secrets only in
+  `*_file` files). Channel types: Discord, Slack, Microsoft Teams Workflows,
+  Telegram, ntfy, Gotify, Pushover, Matrix, local signal-cli REST API,
+  generic webhook with HMAC-SHA256 (`X-Photophore-Signature`, 300 s replay
+  window), and SMTP email (port 465 TLS or 587 STARTTLS, verified
+  certificate). Per channel `min_severity`, `kinds` and rate limit (default
+  10 messages per 10 minutes), with held alerts folded into one digest at
+  the window end. Migration 5 adds `alert_deliveries`. Every send is
+  ledgered with secrets redacted; message text is plain and escaped per
+  channel. `scripts/run_alerts.py --list` and `--test CHANNEL` added, plus a
+  channel list with "Send test" on the Alerts page. `PHOTOPHORE_ALERT_WEBHOOK`
+  keeps working as one channel. Docs: `docs/ALERTS.md`.
+- Numbered schema migrations (2026-12-15): `app/schema.py` runs the
+  forward-only files in `app/migrations/`, each in one transaction, and
+  keeps the applied number in `PRAGMA user_version`. Migration 1 is the
+  0.3.0 schema; migration 2 adds `fleet_artifacts`. An existing database
+  without `user_version` is adopted as version 1 with no row change. A
+  database from a newer release is refused, and the hub and the ingest app
+  do not start on it. `export_sarif.py` and `audit_verify.py` refuse a newer
+  schema too; `restore.py` reports the schema version.
+- CI `lint` job (2026-12-15): ruff 0.17.6 on `app/`, `sensors/` and `sdk/`
+  (default rules E4, E7, E9 and F plus the S rules) and mypy 2.4.1 on the
+  modules listed in `pyproject.toml`.
 
 - Console redesign (`docs/brand/BRAND.md`, "Suite palette"): the hub, its
   PWA icons, photophore.dev and the docs site use the PhrourRepograph and
@@ -37,6 +245,21 @@ follow [Semantic Versioning](https://semver.org/).
   reach document when no `reach_path` is set. The SDK adds `node push` with
   `--drop-paths`; `deploy/code-node/` holds the sync script and user timer.
   The Fleet page shows artifacts. Additive: no existing kind or route changed.
+
+### Changed
+
+- The table definitions moved from `app/db.py` and `app/platform_store.py`
+  (`SCHEMA`) into `app/migrations/`. `db.init_schema()` is still the one
+  start call. Small lint fixes: two unused imports removed and the
+  ambiguous name `l` renamed in the host sensor.
+- Security policy (2026-12-15): `SECURITY.md` supported versions list
+  0.3.x as supported, and 0.2.x as security fixes only until 2027-03-31
+  (proposed date, pending operator confirmation).
+- Remote sensors and TLS (2026-12-15): `docs/DEPLOY.md`, the installer
+  output (`scripts/install.sh`, `scripts/install-appliance.sh`), the env
+  examples and the scanner helper config now say plainly that plain HTTP
+  on the ingest port is for sensors on the same host only; remote sensors
+  use TLS. The wire and config behaviour are unchanged.
 
 ## [0.3.0] - 2026-12-14
 

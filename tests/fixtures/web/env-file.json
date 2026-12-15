@@ -1,0 +1,41 @@
+{
+  "check": "env-file",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.env",
+        "status": 200,
+        "content_type": "text/plain",
+        "body": "DB_HOST=db.local\nSECRET_KEY=super-secret-value-12345\nDEBUG=true\n"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "env-exposed",
+          "severity": "high",
+          "path": "/.env"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/.env",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><pre>DB_HOST=db\nSECRET_KEY=your-secret</pre></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

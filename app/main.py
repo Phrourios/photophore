@@ -1,4 +1,5 @@
 """Photophore app factory."""
+import hashlib
 import logging
 import secrets
 import time
@@ -7,12 +8,13 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import config, db as dbmod
-from .auth import issue_setup_token, request_is_tls, server_secret
+from . import mfa
+from .auth import issue_setup_token, request_is_tls, request_session_token, server_secret
 
 BASE = Path(__file__).resolve().parent.parent
 TEMPLATES = Jinja2Templates(directory=str(BASE / "templates"))
@@ -126,10 +128,25 @@ def create_app() -> FastAPI:
     from .version import VERSION as _version
     TEMPLATES.env.globals["app_version"] = _version
     TEMPLATES.env.globals["suite"] = _suite
+    from . import outbox as _outbox
+    from . import platform_store as _store
+    TEMPLATES.env.globals["pulse_sensors"] = _store.sensor_status
+    TEMPLATES.env.globals["live_cursor"] = _outbox.max_id
+    from . import learning as _learning
+    TEMPLATES.env.globals["learning_state"] = _learning.state
 
-    from .routers import drop, fleet, integrations, ledger, optout, pages, platform, sanitize, scorecard, watch
+    from .routers import (api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
+                          learning as learning_routes, live, optout, pages, platform,
+                          sanitize, scorecard, security as security_routes, watch)
+
+    def case_choices(conn) -> list[dict]:
+        from . import cases as cases_mod
+        return [{"id": c["id"], "title": c["title"], "state": c["state"]}
+                for c in cases_mod.list_cases(conn)]
+    TEMPLATES.env.globals["case_choices"] = case_choices
 
     app.include_router(pages.router)
+    app.include_router(cases_routes.router)
     app.include_router(ledger.router)
     app.include_router(scorecard.router)
     app.include_router(sanitize.router)
@@ -137,8 +154,12 @@ def create_app() -> FastAPI:
     app.include_router(optout.router)
     app.include_router(watch.router)
     app.include_router(platform.router)
+    app.include_router(learning_routes.router)
     app.include_router(fleet.router)
     app.include_router(integrations.router)
+    app.include_router(live.router)
+    app.include_router(security_routes.router)
+    app.include_router(api_v1.router)
 
     @app.get("/manifest.webmanifest", include_in_schema=False)
     async def manifest():
@@ -160,6 +181,26 @@ def create_app() -> FastAPI:
             media_type="text/javascript",
             headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
         )
+
+    @app.middleware("http")
+    async def second_factor_gate(request, call_next):
+        path = request.url.path
+        open_paths = ("/static/", "/login", "/setup", "/logout", "/security",
+                      "/api/v1", "/favicon.ico", "/manifest.webmanifest", "/sw.js")
+        if not path.startswith(open_paths):
+            token = request_session_token(request)
+            if token:
+                conn = dbmod.get_conn()
+                if dbmod.setting(conn, mfa.REQUIRE_2FA_SETTING) == "1":
+                    row = conn.execute(
+                        "SELECT u.id AS user_id, u.is_admin FROM sessions s "
+                        "JOIN users u ON u.id=s.user_id WHERE s.token_hash=?",
+                        (hashlib.sha256(token.encode()).hexdigest(),),
+                    ).fetchone()
+                    if (row and row["is_admin"]
+                            and not mfa.has_confirmed_totp(conn, row["user_id"])):
+                        return RedirectResponse("/security", status_code=303)
+        return await call_next(request)
 
     @app.middleware("http")
     async def security_headers(request, call_next):

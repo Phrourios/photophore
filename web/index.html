@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Photophore: safe local operations</title>
-  <meta name="description" content="Photophore is a self-hosted sentinel for home networks that run local AI. It finds exposed AI services, hashes agent configuration, and records decoy touches on hardware you own.">
+  <meta name="description" content="Photophore is the local hub for networks that run local AI. It finds exposed AI services, hashes agent configuration, and records decoy touches on hardware you own.">
   <link rel="canonical" href="https://photophore.dev/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <meta name="theme-color" content="#0a0f11">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Photophore: safe local operations">
-  <meta property="og:description" content="Self-hosted defense for the networks that run local AI. Exposure truth, agent-swarm signals, MCP drift and a decoy.">
+  <meta property="og:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
   <meta property="og:url" content="https://photophore.dev/">
   <meta property="og:image" content="https://photophore.dev/assets/social-card.png">
   <meta property="og:image:width" content="1280">
@@ -19,10 +19,11 @@
   <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Photophore: safe local operations">
-  <meta name="twitter:description" content="Self-hosted defense for the networks that run local AI. Exposure truth, agent-swarm signals, MCP drift and a decoy.">
+  <meta name="twitter:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
   <meta name="twitter:image" content="https://photophore.dev/assets/social-card.png">
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/styles/site.css">
+  <link rel="stylesheet" href="/styles/sections.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -38,11 +39,14 @@
     </a>
     <nav class="nav" aria-label="Primary">
       <a href="#sees">What it sees</a>
-      <a href="#swarm">Agents</a>
+      <a href="#deployment">Deployment</a>
+      <a href="#sizing">Hardware</a>
       <a href="#integrations">Integrations</a>
       <a href="#proof">Proof</a>
       <a href="#install">Install</a>
+      <a href="#status">Status</a>
       <a href="https://docs.photophore.dev">Docs</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme">Light</button>
     </nav>
   </div>
 </header>
@@ -66,29 +70,50 @@
     </li>
     
     <li>
-      <a href="#integrations" data-section="integrations">
+      <a href="#deployment" data-section="deployment">
         <span class="rail-num">03</span>
+        <span class="rail-label">Deployment</span>
+      </a>
+    </li>
+    
+    <li>
+      <a href="#sizing" data-section="sizing">
+        <span class="rail-num">04</span>
+        <span class="rail-label">Hardware</span>
+      </a>
+    </li>
+    
+    <li>
+      <a href="#integrations" data-section="integrations">
+        <span class="rail-num">05</span>
         <span class="rail-label">Integrations</span>
       </a>
     </li>
     
     <li>
       <a href="#proof" data-section="proof">
-        <span class="rail-num">04</span>
+        <span class="rail-num">06</span>
         <span class="rail-label">Proof</span>
       </a>
     </li>
     
     <li>
       <a href="#install" data-section="install">
-        <span class="rail-num">05</span>
+        <span class="rail-num">07</span>
         <span class="rail-label">Install</span>
       </a>
     </li>
     
     <li>
+      <a href="#status" data-section="status">
+        <span class="rail-num">08</span>
+        <span class="rail-label">Status</span>
+      </a>
+    </li>
+    
+    <li>
       <a href="#docs" data-section="docs">
-        <span class="rail-num">06</span>
+        <span class="rail-num">09</span>
         <span class="rail-label">Docs</span>
       </a>
     </li>
@@ -115,29 +140,50 @@
     </li>
     
     <li>
-      <a href="#integrations" data-section="integrations">
+      <a href="#deployment" data-section="deployment">
         <span class="index-num">03</span>
+        <span>Deployment</span>
+      </a>
+    </li>
+    
+    <li>
+      <a href="#sizing" data-section="sizing">
+        <span class="index-num">04</span>
+        <span>Hardware</span>
+      </a>
+    </li>
+    
+    <li>
+      <a href="#integrations" data-section="integrations">
+        <span class="index-num">05</span>
         <span>Integrations</span>
       </a>
     </li>
     
     <li>
       <a href="#proof" data-section="proof">
-        <span class="index-num">04</span>
+        <span class="index-num">06</span>
         <span>Proof</span>
       </a>
     </li>
     
     <li>
       <a href="#install" data-section="install">
-        <span class="index-num">05</span>
+        <span class="index-num">07</span>
         <span>Install</span>
       </a>
     </li>
     
     <li>
+      <a href="#status" data-section="status">
+        <span class="index-num">08</span>
+        <span>Status</span>
+      </a>
+    </li>
+    
+    <li>
       <a href="#docs" data-section="docs">
-        <span class="index-num">06</span>
+        <span class="index-num">09</span>
         <span>Docs</span>
       </a>
     </li>
@@ -150,7 +196,8 @@
   <div class="wrap">
     <div class="hero-copy">
       <h1>See what your local network exposes, and what changed.</h1>
-      <p class="lede">Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.</p>
+      <p class="lede">It finds exposed AI services, records decoy touches, and shows what changed since the last scan.</p>
+      <p class="hero-line">Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.</p>
       <div class="install-command">
         <p class="command-caption">From the source checkout</p>
         <div class="command">
@@ -160,7 +207,7 @@
       </div>
       <div class="hero-actions">
         <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
-        <a href="#install">All install paths</a>
+        <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
       </div>
       <p class="hero-license">Free and open source, Apache-2.0. No telemetry.</p>
     </div>
@@ -313,6 +360,230 @@
   </div>
 </section>
 
+    <section id="deployment" class="section" aria-labelledby="deployment-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="deployment-title">Run one hub, feed it from the machines that do the work</h2>
+      <p class="lead">A full stack on one device for a home lab, or the recommended hub on the LAN with nodes and sensors that send one way.</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Deployment models</h3>
+      <table class="ledger-table matrix">
+        <caption class="sr-only">Deployment models</caption>
+        <colgroup>
+          <col style="width: 26%">
+          <col style="width: 48%">
+          <col style="width: 26%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Model</th>
+            <th scope="col">What runs</th>
+            <th scope="col">Best for</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <th scope="row">Full stack on one device</th>
+            <td>Hub, ingest app and host sensor on one box with the Docker standalone compose file or one LXC.</td>
+            <td class="meta">Home lab and first install.</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Hub on the LAN (recommended)</th>
+            <td>A small hub on an LXC, Docker host or the appliance installer. Sensors, code nodes and review nodes feed it one way.</td>
+            <td class="meta">Teams and several machines.</td>
+          </tr>
+          
+        </tbody>
+      </table>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Separation of duties</h3>
+      <table class="ledger-table roles-table">
+        <caption class="sr-only">Separation of duties by role</caption>
+        <colgroup>
+          <col style="width: 20%">
+          <col style="width: 44%">
+          <col style="width: 36%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Role</th>
+            <th scope="col">Runs</th>
+            <th scope="col">Sends to the hub</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <th scope="row">Development team</th>
+            <td>PhrourRepograph code nodes on coding machines</td>
+            <td class="meta">Declared inventory and reach documents. Source code stays local.</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Security team</th>
+            <td>Photophore hub, sensors and ExploitGraph review nodes</td>
+            <td class="meta">Signed sensor events, findings and advisory matches</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Internal SOC</th>
+            <td>Photophore console, cases, MCP profiles and optional local Strix import</td>
+            <td class="meta">Case notes and imported Strix runs</td>
+          </tr>
+          
+        </tbody>
+      </table>
+      <p class="limit">Photophore never needs to be on a code machine. PhrourRepograph and ExploitGraph run where the coding happens.</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Tiers</h3>
+      <table class="ledger-table tiers-table">
+        <caption class="sr-only">Tiers from basic to advanced</caption>
+        <colgroup>
+          <col style="width: 18%">
+          <col style="width: 26%">
+          <col style="width: 56%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Tier</th>
+            <th scope="col">Who</th>
+            <th scope="col">Adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <th scope="row">Basic</th>
+            <td class="meta">Home or small user</td>
+            <td>Hub, ingest app and host sensor. Basic view.</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Intermediate</th>
+            <td class="meta">Small team with coding and security staff</td>
+            <td>ExploitGraph, PhrourRepograph code nodes and alert channels.</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Advanced (SOC)</th>
+            <td class="meta">Internal SOC</td>
+            <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes, cases, MCP profiles, Strix import. Advanced view.</td>
+          </tr>
+          
+        </tbody>
+      </table>
+      <p class="limit">The scanner and honeypot stay in the repository and are optional. Do not install the scanner where you cannot scope probes with a deny list. Do not install the honeypot on a shared, guest or production network.</p>
+    </div>
+    <div class="matrix-block">
+      <h3 class="block-title">Who it is for</h3>
+      <ul class="audience-list">
+        
+        <li>Home labs with local AI</li>
+        
+        <li>Local image and video generation teams</li>
+        
+        <li>Game studios</li>
+        
+        <li>Open-source maintainers</li>
+        
+        <li>Organizations that host applications</li>
+        
+        <li>Teams that handle sensitive data</li>
+        
+        <li>MSPs</li>
+        
+      </ul>
+    </div>
+  </div>
+</section>
+
+    <section id="sizing" class="section" aria-labelledby="sizing-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="sizing-title">Hardware and sizing</h2>
+      <p class="lead">Size the hub by the number of sources that send to it. Storage keeps decisions and novelty, not raw traffic.</p>
+    </div>
+    <p class="sizing-anchor">Measured 2026-12-15: the soak hub on a Debian 13 LXC with 2 cores and a 1 GB limit used 179 MB RAM with 3 sensors on day 1. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.</p>
+    <div class="matrix-block">
+      <table class="ledger-table sizing-table">
+        <caption class="sr-only">Hardware sizing by source count</caption>
+        <colgroup>
+          <col style="width: 22%">
+          <col style="width: 11%">
+          <col style="width: 17%">
+          <col style="width: 11%">
+          <col style="width: 18%">
+          <col style="width: 21%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Deployment</th>
+            <th scope="col">CPU</th>
+            <th scope="col">RAM</th>
+            <th scope="col">Disk</th>
+            <th scope="col">Retention</th>
+            <th scope="col">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <th scope="row">Standalone</th>
+            <td>2 cores</td>
+            <td>1 GB</td>
+            <td>8 GB</td>
+            <td class="meta">180 days, 2 GB cap (planned)</td>
+            <td class="meta">Measured hub 179 MB with 3 sensors on day 1</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Hub, 1 to 10 sources</th>
+            <td>2 cores</td>
+            <td>2 GB (estimate)</td>
+            <td>16 GB</td>
+            <td class="meta">180 days, 2 GB cap (planned)</td>
+            <td class="meta">Soak box used 2 cores and 1 GB with 3 sensors</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Hub, 10 to 50 sources</th>
+            <td>4 cores</td>
+            <td>4 GB (estimate)</td>
+            <td>32 GB</td>
+            <td class="meta">180 days; 90-day rollups</td>
+            <td class="meta">Estimate, not yet load tested</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Hub, 50 to 250 sources</th>
+            <td>8 cores</td>
+            <td>8 GB (estimate)</td>
+            <td>64 GB</td>
+            <td class="meta">180 days; 2 GB database cap</td>
+            <td class="meta">Estimate, not yet load tested</td>
+          </tr>
+          
+          <tr>
+            <th scope="row">Hub, 250 sources and up</th>
+            <td>16 cores</td>
+            <td>16 GB or more (estimate)</td>
+            <td>128 GB or more</td>
+            <td class="meta">180 days</td>
+            <td class="meta">Estimate. Run one hub per site</td>
+          </tr>
+          
+        </tbody>
+      </table>
+    </div>
+    <p class="limit">A load test is planned to replace the estimated rows with measured CPU, RAM and ingest rates. <a href="https://docs.photophore.dev/HARDWARE/">Read the full sizing page</a>.</p>
+  </div>
+</section>
+
     <section id="integrations" class="section" aria-labelledby="integrations-title">
   <div class="wrap">
     <div class="section-head">
@@ -405,13 +676,18 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="proof-title">Measured, not promised</h2>
-      <p class="lead">Numbers come from this repository and the runs recorded there.</p>
+      <p class="lead">Numbers come from this repository and the runs recorded there. Every other number is marked as an estimate.</p>
     </div>
     <div class="stats">
       
       <div class="stat">
+        <p class="value">179 MB</p>
+        <p class="label">soak hub RAM, 3 sensors, day 1</p>
+      </div>
+      
+      <div class="stat">
         <p class="value">41 MB</p>
-        <p class="label">hub idle memory</p>
+        <p class="label">hub idle memory, 512 MB LXC</p>
       </div>
       
       <div class="stat">
@@ -420,20 +696,15 @@
       </div>
       
       <div class="stat">
-        <p class="value">1122</p>
+        <p class="value">1452</p>
         <p class="label">tests in the suite</p>
-      </div>
-      
-      <div class="stat">
-        <p class="value">none</p>
-        <p class="label">telemetry</p>
       </div>
       
     </div>
     <div class="proof-body">
-      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. Disk is a 4 GB target, not a measurement.</p>
-      <p class="proof-note">The full suite collects <strong>1122 tests</strong> (2026-12-14). Breaking the scope deny list or the event signature check makes tests fail.</p>
-      <p class="license-note"><strong>Free and open source, Apache-2.0.</strong> The code is in this repository, with no paid tier and no telemetry.</p>
+      <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> It starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page.</p>
+      <p class="proof-note">The full suite collects <strong>1452 tests</strong> (2026-12-15). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="license-note"><strong>Free and open source, Apache-2.0.</strong> No paid tier, no telemetry, no hosted control plane.</p>
     </div>
   </div>
 </section>
@@ -444,8 +715,9 @@
       <h2 id="install-title">Install on hardware you own</h2>
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
-    <p class="status"><strong>Pre-release.</strong> The Proxmox VE helper script is planned for beta testers this month. It is not available yet. Debian, Docker Compose and the manual path work today.</p>
+    <p class="status"><strong>v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
     <p class="install-license">Free and open source, Apache-2.0. Self-hosted, with no hosted service and no vendor account.</p>
+    <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
       
       <li class="option-card">
@@ -457,19 +729,58 @@
       
       <li class="option-card">
         <h3>Manual</h3>
-        <p>Install and run the hub in about 15 minutes.</p>
+        <p>Install and run the hub in about 15 minutes. This is the recommended path.</p>
         <pre class="option-command"></pre>
         <a class="option-link" href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
       </li>
       
       <li class="option-card">
         <h3>Debian and Raspberry Pi 5</h3>
-        <p>A user install with scripts/install.sh, or the appliance path in the deployment plan.</p>
+        <p>A user install with scripts/install.sh, or the appliance path in the install plan.</p>
         <pre class="option-command"></pre>
-        <a class="option-link" href="https://docs.photophore.dev/DEPLOYMENT/">Read the deployment plan</a>
+        <a class="option-link" href="https://docs.photophore.dev/DEPLOYMENT/">Read the install paths</a>
       </li>
       
     </ul>
+    <p class="limit"><strong>Install with an AI agent is secondary.</strong> An agent must not handle secrets, the setup token, env files or keys. Run the manual path and type the secret steps yourself.</p>
+  </div>
+</section>
+
+    <section id="status" class="section" aria-labelledby="status-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="status-title">Current phase</h2>
+      <p class="lead">Released work, work in review, work in progress and planned work are listed separately. Nothing is called production yet.</p>
+    </div>
+    <dl class="status-board">
+      
+      <div class="status-row">
+        <dt>Released</dt>
+        <dd>v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image.</dd>
+      </div>
+      
+      <div class="status-row">
+        <dt>Running</dt>
+        <dd>A 7-day soak test that started 2026-12-15.</dd>
+      </div>
+      
+      <div class="status-row">
+        <dt>In review</dt>
+        <dd>Phase A (live feed, cases, MCP profiles, 11 alert channels), web exposure checks, local Strix import, fleet code nodes. None of these is released yet.</dd>
+      </div>
+      
+      <div class="status-row">
+        <dt>In progress</dt>
+        <dd>Learning mode: a 14-day learning period before production alerts.</dd>
+      </div>
+      
+      <div class="status-row">
+        <dt>Planned</dt>
+        <dd>Optional local encryption, passkeys and scoped API tokens.</dd>
+      </div>
+      
+    </dl>
+    <p class="limit">See the <a href="https://docs.photophore.dev/ROADMAP/">roadmap</a> for phases, targets and exit criteria.</p>
   </div>
 </section>
 
@@ -477,7 +788,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="docs-title">Read the detail</h2>
-      <p class="lead">The documentation covers the platform, the sensors and the integration contracts. It is free to read and open to changes.</p>
+      <p class="lead">The documentation covers deployment models, sizing, sensors, cases, alert channels and the integration contracts. It is free to read and open to changes.</p>
     </div>
     <div class="docs-grid">
       
@@ -487,23 +798,23 @@
       </div>
       
       <div class="doc">
-        <a href="https://docs.photophore.dev/PLATFORM/">Platform</a>
-        <p>Architecture, trust boundaries and sensor rules.</p>
+        <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
+        <p>One device or hub on the LAN, separation of duties and tiers.</p>
       </div>
       
       <div class="doc">
-        <a href="https://docs.photophore.dev/AGENT-SWARM/">Agent and swarm defense</a>
-        <p>The four patterns that change with agents, and what Photophore cannot see.</p>
+        <a href="https://docs.photophore.dev/HARDWARE/">Hardware and sizing</a>
+        <p>Measured anchors, sizing by source count and retention.</p>
+      </div>
+      
+      <div class="doc">
+        <a href="https://docs.photophore.dev/FLEET/">Fleet</a>
+        <p>Join tokens, code nodes and the Fleet page.</p>
       </div>
       
       <div class="doc">
         <a href="https://docs.photophore.dev/integrations/">Integrations</a>
-        <p>The file contracts for Repograph and ExploitGraph.</p>
-      </div>
-      
-      <div class="doc">
-        <a href="https://docs.photophore.dev/SECURITY/">Security policy</a>
-        <p>How to report a vulnerability.</p>
+        <p>The file contracts for Repograph, ExploitGraph and Strix.</p>
       </div>
       
       <div class="doc">
@@ -522,12 +833,15 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <span class="wordmark">Photophore</span>
-        <p>Safe local operations. Self-hosted defense for the networks that run local AI.</p>
+        <p>Safe local operations. Local hub for networks that run local AI.</p>
         <p class="footer-license">Free and open source, Apache-2.0. No telemetry.</p>
       </div>
       <nav class="footer-links" aria-label="Footer">
         <a href="https://docs.photophore.dev">Docs</a>
         <a href="https://docs.photophore.dev/QUICKSTART/">Quickstart</a>
+        <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
+        <a href="https://docs.photophore.dev/HARDWARE/">Hardware and sizing</a>
+        <a href="https://docs.photophore.dev/ROADMAP/">Roadmap</a>
         <a href="https://docs.photophore.dev/SECURITY/">Security</a>
         <a href="mailto:contact@phrourios.com">contact@phrourios.com</a>
       </nav>

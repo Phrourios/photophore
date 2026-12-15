@@ -1,0 +1,41 @@
+{
+  "check": "nginx-default",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>Welcome to nginx!</h1></html>",
+        "headers": {
+          "server": "nginx/1.24.0"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "nginx",
+      "version": "1.24.0"
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>Welcome to nginx!</h1></html>",
+        "headers": {
+          "server": "nginx"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

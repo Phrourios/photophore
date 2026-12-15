@@ -1,0 +1,41 @@
+{
+  "check": "apache-default",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>Apache2 Debian Default Page: It works</h1></html>",
+        "headers": {
+          "server": "Apache/2.4.62 (Debian)"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "Apache httpd",
+      "version": "2.4.62"
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><h1>Apache2 Debian Default Page: It works</h1></html>",
+        "headers": {
+          "server": "Apache"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

@@ -30,6 +30,9 @@
   <symbol id="i-events" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 12h4l3-8 4 16 3-8h4"></path>
   </symbol>
+  <symbol id="i-cases" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"></path>
+  </symbol>
   <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
   </symbol>
@@ -74,6 +77,9 @@
   <symbol id="i-ledger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"></path>
   </symbol>
+  <symbol id="i-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12h4l2-5 4 10 2-5h6"></path>
+  </symbol>
 </svg>
 
 {% if signed_in %}
@@ -96,9 +102,17 @@
         <span>Overview</span>
       </a>
       {% if auth.is_admin %}
+      <a href="/live"{% if path.startswith('/live') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-live"></use></svg>
+        <span>Live</span>
+      </a>
       <a href="/findings"{% if path.startswith('/findings') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
         <span>Findings</span>
+      </a>
+      <a href="/cases"{% if path.startswith('/cases') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-cases"></use></svg>
+        <span>Cases</span>
       </a>
       {% set nav_unread = unread_alerts(auth.conn) %}
       <a href="/alerts"{% if path.startswith('/alerts') %} class="active" aria-current="page"{% endif %}>
@@ -128,6 +142,10 @@
       <a href="/audit"{% if path.startswith('/audit') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
         <span>Audit log</span>
+      </a>
+      <a href="/security"{% if path.startswith('/security') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
+        <span>Security</span>
       </a>
       {% endif %}
     </div>
@@ -190,6 +208,13 @@
 </aside>
 
 <div class="workspace">
+{% if auth.is_admin %}
+{% set ls = learning_state(auth.conn) %}
+{% if ls and ls.mode == 'learning' %}
+{% include "_learning_banner.html" %}
+{% endif %}
+{% include "_pulse.html" %}
+{% endif %}
 <main id="main">
 {% else %}
 <main id="main" class="auth-main">
@@ -206,6 +231,9 @@
 {% block content %}{% endblock %}
 {% if signed_in %}
 </main>
+{% if auth.is_admin %}
+<script src="/static/js/live.js" defer></script>
+{% endif %}
 <footer class="app-footer">
   Your data stays on this instance. Every hub outbound call is listed in the
   <a href="/ledger">ledger</a>.

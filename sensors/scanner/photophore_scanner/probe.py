@@ -28,12 +28,12 @@ _OPENER_HTTPS = urllib.request.build_opener(urllib.request.ProxyHandler({}), _No
                                             urllib.request.HTTPSHandler(context=_INSECURE))
 
 
-def _read_capped(resp, deadline: float) -> bytes:
-    """Read up to MAX_BODY, but stop at the deadline: a host that sends one
+def _read_capped(resp, deadline: float, max_body: int = MAX_BODY) -> bytes:
+    """Read up to max_body, but stop at the deadline: a host that sends one
     byte every few seconds cannot stall the scan."""
     chunks, total = [], 0
-    while total < MAX_BODY and time.monotonic() < deadline:
-        chunk = resp.read1(min(8192, MAX_BODY - total)) if hasattr(resp, "read1") else resp.read(MAX_BODY - total)
+    while total < max_body and time.monotonic() < deadline:
+        chunk = resp.read1(min(8192, max_body - total)) if hasattr(resp, "read1") else resp.read(max_body - total)
         if not chunk:
             break
         chunks.append(chunk)
@@ -62,28 +62,41 @@ class Prober:
         self.requests = 0
         self._opener = opener  # tests pass a fake: callable(url, timeout) -> Response|None
 
-    def get(self, scheme: str, ip: str, port: int, path: str):
-        """Return a Response, or None when nothing answered over HTTP."""
+    def get(self, scheme: str, ip: str, port: int, path: str,
+            headers: dict | None = None, method: str = "GET",
+            max_bytes: int | None = None):
+        """Return a Response, or None when nothing answered over HTTP.
+
+        `headers` adds request headers such as Origin or Range. `max_bytes`
+        caps the body read. GET is the default and the only method the
+        scanner's checks need.
+        """
         if not self.scope.may_probe(ip, port):
             return None
         url = f"{scheme}://{ip}:{port}{path}"
         self.requests += 1
         if self._opener is not None:
             return self._opener(url, self.timeout)
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        request_headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+        request_headers.update(headers or {})
+        req = urllib.request.Request(url, headers=request_headers, method=method)
         opener = _OPENER_HTTPS if scheme == "https" else _OPENER_HTTP
         deadline = time.monotonic() + self.timeout * 2
+        cap = MAX_BODY if max_bytes is None else max(1, min(int(max_bytes), MAX_BODY))
         try:
             with opener.open(req, timeout=self.timeout) as r:
-                try:
-                    body = _read_capped(r, deadline)
-                except Exception:
-                    body = b""  # a stream that never closes still answers with status and headers
+                if method == "HEAD":
+                    body = b""
+                else:
+                    try:
+                        body = _read_capped(r, deadline, cap)
+                    except Exception:
+                        body = b""  # a stream that never closes still answers with status and headers
                 return Response(r.status, body, r.headers.get("content-type", ""),
                                 {k.lower(): v for k, v in r.headers.items()})
         except urllib.error.HTTPError as e:
             try:
-                body = _read_capped(e, deadline)
+                body = b"" if method == "HEAD" else _read_capped(e, deadline, cap)
             except Exception:
                 body = b""
             return Response(e.code, body, e.headers.get("content-type", "") if e.headers else "",

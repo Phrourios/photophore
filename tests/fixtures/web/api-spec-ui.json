@@ -1,0 +1,41 @@
+{
+  "check": "api-spec-ui",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/swagger-ui/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>Swagger UI</title><div id=\"swagger-ui\"></div></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "api-spec",
+          "severity": "low",
+          "path": "/swagger-ui/"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/swagger-ui/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><body>Not Found</body></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

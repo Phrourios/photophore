@@ -274,3 +274,17 @@ def test_outbox_push_signs_with_the_sdk(tmp_path):
     assert seen["url"] == "http://127.0.0.1:8421/ingest/v1/events"
     assert seen["headers"]["X-Photophore-Sensor"] == "unifi-1"
     assert outbox.size() == 0
+
+
+def test_collect_sends_port_forwards_from_the_export(tmp_path):
+    from photophore_unifi.__main__ import collect
+
+    make_config(tmp_path)
+    path = tmp_path / "unifi.toml"
+    path.write_text(path.read_text(encoding="utf-8")
+                    + f'\n[exports]\nport_forwards_file = "{FIXTURES / "portforward.json"}"\n', encoding="utf-8")
+    cfg = cfgmod.load(path)
+    outbox = Outbox(cfg.state_dir)
+    assert collect(cfg, outbox, api=FakeAPI())["kinds"]["net.portforward"] == 2
+    # Unchanged forwards are not sent again until the daily refresh.
+    assert "net.portforward" not in collect(cfg, outbox, api=FakeAPI())["kinds"]

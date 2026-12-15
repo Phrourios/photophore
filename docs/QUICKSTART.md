@@ -149,11 +149,32 @@ python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scop
 python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
 ```
 
-The first run is the baseline. It scans, checks AI services and pushes
-signed events to the ingest app. Later runs raise drift events.
+The first run is the scanner's own baseline. It scans, checks AI services
+and pushes signed events to the ingest app. Later runs raise drift events.
 
 Use the install steps in `sensors/scanner/README.md` to run the scanner as
 a systemd timer and as a non-root user with `CAP_NET_RAW`.
+
+## Learning period (14 days by default)
+
+The hub starts in learning mode. Every event and finding is stored and shown,
+but only never-normal events alert: internet exposure, exposed secrets or
+`.env` or `.git` files, an AI endpoint or MCP server without auth on the LAN,
+a honeypot hit, a validated proof, a sensor key failure or tamper, and a
+broken audit chain. Other alerts stay in the inbox as `learning only`.
+
+While learning, every admin page shows the learning banner. Open
+`/learning` for the status, the review table and the settings. Near or at the
+end of the period you can extend it, end it early, or review the baseline.
+Review the counts per class and each high and medium finding, choose accept as
+normal, keep as a finding, or fix later for each row, then press
+`Start production`. The site stays in learning until you do.
+
+In production, a change from the baseline alerts: a new host, a new port or
+service, a new listener, a version change, a new finding, a learned finding
+whose severity changes, or any never-normal event. The full rules, the
+never-normal table and the re-learn steps are in
+[LEARNING.md](LEARNING.md).
 
 ## Prove it works (1 minute)
 
@@ -197,7 +218,29 @@ it to loopback, add auth, or put it behind a private overlay.
 ## Next steps
 
 - Add the honeypot sensor (`sensors/honeypot/README.md`) on an address
-  nothing should talk to. Any session is worth a look.
+  nothing should talk to. Any session is worth a look. Read
+  [Deployment models](DEPLOYMENT-MODELS.md#who-should-not-install-the-scanner-or-the-honeypot)
+  before you install it.
 - Plant one decoy key in an old `.env` file and point its base URL at the
   honeypot. A request with that key raises a high event.
 - Back up `data/`. It holds accounts, keys and drop ciphertext.
+- Check the [sizing ladder](HARDWARE.md) before you add more sources.
+
+## Install with an AI agent (secondary)
+
+This section is for operators who want an agent to drive the install. The
+manual path above is the recommended path. Run the commands yourself and
+keep the secrets in your own hands.
+
+!!! warning "An agent must not handle secrets"
+    Do not give an AI agent the setup token, sensor keys, `env` files,
+    `.env` values, alert channel secrets or private keys. An agent must not
+    read the setup token from the hub log, write `/etc/photophore/*`, or
+    paste a key into a file or chat. If an agent needs a command run, you
+    type the secret step.
+
+What an agent may do safely: clone the repository, create the virtual
+environment, run `pip install --require-hashes -r requirements.lock.txt`,
+start the hub on loopback, and run `scripts/smoke.py` against a temporary
+`PHOTOPHORE_DATA` directory. It must stop before account creation and
+sensor registration. You do those steps in the browser and at the terminal.

@@ -4,6 +4,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 
 from .. import config, db as dbmod
 from .. import audit as audit_mod
+from .. import mfa
 from .. import platform_store as store
 from .. import findings as findings_mod
 from ..auth import (Auth, authenticate, change_password, check_csrf, clear_login_failures,
@@ -109,8 +110,56 @@ def login_post(request: Request, username: str = Form(...), password: str = Form
                          None, ip)
         return TEMPLATES.TemplateResponse(request, "login.html", {"error": "Wrong username or password.", "username": username})
     clear_login_failures(auth.conn, username, ip)
+    if mfa.has_confirmed_totp(auth.conn, user["id"]):
+        challenge = mfa.create_challenge(auth.conn, user["id"], ip)
+        return TEMPLATES.TemplateResponse(
+            request, "login_2fa.html", {"challenge": challenge, "username": username}
+        )
     token = create_session(auth.conn, user["id"], request.headers.get("user-agent", ""))
     audit_mod.record(auth.conn, username, "login.success", username, None, ip)
+    resp = RedirectResponse("/dashboard", status_code=303)
+    set_session_cookie(resp, request, token)
+    return resp
+
+
+@router.post("/login/2fa", response_class=HTMLResponse)
+def login_2fa_post(request: Request, challenge: str = Form(""), code: str = Form("")):
+    auth = Auth(request)
+    ip = client_ip(request)
+    row = mfa.read_challenge(auth.conn, challenge)
+    if row is None:
+        return TEMPLATES.TemplateResponse(
+            request, "login.html",
+            {"error": "Sign-in expired. Enter your username and password again."},
+        )
+    username = row["username"]
+    if login_locked(auth.conn, username, ip):
+        audit_mod.record(auth.conn, username, "login.locked", username, None, ip)
+        minutes = config.LOGIN_WINDOW_MINUTES
+        return TEMPLATES.TemplateResponse(
+            request, "login_2fa.html",
+            {"challenge": challenge, "username": username,
+             "error": f"Too many failed sign-in attempts. Try again in {minutes} minutes, or ask an admin to unlock the account."},
+        )
+    ok = mfa.verify_login(auth.conn, row["user_id"], code)
+    method = "totp"
+    if not ok and mfa.use_recovery_code(auth.conn, row["user_id"], code):
+        ok = True
+        method = "recovery"
+    if not ok:
+        record_login_failure(auth.conn, username, ip)
+        audit_mod.record(auth.conn, username, "auth.2fa_failed", username, None, ip)
+        return TEMPLATES.TemplateResponse(
+            request, "login_2fa.html",
+            {"challenge": challenge, "username": username,
+             "error": "Wrong code. Enter the six-digit code or one recovery code."},
+        )
+    mfa.delete_challenge(auth.conn, challenge)
+    clear_login_failures(auth.conn, username, ip)
+    token = create_session(auth.conn, row["user_id"], request.headers.get("user-agent", ""))
+    audit_mod.record(auth.conn, username, "login.success", username, {"method": method}, ip)
+    if method == "recovery":
+        audit_mod.record(auth.conn, username, "auth.recovery_used", username, None, ip)
     resp = RedirectResponse("/dashboard", status_code=303)
     set_session_cookie(resp, request, token)
     return resp
@@ -204,8 +253,11 @@ def dashboard(request: Request):
         overview = store.overview(conn)
         findings_mod.derive(conn)
         findings = findings_mod.list_findings(conn, state=findings_mod.STATE_OPEN)
-        for f in findings:
-            finding_sev[f["severity"]] = finding_sev.get(f["severity"], 0) + 1
+        for row in conn.execute(
+            "SELECT severity, COUNT(*) AS n FROM findings WHERE state=? GROUP BY severity",
+            (findings_mod.STATE_OPEN,),
+        ):
+            finding_sev[row["severity"]] = row["n"]
         truths = _truths(conn)
     return TEMPLATES.TemplateResponse(
         request,

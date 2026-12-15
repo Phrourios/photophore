@@ -10,7 +10,7 @@ SOURCE = Path(__file__).resolve().parent.parent / "app" / "integrations"
 def test_neither_integration_imports_the_other():
     assert "import exploitgraph" not in (SOURCE / "repograph.py").read_text()
     assert "import repograph" not in (SOURCE / "exploitgraph.py").read_text()
-    assert set(integrations.REGISTRY) == {"repograph", "exploitgraph"}
+    assert set(integrations.REGISTRY) == {"repograph", "exploitgraph", "strix"}
 
 
 def test_each_integration_has_its_own_environment_prefix():

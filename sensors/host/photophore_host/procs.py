@@ -71,15 +71,40 @@ def looks_like_ai(argv: tuple[str, ...]) -> str | None:
     return None
 
 
+PATH_SUFFIXES = ("_FILE", "_PATH", "_DIR", "_DIRECTORY")
+
+
+def _is_path_reference(name: str, value: bytes) -> bool:
+    """A variable that points at a file holds no secret itself.
+
+    True when the name ends in _FILE, _PATH, _DIR or _DIRECTORY (systemd's
+    CREDENTIALS_DIRECTORY, TLS_KEY_FILE), or when the value is an absolute path
+    that exists on this host (PHOTOPHORE_TLS_KEY=/var/lib/...). The existence
+    check keeps a base64 secret that starts with "/" in the list.
+    """
+    if name.upper().endswith(PATH_SUFFIXES):
+        return True
+    if not value.startswith(b"/") or len(value) > 4096 or b"\n" in value:
+        return False
+    try:
+        return Path(value.decode("utf-8", "strict")).exists()
+    except (UnicodeDecodeError, OSError, ValueError):
+        return False
+
+
 def secret_names(environ: bytes) -> list[str]:
     """Return only the variable names that look secret. Values are dropped."""
     names = []
     for item in environ.split(b"\0"):
         if not item or b"=" not in item:
             continue
-        name = item.split(b"=", 1)[0].decode("utf-8", "replace")
-        if any(marker in name.upper() for marker in SECRET_MARKERS):
-            names.append(name[:128])
+        raw_name, value = item.split(b"=", 1)
+        name = raw_name.decode("utf-8", "replace")
+        if not any(marker in name.upper() for marker in SECRET_MARKERS):
+            continue
+        if _is_path_reference(name, value):
+            continue
+        names.append(name[:128])
     return sorted(set(names))
 
 

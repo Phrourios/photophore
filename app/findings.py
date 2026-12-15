@@ -12,7 +12,7 @@ import hashlib
 import json
 import sqlite3
 
-from . import alerts
+from . import alerts, learning, outbox
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -21,6 +21,54 @@ STATE_SUPPRESSED = "suppressed"
 STATES = (STATE_OPEN, STATE_RESOLVED, STATE_SUPPRESSED)
 SEVERITIES = store.SEVERITIES
 RANK = {sev: i for i, sev in enumerate(SEVERITIES)}
+# Two dimensions beside severity (critique 3.5, 2026-12-15). Both are
+# derived from the finding kind in code, so no schema column is needed.
+# Confidence: how sure the hub is that the condition is real.
+# Coverage: how the condition was checked (direct probe or state read,
+# derived from a baseline or mapping, or reported by an external tool the
+# hub does not re-check).
+CONFIDENCE = ("possible", "likely", "confirmed")
+CONFIDENCE_RANK = {c: i for i, c in enumerate(CONFIDENCE)}
+COVERAGE = ("direct", "derived", "unverified")
+_CONFIDENCE_BY_KIND = {
+    "ai.exposure": "confirmed",
+    "web.exposure": "confirmed",
+    "host.exposure": "confirmed",
+    "pot.hit": "confirmed",
+    "vuln.validated": "confirmed",
+    "hub.tls": "confirmed",
+    "hv.posture": "confirmed",
+    "scan.diff": "likely",
+    "vuln.match": "likely",
+    "ext": "likely",
+}
+_COVERAGE_BY_KIND = {
+    "ai.exposure": "direct",
+    "web.exposure": "direct",
+    "host.exposure": "direct",
+    "pot.hit": "direct",
+    "vuln.validated": "direct",
+    "hub.tls": "direct",
+    "hv.posture": "direct",
+    "scan.diff": "derived",
+    "vuln.match": "derived",
+    "ext": "unverified",
+}
+
+
+def confidence_for(kind: str) -> str:
+    """Confidence for a finding kind; possible when the kind is unknown."""
+    return _CONFIDENCE_BY_KIND.get(kind, "possible")
+
+
+def coverage_for(kind: str) -> str:
+    """Coverage for a finding kind; unverified when the kind is unknown."""
+    return _COVERAGE_BY_KIND.get(kind, "unverified")
+
+
+def dimensions(kind: str) -> dict:
+    """The confidence and coverage that sit beside a finding's severity."""
+    return {"confidence": confidence_for(kind), "coverage": coverage_for(kind)}
 MAX_EVIDENCE = 20
 MAX_TITLE = 200
 
@@ -37,7 +85,41 @@ FIXES = {
     ("scan.diff", "mcp-tools-empty"): "Review the server; an empty list can mean a broken or hostile server.",
     ("scan.diff", "model-digest-changed"): "Re-download the model from a source you trust and compare the digest. A tag can be moved.",
     ("vuln.match", "vuln"): "Update the package to a version the advisory does not list, then restart the service.",
+    ("vuln.validated", "validated"): "Review the Strix proof and fix the reported issue, then run the test again.",
     ("pot.hit", "pot-hit"): "Keep the decoy on its own network and review the captured request. Do not follow any address in it.",
+    ("web.exposure", "git-exposed"): "Block /.git at the web server and remove the Git directory from the served root.",
+    ("web.exposure", "env-exposed"): "Block dotfiles at the web server and keep .env outside the served root.",
+    ("web.exposure", "backup-exposed"): "Remove backup and dump files from the web root and block their extensions.",
+    ("web.exposure", "directory-listing"): "Disable directory listing (autoindex off) in the web server.",
+    ("web.exposure", "admin-no-auth"): "Require authentication on the admin interface and restrict it to localhost.",
+    ("web.exposure", "api-spec"): "Restrict the API specification to trusted networks if clients do not need it.",
+    ("web.exposure", "actuator-exposed"): "Expose only /actuator/health or require authentication on actuator endpoints.",
+    ("web.exposure", "django-debug"): "Set DEBUG = False and review error pages for leaked settings.",
+    ("web.exposure", "phpinfo-exposed"): "Remove the phpinfo page from the web root.",
+    ("web.exposure", "werkzeug-debugger"): "Turn off the Werkzeug debugger and run the app behind a production server.",
+    ("web.exposure", "cors-credentials"): "Replace the reflected origin with an explicit allowlist and disable credentialed cross-origin requests.",
+    ("web.exposure", "missing-hsts"): "Send Strict-Transport-Security on HTTPS responses with a 6-month max-age.",
+    ("web.exposure", "missing-frame-csp"): "Send X-Frame-Options and a Content-Security-Policy with frame-ancestors on the login page.",
+    ("web.exposure", "tls-expired"): "Replace the expired certificate with a valid one.",
+    ("web.exposure", "tls-self-signed"): "Use a certificate from a trusted CA for clients that verify certificates.",
+    ("hub.tls", "hub-cert-expiring"): "Reissue the hub certificate with scripts/photophore_ca.py before it expires, then restart the services.",
+    ("hub.tls", "hub-cert-expired"): "Reissue the hub certificate now with scripts/photophore_ca.py, then restart the services.",
+    ("hub.tls", "ingest-ca-missing"): "Restore ca.crt.pem beside the hub certificate from the CA directory, and copy it to every sensor.",
+    ("hub.tls", "ca-expiring"): "Reissue the local CA and server certificates with scripts/photophore_ca.py before the CA expires.",
+    ("hub.tls", "ca-expired"): "Reissue the local CA and server certificates now, then copy the new CA to every sensor.",
+    ("hv.posture", "nic-firewall-off"): "Set firewall=1 on the guest NIC, or move the guest to an internal-only bridge.",
+    ("hv.posture", "firewall-disabled"): "Enable the datacenter or node firewall in its options.",
+    ("hv.posture", "guest-on-management-bridge"): "Move the guest off the management bridge, or isolate its traffic in a separate zone.",
+    ("hv.posture", "pending-security-updates"): "Install the pending security updates on the node and restart the services that need it.",
+    ("hv.posture", "node-cert-expiring"): "Renew the node certificate before it expires.",
+    ("hv.posture", "token-no-expiry"): "Set an expiry date on the API token, or replace it with a short-lived token.",
+    ("hv.posture", "token-privsep-off"): "Enable privilege separation on the API token and remove its extra ACLs.",
+    ("hv.posture", "user-no-tfa"): "Enable two-factor authentication for the account.",
+    ("hv.posture", "privileged-container"): "Set security.privileged=false on the container, or move it to its own host.",
+    ("hv.posture", "backup-stale"): "Run a backup for the guest and check the backup job schedule.",
+    ("hv.posture", "verify-failed"): "Read the failed verify job output and run the verification again.",
+    ("hv.posture", "prune-failed"): "Read the failed prune job output and run the prune again.",
+    ("hv.posture", "gc-failed"): "Read the failed garbage collection output and run it again.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -59,6 +141,8 @@ def fix_for(kind: str, code: str, service: str = "") -> str:
         return SERVICE_FIXES[service]
     if kind == "vuln.match":
         return FIXES[("vuln.match", "vuln")]
+    if kind == "vuln.validated":
+        return FIXES[("vuln.validated", "validated")]
     return FIXES.get((kind, code), GENERIC_FIX)
 
 
@@ -82,9 +166,22 @@ def _evidence(raw: str) -> list:
     return value if isinstance(value, list) else []
 
 
-def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True) -> None:
+def _emit(conn, row, action: str, state: str, ts: str) -> bool:
+    finding_pk = int(row["id"])
+    dims = dimensions(str(row["kind"]))
+    outbox.write(conn, "finding", f"finding:{finding_pk}", {
+        "finding_id": finding_pk, "action": action, "kind": row["kind"],
+        "severity": row["severity"], "target": row["target"], "title": row["title"],
+        "state": state, "ts": ts, **dims,
+    }, ts=ts)
+    return True
+
+
+def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True,
+            emit=True, exposure="") -> bool:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+    wrote = False
     if row is None:
         try:
             cur = conn.execute(
@@ -93,12 +190,18 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
                 (key, kind, severity, target, title, fix, json.dumps([event_pk]),
                  STATE_OPEN, ts, ts),
             )
+            finding_pk = int(cur.lastrowid or 0)
+            learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
+            if emit:
+                wrote = _emit(conn, {"id": finding_pk, "kind": kind, "severity": severity,
+                                     "target": target, "title": title}, "opened", STATE_OPEN, ts)
             if notify:
                 alerts.record(conn, {
-                    "id": cur.lastrowid, "kind": kind, "target": target,
+                    "id": finding_pk, "kind": kind, "target": target,
+                    "code": code, "exposure": exposure,
                     "title": title, "severity": severity,
                 })
-            return
+            return wrote
         except sqlite3.IntegrityError:
             # Another page load inserted the same key between SELECT and INSERT.
             row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
@@ -119,14 +222,23 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
         "last_seen=? WHERE key=?",
         (severity, title, fix, json.dumps(ids), state, last_seen, key),
     )
+    learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
+    if emit:
+        action = "reopened" if row["state"] == STATE_RESOLVED and state == STATE_OPEN else "updated"
+        updated = dict(row)
+        updated.update(severity=severity, title=title)
+        wrote = _emit(conn, updated, action, state, ts)
     if notify and row["state"] == STATE_RESOLVED and state == STATE_OPEN:
         alerts.record(conn, {
             "id": row["id"], "kind": kind, "target": target,
+            "code": code, "exposure": exposure,
             "title": title, "severity": severity,
         })
+    return wrote
 
 
-def _resolve_rows(conn, rows, event_pk, ts) -> None:
+def _resolve_rows(conn, rows, event_pk, ts, emit=True) -> bool:
+    wrote = False
     for row in rows:
         if row["state"] != STATE_OPEN:
             continue
@@ -137,20 +249,23 @@ def _resolve_rows(conn, rows, event_pk, ts) -> None:
             "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=? WHERE id=?",
             (STATE_RESOLVED, json.dumps(ids[-MAX_EVIDENCE:]), max(row["last_seen"], ts), row["id"]),
         )
+        if emit:
+            wrote = _emit(conn, row, "resolved", STATE_RESOLVED, ts) or wrote
+    return wrote
 
 
-def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff")) -> None:
+def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"),
+             emit=True) -> bool:
     keys = [key_for(kind, target, code) for kind in kinds]
     marks = ",".join("?" * len(keys))
     rows = conn.execute(f"SELECT * FROM findings WHERE key IN ({marks})", keys).fetchall()
-    _resolve_rows(conn, rows, event_pk, ts)
+    return _resolve_rows(conn, rows, event_pk, ts, emit=emit)
 
 
 def _decoy_hosts(conn) -> set:
     """Addresses of our own honeypot sensors. An advisory on a decoy is by
     design, so it must not rank as a real vulnerability."""
     import ipaddress
-    from urllib.parse import urlsplit
 
     hosts = set()
     for row in conn.execute(
@@ -181,6 +296,28 @@ def _is_decoy(hosts: set, target: str) -> bool:
     return any(addr in net for net in hosts if net.version == addr.version)
 
 
+def _asset_host(value: str) -> str:
+    """The host part of a finding target, so a URL and an address match one asset."""
+    from urllib.parse import urlsplit
+
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if "://" in text:
+        try:
+            return (urlsplit(text).hostname or "").lower()
+        except ValueError:
+            return ""
+    if text.startswith("["):
+        end = text.find("]")
+        return text[1:end].lower() if end > 0 else ""
+    if text.count(":") == 1:
+        host, _, port = text.partition(":")
+        if port.isdigit():
+            return host.lower()
+    return text.lower()
+
+
 def _severity(value: str) -> str:
     return value if value in SEVERITIES else "info"
 
@@ -190,7 +327,16 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 1
+RULES_VERSION = 4  # 4: hv.posture (2026-12-15)
+# Event kinds derive() folds into findings. The MCP pending_events count
+# reads this same tuple so it cannot drift from the query.
+DERIVE_EVENT_KINDS = (
+    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
+    "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls", "hv.posture",
+)
+# Kinds that rank above another kind at the same severity. A validated
+# external proof outranks a version-only match on the same asset.
+KIND_RANK = {"vuln.validated": 1}
 
 
 def _watermark(conn) -> int:
@@ -228,12 +374,20 @@ def _set_watermark(conn, event_id: int) -> None:
     )
 
 
-def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -> dict:
+def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
+           emit: bool = True) -> dict:
     """Upsert findings from the events not seen yet. Returns counts by state.
 
     The watermark keeps the work small on a long-lived instance: each event is
     folded in once, and the page load stays flat as the log grows. When the
     derivation rules changed, this refuses to run until an admin rebuilds."""
+    from . import certcheck
+
+    certcheck.check(conn)
+    # Settle the learning state before any upsert writes an alert. An
+    # upgraded hub must start in production before the first batch is
+    # classified, not after it.
+    learning.state(conn)
     if _stored_rules(conn) is None:
         _set_rules(conn)
     elif rules_stale(conn) and not force:
@@ -243,14 +397,15 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
         counts["stale"] = True
         return counts
     last = _watermark(conn)
+    kinds = ",".join("?" * len(DERIVE_EVENT_KINDS))
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear') "
-        "ORDER BY id",
-        (store.SITE_ID, last),
+        f"WHERE site_id=? AND id>? AND kind IN ({kinds}) ORDER BY id",
+        (store.SITE_ID, last, *DERIVE_EVENT_KINDS),
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
     decoys = _decoy_hosts(conn)
+    wrote_outbox = False
     for row in rows:
         data = _data(row)
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
@@ -260,20 +415,20 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
             if change == "finding-resolved":
                 code = _clean(data.get("finding"))
                 if code:
-                    _resolve(conn, target, code, pk, ts)
+                    wrote_outbox = _resolve(conn, target, code, pk, ts, emit=emit) or wrote_outbox
                 continue
             if change == "ai-gone":
                 open_rows = conn.execute(
                     "SELECT * FROM findings WHERE kind='ai.exposure' AND target=? AND state=?",
                     (target, STATE_OPEN),
                 ).fetchall()
-                _resolve_rows(conn, open_rows, pk, ts)
+                wrote_outbox = _resolve_rows(conn, open_rows, pk, ts, emit=emit) or wrote_outbox
                 continue
             if change == "auth-back":
-                _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",))
+                wrote_outbox = _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             if change == "port-closed":
-                _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",))
+                wrote_outbox = _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             code = _clean(data.get("finding")) or change
             if not code:
@@ -282,8 +437,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             service = _clean(data.get("service"))
             title = row["summary"] or f"Scan change: {change}"
-            _upsert(conn, "scan.diff", target, code, sev, _clean(title),
-                    fix_for("scan.diff", code, service), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "scan.diff", target, code, sev, _clean(title),
+                    fix_for("scan.diff", code, service), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "ai.exposure":
@@ -292,15 +448,28 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             service = _clean(data.get("service"))
             title = row["summary"] or f"{service} needs attention"
-            _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
-                    fix_for("ai.exposure", code, service), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
+                    fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
+            continue
+
+        if kind == "web.exposure":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = row["summary"] or "Web exposure"
+            fix = _clean(data.get("fix")) or fix_for("web.exposure", code)
+            wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
+                    fix, pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "host.exposure":
             code = _clean(data.get("code")) or "host-exposure"
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,
+                    notify=notify, emit=emit, exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "vuln.match":
@@ -315,13 +484,45 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
             if _is_decoy(decoys, target):
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
-            _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
-                    fix_for("vuln.match", code), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
+                    fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
+            continue
+
+        if kind == "vuln.validated":
+            code = _clean(data.get("cve") or data.get("cwe") or data.get("finding_id") or row["summary"])
+            if not code:
+                continue
+            title = _clean(row["summary"]) or f"Strix finding: {code}"
+            raw_sev = _clean(data.get("severity")).lower()
+            finding_sev = sev
+            if raw_sev in ("high", "critical"):
+                finding_sev = "high"
+            host = _asset_host(target)
+            for match in conn.execute(
+                "SELECT severity, target FROM findings WHERE kind='vuln.match' AND state=?",
+                (STATE_OPEN,),
+            ):
+                if host and _asset_host(match["target"]) == host:
+                    if RANK.get(match["severity"], 0) > RANK.get(finding_sev, 0):
+                        finding_sev = match["severity"]
+            wrote_outbox = _upsert(conn, "vuln.validated", target, code, finding_sev, title,
+                    fix_for("vuln.validated", code), pk, ts, notify=notify, emit=emit,
+                    exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "pot.hit":
-            _upsert(conn, "pot.hit", target, "pot-hit", sev,
-                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "pot.hit", target, "pot-hit", sev,
+                    "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
+        if kind == "hv.posture":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = _clean(row["summary"]) or "Hypervisor posture"
+            fix = _clean(data.get("fix")) or fix_for("hv.posture", code)
+            wrote_outbox = _upsert(conn, "hv.posture", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "ext.finding":
@@ -330,16 +531,34 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False) -
                 continue
             title = _clean(data.get("title")) or row["summary"] or "External finding"
             fix = _clean(data.get("fix")) or GENERIC_FIX
-            _upsert(conn, "ext", target, code, sev, title, fix, pk, ts, notify=notify)
+            wrote_outbox = _upsert(conn, "ext", target, code, sev, title, fix, pk, ts,
+                    notify=notify, emit=emit, exposure=str(data.get("exposure") or "")) or wrote_outbox
             continue
 
         if kind == "ext.clear":
             code = _clean(data.get("code"))
             if code:
-                _resolve(conn, target, code, pk, ts, kinds=("ext",))
+                wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("ext",), emit=emit) or wrote_outbox
+            continue
+
+        if kind == "hub.tls":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            if data.get("clear"):
+                wrote_outbox = _resolve(conn, target, code, pk, ts,
+                                        kinds=("hub.tls",), emit=emit) or wrote_outbox
+                continue
+            title = row["summary"] or "Hub TLS certificate"
+            wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
+                    fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
+    if wrote_outbox:
+        outbox.publish()
+    learning.tick(conn, notify=notify)
 
     counts = {state: 0 for state in STATES}
     for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
@@ -361,7 +580,7 @@ def rebuild(conn) -> dict:
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         _set_watermark(conn, 0)
         _set_rules(conn)
-        result = derive(conn, notify=False, force=True)
+        result = derive(conn, notify=False, force=True, emit=False)
         conn.commit()
         return result
     except Exception:
@@ -379,13 +598,29 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
-    sql += " LIMIT 500"
+    sev_case = " ".join(f"WHEN '{sev}' THEN {RANK[sev]}" for sev in SEVERITIES)
+    conf_case = " ".join(
+        f"WHEN '{kind}' THEN {CONFIDENCE_RANK[conf]}"
+        for kind, conf in _CONFIDENCE_BY_KIND.items())
+    kind_case = " ".join(f"WHEN '{kind}' THEN {rank}" for kind, rank in KIND_RANK.items())
+    # Pick the 500 rows by severity and recency first, so a new finding is
+    # never cut by older rows that only rank higher on confidence. Then order
+    # the page by severity, confidence, kind and recency.
+    sql = (
+        f"SELECT * FROM ({sql} ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
+        " last_seen DESC LIMIT 500)"
+        f" ORDER BY CASE severity {sev_case} ELSE 0 END DESC,"
+        f" CASE kind {conf_case} ELSE 0 END DESC,"
+        f" CASE kind {kind_case} ELSE 0 END DESC,"
+        " last_seen DESC")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
-    rows.sort(key=lambda r: r["last_seen"], reverse=True)
-    rows.sort(key=lambda r: RANK.get(r["severity"], 0), reverse=True)
+    marks = learning.learned_keys(conn)
     for row in rows:
         row["evidence"] = _evidence(row["evidence_event_ids"])
-    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
+        row["learned"] = row["key"] in marks
+        row.update(dimensions(str(row["kind"])))
+    rows.sort(key=lambda r: (RANK.get(r["severity"], 0), CONFIDENCE_RANK.get(r["confidence"], 0),
+                             KIND_RANK.get(r["kind"], 0), r["last_seen"]), reverse=True)
     return rows
 
 
@@ -397,7 +632,14 @@ def set_state(conn, finding_pk: int, state: str) -> dict:
     if row is None:
         raise ValueError("no such finding")
     conn.execute("UPDATE findings SET state=? WHERE id=?", (state, finding_pk))
+    if row["state"] != state:
+        outbox.write(conn, "finding", f"finding:{finding_pk}", {
+            "finding_id": finding_pk, "action": "state", "kind": row["kind"],
+            "severity": row["severity"], "target": row["target"], "title": row["title"],
+            "state": state, "previous_state": row["state"],
+        })
     conn.commit()
+    outbox.publish()
     return {"id": finding_pk, "state": state}
 
 

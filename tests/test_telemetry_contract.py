@@ -11,7 +11,7 @@ LEGACY_EVENT_KINDS = (
     "ext.finding", "ext.clear",
 )
 LEGACY_KINDS_BY_SENSOR = {
-    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
+    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
     "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),
@@ -31,7 +31,8 @@ def test_existing_kinds_keep_their_values_and_order():
 def test_telemetry_kinds_are_additive_only():
     assert set(store.TELEMETRY_EVENT_KINDS) == set(contract.TELEMETRY_EVENTS)
     assert set(store.EVENT_KINDS) == (set(LEGACY_EVENT_KINDS) | set(store.TELEMETRY_EVENT_KINDS)
-                                      | set(store.FLEET_EVENT_KINDS))
+                                      | set(store.FLEET_EVENT_KINDS) | set(store.WEB_EVENT_KINDS)
+                                      | set(store.EXPOSURE_EVENT_KINDS))
     assert set(store.SENSOR_KINDS) == set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
 
 
@@ -56,3 +57,13 @@ def test_fleet_kinds_are_additive_and_match_the_sdk():
     assert set(store.FLEET_EVENT_KINDS) == set(contract.FLEET_EVENTS)
     assert store.KINDS_BY_SENSOR[store.NODE_SENSOR_KIND] == contract.FLEET_KINDS_BY_SENSOR["node"]
     assert store.NODE_SENSOR_KIND not in store.SENSOR_KINDS
+
+
+def test_exposure_kind_is_additive_and_matches_the_sdk():
+    """Exposure lane, 2026-12-15: one state kind for gateway port forwards."""
+    assert set(store.EXPOSURE_EVENT_KINDS) == set(contract.EXPOSURE_EVENTS) == {"net.portforward"}
+    assert "net.portforward" not in rollups.ROLLUP_KINDS
+    for sensor in ("unifi", "opnsense"):
+        assert "net.portforward" in store.KINDS_BY_SENSOR[sensor]
+    for sensor in ("scanner", "honeypot", "host", "ext", "dnswatch", "node"):
+        assert "net.portforward" not in store.KINDS_BY_SENSOR[sensor]

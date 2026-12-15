@@ -92,11 +92,18 @@ The hub keeps only a hash of the token and prints a new one at each start
 until the admin account exists. Without the token, `/setup` refuses. New
 passwords need at least 15 characters.
 
-## TLS between sensors and the hub (optional)
+## TLS between sensors and the hub (required for remote sensors)
 
-Plain HTTP stays the default so an existing install keeps working. To stop
-sensor batches crossing the LAN in cleartext, give both server processes a
-certificate from a local CA:
+Plain HTTP is for the same host only (a sensor on the hub box talking to
+loopback). Any sensor on another host must use TLS: a sensor refuses
+`http://` to a non-loopback hub unless the config also sets
+`sensor.allow_plaintext = true`, and logs a warning when it does. The
+decision on 2026-12-15 makes TLS the default for remote ingest; that
+default is a Phase 0 gate and the installers do not set it yet (see
+[PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)). Set TLS by hand now.
+
+To stop sensor batches crossing the LAN in cleartext, give both server
+processes a certificate from a local CA:
 
 ```sh
 .venv/bin/python scripts/photophore_ca.py init
@@ -161,8 +168,9 @@ cd ~/projects/photophore && .venv/bin/python scripts/run_ingest.py
   box, or one private LAN address for sensors on other hosts. `0.0.0.0`,
   `::` and public addresses are refused at start.
 - `PHOTOPHORE_INGEST_PORT`: default `8421`.
-- `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`: optional TLS 1.3, see the
-  section above.
+- `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`: TLS 1.3 for remote
+  sensors, see the section above. Without them the ingest port serves plain
+  HTTP, which is for sensors on the same host only.
 - Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.
 - Prometheus: make a token on the Sensors page, then scrape
@@ -239,7 +247,15 @@ git pull
 systemctl --user start photophore
 ```
 
+## Install with an AI agent (secondary)
+
+The manual path above is the recommended path. An AI agent can run the
+clone, the virtual environment and the pinned dependency install. It must
+not handle secrets: no setup token, no `env` files, no KEK file, no sensor
+keys and no alert channel secrets. Do these steps yourself. The same rule is
+in [Quickstart](QUICKSTART.md#install-with-an-ai-agent-secondary).
+
 ## Tor onion (optional)
 
 See `ONION.md`. It takes the instance off the tailnet and onto the public
- Tor, which is an exposure decision the operator makes, not the software.
+Tor, which is an exposure decision the operator makes, not the software.

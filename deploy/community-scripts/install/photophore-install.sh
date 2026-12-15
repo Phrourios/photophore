@@ -16,7 +16,7 @@ msg_info "Installing dependencies"
 $STD apt install -y ca-certificates curl tar
 msg_ok "Installed dependencies"
 
-RELEASE_URL="${PHOTOPHORE_RELEASE_URL:-https://github.com/Phrourios/photophore/archive/refs/tags/v0.1.0.tar.gz}"
+RELEASE_URL="${PHOTOPHORE_RELEASE_URL:-https://github.com/Phrourios/photophore/archive/refs/tags/v0.3.0.tar.gz}"
 PHOTOPHORE_SHA256="${PHOTOPHORE_SHA256:-}"
 WORK_DIR="$(mktemp -d /tmp/photophore-install.XXXXXX)"
 

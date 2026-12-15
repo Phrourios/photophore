@@ -180,8 +180,22 @@ def alerts_page(request: Request, state: str = ""):
         "unread": alerts_mod.unread_count(auth.conn),
         "failed": alerts_mod.failed_count(auth.conn),
         "webhook": bool(config.ALERT_WEBHOOK),
+        "channel_status": alerts_mod.channel_status(auth.conn),
     }
     return TEMPLATES.TemplateResponse(request, "alerts.html", ctx)
+
+
+@router.post("/alerts/channels/test")
+def alerts_channel_test(request: Request, csrf: str = Form(""), channel: str = Form("")):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    if not check_csrf(auth.conn, auth.session["session_id"], csrf):
+        return Response("CSRF check failed.", status_code=403)
+    name = channel.strip()[:48]
+    if name:
+        alerts_mod.send_test(auth.conn, auth.user_id, name)
+    return RedirectResponse("/alerts", status_code=303)
 
 
 @router.post("/alerts/retry")

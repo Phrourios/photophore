@@ -13,9 +13,11 @@ import stat
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import backup as backupmod
+from app import schema
 
 
 def restore(src: Path, out: Path, key_path: Path, force: bool = False) -> dict:
@@ -33,12 +35,20 @@ def restore(src: Path, out: Path, key_path: Path, force: bool = False) -> dict:
     check = sqlite3.connect(out)
     try:
         result = check.execute("PRAGMA integrity_check").fetchone()[0]
+        user_version = schema.current_version(check)
     finally:
         check.close()
     if result != "ok":
         out.unlink(missing_ok=True)
         raise RuntimeError(f"integrity check failed: {result}")
+    # The hub migrates an older schema when it starts. A newer one makes the
+    # hub refuse to start, so say so now.
+    known = schema.latest()
+    if user_version > known:
+        warnings.append(f"schema version {user_version} is newer than this release knows "
+                        f"({known}); this release's hub refuses to start on it")
     return {"restored": str(out), "integrity": result,
+            "schema_user_version": user_version,
             "kem": info["kem"], "key_id": info["key_id"],
             "chunks": info["chunks"], "warnings": warnings}
 

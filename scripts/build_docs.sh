@@ -18,7 +18,6 @@ if ! "$VENV/bin/python" -c "import material" >/dev/null 2>&1; then
 fi
 
 cd "$ROOT"
-# Non-strict: existing docs link to files outside docs_dir. The warnings are
-# printed and do not stop the build.
-"$VENV/bin/mkdocs" build --clean
+# Strict: warnings (broken links, missing nav pages, bad anchors) stop the build.
+"$VENV/bin/mkdocs" build --clean --strict
 echo "docs: built $ROOT/site/index.html"

@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "verify1",
+      "last-run-state": "ok",
+      "store": "store1"
+    },
+    {
+      "id": "verify2",
+      "last-run-state": "error",
+      "store": "store1"
+    }
+  ]
+}

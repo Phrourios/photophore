@@ -1,0 +1,14 @@
+{
+  "metadata": [
+    {
+      "config": {
+        "ipv4.address": "192.168.1.1/24"
+      },
+      "managed": true,
+      "name": "incusbr0",
+      "type": "bridge"
+    }
+  ],
+  "status": "Success",
+  "type": "sync"
+}

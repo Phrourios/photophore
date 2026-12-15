@@ -1,0 +1,49 @@
+{
+  "check": "admin-prometheus",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v1/status/config",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "status": "success",
+          "data": {
+            "yaml": "global: {}"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "medium",
+          "path": "/api/v1/status/config"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v1/status/config",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "status": "error",
+          "error": "not found"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

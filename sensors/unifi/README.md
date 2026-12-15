@@ -28,6 +28,13 @@ config has no path:
   become `net.alert`.
 - `exports.health_file` `{device, wan: {latency_ms, loss_pct, uptime_pct}}`
   becomes `net.health`.
+- `exports.port_forwards_file` rows `{wan_port, lan_ip, lan_port, proto,
+  enabled, name}` become `net.portforward` (added 2026-12-15). The file may
+  also hold the classic API's `rest/portforward` answer (`{"data": [...]}`
+  with `dst_port`, `fwd`, `fwd_port`, `proto`, `enabled`). Those field names
+  follow the classic API as documented by the community; they are not yet
+  checked against live gear. A port-range forward is skipped. The hub uses
+  the forwards to mark a host and port `exposure: internet` for ExploitGraph.
 
 The live Network API route for flows, threats and health is not used in this
 slice. The UI Traffic Flows export and the classic API are not stable enough
@@ -35,11 +42,16 @@ to call without a live check on the operator's gear; see `docs/TELEMETRY.md`.
 
 ## Run
 
+The sensor imports `photophore_sdk` from `sdk/` in this repository. Copy both
+packages side by side, then run from that folder (or set `PYTHONPATH`):
+
 ```
+install -d -m 0755 /opt/photophore-unifi
+cp -a sensors/unifi/photophore_unifi sdk/photophore_sdk /opt/photophore-unifi/
 install -d -m 0750 /etc/photophore-unifi /var/lib/photophore-unifi
-install -m 0600 unifi.example.toml /etc/photophore-unifi/unifi.toml
+install -m 0600 sensors/unifi/unifi.example.toml /etc/photophore-unifi/unifi.toml
 # put the hub sensor key and the UniFi API key in the two files the config names
-python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml run
+cd /opt/photophore-unifi && python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml run
 ```
 
 `run` does one pass and pushes, `loop` repeats every `interval_s`, and `push`

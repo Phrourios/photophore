@@ -1,0 +1,11 @@
+{
+  "meta": {"rc": "ok"},
+  "data": [
+    {"_id": "65f0000000000000000000a1", "name": "ollama", "enabled": true, "src": "any",
+     "dst_port": "11434", "fwd": "10.0.0.5", "fwd_port": "11434", "proto": "tcp", "pfwd_interface": "wan", "log": false},
+    {"_id": "65f0000000000000000000a2", "name": "game", "enabled": false, "src": "any",
+     "dst_port": "27015", "fwd": "10.0.0.7", "fwd_port": "27015", "proto": "tcp_udp", "pfwd_interface": "wan", "log": false},
+    {"_id": "65f0000000000000000000a3", "name": "range", "enabled": true, "src": "any",
+     "dst_port": "6000-6010", "fwd": "10.0.0.8", "fwd_port": "6000-6010", "proto": "tcp", "pfwd_interface": "wan", "log": false}
+  ]
+}

@@ -238,9 +238,11 @@ def test_ingest_app_imports_only_what_it_may():
     """The ingest app must not reach user data: no routers, auth, egress or other table modules.
     app.findings is allowed: it reads only sensor events and the findings table.
     app.rollups is allowed: it only folds telemetry events into net_rollups, with no
-    network, credentials or user tables (docs/TELEMETRY.md)."""
+    network, credentials or user tables (docs/TELEMETRY.md).
+    app.outbox is allowed: it writes the outbox row and wakes local stream waiters, with
+    no network, credentials or user tables (docs/LIVE.md)."""
     allowed = {"app.db", "app.platform_store", "app.signing", "app.config", "app.findings",
-               "app.rollups", "app.keystore"}
+               "app.rollups", "app.keystore", "app.outbox"}
     # app.keystore holds no tables, no network and no credentials of its own;
     # it wraps and unwraps the values platform_store reads and writes.
     for path in (ROOT / "app" / "ingest.py", ROOT / "app" / "platform_store.py", ROOT / "app" / "signing.py"):

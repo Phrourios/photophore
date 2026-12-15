@@ -33,6 +33,12 @@ IP_MAX = 64
 # The action names the hub writes. A convention, not a constraint: record()
 # accepts any action string, but every route uses one of these.
 ACTIONS = (
+    "learning.extended",
+    "learning.ended_early",
+    "learning.length_changed",
+    "learning.relearn_started",
+    "learning.decision",
+    "learning.production_started",
     "login.success",
     "login.failed",
     "login.locked",
@@ -55,6 +61,15 @@ ACTIONS = (
     "fleet.token_revoked",
     "fleet.node_approved",
     "fleet.node_revoked",
+    "api_token.created",
+    "api_token.first_use",
+    "api_token.use_failed",
+    "api_token.revoked",
+    "auth.2fa_enrolled",
+    "auth.2fa_failed",
+    "auth.recovery_used",
+    "auth.require_2fa_changed",
+    "alert.acknowledged",
 )
 
 # Detail keys whose values get masked, so a caller who slips a secret into a
@@ -67,10 +82,12 @@ def now_iso() -> str:
 
 
 def _redact(value):
-    """Mask secret-shaped values one level deep inside a detail dict."""
+    """Mask secret-shaped values at any depth inside a detail value."""
     if isinstance(value, dict):
-        return {k: ("[redacted]" if str(k).lower() in _SECRET_KEYS else v)
+        return {k: ("[redacted]" if str(k).lower() in _SECRET_KEYS else _redact(v))
                 for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_redact(item) for item in value]
     return value
 
 

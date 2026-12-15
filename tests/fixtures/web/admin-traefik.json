@@ -1,0 +1,47 @@
+{
+  "check": "admin-traefik",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/rawdata",
+        "status": 200,
+        "content_type": "application/json",
+        "json": {
+          "routers": [],
+          "services": [],
+          "middlewares": []
+        }
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "medium",
+          "path": "/api/rawdata"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/rawdata",
+        "status": 401,
+        "content_type": "application/json",
+        "json": {
+          "message": "Unauthorized"
+        }
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "check": "debug-django",
+  "positive": {
+    "catch_all": {
+      "method": "GET",
+      "path": "/",
+      "status": 500,
+      "content_type": "text/html",
+      "body": "<html><h1>Exception Value: name 'x' is not defined</h1><p>You're seeing this error because you have <code>DEBUG = True</code> in your Django settings file.</p><p>Django Version: 4.2</p></html>"
+    },
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html>home</html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "django-debug",
+          "severity": "medium"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "catch_all": {
+      "method": "GET",
+      "path": "/",
+      "status": 404,
+      "content_type": "text/plain",
+      "body": "Not Found"
+    },
+    "routes": [],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

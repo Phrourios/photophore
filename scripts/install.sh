@@ -176,6 +176,10 @@ Photophore is installed.
   env:      $ENV_FILE
   hub port: $PORT (127.0.0.1 only)
 
+Plain HTTP on the ingest port is for sensors on this same host only.
+A sensor on another host must use TLS: set PHOTOPHORE_TLS_CERT and
+PHOTOPHORE_TLS_KEY in $ENV_FILE (docs/DEPLOY.md).
+
 Next three commands:
   $BIN_DIR/photophore
   $BIN_DIR/photophore-ingest

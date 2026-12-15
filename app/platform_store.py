@@ -16,8 +16,9 @@ import sqlite3
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
-from . import keystore
+from . import keystore, outbox
 
 SITE_ID = 1  # one site per instance; the column is there for later
 
@@ -26,170 +27,8 @@ SITE_ID = 1  # one site per instance; the column is there for later
 # docs/SECURITY.md, "Key wrapping and rotation".
 ROTATE_OVERLAP_SECONDS = 24 * 3600
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS sites (
-  id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL,
-  created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS sensors (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  name TEXT UNIQUE NOT NULL,
-  kind TEXT NOT NULL,
-  label TEXT NOT NULL DEFAULT '',
-  allowed_sources TEXT NOT NULL DEFAULT '[]',
-  interval_s INTEGER NOT NULL DEFAULT 900,
-  created_at TEXT NOT NULL,
-  revoked_at TEXT,
-  last_seen REAL,
-  accepted INTEGER NOT NULL DEFAULT 0,
-  rejected INTEGER NOT NULL DEFAULT 0,
-  last_error TEXT,
-  last_error_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS sensor_keys (
-  sensor_pk INTEGER PRIMARY KEY REFERENCES sensors(id),
-  key TEXT NOT NULL,
-  created_at TEXT NOT NULL
-);
-
--- Keys a rotation retired. Both the current key and an unexpired retired
--- key verify during the overlap window; after it, only the current key
--- does. Values here are wrapped like sensor_keys.key (app/keystore.py).
-CREATE TABLE IF NOT EXISTS sensor_key_retired (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
-  key TEXT NOT NULL,
-  rotated_at TEXT NOT NULL,
-  expires_at REAL NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_sensor_key_retired ON sensor_key_retired(sensor_pk, expires_at);
-
-CREATE TABLE IF NOT EXISTS sensor_nonces (
-  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
-  nonce TEXT NOT NULL,
-  seen_at REAL NOT NULL,
-  PRIMARY KEY (sensor_pk, nonce)
-);
-
-CREATE TABLE IF NOT EXISTS events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
-  event_id TEXT NOT NULL,
-  ts TEXT NOT NULL,
-  received_at TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  severity TEXT NOT NULL,
-  target TEXT NOT NULL,
-  summary TEXT NOT NULL,
-  data TEXT NOT NULL DEFAULT '{}',
-  UNIQUE (sensor_pk, event_id)
-);
-CREATE INDEX IF NOT EXISTS idx_events_site ON events(site_id, id);
-CREATE INDEX IF NOT EXISTS idx_events_kind ON events(kind, severity);
-
-CREATE TABLE IF NOT EXISTS scan_ledger (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
-  event_pk INTEGER NOT NULL REFERENCES events(id),
-  target TEXT NOT NULL,
-  ports TEXT NOT NULL,
-  check_name TEXT NOT NULL,
-  started_at TEXT NOT NULL,
-  ended_at TEXT NOT NULL,
-  result_count INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_scan_ledger_site ON scan_ledger(site_id, id);
-
-CREATE TABLE IF NOT EXISTS integration_runs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  name TEXT NOT NULL,
-  started_at TEXT NOT NULL,
-  ended_at TEXT NOT NULL,
-  status TEXT NOT NULL,
-  summary TEXT NOT NULL DEFAULT '{}'
-);
-CREATE INDEX IF NOT EXISTS idx_integration_runs ON integration_runs(name, id);
-
--- Telemetry rollups. One row per (window, kind, dimension); the sensor sends
--- aggregates, never raw flows or DNS rows (docs/TELEMETRY.md).
-CREATE TABLE IF NOT EXISTS net_rollups (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  window_start TEXT NOT NULL,
-  window_seconds INTEGER NOT NULL DEFAULT 3600,
-  kind TEXT NOT NULL,
-  dim_key TEXT NOT NULL,
-  client TEXT NOT NULL DEFAULT '',
-  dest TEXT NOT NULL DEFAULT '',
-  domain TEXT NOT NULL DEFAULT '',
-  category TEXT NOT NULL DEFAULT '',
-  action TEXT NOT NULL DEFAULT '',
-  bucket TEXT NOT NULL DEFAULT 'top',
-  count INTEGER NOT NULL DEFAULT 0,
-  bytes_in INTEGER NOT NULL DEFAULT 0,
-  bytes_out INTEGER NOT NULL DEFAULT 0,
-  first_seen TEXT,
-  last_seen TEXT,
-  sensor_pk INTEGER REFERENCES sensors(id),
-  provenance TEXT NOT NULL DEFAULT '{}',
-  UNIQUE (site_id, window_start, kind, dim_key)
-);
-CREATE INDEX IF NOT EXISTS idx_net_rollups_window ON net_rollups(window_start);
-CREATE INDEX IF NOT EXISTS idx_net_rollups_kind ON net_rollups(kind, window_start);
--- Fleet (additive, 2026-12-14): one-time join tokens and the nodes that
--- used them. A node is a sensor row of kind 'node' plus one fleet_nodes row;
--- its batches are refused until an admin approves it
--- (research/2026-12-14-fleet-architecture.md).
-CREATE TABLE IF NOT EXISTS fleet_join_tokens (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  site_id INTEGER NOT NULL DEFAULT 1 REFERENCES sites(id),
-  token_hash TEXT UNIQUE NOT NULL,
-  role TEXT NOT NULL,
-  team TEXT NOT NULL DEFAULT '',
-  label TEXT NOT NULL DEFAULT '',
-  allowed_sources TEXT NOT NULL DEFAULT '[]',
-  created_at TEXT NOT NULL,
-  created_by TEXT NOT NULL DEFAULT '',
-  expires_at REAL NOT NULL,
-  used_at TEXT,
-  sensor_pk INTEGER REFERENCES sensors(id),
-  revoked_at TEXT
-);
-CREATE TABLE IF NOT EXISTS fleet_nodes (
-  sensor_pk INTEGER PRIMARY KEY REFERENCES sensors(id),
-  role TEXT NOT NULL,
-  team TEXT NOT NULL DEFAULT '',
-  hostname TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'pending',
-  joined_from TEXT NOT NULL DEFAULT '',
-  joined_at TEXT NOT NULL,
-  approved_at TEXT,
-  approved_by TEXT,
-  last_heartbeat REAL,
-  heartbeat TEXT NOT NULL DEFAULT '{}'
-);
--- Fleet step 2 (additive, 2026-12-14): the newest artifact per node, kind
--- and name. A code node pushes its declared inventory and its reach
--- documents; the content is derived facts, never source code.
-CREATE TABLE IF NOT EXISTS fleet_artifacts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  sensor_pk INTEGER NOT NULL REFERENCES sensors(id),
-  kind TEXT NOT NULL,
-  name TEXT NOT NULL,
-  sha256 TEXT NOT NULL,
-  size INTEGER NOT NULL,
-  received_at TEXT NOT NULL,
-  content BLOB NOT NULL,
-  UNIQUE (sensor_pk, kind, name)
-);
-"""
+# The platform tables are created by the numbered migrations in
+# app/migrations/ (app/schema.py runs them).
 
 SENSOR_KINDS = (
     "scanner", "honeypot", "host", "dns", "ai-audit", "ext", "other",
@@ -205,7 +44,7 @@ TELEMETRY_EVENT_KINDS = (
     "net.flow.rollup", "net.dns.rollup", "web.category.rollup", "net.health",
     "net.device", "net.client", "net.alert", "ai.egress",
 )
-EVENT_KINDS = (
+EVENT_KINDS: tuple[str, ...] = (
     "scan.run", "scan.host", "scan.diff", "ai.exposure",
     "pot.hit", "pot.session", "pot.canary",
     "host.inventory", "host.exposure", "sensor.health",
@@ -214,6 +53,13 @@ EVENT_KINDS = (
 # Fleet lane (additive, 2026-12-14).
 FLEET_EVENT_KINDS = ("node.heartbeat",)
 EVENT_KINDS = EVENT_KINDS + FLEET_EVENT_KINDS
+# Web exposure lane (additive, 2026-12-15): read-only GET proofs from the scanner.
+WEB_EVENT_KINDS = ("web.exposure",)
+# Exposure lane (additive, 2026-12-15). A gateway sensor reports its WAN port
+# forwards as state: the latest event per forward wins (see port_forwards).
+# Not a rollup kind, so it stays out of TELEMETRY_EVENT_KINDS.
+EXPOSURE_EVENT_KINDS = ("net.portforward",)
+EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS + EXPOSURE_EVENT_KINDS
 # A node row is made by the join route, never by the Sensors form, so the
 # kind is not in SENSOR_KINDS.
 NODE_SENSOR_KIND = "node"
@@ -238,7 +84,7 @@ ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
 KINDS_BY_SENSOR = {
-    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "sensor.health"),
+    "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
     "host": ("host.inventory", "host.exposure", "sensor.health"),
     "dns": ("sensor.health",),
@@ -249,15 +95,22 @@ KINDS_BY_SENSOR = {
     "other": ("sensor.health",),
     # Telemetry sensors send aggregates and change-driven inventory only.
     "unifi": ("net.flow.rollup", "net.health", "net.device", "net.client",
-              "net.alert", "ai.egress", "sensor.health"),
+              "net.alert", "ai.egress", "sensor.health", "net.portforward"),
     "opnsense": ("net.flow.rollup", "net.dns.rollup", "web.category.rollup",
-                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health"),
+                 "net.health", "net.device", "net.alert", "ai.egress", "sensor.health",
+                 "net.portforward"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
     # Fleet nodes (code, review) send heartbeats only, and only once approved.
     "node": ("node.heartbeat", "sensor.health"),
 }
+# Hypervisor integrations (additive, 2026-12-15): read-only inventory,
+# posture, change and log events from Proxmox VE, PBS, libvirt and Incus.
+HV_EVENT_KINDS = ("hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
 # Kinds only an integration may write (never accepted from the ingest app).
-INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "asset.unlisted", "asset.down")
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted",
+                           "asset.down") + HV_EVENT_KINDS
+# Kinds the hub writes for itself (never accepted from the ingest app).
+HUB_EVENT_KINDS = ("hub.tls",)
 SEVERITIES = ("info", "low", "medium", "high")
 EVENT_KEYS = {"v", "sensor_id", "event_id", "ts", "kind", "severity", "target", "summary", "data"}
 
@@ -276,7 +129,7 @@ def now_iso() -> str:
 
 
 def init(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
+    """Startup fixes after the schema migration: the site row, secret wrapping."""
     conn.execute(
         "INSERT OR IGNORE INTO sites (id, name, created_at) VALUES (?,?,?)",
         (SITE_ID, "home", now_iso()),
@@ -555,9 +408,11 @@ def _scan_run(data: dict):
 def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
     """Store a verified sensor's batch. Duplicates count as stored, so a
     sensor can resend its outbox safely. Bad events are reported one by one."""
-    result = {"accepted": 0, "duplicates": 0, "rejected": []}
+    result: dict[str, Any] = {"accepted": 0, "duplicates": 0, "rejected": []}
     accepted_rollups = []
     received = now_iso()
+    seen_at = time.time()
+    wrote_outbox = False
     allowed = KINDS_BY_SENSOR.get(sensor["kind"])
     if allowed is not None:
         kinds = tuple(k for k in kinds if k in allowed)
@@ -579,10 +434,28 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             result["duplicates"] += 1
             continue
         result["accepted"] += 1
+        event_pk = int(cur.lastrowid or 0)
+        outbox.write(conn, "event", f"event:{event_pk}", {
+            "event_id": event_pk, "sensor": sensor["name"], "sensor_kind": sensor["kind"],
+            "kind": clean["kind"], "severity": clean["severity"], "target": clean["target"],
+            "summary": clean["summary"], "ts": clean["ts"], "received_at": received,
+            "last_seen": seen_at, "interval_s": sensor["interval_s"],
+        }, ts=clean["ts"], site_id=sensor["site_id"])
+        wrote_outbox = True
         if clean["kind"] in TELEMETRY_EVENT_KINDS:
             accepted_rollups.append(clean)
         if clean["kind"] == "node.heartbeat":
             record_heartbeat(conn, sensor["id"], clean["data"], commit=False)
+        if clean["kind"] in ("scan.host", "host.inventory"):
+            address = clean["target"].strip()[:256]
+            if address:
+                conn.execute(
+                    "INSERT INTO assets (site_id, address, first_seen, last_seen) "
+                    "VALUES (?,?,?,?) ON CONFLICT(site_id, address) DO UPDATE SET "
+                    "first_seen=MIN(first_seen, excluded.first_seen), "
+                    "last_seen=MAX(last_seen, excluded.last_seen)",
+                    (sensor["site_id"], address, clean["ts"], clean["ts"]),
+                )
         run = clean.get("scan_run")
         if run:
             conn.execute(
@@ -597,7 +470,7 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
         rollups.store_events(conn, sensor["site_id"], sensor["id"], accepted_rollups)
     conn.execute(
         "UPDATE sensors SET last_seen=?, accepted=accepted+?, rejected=rejected+? WHERE id=?",
-        (time.time(), result["accepted"], len(result["rejected"]), sensor["id"]),
+        (seen_at, result["accepted"], len(result["rejected"]), sensor["id"]),
     )
     if result["rejected"]:
         conn.execute(
@@ -605,6 +478,8 @@ def ingest_batch(conn, sensor, events, kinds=EVENT_KINDS) -> dict:
             (result["rejected"][-1]["reason"][:200], received, sensor["id"]),
         )
     conn.commit()
+    if wrote_outbox:
+        outbox.publish()
     return result
 
 
@@ -790,6 +665,42 @@ def current_inventory(conn) -> list[dict]:
             }
     return [hosts[k] for k in sorted(hosts, key=lambda a: tuple(int(x) for x in a.split(".")) if a.count(".") == 3 else (999,))]
 
+
+PORTFORWARD_PROTOCOLS = {"tcp": ("tcp",), "udp": ("udp",), "tcp_udp": ("tcp", "udp"),
+                         "both": ("tcp", "udp"), "any": ("tcp", "udp")}
+
+
+def port_forwards(conn) -> list[dict]:
+    """WAN port forwards that are enabled now, from net.portforward events.
+
+    The latest event per (sensor, target) wins; `state: gone` or `enabled:
+    false` removes the forward. Only active gateway sensors count. Each row is
+    {lan_ip, lan_port, proto, wan_port, name, sensor}; lan_port is an int.
+    """
+    rows = conn.execute(
+        "SELECT e.target, e.data, s.name AS sensor FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        "WHERE e.site_id=? AND e.kind='net.portforward' AND s.revoked_at IS NULL AND e.id IN ("
+        " SELECT MAX(id) FROM events WHERE site_id=? AND kind='net.portforward' GROUP BY sensor_pk, target)",
+        (SITE_ID, SITE_ID),
+    ).fetchall()
+    out = []
+    for row in rows:
+        try:
+            dim = (json.loads(row["data"]) or {}).get("dim") or {}
+            lan_port = int(str(dim.get("lan_port", "")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if dim.get("state") == "gone" or dim.get("enabled") is False:
+            continue
+        lan_ip = str(dim.get("lan_ip") or "").strip()
+        proto = str(dim.get("proto") or "tcp").strip().lower()
+        if not lan_ip or not 0 < lan_port < 65536 or proto not in PORTFORWARD_PROTOCOLS:
+            continue
+        out.append({"lan_ip": lan_ip, "lan_port": lan_port, "proto": proto,
+                    "wan_port": str(dim.get("wan_port") or "")[:32], "name": str(dim.get("name") or "")[:120],
+                    "sensor": row["sensor"]})
+    return sorted(out, key=lambda f: (f["lan_ip"], f["lan_port"], f["proto"], f["sensor"]))
+
 # ---------------------------------------------------------------- overview
 
 def _row_data(row) -> dict:
@@ -824,6 +735,7 @@ def sensor_status(conn, now: float | None = None) -> list[dict]:
             "name": s["name"], "kind": s["kind"], "label": s["label"],
             "interval_s": s["interval_s"], "last_seen": last,
             "last_seen_iso": _unix_iso(last), "up": up,
+            "age_s": None if last is None else max(0.0, now - last),
         })
     return out
 
@@ -989,6 +901,7 @@ def maybe_prune(conn, now: float | None = None) -> int:
     if last is not None and 0 <= now - last < PRUNE_MIN_INTERVAL_S:
         return 0
     pruned = prune_events(conn, now=now)
+    outbox.prune(conn)
     from . import rollups  # hourly rollup retention, 90 days by default
 
     rollups.prune(conn, now=now)
@@ -1114,7 +1027,9 @@ def revoke_node(conn, sensor_pk: int) -> None:
 
 def record_heartbeat(conn, sensor_pk: int, data: dict, commit: bool = True) -> None:
     """Keep the newest heartbeat: hostname and tool versions, clipped."""
-    versions = data.get("versions") if isinstance(data.get("versions"), dict) else {}
+    versions = data.get("versions")
+    if not isinstance(versions, dict):
+        versions = {}
     clean = {
         "versions": {_clip(k, 40): _clip(v, 64) for k, v in list(versions.items())[:MAX_HEARTBEAT_VERSIONS]
                      if isinstance(k, str) and isinstance(v, str)},

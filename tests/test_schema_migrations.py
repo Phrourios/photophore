@@ -1,0 +1,295 @@
+"""Numbered schema migrations: adoption of a 0.3.0 database, a new database,
+refusal of a newer schema, one transaction per migration."""
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+from app import keystore, schema
+
+ROOT = Path(__file__).resolve().parent.parent
+V030_SQL = ROOT / "tests" / "fixtures" / "schema-v0.3.0.sql"
+# The tables release 0.3.0 created. Later migrations add fleet_artifacts and cases.
+V030_TABLES = {
+    "users", "sessions", "login_failures", "ledger", "audits", "audit_checks", "drops",
+    "drop_links", "optouts", "optout_profiles", "watch_targets", "watch_runs",
+    "watch_events", "dns_snapshots", "findings", "alerts", "settings", "user_secrets",
+    "audit_log", "sites", "sensors", "sensor_keys", "sensor_key_retired", "sensor_nonces",
+    "events", "scan_ledger", "integration_runs", "net_rollups", "fleet_join_tokens",
+    "fleet_nodes",
+}
+
+
+def _tables(conn) -> list[str]:
+    return sorted(r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+
+
+def _value(table: str, col: str, decl: str):
+    decl = decl.upper()
+    if table == "sensor_keys" and col == "key":
+        return keystore.get_store().wrap("sensor-key-plain", "sensor_key:1")
+    if table == "user_secrets" and col == "value":
+        return keystore.get_store().wrap("secret-plain", "user_secret:1:user_secrets.name")
+    if "INT" in decl:
+        return 1
+    if "REAL" in decl:
+        return 1.5
+    if "BLOB" in decl:
+        return b"\x00blob"
+    return f"{table}.{col}"
+
+
+def _seed_every_table(conn) -> None:
+    """One row in every table, with id 1 so foreign keys line up."""
+    for table in _tables(conn):
+        cols = conn.execute(f"PRAGMA table_info({table})").fetchall()
+        names = [c[1] for c in cols]
+        values = [_value(table, c[1], c[2]) for c in cols]
+        marks = ",".join("?" * len(names))
+        conn.execute(f"INSERT INTO {table} ({','.join(names)}) VALUES ({marks})", values)  # noqa: S608
+    conn.commit()
+
+
+def _snapshot(conn, tables) -> dict:
+    return {t: sorted(tuple(r) for r in conn.execute(f"SELECT * FROM {t}"))  # noqa: S608
+            for t in tables}
+
+
+def _make_v030_db(path: Path) -> None:
+    conn = sqlite3.connect(path)
+    conn.executescript(V030_SQL.read_text())
+    _seed_every_table(conn)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
+    conn.close()
+
+
+@pytest.fixture()
+def hub_data(tmp_path, monkeypatch):
+    from app import config, db as dbmod
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "photophore.db")
+    monkeypatch.setattr(config, "DROPS_DIR", tmp_path / "drops")
+    dbmod._local = threading.local()
+    yield tmp_path / "photophore.db"
+    conn = getattr(dbmod._local, "conn", None)
+    if conn is not None:
+        conn.close()
+    dbmod._local = threading.local()
+
+
+def test_migrations_are_numbered_without_gaps():
+    migs = schema.load()
+    assert [m.number for m in migs] == list(range(1, len(migs) + 1))
+    assert migs[0].name == "baseline"
+    assert schema.latest() >= 2
+
+
+def test_baseline_is_the_v030_schema():
+    """Migration 1 holds exactly the SQL release 0.3.0 created."""
+    baseline = schema.load()[0].sql()
+    assert V030_SQL.read_text() in baseline
+
+
+def test_fresh_database_gets_every_migration(tmp_path):
+    conn = sqlite3.connect(tmp_path / "new.db")
+    result = schema.migrate(conn)
+    assert result == {"from": 0, "to": schema.latest(),
+                      "applied": list(range(1, schema.latest() + 1)), "adopted": False}
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox", "assets", "cases",
+                                                 "case_items", "case_notes", "alert_deliveries",
+                                                 "api_tokens", "api_token_failures", "user_totp",
+                                                 "user_recovery_codes", "login_challenges"}
+    triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+    assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
+    # A second run applies nothing.
+    again = schema.migrate(conn)
+    assert again["applied"] == [] and again["to"] == schema.latest()
+
+
+def test_fresh_schema_matches_v030_plus_later_migrations(tmp_path):
+    """Same tables, columns, indexes and triggers as 0.3.0 plus migration 2."""
+    new = sqlite3.connect(tmp_path / "new.db")
+    schema.migrate(new)
+    old = sqlite3.connect(tmp_path / "old.db")
+    old.executescript(V030_SQL.read_text())
+    for mig in schema.load()[1:]:
+        old.executescript(mig.sql())
+    q = "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
+    assert new.execute(q).fetchall() == old.execute(q).fetchall()
+
+
+def test_v030_database_is_adopted_and_every_row_survives(tmp_path):
+    db = tmp_path / "v030.db"
+    _make_v030_db(db)
+    conn = sqlite3.connect(db)
+    before = _snapshot(conn, V030_TABLES)
+    assert all(len(rows) == 1 for rows in before.values())
+    result = schema.migrate(conn)
+    assert result["adopted"] is True
+    assert result["from"] == 0 and result["applied"] == list(range(1, schema.latest() + 1))
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(conn, V030_TABLES) == before
+    assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_v030_database_through_hub_startup(hub_data):
+    """The hub's own start path (db.init_schema) keeps every row."""
+    from app import db as dbmod
+
+    _make_v030_db(hub_data)
+    conn = sqlite3.connect(hub_data)
+    before = _snapshot(conn, V030_TABLES)
+    conn.close()
+    dbmod.init_schema()
+    after_conn = sqlite3.connect(hub_data)
+    assert after_conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(after_conn, V030_TABLES) == before
+    after_conn.close()
+
+
+def test_unreleased_db_with_fleet_artifacts_is_adopted(tmp_path):
+    """A build after 0.3.0 already made fleet_artifacts, still at version 0."""
+    db = tmp_path / "master.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(V030_SQL.read_text())
+    conn.executescript(schema.load()[1].sql())
+    _seed_every_table(conn)
+    tables = V030_TABLES | {"fleet_artifacts"}
+    before = _snapshot(conn, tables)
+    result = schema.migrate(conn)
+    assert result["adopted"] is True
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(conn, tables) == before
+
+
+def test_newer_schema_is_refused(tmp_path):
+    db = tmp_path / "future.db"
+    conn = sqlite3.connect(db)
+    schema.migrate(conn)
+    conn.execute(f"PRAGMA user_version = {schema.latest() + 1}")
+    conn.commit()
+    with pytest.raises(schema.SchemaTooNew, match="newer release migrated this database"):
+        schema.migrate(conn)
+    with pytest.raises(schema.SchemaTooNew):
+        schema.check_not_newer(conn)
+    # Nothing was written.
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest() + 1
+
+
+def test_hub_refuses_to_start_on_newer_schema(hub_data):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    conn = sqlite3.connect(hub_data)
+    schema.migrate(conn)
+    conn.execute(f"PRAGMA user_version = {schema.latest() + 5}")
+    conn.commit()
+    conn.close()
+    with pytest.raises(schema.SchemaTooNew):
+        with TestClient(create_app()):
+            pass
+
+
+def test_ingest_refuses_to_start_on_newer_schema(hub_data):
+    from fastapi.testclient import TestClient
+
+    from app.ingest import create_ingest_app
+
+    conn = sqlite3.connect(hub_data)
+    schema.migrate(conn)
+    conn.execute(f"PRAGMA user_version = {schema.latest() + 1}")
+    conn.commit()
+    conn.close()
+    with pytest.raises(schema.SchemaTooNew):
+        with TestClient(create_ingest_app()):
+            pass
+
+
+def test_hub_start_sets_user_version(client):
+    from app import db as dbmod
+
+    assert schema.current_version(dbmod.get_conn()) == schema.latest()
+
+
+@pytest.mark.parametrize("script", ["export_sarif.py", "audit_verify.py"])
+def test_read_only_scripts_refuse_newer_schema(tmp_path, script):
+    db = tmp_path / "future.db"
+    conn = sqlite3.connect(db)
+    schema.migrate(conn)
+    conn.execute(f"PRAGMA user_version = {schema.latest() + 1}")
+    conn.commit()
+    conn.close()
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--db", str(db)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode != 0
+    assert "newer" in r.stderr
+
+
+def test_failed_migration_rolls_back(tmp_path):
+    migdir = tmp_path / "migs"
+    migdir.mkdir()
+    (migdir / "0001_baseline.sql").write_text("CREATE TABLE a (x INTEGER);\n")
+    (migdir / "0002_broken.sql").write_text(
+        "CREATE TABLE b (x INTEGER);\nINSERT INTO a (x) VALUES (1);\nINSERT INTO missing VALUES (1);\n")
+    conn = sqlite3.connect(tmp_path / "t.db")
+    with pytest.raises(sqlite3.OperationalError):
+        schema.migrate(conn, migdir)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert "b" not in _tables(conn)
+    assert conn.execute("SELECT COUNT(*) FROM a").fetchone()[0] == 0
+
+
+def test_bad_migration_files_are_refused(tmp_path):
+    gap = tmp_path / "gap"
+    gap.mkdir()
+    (gap / "0001_a.sql").write_text("SELECT 1;\n")
+    (gap / "0003_c.sql").write_text("SELECT 1;\n")
+    with pytest.raises(schema.SchemaError, match="migration 2 is missing"):
+        schema.load(gap)
+    bad = tmp_path / "bad"
+    bad.mkdir()
+    (bad / "1_a.sql").write_text("SELECT 1;\n")
+    with pytest.raises(schema.SchemaError, match="NNNN_name.sql"):
+        schema.load(bad)
+
+
+def _git_has_v030() -> bool:
+    if shutil.which("git") is None:
+        return False
+    r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "v0.3.0^{commit}"],
+                       capture_output=True)
+    return r.returncode == 0
+
+
+@pytest.mark.skipif(not _git_has_v030(), reason="tag v0.3.0 is not in this checkout")
+def test_database_made_by_v030_code_survives(tmp_path):
+    """Run the 0.3.0 app code itself to make the database, then open it here."""
+    src = tmp_path / "v030"
+    src.mkdir()
+    archive = subprocess.run(["git", "-C", str(ROOT), "archive", "v0.3.0", "app"],
+                             capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(src)], input=archive, check=True)
+    data = tmp_path / "data"
+    env = dict(os.environ, PHOTOPHORE_DATA=str(data))
+    subprocess.run([sys.executable, "-c", "from app import db; db.init_schema()"],
+                   cwd=src, env=env, check=True, timeout=60)
+    db = data / "photophore.db"
+    conn = sqlite3.connect(db)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert set(_tables(conn)) == V030_TABLES
+    conn.execute("DELETE FROM sites")  # 0.3.0 wrote the site row; reseed all with id 1
+    _seed_every_table(conn)
+    before = _snapshot(conn, V030_TABLES)
+    result = schema.migrate(conn)
+    assert result["adopted"] is True
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(conn, V030_TABLES) == before

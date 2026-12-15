@@ -7,14 +7,15 @@ privately.
 
 ## Supported versions
 
-The latest minor release gets fixes. Updated 2026-12-12: 0.1.0 and 0.2.0
-have shipped, so this section no longer describes a project with no release.
+The latest minor release gets fixes. Updated 2026-12-15: 0.3.0 shipped on
+2026-12-14, so 0.3.x is the supported line.
 
 | Version | Supported |
 |---|---|
-| `0.2.x` | Yes |
+| `0.3.x` | Yes |
+| `0.2.x` | Security fixes only, until 2027-03-31 (proposed date, pending operator confirmation) |
 | `main` | Yes |
-| Older releases | No |
+| `0.1.x` and older | No |
 
 ## Report a vulnerability
 
@@ -67,9 +68,14 @@ Out of scope:
 
 ## Transport encryption
 
-TLS is off by default. When the operator sets `PHOTOPHORE_TLS_CERT` and
-`PHOTOPHORE_TLS_KEY`, the ingest app and the hub serve TLS 1.3 only and a
-TLS 1.2 client is refused.
+TLS is the normal path for remote sensors. Plain HTTP is for the same host
+only (loopback). The decision on 2026-12-15 sets TLS as the default for
+remote ingest; that default is a Phase 0 gate and the installers do not
+set it yet, so set it by hand as below for any sensor on another host.
+
+TLS is off by default in the installers. When the operator sets
+`PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`, the ingest app and the hub
+serve TLS 1.3 only and a TLS 1.2 client is refused.
 
 - The certificate comes from `scripts/photophore_ca.py`: a local ECDSA P-384
   CA and P-384 server certificates with hostname and IP SANs, 397 days at
@@ -89,7 +95,10 @@ expose the negotiated group to the server, so the server logs the protocol
 and cipher, not the group.
 
 Not covered: mutual TLS, client certificates, certificate revocation, and a
-rekey or expiry alarm. The per-batch HMAC key is stored by the hub, wrapped
+rekey or expiry alarm. Since 2026-12-15 the hub does raise a `hub.tls`
+finding when its TLS certificate is expired or within 30 days of expiry,
+and a finding when `ca.crt.pem` is missing beside the certificate
+(`app/certcheck.py`). The per-batch HMAC key is stored by the hub, wrapped
 under the KEK (see "Key wrapping and rotation", added 2026-12-12). No
 independent review or benchmark of this path exists yet.
 
@@ -124,6 +133,97 @@ Added in 0.2.0. Numbers live in `app/config.py`.
   failure rows and the rows from its client IPs.
 - New and changed passwords need at least 15 characters. Existing
   passwords still work. Hashes are bcrypt at cost 12.
+
+### Client address behind a local proxy
+
+Behind `tailscale serve` or another loopback reverse proxy, every connection
+arrives from loopback. Set `PHOTOPHORE_TRUST_PROXY=1` in the service
+environment when such a proxy sits in front of the hub. With the setting on
+and a loopback peer, `app/auth.py:client_ip()` uses the rightmost valid
+address in `X-Forwarded-For` as the client address. The proxy adds that entry,
+so an earlier entry supplied by the client is ignored. A peer that is not
+loopback never gets its `X-Forwarded-For` header used, so a LAN client cannot
+spoof its address. The setting is off by default.
+
+The resolved address feeds the sign-in lockout, the API token source list,
+the API token failure lockout and the audit log rows.
+
+## Admin second factor and API tokens
+
+Added 2026-12-15. The admin account can require a second factor after the
+password, and scripts read hub data through scoped, expiring tokens.
+
+### Second factor (TOTP)
+
+- RFC 6238 TOTP: SHA-1, 6 digits, a 30-second step and a one-step window.
+  The code is implemented in `app/totp.py` with the standard library, so no
+  new dependency is needed.
+- Enrolment lives at `/security` in the advanced view. The page shows the
+  base32 secret and the `otpauth://` URI. There is no QR image because the
+  hub has no QR library. One valid code finishes enrolment.
+- The TOTP secret is stored wrapped under the KEK with the purpose
+  `totp_secret:<user_id>` (`app/mfa.py`), the same way sensor keys and user
+  secrets are wrapped. The database never holds it in clear.
+- Replay protection: the hub stores the last accepted time counter and
+  refuses a code at or below it, so a code works once per 30-second window.
+- Recovery codes: enrolment shows 10 one-time codes once. The hub stores
+  only their SHA-256 hashes and marks each used code.
+- Sign-in step-up: once two-step login is on, a correct password opens a
+  5-minute challenge page that asks for a TOTP code or one recovery code.
+  A session is made only after that step succeeds.
+- Failed codes count in the same sign-in lockout as failed passwords
+  (10 failures in 15 minutes, `app/config.py`). The admin unlock action
+  clears them.
+- Setting `auth.require_2fa` (off by default, recommended on) forces every
+  admin to enrol. Until enrolment finishes, a signed-in admin reaches only
+  `/security` and sign-out; the gate in `app/main.py` redirects other
+  paths. Non-admin accounts are not covered by this setting.
+
+### API tokens
+
+- Format: `pph_` plus 32 random bytes in URL-safe base64. The value is
+  shown once. The database stores a SHA-256 hash and a 12-character prefix
+  for display. Comparison uses `hmac.compare_digest`.
+- Scopes: `read:findings`, `read:events`, `read:cases`, `read:fleet`,
+  `read:audit`, `write:cases`, `write:alerts-ack`. There is no wildcard.
+- Expiry is required: 1 to 365 days, default 90. The optional source list
+  accepts LAN addresses or CIDRs only; a public range is refused. The source
+  check uses the resolved client address, so set `PHOTOPHORE_TRUST_PROXY=1`
+  when the hub runs behind `tailscale serve` (see "Client address behind a
+  local proxy").
+- Tokens work only on `/api/v1` (findings, events, cases, fleet status,
+  audit rows and alert acknowledgement), as
+  `Authorization: Bearer <token>`. A token never opens an HTML admin page
+  and never works on a session-only POST. A session cookie alone never
+  opens `/api/v1`.
+- Failed token attempts are rate limited per client address: 20 failures
+  in 5 minutes answer 429. The lockout counts the resolved client address,
+  so one client behind a local proxy does not lock out every token user.
+- The audit log records token create, revoke, first use and each failed
+  use with its reason (unknown, expired, revoked, source, scope). The token
+  value never enters the log or any message.
+- The admin creates and revokes tokens on `/security` in the advanced view.
+  The basic view shows the two-step login status.
+
+A token limits a script or a stolen session. It does not protect against
+the same UNIX user who can read the database file, and it is not a network
+control. Keep the hub on loopback or behind TLS.
+
+### Passkeys (WebAuthn): plan only
+
+`webauthn` (py_webauthn, Duo Labs) is an active BSD-3-Clause library, but
+it is not a dependency of this repository. Adding it needs a hash-pinned
+lock refresh and browser JavaScript for `navigator.credentials`. Passkeys
+stay planned, not shipped:
+
+1. Add `webauthn` to the lock files and document its licence.
+2. Migration: a `webauthn_credentials` table with credential id, public
+   key, sign count, transports, AAGUID, name and timestamps, per admin.
+3. Enrolment page calls `navigator.credentials.create()`; sign-in and
+   step-up call `navigator.credentials.get()`. Require user verification.
+4. Server checks origin and RP id from the configured hub URL. Keep TOTP
+   and recovery codes as the fallback.
+5. Store several keys per admin and audit add, remove and use.
 
 ## Key wrapping and rotation
 
@@ -214,8 +314,9 @@ Integrity:
   last hash. The chain check runs each time the `/audit` page loads.
 
 Secrets never enter the log: callers pass names, counts and states only,
-and `record()` masks detail values under keys named password, token, key or
-secret as a second line of defense.
+and `record()` masks detail values under keys named password, token, key,
+secret, api_key, apikey, pass or pw at any depth, in dicts and in lists
+(recursive since 2026-12-15).
 
 Not done yet: the signed daily checkpoint and the syslog export that the
 hardening plan lists for this area. The chain detects edits, but a

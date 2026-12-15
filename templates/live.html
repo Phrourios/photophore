@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Live{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Live</h1>
+    <p class="sub">Events, findings and alerts as they land. The hub streams new rows over server-sent events and falls back to polling when the stream fails. Times are UTC.</p>
+  </div>
+  <div class="pagehead-status" id="live-connection" data-live-connection>
+    <span class="lure lure-up" aria-hidden="true"></span>
+    <span>Connecting</span>
+  </div>
+</div>
+
+<form method="get" action="/live" class="card filters">
+  <label>Site
+    <select name="site" data-live-filter>
+      <option value="">all</option>
+      {% for s in sites %}
+      <option value="{{ s.id }}"{% if selected_site == s.id|string %} selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Severity
+    <select name="severity" data-live-filter>
+      <option value="">all</option>
+      {% for s in severities %}
+      <option value="{{ s }}"{% if s == selected_severity %} selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Topic
+    <select name="topic" data-live-filter>
+      <option value="">all</option>
+      {% for t in topics %}
+      <option value="{{ t }}"{% if t == selected_topic %} selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Filter</button>
+</form>
+
+<ul class="card feed" id="live-feed" data-live-feed
+    data-cursor="{{ cursor }}"
+    data-site="{{ selected_site }}"
+    data-severity="{{ selected_severity }}"
+    data-topic="{{ selected_topic }}">
+  {% for r in rows %}
+  {% set sev = r.payload.get('severity', '') %}
+  <li class="feed-row" data-outbox-id="{{ r.id }}" data-topic="{{ r.topic }}">
+    <span class="mono feed-ts">{{ r.ts }}</span>
+    <span class="badge feed-topic">{{ r.topic }}</span>
+    {% if sev %}<span class="badge sev-{{ sev }}">{{ sev }}</span>{% endif %}
+    <span class="mono feed-entity">{{ r.entity }}</span>
+    <span class="feed-text">
+    {% if r.topic == 'event' %}
+      {{ r.payload.get('sensor', '') }} {{ r.payload.get('kind', '') }}: {{ r.payload.get('target', '') }} {{ r.payload.get('summary', '') }}
+    {% elif r.topic == 'finding' %}
+      Finding {{ r.payload.get('action', '') }} ({{ r.payload.get('state', '') }}): {{ r.payload.get('title', '') }} at {{ r.payload.get('target', '') }}
+    {% else %}
+      Alert: {{ r.payload.get('title', '') }} at {{ r.payload.get('target', '') }}
+    {% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted" id="live-empty"{% if rows %} hidden{% endif %}>No rows yet.</p>
+{% endblock %}

@@ -1,0 +1,41 @@
+{
+  "check": "admin-phpmyadmin",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/phpmyadmin/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>phpMyAdmin</title><a href=\"sql.php\">SQL</a></html>"
+      }
+    ],
+    "expect": {
+      "findings": [
+        {
+          "code": "admin-no-auth",
+          "severity": "high",
+          "path": "/phpmyadmin/"
+        }
+      ],
+      "product": "",
+      "version": ""
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/phpmyadmin/",
+        "status": 200,
+        "content_type": "text/html",
+        "body": "<html><title>phpMyAdmin</title><input type=\"password\" name=\"pwd\"></html>"
+      }
+    ],
+    "expect": {
+      "findings": [],
+      "product": "",
+      "version": ""
+    }
+  }
+}

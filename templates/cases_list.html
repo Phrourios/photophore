@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Cases</h1>
+    <p class="sub">Investigations group findings, events and alerts with notes and one timeline.</p>
+  </div>
+  <span class="count">{{ cases | length }} in this view</span>
+</div>
+
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<div class="card">
+  <h2>New case</h2>
+  <form method="post" action="/cases" class="filters">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Title
+      <input type="text" name="title" maxlength="200" value="{{ title or '' }}" placeholder="Short case title" required>
+    </label>
+    <button type="submit">Open case</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="filters">
+    <a class="button small {% if not state %}primary{% endif %}" href="/cases">All</a>
+    {% for s in states %}
+    <a class="button small {% if state == s %}primary{% endif %}" href="/cases?state={{ s }}">{{ s }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if cases %}
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Id</th><th>Title</th><th>State</th><th>Items</th><th>Notes</th><th>Created by</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+    <tr>
+      <td class="mono"><a href="/cases/{{ c.id }}">case:{{ c.id }}</a></td>
+      <td><a href="/cases/{{ c.id }}">{{ c.title }}</a></td>
+      <td><span class="badge">{{ c.state }}</span></td>
+      <td>{{ c.item_count }}</td>
+      <td>{{ c.note_count }}</td>
+      <td class="mono">{{ c.created_by }}</td>
+      <td class="mono nowrap">{{ c.updated_at }}<br><span class="muted">{{ c.updated_at | age }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">No cases in this view. Open one above or tag a finding, event or alert.</div>
+{% endif %}
+{% endblock %}

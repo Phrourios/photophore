@@ -1,0 +1,16 @@
+{
+  "data": {
+    "result": [
+      {
+        "ip-addresses": [
+          {
+            "ip-address": "192.168.1.50",
+            "ip-address-type": "ipv4",
+            "prefix": 24
+          }
+        ],
+        "name": "eth0"
+      }
+    ]
+  }
+}

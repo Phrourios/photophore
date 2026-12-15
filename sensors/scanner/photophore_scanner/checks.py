@@ -45,8 +45,11 @@ class AIService:
 
 
 def load_checks(checks_dir: Path) -> list[dict]:
+    """AI service checks. checks/web.toml holds the web exposure rules."""
     checks = []
     for path in sorted(Path(checks_dir).glob("*.toml")):
+        if path.name == "web.toml":
+            continue
         for check in tomllib.loads(path.read_text()).get("check", []):
             if "name" not in check or "identify" not in check:
                 raise ValueError(f"{path.name}: every check needs name and identify")

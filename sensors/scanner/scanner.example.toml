@@ -42,3 +42,10 @@ native = false
 native_timeout = 0.5    # seconds per connect or greeting, 0.1 to 10
 native_workers = 64     # parallel connect attempts, 1 to 256
 native_max_hosts = 4096 # refuse a scope larger than this, 1 to 65536
+
+# Web exposure checks (checks/web.toml). Read-only GETs, at most 2 per
+# check, 4 per second per host and a total cap per host per scan.
+web_checks = true
+web_opt_out = []        # skip targets: "192.168.1.20" or "192.168.1.20:8080"
+web_rate_per_host = 4   # requests per second, 1 to 4
+web_max_requests_per_host = 60  # total per host per scan, 1 to 500
