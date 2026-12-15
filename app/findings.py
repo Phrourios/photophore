@@ -37,6 +37,7 @@ _CONFIDENCE_BY_KIND = {
     "pot.hit": "confirmed",
     "vuln.validated": "confirmed",
     "hub.tls": "confirmed",
+    "hub.findings": "confirmed",
     "hv.posture": "confirmed",
     "scan.diff": "likely",
     "vuln.match": "likely",
@@ -49,6 +50,7 @@ _COVERAGE_BY_KIND = {
     "pot.hit": "direct",
     "vuln.validated": "direct",
     "hub.tls": "direct",
+    "hub.findings": "direct",
     "hv.posture": "direct",
     "scan.diff": "derived",
     "vuln.match": "derived",
@@ -107,6 +109,7 @@ FIXES = {
     ("hub.tls", "ingest-ca-missing"): "Restore ca.crt.pem beside the hub certificate from the CA directory, and copy it to every sensor.",
     ("hub.tls", "ca-expiring"): "Reissue the local CA and server certificates with scripts/photophore_ca.py before the CA expires.",
     ("hub.tls", "ca-expired"): "Reissue the local CA and server certificates now, then copy the new CA to every sensor.",
+    ("hub.findings", "rules-stale"): "Open the Findings page and run Rebuild findings now, or rerun the installer, which rebuilds after a rule change.",
     ("hv.posture", "nic-firewall-off"): "Set firewall=1 on the guest NIC, or move the guest to an internal-only bridge.",
     ("hv.posture", "firewall-disabled"): "Enable the datacenter or node firewall in its options.",
     ("hv.posture", "guest-on-management-bridge"): "Move the guest off the management bridge, or isolate its traffic in a separate zone.",
@@ -374,6 +377,45 @@ def _set_watermark(conn, event_id: int) -> None:
     )
 
 
+def _note_rules_stale(conn, notify: bool = True, emit: bool = True) -> None:
+    """Keep one self-check finding open while stale rules pause derivation.
+
+    A page load or ingest batch calls derive(); without this row an unattended
+    hub would never mention that new events stopped folding. Rebuild clears it
+    because rebuild deletes every open finding and derives again.
+    """
+    key = key_for("hub.findings", "hub", "rules-stale")
+    row = conn.execute("SELECT id FROM findings WHERE key=?", (key,)).fetchone()
+    if row is not None:
+        return
+    ts = store.now_iso()
+    title = "Findings paused: derivation rules changed; rebuild required"
+    fix = fix_for("hub.findings", "rules-stale")
+    try:
+        cur = conn.execute(
+            "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
+            "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (key, "hub.findings", "high", "hub", title, fix, "[]",
+             STATE_OPEN, ts, ts),
+        )
+        finding_pk = int(cur.lastrowid or 0)
+    except sqlite3.IntegrityError:
+        return
+    conn.commit()
+    wrote = False
+    if emit:
+        wrote = _emit(conn, {"id": finding_pk, "kind": "hub.findings", "severity": "high",
+                             "target": "hub", "title": title}, "opened", STATE_OPEN, ts)
+    if notify:
+        alerts.record(conn, {
+            "id": finding_pk, "kind": "hub.findings", "target": "hub",
+            "code": "rules-stale", "exposure": "", "title": title, "severity": "high",
+        })
+    conn.commit()
+    if wrote:
+        outbox.publish()
+
+
 def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
            emit: bool = True) -> dict:
     """Upsert findings from the events not seen yet. Returns counts by state.
@@ -391,6 +433,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     if _stored_rules(conn) is None:
         _set_rules(conn)
     elif rules_stale(conn) and not force:
+        _note_rules_stale(conn, notify=notify, emit=emit)
         counts = {state: 0 for state in STATES}
         for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
             counts[r["state"]] = r["n"]

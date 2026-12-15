@@ -8,7 +8,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Learning mode on a hub with less than a day of data started at the first
+- A rules-version change no longer stops findings silently. Every admin
+  page shows a "Findings paused" banner with the rebuild action, derive
+  opens one `hub.findings` self-check finding while stale, and the
+  appliance installer rebuilds findings itself after an upgrade.
+- A hypervisor sync retries one transient connect timeout or connection
+  error before it marks the node unreachable. Each attempt is a separate
+  egress ledger row.
   page load, so hosts and findings seen before it were missing from the
   baseline. The period now starts at the oldest event.
 - MCP `initialize` now follows version negotiation: a request for an older or

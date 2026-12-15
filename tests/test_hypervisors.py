@@ -325,6 +325,27 @@ def test_status_maps_auth_tls_and_unreachable(client, tmp_path):
     assert out["status"] == "tls_mismatch"
 
 
+def test_client_retries_one_transient_connect_error(client, tmp_path):
+    conn = dbmod.get_conn()
+    ep = hv.endpoints(str(pve_config(tmp_path)))[0][0]
+    calls = []
+
+    def nodes(request):
+        calls.append(request.url.path)
+        if len(calls) == 1:
+            raise httpx.ConnectError("connect timeout", request=request)
+        return fixture("pve_nodes.json")
+
+    c = common.ReadOnlyClient(
+        conn, ep, _uid(conn),
+        client_factory=make_factory({}, [], {"/api2/json/nodes": nodes}),
+        sleep=lambda _s: None)
+    out = c.get_json("/nodes")
+    assert "data" in out and len(calls) == 2 and c.requests == 2
+    rows = conn.execute("SELECT status FROM ledger ORDER BY id DESC LIMIT 2").fetchall()
+    assert [r["status"] for r in rows] == ["ok", "error"]
+
+
 # ------------------------------------------------------------------ Proxmox VE
 
 def test_proxmox_sync_inventory_posture_assets_and_no_raw_token(client, tmp_path):

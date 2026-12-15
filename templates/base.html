@@ -213,6 +213,10 @@
 {% if ls and ls.mode == 'learning' %}
 {% include "_learning_banner.html" %}
 {% endif %}
+{% set rs = rules_are_stale(auth.conn) %}
+{% if rs %}
+{% include "_rules_banner.html" %}
+{% endif %}
 {% include "_pulse.html" %}
 {% endif %}
 <main id="main">

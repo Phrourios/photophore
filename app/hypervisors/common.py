@@ -18,6 +18,8 @@ from . import config as hvconfig
 
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 DEFAULT_TIMEOUT_S = 20.0
+DEFAULT_RETRIES = 1
+RETRY_DELAY_S = 0.5
 MIN_REQUEST_INTERVAL_S = 1.0
 MAX_LOG_LINE = 500
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -71,7 +73,7 @@ class ReadOnlyClient:
                  client_factory=None, clock=time.monotonic, sleep=time.sleep,
                  min_interval: float = MIN_REQUEST_INTERVAL_S,
                  timeout: float = DEFAULT_TIMEOUT_S,
-                 max_bytes: int = MAX_RESPONSE_BYTES):
+                 max_bytes: int = MAX_RESPONSE_BYTES, retries: int = DEFAULT_RETRIES):
         self.conn = conn
         self.endpoint = endpoint
         self.user_id = user_id
@@ -81,6 +83,7 @@ class ReadOnlyClient:
         self.min_interval = min_interval
         self.timeout = timeout
         self.max_bytes = max_bytes
+        self.retries = max(0, int(retries))
         self._last_call = None
         self.requests = 0
 
@@ -104,9 +107,12 @@ class ReadOnlyClient:
         self._last_call = self.clock()
 
     def get_json(self, path: str, params: dict | None = None):
-        """One GET through egress.fetch. Returns parsed JSON."""
-        self._wait()
-        self.requests += 1
+        """One GET through egress.fetch. Returns parsed JSON.
+
+        A transient connect failure (a timeout or refused connection on the
+        read-only GET) is retried once, because a hypervisor node can drop
+        one SYN under load and the next attempt succeeds. Every attempt is a
+        separate egress ledger row."""
         scheme = "http" if self.endpoint.scheme == "unix" else self.endpoint.scheme
         full_path = self.endpoint.path + path
         ledger_url = None
@@ -119,27 +125,43 @@ class ReadOnlyClient:
             raise HypervisorError("auth_failed", str(exc)) from None
         except hvconfig.HypervisorConfigError as exc:
             raise HypervisorError("tls_mismatch", str(exc)) from None
-        try:
-            resp = egress.fetch(
-                self.conn, self.user_id, self.endpoint.host,
-                f"hypervisor {self.endpoint.label} {path}",
-                method="GET", path=full_path, params=params,
-                headers=headers, timeout=self.timeout,
-                client_factory=self.client_factory, scheme=scheme,
-                ledger_url=ledger_url, verify=verify,
-                tls_fingerprint=self.endpoint.tls_fingerprint,
-                max_bytes=self.max_bytes,
-                client_cert=self.endpoint.client_cert_file or None,
-                client_key=self.endpoint.client_key_file or None,
-                unix_socket=self.endpoint.unix_socket or None,
-            )
-        except HypervisorError:
-            raise
-        except egress.EgressError as exc:
-            status, note = classify_exception(exc)
-            raise HypervisorError(status, note) from None
-        except hvconfig.HypervisorConfigError as exc:
-            raise HypervisorError("tls_mismatch", str(exc)) from None
+        attempt = 0
+        while True:
+            self._wait()
+            self.requests += 1
+            try:
+                resp = egress.fetch(
+                    self.conn, self.user_id, self.endpoint.host,
+                    f"hypervisor {self.endpoint.label} {path}",
+                    method="GET", path=full_path, params=params,
+                    headers=headers, timeout=self.timeout,
+                    client_factory=self.client_factory, scheme=scheme,
+                    ledger_url=ledger_url, verify=verify,
+                    tls_fingerprint=self.endpoint.tls_fingerprint,
+                    max_bytes=self.max_bytes,
+                    client_cert=self.endpoint.client_cert_file or None,
+                    client_key=self.endpoint.client_key_file or None,
+                    unix_socket=self.endpoint.unix_socket or None,
+                )
+                break
+            except HypervisorError:
+                raise
+            except egress.EgressError as exc:
+                status, note = classify_exception(exc)
+                cause = getattr(exc, "__cause__", None)
+                cause_name = type(cause).__name__ if cause is not None else type(exc).__name__
+                transient = (
+                    not isinstance(exc, egress.EgressRefused)
+                    and status == "unreachable"
+                    and any(k in cause_name for k in ("Connect", "Timeout", "Network"))
+                )
+                if transient and attempt < self.retries:
+                    attempt += 1
+                    self.sleep(RETRY_DELAY_S)
+                    continue
+                raise HypervisorError(status, note) from None
+            except hvconfig.HypervisorConfigError as exc:
+                raise HypervisorError("tls_mismatch", str(exc)) from None
         if resp.status_code in (401, 403):
             raise HypervisorError("auth_failed", f"http {resp.status_code}")
         if resp.status_code >= 400:

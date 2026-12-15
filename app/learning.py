@@ -108,6 +108,10 @@ def _match_audit_chain(kind: str, code: str, data: dict) -> bool:
         "broken", "chain-broken", "")
 
 
+def _match_findings_paused(kind: str, code: str, data: dict) -> bool:
+    return kind == "hub.findings"
+
+
 NEVER_NORMAL: tuple[dict[str, Any], ...] = (
     {
         "name": "exposure.internet",
@@ -150,6 +154,12 @@ NEVER_NORMAL: tuple[dict[str, Any], ...] = (
         "why": "The audit log hash chain does not verify.",
         "kinds": ("audit.chain", "audit.chain_broken", "audit.chain-broken"),
         "match": _match_audit_chain,
+    },
+    {
+        "name": "findings.paused",
+        "why": "Derivation rules changed and findings stopped folding until a rebuild.",
+        "kinds": ("hub.findings",),
+        "match": _match_findings_paused,
     },
 )
 
