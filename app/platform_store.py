@@ -98,9 +98,12 @@ KINDS_BY_SENSOR = {
     # Fleet nodes (code, review) send heartbeats only, and only once approved.
     "node": ("node.heartbeat", "sensor.health"),
 }
+# Hypervisor integrations (additive, 2026-12-15): read-only inventory,
+# posture, change and log events from Proxmox VE, PBS, libvirt and Incus.
+HV_EVENT_KINDS = ("hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
 # Kinds only an integration may write (never accepted from the ingest app).
-# Kinds only an integration may write (never accepted from the ingest app).
-INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted", "asset.down")
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted",
+                           "asset.down") + HV_EVENT_KINDS
 # Kinds the hub writes for itself (never accepted from the ingest app).
 HUB_EVENT_KINDS = ("hub.tls",)
 SEVERITIES = ("info", "low", "medium", "high")

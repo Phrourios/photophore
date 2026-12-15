@@ -1,0 +1,18 @@
+{
+  "metadata": [
+    {
+      "config": {
+        "security.nesting": "false"
+      },
+      "devices": {
+        "eth0": {
+          "network": "incusbr0",
+          "type": "nic"
+        }
+      },
+      "name": "default"
+    }
+  ],
+  "status": "Success",
+  "type": "sync"
+}

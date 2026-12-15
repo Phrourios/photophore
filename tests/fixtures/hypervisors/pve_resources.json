@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "id": "qemu/100",
+      "name": "web",
+      "node": "pve1",
+      "status": "running",
+      "tags": "prod",
+      "type": "qemu",
+      "vmid": 100
+    },
+    {
+      "id": "lxc/101",
+      "name": "ct",
+      "node": "pve1",
+      "status": "stopped",
+      "tags": "",
+      "type": "lxc",
+      "vmid": 101
+    }
+  ]
+}

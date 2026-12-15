@@ -1,0 +1,7 @@
+{
+  "data": {
+    "net0": "virtio=AA:BB:CC:DD:EE:01,bridge=vmbr0,firewall=0,tag=10",
+    "net1": "virtio=AA:BB:CC:DD:EE:02,bridge=vmbr1,firewall=0",
+    "onboot": 1
+  }
+}

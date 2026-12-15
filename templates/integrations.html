@@ -6,12 +6,107 @@
     <h1>Integrations</h1>
     <p class="sub">Other tools that plug into Photophore. Each one runs inside the hub, reads its tool's data from local files, and writes only through the hub's own store. Events from an integration appear under the sensor <span class="mono">integ-&lt;name&gt;</span>.</p>
   </div>
+  <nav class="viewswitch" aria-label="Hypervisor view">
+    <a href="/integrations?hv_view=basic"{% if hv_view == 'basic' %} aria-current="page"{% endif %}>Basic</a>
+    <a href="/integrations?hv_view=advanced"{% if hv_view == 'advanced' %} aria-current="page"{% endif %}>Advanced</a>
+  </nav>
 </div>
 
 {% if settings_error %}<p class="card error">{{ settings_error }}</p>{% endif %}
 {% if osv_note %}<p class="card">{{ osv_note }}</p>{% endif %}
 {% if strix_note %}<p class="card">{{ strix_note }}</p>{% endif %}
 {% if ran %}<p class="card">Sync of <span class="mono">{{ ran.name }}</span> finished: <span class="badge {{ 'ok' if ran.status == 'ok' else 'pending' if ran.status in ('inputs-only', 'unavailable') else 'error' }}">{{ ran.status }}</span></p>{% endif %}
+
+<section class="card" id="hypervisors">
+  <h2>Hypervisors
+    <span class="badge pending">intermediate / advanced tier</span>
+  </h2>
+  <p class="muted">Read-only GET integrations for Proxmox VE, Proxmox Backup Server, libvirt and Incus. API tokens and client certificates stay in operator-only files. Every call is in the egress ledger.</p>
+  {% if hv_status.errors %}
+    {% for e in hv_status.errors %}<p class="error">{{ e }}</p>{% endfor %}
+  {% endif %}
+  {% if not hv_status.configured %}
+  <p class="muted">Not configured. Set <span class="mono">PHOTOPHORE_HYPERVISORS</span> to a TOML file with one <span class="mono">[[hypervisor]]</span> block per endpoint. See <span class="mono">docs/integrations/hypervisors.md</span>.</p>
+  {% else %}
+  <p class="mono">{{ hv_open_findings }} open hypervisor finding(s)</p>
+  {% if hv_view == 'basic' %}
+  <div class="sensor-chain">
+    {% for e in hv_status.endpoints %}
+    <div class="sensor-cell">
+      <span class="mono">{{ e.label }}</span>
+      <span class="badge {{ 'ok' if e.status == 'ok' else 'pending' if e.status == 'not_configured' else 'error' }}">{{ e.status_label }}</span>
+      <span class="muted">{{ e.tier }} tier{% if e.counts %}; {% for k, v in e.counts|dictsort %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% if hv_findings %}
+  <h3>Top findings</h3>
+  <ul>
+    {% for f in hv_findings %}
+    <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono">{{ f.target }}</span> {{ f.title }} <span class="muted">{{ f.fix }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No open hypervisor findings.</p>
+  {% endif %}
+  <p class="muted"><a href="/integrations?hv_view=advanced">Advanced view: full table and raw events</a></p>
+  {% else %}
+  <div class="tablewrap">
+  <table class="mobile-table">
+    <thead><tr><th>Endpoint</th><th>Status</th><th>Tier</th><th>URL</th><th>Interval</th><th>Syslog</th><th>Last sync</th><th>Counts</th><th></th></tr></thead>
+    <tbody>
+    {% for e in hv_status.endpoints %}
+      <tr>
+        <td class="mono">{{ e.label }}<br><span class="muted">{{ e.sensor }}</span></td>
+        <td><span class="badge {{ 'ok' if e.status == 'ok' else 'pending' if e.status == 'not_configured' else 'error' }}">{{ e.status_label }}</span>{% if e.reason %}<br><span class="error">{{ e.reason }}</span>{% endif %}</td>
+        <td>{{ e.tier }}</td>
+        <td class="mono">{{ e.url }}</td>
+        <td class="mono">{{ e.interval_s }}s</td>
+        <td>{{ 'yes' if e.syslog else 'no' }}</td>
+        <td class="mono">{{ e.last_run or 'never' }}</td>
+        <td class="mono">{% for k, v in e.counts|dictsort %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% if e.not_checked %}<br><span class="muted">not checked: {{ e.not_checked|join(', ') }}</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/integrations/hypervisors/{{ e.kind }}/{{ e.name }}/sync" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit">Sync now</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h3>Top findings</h3>
+  {% if hv_findings %}
+  <ul>
+    {% for f in hv_findings %}
+    <li><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <span class="mono">{{ f.target }}</span> {{ f.title }} <span class="muted">{{ f.fix }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">No open hypervisor findings.</p>{% endif %}
+  <h3>Raw events</h3>
+  {% if hv_events %}
+  <div class="tablewrap">
+  <table class="mobile-table">
+    <thead><tr><th>Time</th><th>Kind</th><th>Severity</th><th>Target</th><th>Summary</th><th>Sensor</th></tr></thead>
+    <tbody>
+    {% for ev in hv_events %}
+      <tr>
+        <td class="mono nowrap">{{ ev.ts }}</td>
+        <td class="mono">{{ ev.kind }}</td>
+        <td><span class="badge sev-{{ ev.severity }}">{{ ev.severity }}</span></td>
+        <td class="mono">{{ ev.target }}</td>
+        <td>{{ ev.summary }}</td>
+        <td class="mono">{{ ev.sensor }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No hypervisor events yet.</p>{% endif %}
+  {% endif %}
+  {% endif %}
+</section>
 
 {% if pairs %}
 <section class="pair-panel">

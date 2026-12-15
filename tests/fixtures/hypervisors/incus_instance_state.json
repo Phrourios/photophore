@@ -1,0 +1,19 @@
+{
+  "metadata": {
+    "network": {
+      "eth0": {
+        "addresses": [
+          {
+            "address": "192.168.1.60",
+            "family": "inet",
+            "scope": "global"
+          }
+        ],
+        "hwaddr": "AA:BB:CC:DD:EE:11"
+      }
+    },
+    "status": "Running"
+  },
+  "status": "Success",
+  "type": "sync"
+}

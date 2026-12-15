@@ -1,0 +1,6 @@
+{
+  "data": {
+    "net0": "name=eth0,bridge=vmbr0,hwaddr=AA:BB:CC:DD:EE:03,firewall=1",
+    "onboot": 0
+  }
+}

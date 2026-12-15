@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 
 from .. import integrations as integ
 from .. import audit as audit_mod
+from .. import hypervisors as hv
 from .. import platform_store as store
 from ..integrations import manifest as integ_manifest
 from ..integrations import pairs as pairmod
@@ -25,7 +26,18 @@ FILES = {
 }
 
 
-def _page(request, auth, **extra):
+HV_VIEW_COOKIE = "pp_hv_view"
+HV_VIEWS = ("basic", "advanced")
+
+
+def _hv_view(request: Request, asked: str) -> str:
+    if asked in HV_VIEWS:
+        return asked
+    saved = request.cookies.get(HV_VIEW_COOKIE, "")
+    return saved if saved in HV_VIEWS else "basic"
+
+
+def _page(request, auth, hv_view: str = "", **extra):
     cards, statuses, runs = [], {}, {}
     for name, mod in integ.REGISTRY.items():
         cfg = integ.settings_for(auth.conn, name)
@@ -44,17 +56,28 @@ def _page(request, auth, **extra):
                       "last": runs[name], "files": files})
     pair_features = pairmod.evaluate(statuses.get("repograph", {}), statuses.get("exploitgraph", {}),
                                      runs.get("repograph"), runs.get("exploitgraph"))
-    ctx = {"auth": auth, "csrf": auth.csrf(), "cards": cards, "pairs": pair_features}
+    view = _hv_view(request, hv_view)
+    hv_status = hv.status_all(auth.conn)
+    ctx = {
+        "auth": auth, "csrf": auth.csrf(), "cards": cards, "pairs": pair_features,
+        "hv_view": view, "hv_status": hv_status,
+        "hv_findings": hv.latest_findings(auth.conn, 5),
+        "hv_events": hv.raw_events(auth.conn, 100) if view == "advanced" else [],
+        "hv_open_findings": hv.open_finding_count(auth.conn),
+    }
     ctx.update(extra)
-    return TEMPLATES.TemplateResponse(request, "integrations.html", ctx)
+    resp = TEMPLATES.TemplateResponse(request, "integrations.html", ctx)
+    resp.set_cookie(HV_VIEW_COOKIE, view, max_age=365 * 86400, samesite="lax",
+                    httponly=True, secure=request.url.scheme == "https")
+    return resp
 
 
 @router.get("/integrations", response_class=HTMLResponse)
-def integrations_page(request: Request):
+def integrations_page(request: Request, hv_view: str = ""):
     auth, deny = _admin(request)
     if deny:
         return deny
-    return _page(request, auth)
+    return _page(request, auth, hv_view=hv_view)
 
 
 @router.post("/integrations/{name}/settings")
@@ -108,6 +131,24 @@ async def integrations_osv(request: Request):
     except Exception as exc:
         note = f"OSV update failed: {type(exc).__name__}: {exc}"[:300]
     return _page(request, auth, osv_note=note)
+
+
+@router.post("/integrations/hypervisors/{kind}/{name}/sync")
+async def integrations_hypervisor_sync(request: Request, kind: str, name: str):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    form = await request.form()
+    if not check_csrf(auth.conn, auth.session["session_id"], str(form.get("csrf", ""))):
+        return Response("CSRF check failed.", status_code=403)
+    eps, _errors = hv.endpoints()
+    endpoint = next((ep for ep in eps if ep.kind == kind and ep.name == name), None)
+    if endpoint is None:
+        return Response(status_code=404)
+    audit_mod.record(auth.conn, auth.username, "integration.run_started", endpoint.label,
+                     None, client_ip(request))
+    hv.sync_endpoint(auth.conn, endpoint, auth.user_id)
+    return RedirectResponse("/integrations?hv_view=advanced", status_code=303)
 
 
 @router.post("/integrations/strix/export-targets", response_class=HTMLResponse)

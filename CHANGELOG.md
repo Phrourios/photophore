@@ -39,6 +39,20 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Hypervisor integrations (2026-12-15): read-only GET integrations for
+  Proxmox VE, Proxmox Backup Server, libvirt and Incus in
+  `app/hypervisors/`. Endpoints live in the operator-only TOML file named by
+  `PHOTOPHORE_HYPERVISORS`, one `[[hypervisor]]` block each. API tokens and
+  client certificates stay in mode 0600 files, every call goes through
+  `app/egress.py` with an egress ledger row, and hosts must be loopback or
+  private LAN addresses. Proxmox VE documents a custom `PhotophoreAudit`
+  role because `PVEAuditor` lacks Sys.Syslog and `PVESysAdmin` adds
+  Sys.Console. Adds asset upsert by MAC or IP, posture findings with fix
+  text, change events, syslog and task cursors in the settings table,
+  `hv.*` integration event kinds, and basic and advanced views on the
+  Integrations page. Incus TLS can pin a certificate sha256 or use a CA
+  file. Plan only for XCP-ng, ESXi/vCenter and Hyper-V. Docs:
+  `docs/integrations/hypervisors.md`.
 - Critique response (2026-12-15): findings carry two dimensions beside
   severity, derived in code with no migration: `confidence` (confirmed,
   likely, possible) and `coverage` (direct, derived, unverified). They

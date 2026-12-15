@@ -105,6 +105,19 @@ FIXES = {
     ("hub.tls", "ingest-ca-missing"): "Restore ca.crt.pem beside the hub certificate from the CA directory, and copy it to every sensor.",
     ("hub.tls", "ca-expiring"): "Reissue the local CA and server certificates with scripts/photophore_ca.py before the CA expires.",
     ("hub.tls", "ca-expired"): "Reissue the local CA and server certificates now, then copy the new CA to every sensor.",
+    ("hv.posture", "nic-firewall-off"): "Set firewall=1 on the guest NIC, or move the guest to an internal-only bridge.",
+    ("hv.posture", "firewall-disabled"): "Enable the datacenter or node firewall in its options.",
+    ("hv.posture", "guest-on-management-bridge"): "Move the guest off the management bridge, or isolate its traffic in a separate zone.",
+    ("hv.posture", "pending-security-updates"): "Install the pending security updates on the node and restart the services that need it.",
+    ("hv.posture", "node-cert-expiring"): "Renew the node certificate before it expires.",
+    ("hv.posture", "token-no-expiry"): "Set an expiry date on the API token, or replace it with a short-lived token.",
+    ("hv.posture", "token-privsep-off"): "Enable privilege separation on the API token and remove its extra ACLs.",
+    ("hv.posture", "user-no-tfa"): "Enable two-factor authentication for the account.",
+    ("hv.posture", "privileged-container"): "Set security.privileged=false on the container, or move it to its own host.",
+    ("hv.posture", "backup-stale"): "Run a backup for the guest and check the backup job schedule.",
+    ("hv.posture", "verify-failed"): "Read the failed verify job output and run the verification again.",
+    ("hv.posture", "prune-failed"): "Read the failed prune job output and run the prune again.",
+    ("hv.posture", "gc-failed"): "Read the failed garbage collection output and run it again.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -312,7 +325,7 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 3  # 2: web.exposure and vuln.validated (separate branches); 3: both
+RULES_VERSION = 4  # 4: hv.posture (2026-12-15)
 # Kinds that rank above another kind at the same severity. A validated
 # external proof outranks a version-only match on the same asset.
 KIND_RANK = {"vuln.validated": 1}
@@ -374,7 +387,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     rows = conn.execute(
         "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls') "
+        "WHERE site_id=? AND id>? AND kind IN ('scan.diff','ai.exposure','web.exposure','vuln.match','vuln.validated','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls','hv.posture') "
         "ORDER BY id",
         (store.SITE_ID, last),
     ).fetchall()
@@ -489,6 +502,15 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "pot.hit":
             wrote_outbox = _upsert(conn, "pot.hit", target, "pot-hit", sev,
                     "Decoy endpoint received a request", fix_for("pot.hit", "pot-hit"), pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
+        if kind == "hv.posture":
+            code = _clean(data.get("code"))
+            if not code:
+                continue
+            title = _clean(row["summary"]) or "Hypervisor posture"
+            fix = _clean(data.get("fix")) or fix_for("hv.posture", code)
+            wrote_outbox = _upsert(conn, "hv.posture", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "ext.finding":
