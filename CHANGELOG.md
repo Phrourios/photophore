@@ -15,9 +15,28 @@ follow [Semantic Versioning](https://semver.org/).
   unknown protocol version gets a normal result with `protocolVersion`
   `2025-11-25` instead of error -32602, and the client decides whether to
   continue. A `2026-07-28` initialize still points at `server/discover`.
+- Rebuilding findings no longer breaks case links or alert references. The
+  new rows used to get new ids; a finding whose key derives again now keeps
+  its case items and alerts pointed at the new row, and `GET /api/v1/cases/{id}`
+  returns the linked `items` as well as the notes.
+- Resolving or reopening a finding that does not exist returns 404 instead of
+  500.
+- A code node's reach artifact is named after its Repograph repo. Repo names
+  that carry a host and a path (like `git.example.test/team/project`) were
+  refused with 422 because the artifact name allowed no slash or colon;
+  those two characters are now allowed in an artifact name (stored text,
+  never a file path).
 
 ### Added
 
+- `GET /api/v1/findings` takes `limit`, `offset`, `state` and `severity`, and
+  reports `total`, `returned` and `truncated`; `GET /api/v1/events` takes
+  `since`, `limit` and `offset`. Unknown filters answer 400 instead of being
+  ignored. `GET /api/v1/cases?entity=finding:<id>` lists the cases that link
+  that entity, and findings returned by the API carry `confidence` and
+  `coverage`.
+- `contrib/hadal/` holds the HADAL drop-in that exposes the MCP tools as a
+  read-only tool and case handling as a second tool, plus the setup steps.
 - Case writes over `/api/v1` with `write:cases`: `POST /api/v1/cases/{id}/state`
   (with optional note), `/notes` (`text`) and `/items` (`kind` finding or event,
   `ref_id`, optional note). `POST /api/v1/cases` also accepts optional

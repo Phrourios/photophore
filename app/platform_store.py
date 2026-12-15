@@ -79,7 +79,10 @@ ARTIFACTS_BY_ROLE = {"code": ("declared-inventory", "reach")}
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 MAX_ARTIFACT_BODY_BYTES = MAX_ARTIFACT_BYTES + 4096
 MAX_ARTIFACTS_PER_NODE = 64
-ARTIFACT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}$")
+# A reach artifact is named after its Repograph repo, which can carry a host
+# and a path ("git.example.test/team/project"). The name is stored text,
+# never a file path.
+ARTIFACT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._:/-]{0,119}$")
 ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 # Which kinds each sensor kind may send. A stolen honeypot key cannot write
 # scan ledger rows or scanner findings.
@@ -1079,7 +1082,7 @@ def store_artifact(conn, sensor, envelope) -> tuple[dict | None, str | None]:
     if kind not in ARTIFACTS_BY_ROLE.get(node["role"], ()):
         return None, f"a {node['role']} node may not push {kind}"
     if not isinstance(name, str) or not ARTIFACT_NAME_RE.match(name):
-        return None, "artifact name: 1 to 120 letters, digits, space, dot, dash or underscore"
+        return None, "artifact name: 1 to 120 letters, digits, space, dot, dash, underscore, slash or colon"
     if not isinstance(content, str):
         return None, "artifact content must be the document's JSON text"
     raw = content.encode("utf-8")

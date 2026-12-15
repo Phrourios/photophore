@@ -572,15 +572,34 @@ def rebuild(conn) -> dict:
 
     Suppressed findings stay suppressed. Manual resolutions are not kept:
     a finding whose event is still in the log opens again. No alerts are
-    sent for the replay."""
+    sent for the replay. A finding whose key derives again keeps the same row
+    id, and its case items and alerts follow it, so case links survive the
+    rebuild."""
     # One write transaction: the ingest app must not replay events between
     # the delete and the rebuild, or it would raise alerts for old findings.
     conn.execute("BEGIN IMMEDIATE")
     try:
+        old_ids = {
+            r["key"]: r["id"] for r in conn.execute(
+                "SELECT key, id FROM findings WHERE state != ?", (STATE_SUPPRESSED,)
+            )
+        }
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         _set_watermark(conn, 0)
         _set_rules(conn)
         result = derive(conn, notify=False, force=True, emit=False)
+        new_ids = {
+            r["key"]: r["id"] for r in conn.execute("SELECT key, id FROM findings")
+        }
+        for key, old_id in old_ids.items():
+            new_id = new_ids.get(key)
+            if new_id is None or new_id == old_id:
+                continue
+            conn.execute(
+                "UPDATE case_items SET entity_id=? WHERE entity_id=?",
+                (f"finding:{new_id}", f"finding:{old_id}"),
+            )
+            conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old_id))
         conn.commit()
         return result
     except Exception:

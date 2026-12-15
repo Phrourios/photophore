@@ -221,3 +221,72 @@ def test_case_routes_reject_bad_bodies(admin_client):
     ):
         r = admin_client.post(path, json=body, headers=_auth(token))
         assert r.status_code == 400, (path, body)
+
+
+def test_case_detail_lists_linked_items(admin_client):
+    conn = dbmod.get_conn()
+    cid = cases_mod.create_case(conn, "With items", "admin")["id"]
+    finding_id = _seed_finding(conn)
+    token = _token(admin_client, scopes=("read:cases", "write:cases"))
+    r = admin_client.post(f"/api/v1/cases/{cid}/items",
+                          json={"kind": "finding", "ref_id": finding_id}, headers=_auth(token))
+    assert r.status_code == 201
+    r = admin_client.get(f"/api/v1/cases/{cid}", headers=_auth(token))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["items"][0]["entity_id"] == f"finding:{finding_id}"
+    assert body["items"][0]["note"] == ""
+
+
+def test_list_cases_by_linked_entity(admin_client):
+    conn = dbmod.get_conn()
+    finding_id = _seed_finding(conn)
+    cid = cases_mod.create_case(conn, "Linked", "admin")["id"]
+    token = _token(admin_client, scopes=("read:cases", "write:cases"))
+    r = admin_client.post(f"/api/v1/cases/{cid}/items",
+                          json={"kind": "finding", "ref_id": finding_id}, headers=_auth(token))
+    assert r.status_code == 201
+    r = admin_client.get(f"/api/v1/cases?entity=finding:{finding_id}", headers=_auth(token))
+    assert r.status_code == 200
+    assert [c["id"] for c in r.json()["cases"]] == [cid]
+    r = admin_client.get("/api/v1/cases?entity=finding:999999", headers=_auth(token))
+    assert r.status_code == 200 and r.json()["cases"] == []
+    r = admin_client.get("/api/v1/cases?entity=nope", headers=_auth(token))
+    assert r.status_code == 400
+
+
+def test_read_routes_validate_filters_and_page(admin_client):
+    conn = dbmod.get_conn()
+    _seed_finding(conn)
+    sensor = store.active_sensor(conn, "scanner-1")
+    ev = {"v": 1, "sensor_id": "scanner-1", "event_id": str(uuid.uuid4()),
+          "ts": "2026-12-15T10:00:01Z", "kind": "ai.exposure", "severity": "medium",
+          "target": "192.168.1.11:9090", "summary": "second exposure",
+          "data": {"service": "llama-swap", "finding": "no-auth"}}
+    assert store.ingest_batch(conn, sensor, [ev])["accepted"] == 1
+    cid = cases_mod.create_case(conn, "Filtered", "admin")["id"]
+    token = _token(admin_client, scopes=("read:findings", "read:events", "read:cases"))
+    r = admin_client.get("/api/v1/findings?state=bogus", headers=_auth(token))
+    assert r.status_code == 400 and "state" in r.json()["error"]
+    r = admin_client.get("/api/v1/findings?severity=bogus", headers=_auth(token))
+    assert r.status_code == 400 and "severity" in r.json()["error"]
+    r = admin_client.get("/api/v1/findings?limit=1&offset=0", headers=_auth(token))
+    body = r.json()
+    assert r.status_code == 200
+    assert body["total"] >= 1 and body["returned"] == 1 and len(body["findings"]) == 1
+    assert "confidence" in body["findings"][0] and "coverage" in body["findings"][0]
+    assert body["truncated"] is True
+    r = admin_client.get("/api/v1/events?kind=bogus", headers=_auth(token))
+    assert r.status_code == 400
+    r = admin_client.get("/api/v1/events?since=yesterday", headers=_auth(token))
+    assert r.status_code == 400
+    r = admin_client.get("/api/v1/events?limit=1&offset=1", headers=_auth(token))
+    body = r.json()
+    assert r.status_code == 200 and body["total"] >= 2 and body["returned"] == 1
+    r = admin_client.get("/api/v1/events?since=2030-01-01T00:00:00Z", headers=_auth(token))
+    assert r.status_code == 200 and r.json()["total"] == 0
+    r = admin_client.get("/api/v1/cases?state=bogus", headers=_auth(token))
+    assert r.status_code == 400
+    r = admin_client.get("/api/v1/cases?state=open", headers=_auth(token))
+    assert r.status_code == 200 and any(c["id"] == cid for c in r.json()["cases"])
+

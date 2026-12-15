@@ -196,13 +196,24 @@ password, and scripts read hub data through scoped, expiring tokens.
   `Authorization: Bearer <token>`. A token never opens an HTML admin page
   and never works on a session-only POST. A session cookie alone never
   opens `/api/v1`.
+- `GET /api/v1/findings` takes `state` (`open` by default, or `resolved`,
+  `suppressed`, `all`), `severity`, `limit` (1 to 500, default 100) and
+  `offset`. The reply carries `findings`, `total`, `returned`, `offset` and
+  `truncated`. Each finding also carries `confidence` and `coverage`.
+  `GET /api/v1/events` takes `kind`, `since` (ISO 8601 UTC),
+  `limit` and `offset`, and returns the same envelope with `events`. An
+  unknown state, severity or event kind, or a bad `since`, answers 400.
+  `GET /api/v1/cases?state=` answers 400 for an unknown state.
 - Case write routes need `write:cases` and use the same audit rows as the
-  admin pages. `POST /api/v1/cases` takes `title`, optional `finding_id`
+  admin pages. `GET /api/v1/cases/{id}` returns the case, its `notes` and
+  its `items`. `POST /api/v1/cases` takes `title`, optional `finding_id`
   (tagged as an item) and optional `note`. `POST /api/v1/cases/{id}/state`
   takes `state` and optional `note`. `POST /api/v1/cases/{id}/notes` takes
   `text`. `POST /api/v1/cases/{id}/items` takes `kind` (`finding` or
   `event`), `ref_id` and optional `note`. Unknown cases answer 404, bad
   input answers 400, and a token without the scope answers 403.
+  `GET /api/v1/cases?entity=finding:<id>` lists the cases that link that
+  entity.
 - Failed token attempts are rate limited per client address: 20 failures
   in 5 minutes answer 429. The lockout counts the resolved client address,
   so one client behind a local proxy does not lock out every token user.

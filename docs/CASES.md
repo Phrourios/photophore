@@ -70,7 +70,9 @@ The `/api/v1` routes use a bearer token with `read:cases` or `write:cases`
 as the pages.
 
 - `GET /api/v1/cases` and `GET /api/v1/cases/{id}` list cases and read one
-  case with its notes.
+  case with its notes and linked items. `GET /api/v1/cases?entity=finding:<id>`
+  lists the cases that link that entity, so an agent can find an open case
+  before opening another.
 - `POST /api/v1/cases` takes `title`, optional `finding_id` (tagged as an
   item) and optional `note`. With `finding_id` the note belongs to the item;
   without it the note is added as a case note.
@@ -81,6 +83,12 @@ as the pages.
 - Unknown cases answer 404, bad input answers 400, and a token without the
   scope answers 403. Each change writes the same `case.*` audit row as the
   page route.
+
+An item stores the entity id, `finding:<id>` or `event:<id>`. Rebuilding
+findings keeps the row id of every finding whose key still derives, and
+moves its case items and alerts to the new row, so a rebuild does not break
+a case link. A finding whose key no longer derives leaves its item visible
+as a missing entity.
 
 ## Timeline and exports
 

@@ -1,7 +1,7 @@
 """Rules versioning: stale rules stop the fold; rebuild replays safely."""
 import pytest
 
-from app import alerts, db as dbmod, findings, platform_store as store
+from app import alerts, cases as cases_mod, db as dbmod, findings, platform_store as store
 from tests.conftest import csrf_of
 from tests.test_platform_admin import add, make_sensor
 
@@ -94,3 +94,37 @@ def test_a_failed_rebuild_rolls_back_and_keeps_the_stale_banner(admin_client, mo
         "SELECT value FROM settings WHERE key=?", (findings.WATERMARK,)
     ).fetchone()[0] == watermark
     assert findings.rules_stale(conn) is True
+
+
+def test_rebuild_keeps_case_links_and_alerts_on_the_same_finding(admin_client):
+    conn = dbmod.get_conn()
+    _event(conn)
+    findings.derive(conn)
+    finding = findings.list_findings(conn)[0]
+    old_id = finding["id"]
+    case = cases_mod.create_case(conn, "Linked case", "tester")
+    cases_mod.add_item(conn, case["id"], f"finding:{old_id}", "tester", "linked")
+    conn.execute(
+        "INSERT INTO alerts (ts, finding_id, severity, kind, target, title, state, delivery) "
+        "VALUES ('2026-12-15T10:00:00+00:00', ?, 'high', 'ai.exposure', ?, ?, 'new', 'local')",
+        (old_id, finding["target"], finding["title"]),
+    )
+    conn.commit()
+    _old_rules(conn)
+
+    findings.rebuild(conn)
+    new_id = conn.execute("SELECT id FROM findings").fetchone()[0]
+    assert new_id != old_id
+    item = conn.execute("SELECT entity_id FROM case_items WHERE case_id=?", (case["id"],)).fetchone()
+    assert item["entity_id"] == f"finding:{new_id}"
+    assert conn.execute("SELECT finding_id FROM alerts").fetchone()[0] == new_id
+    assert findings.list_findings(conn)[0]["id"] == new_id
+
+
+def test_resolve_and_reopen_missing_finding_return_404(admin_client):
+    csrf = csrf_of(admin_client)
+    r = admin_client.post("/findings/resolve", data={"csrf": csrf, "finding_pk": 999999})
+    assert r.status_code == 404
+    r = admin_client.post("/findings/reopen", data={"csrf": csrf, "finding_pk": 999999})
+    assert r.status_code == 404
+
