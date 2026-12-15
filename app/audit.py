@@ -61,6 +61,15 @@ ACTIONS = (
     "fleet.token_revoked",
     "fleet.node_approved",
     "fleet.node_revoked",
+    "api_token.created",
+    "api_token.first_use",
+    "api_token.use_failed",
+    "api_token.revoked",
+    "auth.2fa_enrolled",
+    "auth.2fa_failed",
+    "auth.recovery_used",
+    "auth.require_2fa_changed",
+    "alert.acknowledged",
 )
 
 # Detail keys whose values get masked, so a caller who slips a secret into a

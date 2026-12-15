@@ -143,6 +143,10 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
         <span>Audit log</span>
       </a>
+      <a href="/security"{% if path.startswith('/security') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
+        <span>Security</span>
+      </a>
       {% endif %}
     </div>
 

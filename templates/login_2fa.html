@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Two-step login{% endblock %}
+{% block content %}
+<section class="auth-form">
+  <p class="auth-kicker">Local console</p>
+  <h1>Two-step login</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <p class="muted">Signed in as {{ username }}. Enter the six-digit code from your authenticator app, or one recovery code.</p>
+  <form method="post" action="/login/2fa">
+    <input type="hidden" name="challenge" value="{{ challenge }}">
+    <label>Code
+      <input type="text" name="code" inputmode="text" autocomplete="one-time-code" required autofocus>
+    </label>
+    <button type="submit">Verify</button>
+  </form>
+</section>
+{% endblock %}

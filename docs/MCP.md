@@ -92,6 +92,25 @@ token and no hub login: file permissions on the data dir are the access
 control. Anyone who can start the server can read every finding, so give it
 only to an agent you would show the hub to.
 
+## Tokens
+
+The stdio server above runs locally and has no token check: file
+permissions on the data dir are the access control. Scoped API tokens
+(created on `/security` in the advanced view, see docs/SECURITY.md) are
+for scripts and for a future HTTP MCP transport.
+
+- A token starts with `pph_`, carries explicit scopes and expires in 1 to
+  365 days. Read scopes cover findings, events, cases, fleet and audit.
+- Today a token works only on `/api/v1` with
+  `Authorization: Bearer <token>`. It does not open an HTML page or a
+  session-only POST.
+- When the hub adds an HTTP MCP endpoint, a token will authenticate it. The
+  token scope says what the caller may ask for; the server-side profile
+  (local-full, cloud-need-to-know, observer) still says what the server
+  will answer. A token does not replace the profile.
+- A token does not protect against the same UNIX user, who can read the
+  database file. It adds scope, expiry and audit.
+
 ## Protocol
 
 The server speaks two MCP revisions on the same pipe.
