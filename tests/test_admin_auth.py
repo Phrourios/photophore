@@ -258,3 +258,70 @@ def test_basic_and_advanced_security_views(admin_client):
     assert r.status_code == 200
     assert "API tokens" in r.text
     assert "read:findings" in r.text
+
+
+def _fake_request(peer, forwarded=None):
+    from starlette.requests import Request
+
+    headers = [(b"host", b"localhost")]
+    if forwarded is not None:
+        headers.append((b"x-forwarded-for", forwarded.encode()))
+    return Request({
+        "type": "http", "http_version": "1.1", "method": "GET", "scheme": "http",
+        "path": "/", "raw_path": b"/", "root_path": "", "query_string": b"",
+        "headers": headers, "client": (peer, 12345), "server": ("127.0.0.1", 8420),
+    })
+
+
+def test_client_ip_trusts_forwarded_only_from_loopback_when_enabled(monkeypatch):
+    from app import auth as auth_mod
+    from app import config
+
+    monkeypatch.setattr(config, "TRUST_PROXY", True)
+    assert auth_mod.client_ip(_fake_request("127.0.0.1", "10.0.0.5, 192.168.1.40")) == "192.168.1.40"
+    # a LAN peer cannot spoof the header
+    assert auth_mod.client_ip(_fake_request("192.168.1.99", "192.168.1.40")) == "192.168.1.99"
+    monkeypatch.setattr(config, "TRUST_PROXY", False)
+    assert auth_mod.client_ip(_fake_request("127.0.0.1", "192.168.1.40")) == "127.0.0.1"
+
+
+def test_api_token_source_and_lockout_use_forwarded_loopback_client(admin_client, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import config
+
+    conn = dbmod.get_conn()
+    user_id = conn.execute("SELECT id FROM users WHERE username='admin'").fetchone()["id"]
+    scoped = tokens_mod.create_token(conn, user_id, "lan-src", ["read:audit"], 30, "192.168.1.40/32")
+    opened = tokens_mod.create_token(conn, user_id, "open-tok", ["read:audit"], 30, "")
+    monkeypatch.setattr(config, "TRUST_PROXY", True)
+
+    with TestClient(admin_client.app, client=("127.0.0.1", 50000)) as loop:
+        r = loop.get("/api/v1/audit",
+                     headers={**_auth(scoped["token"]), "X-Forwarded-For": "192.168.1.40"})
+        assert r.status_code == 200
+        r = loop.get("/api/v1/audit",
+                     headers={**_auth(scoped["token"]), "X-Forwarded-For": "192.168.1.41"})
+        assert r.status_code == 403
+        for _ in range(tokens_mod.FAIL_MAX):
+            r = loop.get("/api/v1/audit",
+                         headers={**_auth("pph_wrong"), "X-Forwarded-For": "192.168.1.60"})
+            assert r.status_code == 401
+        r = loop.get("/api/v1/audit",
+                     headers={**_auth("pph_wrong"), "X-Forwarded-For": "192.168.1.60"})
+        assert r.status_code == 429
+        # a different client behind the same proxy is not locked out
+        r = loop.get("/api/v1/audit",
+                     headers={**_auth(opened["token"]), "X-Forwarded-For": "192.168.1.61"})
+        assert r.status_code == 200
+
+    with TestClient(admin_client.app, client=("192.168.1.99", 50000)) as lan:
+        r = lan.get("/api/v1/audit",
+                    headers={**_auth(scoped["token"]), "X-Forwarded-For": "192.168.1.40"})
+        assert r.status_code == 403
+
+    monkeypatch.setattr(config, "TRUST_PROXY", False)
+    with TestClient(admin_client.app, client=("127.0.0.1", 50000)) as loop:
+        r = loop.get("/api/v1/audit",
+                     headers={**_auth(scoped["token"]), "X-Forwarded-For": "192.168.1.40"})
+        assert r.status_code == 403

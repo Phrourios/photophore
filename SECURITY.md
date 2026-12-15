@@ -134,6 +134,20 @@ Added in 0.2.0. Numbers live in `app/config.py`.
 - New and changed passwords need at least 15 characters. Existing
   passwords still work. Hashes are bcrypt at cost 12.
 
+### Client address behind a local proxy
+
+Behind `tailscale serve` or another loopback reverse proxy, every connection
+arrives from loopback. Set `PHOTOPHORE_TRUST_PROXY=1` in the service
+environment when such a proxy sits in front of the hub. With the setting on
+and a loopback peer, `app/auth.py:client_ip()` uses the rightmost valid
+address in `X-Forwarded-For` as the client address. The proxy adds that entry,
+so an earlier entry supplied by the client is ignored. A peer that is not
+loopback never gets its `X-Forwarded-For` header used, so a LAN client cannot
+spoof its address. The setting is off by default.
+
+The resolved address feeds the sign-in lockout, the API token source list,
+the API token failure lockout and the audit log rows.
+
 ## Admin second factor and API tokens
 
 Added 2026-12-15. The admin account can require a second factor after the
@@ -173,14 +187,18 @@ password, and scripts read hub data through scoped, expiring tokens.
 - Scopes: `read:findings`, `read:events`, `read:cases`, `read:fleet`,
   `read:audit`, `write:cases`, `write:alerts-ack`. There is no wildcard.
 - Expiry is required: 1 to 365 days, default 90. The optional source list
-  accepts LAN addresses or CIDRs only; a public range is refused.
+  accepts LAN addresses or CIDRs only; a public range is refused. The source
+  check uses the resolved client address, so set `PHOTOPHORE_TRUST_PROXY=1`
+  when the hub runs behind `tailscale serve` (see "Client address behind a
+  local proxy").
 - Tokens work only on `/api/v1` (findings, events, cases, fleet status,
   audit rows and alert acknowledgement), as
   `Authorization: Bearer <token>`. A token never opens an HTML admin page
   and never works on a session-only POST. A session cookie alone never
   opens `/api/v1`.
 - Failed token attempts are rate limited per client address: 20 failures
-  in 5 minutes answer 429.
+  in 5 minutes answer 429. The lockout counts the resolved client address,
+  so one client behind a local proxy does not lock out every token user.
 - The audit log records token create, revoke, first use and each failed
   use with its reason (unknown, expired, revoked, source, scope). The token
   value never enters the log or any message.

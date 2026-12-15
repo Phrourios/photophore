@@ -198,7 +198,22 @@ def clear_session_cookie(response, request: Request) -> None:
 # --- login throttle -------------------------------------------------------
 
 def client_ip(request: Request) -> str:
-    return (request.client.host if request.client else "") or ""
+    peer = (request.client.host if request.client else "") or ""
+    if not (config.TRUST_PROXY and _is_loopback(peer)):
+        return peer
+    # A local proxy appends the address it saw. The rightmost valid entry is
+    # the one the proxy added, so a client-supplied earlier entry is ignored.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    for item in reversed(forwarded.split(",")):
+        candidate = item.strip()
+        if not candidate:
+            continue
+        try:
+            ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        return candidate
+    return peer
 
 
 def record_login_failure(conn, username: str, ip: str) -> None:
