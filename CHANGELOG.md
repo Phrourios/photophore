@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Learning mode on a hub with less than a day of data started at the first
+  page load, so hosts and findings seen before it were missing from the
+  baseline. The period now starts at the oldest event.
+
 ## [0.4.0rc1] - 2026-12-15
 
 Release candidate. It starts the 7-day soak; public release and site claims follow only if the soak passes.
