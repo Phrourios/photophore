@@ -57,7 +57,7 @@ SET_PRODUCTION_START = "learning.production_started_at"
 # learning tick skips their never-normal check to avoid a second alert.
 FINDING_EVENT_KINDS = (
     "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
-    "pot.hit", "host.exposure", "ext.finding", "ext.clear",
+    "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls",
 )
 
 # The one table of classes that always alert, in learning and production.

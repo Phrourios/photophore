@@ -8,6 +8,7 @@ read DESIGN and PLATFORM before you change code.
 | Doc | What it covers |
 |---|---|
 | [QUICKSTART.md](QUICKSTART.md) | One box in 15 minutes: hub, ingest app and scanner. |
+| [VISION.md](VISION.md) | Product direction, tiers, product question and the will-not-become list (2026-12-15). |
 | [DEPLOY.md](DEPLOY.md) | Install, run as a service, tailnet access and first run. |
 | [DESIGN.md](DESIGN.md) | Privacy modules, data model and privacy invariants. |
 | [PLATFORM.md](PLATFORM.md) | Hub and sensor platform: decisions, threat model, rules. |
@@ -25,6 +26,11 @@ read DESIGN and PLATFORM before you change code.
 | [AGENT-SWARM.md](AGENT-SWARM.md) | What agent swarms change, what Photophore sees, and what it does not. |
 | [BLUEPRINT.md](BLUEPRINT.md) | Build plan, component map and exit criteria per phase. |
 | [ONION.md](ONION.md) | Optional Tor onion service, an operator decision. |
+| [FEED-SAFETY.md](FEED-SAFETY.md) | What the opt-in vulnerability feed fetches, checks and rolls back. |
+| [design/ai-integrity.md](design/ai-integrity.md) | Phase 1 and Phase 2 design: event kinds, model metadata, ML-BOM, approval. |
+| [design/endpoint-ai-activity.md](design/endpoint-ai-activity.md) | Endpoint and browser AI usage add-on design and compliance constraints. |
+| [design/addon-catalog.md](design/addon-catalog.md) | Add-on catalog, manifest trust and distribution. |
+| [design/vuln-feeds.md](design/vuln-feeds.md) | Vulnerability feed sources, schedule, cache and safety. |
 
 ## Reference
 

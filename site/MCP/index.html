@@ -16,7 +16,7 @@
         <link rel="prev" href="../SDK/">
       
       
-        <link rel="next" href="../BLUEPRINT/">
+        <link rel="next" href="../design/ai-integrity/">
       
       
         
@@ -292,6 +292,34 @@
     
   
     Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
   
 
     
@@ -687,6 +715,34 @@
     
   
     Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FEED-SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feed safety
   
 
     
@@ -1329,6 +1385,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#low-privilege-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Low-privilege account
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1375,7 +1442,7 @@
   <span class="md-ellipsis">
     
   
-    Reference
+    Design notes
   
 
     
@@ -1388,6 +1455,177 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/ai-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1705,6 +1943,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#low-privilege-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Low-privilege account
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1746,6 +1995,33 @@ hub already writes. It changes nothing.</p>
 <p>From a checkout, with the hub's virtual environment:</p>
 <pre><code class="language-sh">PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp
 </code></pre>
+<p>The server takes a server-side need-to-know profile. The default is
+<code>local-full</code>. Select a profile with the <code>--profile</code> flag, the
+<code>PHOTOPHORE_MCP_PROFILE</code> environment variable, or the <code>mcp.profile</code> key in
+the <code>settings</code> table. The flag wins over the environment, and the
+environment wins over the setting. A client request, its arguments or its
+<code>_meta</code> object cannot change the profile.</p>
+<pre><code class="language-sh">PHOTOPHORE_DATA=/srv/photophore/data .venv/bin/python -m app.mcp --profile observer
+</code></pre>
+<p><code>local-full</code> returns every read tool as documented below. <code>observer</code> returns
+counts and statuses only; detail rows are withheld and <code>not_checked</code> says so.
+<code>cloud-need-to-know</code> returns aggregate counts and only cases marked shared.
+This branch has no <code>cases</code> table, so it returns no shared case rows and
+<code>not_checked</code> says that the table is absent. IP addresses and hostnames are
+replaced server-side by a keyed HMAC-SHA256 pseudonym (<code>ip-...</code> and
+<code>host-...</code>). The scheme is not prefix-preserving. The HMAC key comes from
+<code>PHOTOPHORE_MCP_PSEUDONYM_KEY</code>, the <code>mcp.pseudonym_key</code> setting, or the
+<code>server_secret</code> setting, in that order. The cloud profile is off unless you
+select it.</p>
+<p>Every tool call writes one JSON line to <code>&lt;data dir&gt;/mcp-audit.jsonl</code> with
+file mode <code>0600</code>. The line has <code>ts</code>, <code>profile</code>, <code>tool</code>, <code>args</code>, <code>row_count</code>,
+<code>bytes_returned</code> and <code>is_error</code>. The audit file is separate because the
+database opens read-only with <code>mode=ro</code>. The server does not create a data
+dir or an audit file when <code>photophore.db</code> is absent.</p>
+<p>Tool descriptions are pinned in <code>app/mcp_tools_manifest.json</code> by the SHA-256
+of the full description text, not a prefix. Each entry has a <code>version</code>. The
+server checks the manifest at start and exits with code 2 when a description
+changed without a manifest update and version bump.</p>
 <p>Run it as the user that runs the hub. The hub keeps its database in WAL
 mode, and SQLite readers of a WAL database may need to open the <code>-shm</code> file
 next to it, even with <code>mode=ro</code>. The server writes no data. The process ends
@@ -1863,8 +2139,16 @@ kept for one minute only, because the list grows when a pair turns active.</p>
 <td><code>not_checked</code></td>
 <td>What this answer did not cover. Read it: an empty findings list is not a clean bill while <code>not_checked</code> names a gap</td>
 </tr>
+<tr>
+<td><code>provenance</code></td>
+<td><code>{"tool": ..., "tag": "read", "sources": [...]}</code>; under a restricted profile it also has <code>profile</code></td>
+</tr>
 </tbody>
 </table>
+<p>The tools and their typed metadata live in one registry in <code>app/tools.py</code>:
+name, description, typed arguments, tag (<code>read</code>, <code>suggest</code> or <code>act</code>), row
+cap, byte cap, pagination and data sources. Every current tool is tagged
+<code>read</code>.</p>
 <p>An error result has <code>error</code> (the message), <code>engine</code> and <code>not_checked</code>, plus
 fields that explain it, such as <code>state</code> and <code>next_step</code> for an inactive pair.</p>
 <p>Text that came from a scanned host, a sensor or the honeypot stays data.
@@ -1876,8 +2160,11 @@ from the honeypot, or one with <code>raw_</code> fields, carries <code>"untruste
 <p>Every tool has <code>readOnlyHint: true</code>, <code>destructiveHint: false</code>,
 <code>idempotentHint: true</code> and <code>openWorldHint: false</code>. A <code>limit</code> argument
 defaults to 50 and accepts 1 to 500; a value outside that range is an error
-result, not a silent cap. An argument the tool does not know is an error
-result too.</p>
+result, not a silent cap. List tools also take <code>offset</code> (0 to 1000000) to
+page through results. An argument the tool does not know is an error result
+too. Every answer has a byte cap (128 KiB for list and detail tools, 64 KiB
+for status tools) and a row cap; an answer over a cap becomes an error
+result that names the cap.</p>
 <h3 id="photophore-tools">Photophore tools<a class="headerlink" href="#photophore-tools" title="Permanent link">&para;</a></h3>
 <p>These are always listed.</p>
 <table>
@@ -2058,10 +2345,14 @@ database and searches every tool's output for it.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Lists: default 50 rows, maximum 500. Nested lists inside one row stop at
-  50 items; strings stop at 1000 characters.</li>
+  50 items; strings stop at 1000 characters. Each tool has a row cap and a
+  byte cap from the registry; a result over a cap is an error result.</li>
+<li>Lists accept <code>offset</code> for pagination, bounded at 1000000.</li>
 <li>Integration files larger than 32 MiB are not read.</li>
 <li>Read-only: no tool changes a finding, a sensor, a setting or a file. The
   database opens with <code>mode=ro</code>.</li>
+<li>MCP profiles are enforced in the server: <code>local-full</code>, <code>cloud-need-to-know</code>
+  and <code>observer</code>. The audit trail is <code>&lt;data dir&gt;/mcp-audit.jsonl</code> (mode 0600).</li>
 <li>No live probe. Answers are as fresh as the last sensor push or sync; check
   <code>data_age_seconds</code>. <code>list_findings</code> reads the findings table as it is;
   <code>pending_events</code> says how many events wait for the next fold.</li>
@@ -2069,6 +2360,48 @@ database and searches every tool's output for it.</p>
 <li>Stdio only. There is no HTTP transport; do not expose the server on a
   network.</li>
 </ul>
+<h2 id="low-privilege-account">Low-privilege account<a class="headerlink" href="#low-privilege-account" title="Permanent link">&para;</a></h2>
+<p>An agent host can reach the MCP server over SSH as a dedicated account
+instead of the hub user. This keeps the agent away from the hub's write
+access and lets an admin expose only a restricted profile. The pattern was
+built and checked on the dogfood hub on 2026-12-15; this is the generic
+recipe.</p>
+<ol>
+<li>Create a Unix user with no password login, for example <code>photophore-mcp</code>.
+   It owns no hub files and has no write access to the data dir.</li>
+<li>In its <code>authorized_keys</code>, allow only a forced command per key and no
+   port forwarding, agent forwarding or pty. Use a different key per agent
+   and per profile:</li>
+</ol>
+<p><code>text
+   restrict,command="/opt/photophore/bin/photophore-mcp --profile observer" ssh-ed25519 AAAA... agent-a
+   restrict,command="/opt/photophore/bin/photophore-mcp --profile cloud-need-to-know" ssh-ed25519 AAAA... agent-b</code></p>
+<p>The client asks for a shell; the forced command runs instead and takes no
+   arguments from the client. A profile cannot be changed by the client.
+3. The launcher runs the server as the hub user with a fixed profile and the
+   hub data dir:</p>
+<p><code>sh
+   #!/usr/bin/env bash
+   # /opt/photophore/bin/photophore-mcp, mode 0755 root
+   set -euo pipefail
+   profile=$2
+   case "$profile" in
+     observer|cloud-need-to-know) ;;
+     *) echo "profile not allowed" &gt;&amp;2; exit 2 ;;
+   esac
+   exec sudo -n -u photophore /opt/photophore/.venv/bin/python -m app.mcp \
+     --profile "$profile"</code></p>
+<ol>
+<li>In <code>/etc/sudoers.d/photophore-mcp</code>, allow only that command for the
+   account and nothing else:</li>
+</ol>
+<p><code>text
+   photophore-mcp ALL=(photophore) NOPASSWD: /opt/photophore/.venv/bin/python -m app.mcp --profile observer, /opt/photophore/.venv/bin/python -m app.mcp --profile cloud-need-to-know</code></p>
+<p>Keep the two profiles the only choices: <code>local-full</code> stays on the hub
+   user's own session. Each call writes one line to <code>mcp-audit.jsonl</code> with
+   the profile and tool.</p>
+<p>Check with a client that asks for the profile it wants and confirm the
+server stays on the forced profile. A refused profile exits with code 2.</p>
 
 
 
@@ -2121,13 +2454,13 @@ database and searches every tool's output for it.</p>
         
         
           
-          <a href="../BLUEPRINT/" class="md-footer__link md-footer__link--next" aria-label="Next: Blueprint">
+          <a href="../design/ai-integrity/" class="md-footer__link md-footer__link--next" aria-label="Next: AI integrity">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Blueprint
+                AI integrity
               </div>
             </div>
             <div class="md-footer__button md-icon">

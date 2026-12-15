@@ -646,7 +646,10 @@ _FINDING_COLS = ("id", "kind", "severity", "target", "title", "fix", "state", "f
 
 
 def _finding(row) -> dict:
+    from . import findings as fmod
+
     out = {c: _safe(row[c]) for c in _FINDING_COLS}
+    out.update(fmod.dimensions(str(row["kind"])))
     try:
         ids = json.loads(row["evidence_event_ids"] or "[]")
     except (TypeError, ValueError):
@@ -664,7 +667,7 @@ def _pending_events(conn) -> int:
         mark = 0
     return int(conn.execute(
         "SELECT COUNT(*) FROM events WHERE id>? AND kind IN "
-        "('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear')",
+        "('scan.diff','ai.exposure','vuln.match','pot.hit','host.exposure','ext.finding','ext.clear','hub.tls')",
         (mark,)).fetchone()[0])
 
 

@@ -24,6 +24,10 @@ follow [Semantic Versioning](https://semver.org/).
   baseline of its existing data, so an upgrade never silently stops its alerts.
 
 ### Fixed
+- Audit detail redaction is recursive (critique 4.1, 2026-12-15):
+  `app/audit.py` `_redact` now masks secret-named keys at any depth in
+  dicts, lists and tuples, not only one level deep. Test:
+  `tests/test_audit.py::test_redact_masks_secrets_at_any_depth`.
 - New-user install (tested 2026-12-14 on clean Debian 13, Ubuntu 24.04,
   Rocky Linux 10, Fedora 45 and Debian 12 VMs): `scripts/install.sh` now
   prints the exact `pip install --require-hashes` command when dependencies
@@ -35,6 +39,28 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Critique response (2026-12-15): findings carry two dimensions beside
+  severity, derived in code with no migration: `confidence` (confirmed,
+  likely, possible) and `coverage` (direct, derived, unverified). They
+  show in `findings.list_findings`, the MCP finding tools and the finding
+  outbox payload. Sort ranks severity, then confidence, then kind.
+  `tests/test_certcheck.py`.
+- Hub TLS certificate check (2026-12-15): `app/certcheck.py` reads the
+  certificate in `PHOTOPHORE_TLS_CERT` and the local CA `ca.crt.pem` beside
+  it, and records a `hub.tls` event when the certificate or CA is expired
+  or within 30 days of expiry, or when the CA is missing or unreadable. The
+  hub turns it into a finding with a plain fix. `tests/test_certcheck.py`.
+- Product direction and designs (2026-12-15, docs only): `docs/VISION.md`
+  (operator direction, tiers, product question, will-not-become list),
+  `docs/design/ai-integrity.md` (Phase 1 and Phase 2),
+  `docs/design/endpoint-ai-activity.md` (browser extension, desktop agents,
+  sandbox sensor, compliance constraints),
+  `docs/design/addon-catalog.md`, `docs/design/vuln-feeds.md`,
+  `docs/FEED-SAFETY.md`, `research/2026-12-15-critique-triage.md` and
+  `research/2026-12-15-repo-review-flow.md`. `docs/ROADMAP.md` adopts the
+  Phase 0 to Phase 5 order and the dated decisions;
+  `docs/PRODUCTION-READINESS.md` records the real gate state; `docs/MCP.md`
+  documents a low-privilege MCP account.
 - Learning mode (2026-12-15): a new install starts in learning for 14 days
   (setting 7 to 30) and stores every event and finding without hiding any.
   Only one never-normal table in `app/learning.py` alerts during learning:
@@ -151,6 +177,14 @@ follow [Semantic Versioning](https://semver.org/).
   (`SCHEMA`) into `app/migrations/`. `db.init_schema()` is still the one
   start call. Small lint fixes: two unused imports removed and the
   ambiguous name `l` renamed in the host sensor.
+- Security policy (2026-12-15): `SECURITY.md` supported versions list
+  0.3.x as supported, and 0.2.x as security fixes only until 2027-03-31
+  (proposed date, pending operator confirmation).
+- Remote sensors and TLS (2026-12-15): `docs/DEPLOY.md`, the installer
+  output (`scripts/install.sh`, `scripts/install-appliance.sh`), the env
+  examples and the scanner helper config now say plainly that plain HTTP
+  on the ingest port is for sensors on the same host only; remote sensors
+  use TLS. The wire and config behaviour are unchanged.
 
 ## [0.3.0] - 2026-12-14
 

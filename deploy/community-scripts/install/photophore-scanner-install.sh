@@ -71,7 +71,10 @@ cat <<'EOF' >/etc/photophore-scanner/scanner.toml
 
 [sensor]
 name = "scanner-1"                          # as registered on the hub's Sensors page
+# Plain HTTP is for sensors on the hub host only. For a remote sensor use
+# https:// with ca_file, or keep this line with allow_plaintext = true.
 hub_url = "http://192.168.1.10:8421"        # the hub's ingest address, not the hub UI
+allow_plaintext = true                      # remove this line once hub_url is https://
 key_file = "/etc/photophore-scanner/key"    # paste the key the Sensors page showed once; mode 600
 state_dir = "/var/lib/photophore-scanner"
 
@@ -102,5 +105,5 @@ echo -e "${INFO}${YW}Next steps:${CL}"
 echo -e "${TAB}${BGN}1. On the hub, open Sensors and register this scanner with ${LOCAL_IP} as its source.${CL}"
 echo -e "${TAB}${BGN}2. Copy the key shown once, then on this container:${CL}"
 echo -e "${TAB}${BGN}   install -m 600 -o photophore -g photophore /root/scanner.key /etc/photophore-scanner/key${CL}"
-echo -e "${TAB}${BGN}3. Edit /etc/photophore-scanner/scanner.toml: set hub_url and check the scope.${CL}"
+echo -e "${TAB}${BGN}3. Edit /etc/photophore-scanner/scanner.toml: set hub_url (https:// for a remote hub), the scope, and the key.${CL}"
 echo -e "${TAB}${BGN}4. systemctl enable --now photophore-scanner.timer${CL}"

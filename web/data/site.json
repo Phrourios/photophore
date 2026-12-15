@@ -2,7 +2,7 @@
   "name": "Photophore",
   "wordmark": "PHOTOPHORE",
   "positioning": "Safe local operations",
-  "description": "Self-hosted defense for the networks that run local AI.",
+  "description": "SIEM-grade security for local AI operations, self-hosted.",
   "canonical": "https://photophore.dev/",
   "docs_base": "https://docs.photophore.dev",
   "year": 2026,
@@ -10,15 +10,21 @@
   "metrics": {
     "hub_memory": "41 MB",
     "seeded": "6 of 6",
-    "tests": "1122",
+    "tests": "1308",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
   "hero": {
     "headline": "See what your local network exposes, and what changed.",
-    "sentence": "Photophore finds exposed AI services, agent config drift and decoy touches on your hardware.",
+    "sentence": "Photophore is the security layer for local AI operations: it finds exposed AI services, hashes agent configuration, records decoy touches and watches for drift, on hardware you own.",
     "install": "./scripts/install.sh",
     "install_note": "Run from the source checkout. The installer never uses sudo and never downloads."
+  },
+  "addons": {
+    "note": "Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install."
+  },
+  "feeds": {
+    "note": "Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV."
   },
   "signals": [
     {
@@ -111,7 +117,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1122",
+      "value": "1308",
       "label": "tests in the suite"
     },
     {

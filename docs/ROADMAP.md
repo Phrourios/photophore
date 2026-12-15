@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: 2026-12-14. Release 0.2.0, the first production hardening, shipped
+Status: 2026-12-15. Release 0.2.0, the first production hardening, shipped
 2026-12-12. Release 0.3.0 shipped 2026-12-14 (tag `v0.3.0`, commit
 `ca517c4`): fleet step 1, the standalone stack, `scripts/migrate.py` and
 ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes) is on `master`
@@ -8,7 +8,117 @@ and unreleased; steps 3 to 6 of the fleet plan are not built. Dates are
 targets for a small team, not promises. The detailed phase plan and exit criteria are in
 [BLUEPRINT.md](BLUEPRINT.md).
 
+## Product direction and phase order, 2026-12-15
+
+The operator answered ten direction questions and added three rules on
+2026-12-15. Each line below is a decision dated 2026-12-15. The review
+that prompted them is mapped in `research/2026-12-15-critique-triage.md`.
+
+**What Photophore is.** Photophore is SIEM-capable, built for local AI
+operations: the security layer for agents that work for people, on their
+behalf, on their own machines. It is not a general SIEM, and it is more
+than one. It serves SOC operators, security professionals and enthusiasts,
+homelabs, small organizations and later large ones. The product question
+is: can Photophore establish what AI components were present, what was
+approved, what actually executed, which identity authorized it, and what
+happened afterward? Infrastructure, artifacts, identity, execution, impact.
+Full statement in [VISION.md](VISION.md).
+
+**Tiers.** One product, three configurations: basic (everyday user, safe
+defaults, plain language), intermediate, and advanced (full integration,
+custom features, add-ons, a hardened posture up to military-grade
+practice: separation of duties, least privilege, signed evidence).
+
+**Phase order** (adopted from the critical review; this replaces the
+sequence in "Scope and sequence, 2026-12-12" below):
+
+1. Phase 0, production foundations. Gates in
+   [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+2. Phase 1, AI asset and execution inventory. Exit: reconstruct a seeded
+   workflow from model selection to tool call, authorization and network
+   activity.
+3. Phase 2, model integrity and provenance. Exit: a changed artifact, a
+   changed chat template, an unapproved adapter and an altered quant each
+   raise a distinct finding.
+4. Phase 3, agent behavior and campaign correlation, with a measured
+   false-positive rate.
+5. Phase 4, lightweight network evidence (DNS first-seen, flows,
+   process-to-network, beacons, optional Suricata, Sigma) only to enrich AI
+   investigations.
+6. Phase 5, fleet maturity: signed policy, asymmetric identity,
+   revocation, multi-site isolation, delegated admin, the public add-on
+   catalog and third-party publishing.
+
+**Decisions, 2026-12-15:**
+
+- Feature freeze after today's branches until the Phase 0 gates close:
+  TOTP, TLS default for remote sensors, signed releases, upgrade and
+  restore test, a passed 7-day soak. The endpoint agent and the browser
+  extension stay design only until then.
+- Release path: merge to Forgejo today, deploy the dogfood hub, tag
+  `v0.4.0-rc1`, put the soak hub on rc1 for a new 7-day soak, publish to
+  GitHub and update public site claims only after that soak passes.
+- Release gate: after learning, a home LAN in production mode averages 1
+  or fewer alerts per day that are not never-normal, over the soak.
+- Observe and alert by default. Blocking is only in the advanced tier,
+  opt-in per policy; add-ons fail open when the hub is down.
+- Privacy: never capture prompts, pasted text, file contents or tool
+  arguments by default on any tier. An organization admin can enable
+  content capture per policy only with a visible notice on the endpoint,
+  an audit row per change and a retention limit.
+- Repo review entry point: `phrour-repograph review <url>`. It clones into
+  a sandboxed temporary directory and never runs repo code (no install, no
+  build scripts, no hooks). It calls ExploitGraph if installed and pushes
+  to a hub if configured. Design in
+  `research/2026-12-15-repo-review-flow.md`.
+- Endpoint agents for macOS, Windows and Linux: one Go codebase, small
+  static signed binaries. The hub and sensors stay Python.
+- Code signing: Azure code signing for the organization is in progress;
+  Apple Developer Program enrolment (D-U-N-S) is to be prepared. Windows
+  and macOS agents ship signed only.
+- The hub keeps its internal event schema and exports OCSF and
+  OpenTelemetry GenAI. Add-ons use the same names where they fit.
+- One site per instance through 2027 H1, no MSP multi-tenant mode. 1.0
+  waits for an independent external security review, booked after v0.4
+  soaks clean.
+- AI usage monitoring add-ons (browser, desktop): independent add-on
+  repositories, never part of the core hub install. Compliance decisions
+  and defaults are in `docs/design/endpoint-ai-activity.md`.
+- Add-on catalog, growing toward a marketplace: two layers (main stack
+  first, then add-ons); Phrourios-only publishers at first, then reviewed
+  third parties, never unreviewed uploads; signed manifest, signed release
+  and pinned hash per version; static signed index on photophore.dev plus
+  a read-only page in the hub; free and official add-ons only before 1.0.
+  Manifest format and trust rules are Phase 0; public catalog and
+  third-party publishing are Phase 5. Design:
+  [docs/design/addon-catalog.md](design/addon-catalog.md).
+- Vulnerability feeds: opt-in live updates in all three products, off by
+  default, bulk mode by default, authoritative sources first (NVD, CVE
+  List, CISA KEV; EUVD for EU parity; EPSS as a score only). This is Phase
+  0 because stale advisory data causes missed findings. Design:
+  [docs/design/vuln-feeds.md](design/vuln-feeds.md); safety page
+  [docs/FEED-SAFETY.md](FEED-SAFETY.md).
+- An organization that must meet EU or other compliance rules must be able
+  to run Photophore with the AI usage monitoring add-on completely absent:
+  not installed, not only turned off. The core hub holds no endpoint or
+  browser usage collection code. The hub accepts add-on event kinds only
+  after an admin enrols an add-on.
+
+**Will not become.** No general EDR, no packet platform, no cloud service,
+no AI firewall that blocks every call. SIEM-grade detection and correlation
+for AI operations, fed by other tools. The old "Not doing" list below still
+holds; it is the longer form of this line.
+
+**Scope kept.** Photophore stays the LAN hub that teams feed: code nodes
+with PhrourRepograph, the security team with ExploitGraph, the SOC with
+Strix. The full stack runs on one box or hub plus nodes. Scanner and
+honeypot are optional advanced installs. Basic, intermediate and advanced
+tiers all use one product.
+
 ## Scope and sequence, 2026-12-12
+
+Dated note 2026-12-15: the phase order above (Phase 0 to Phase 5) replaced
+the four-step sequence in this section. The scope lines stay.
 
 An internal production-path review of this repository set the scope and the
 near-term order below. The review is internal and its text is not published.
