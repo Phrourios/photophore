@@ -1,2 +1,2 @@
 """Photophore host sensor: what the box that runs the AI stack exposes."""
-__version__ = "0.2.0"
+__version__ = "0.3.0"
