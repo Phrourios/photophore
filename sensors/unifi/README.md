@@ -42,11 +42,16 @@ to call without a live check on the operator's gear; see `docs/TELEMETRY.md`.
 
 ## Run
 
+The sensor imports `photophore_sdk` from `sdk/` in this repository. Copy both
+packages side by side, then run from that folder (or set `PYTHONPATH`):
+
 ```
+install -d -m 0755 /opt/photophore-unifi
+cp -a sensors/unifi/photophore_unifi sdk/photophore_sdk /opt/photophore-unifi/
 install -d -m 0750 /etc/photophore-unifi /var/lib/photophore-unifi
-install -m 0600 unifi.example.toml /etc/photophore-unifi/unifi.toml
+install -m 0600 sensors/unifi/unifi.example.toml /etc/photophore-unifi/unifi.toml
 # put the hub sensor key and the UniFi API key in the two files the config names
-python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml run
+cd /opt/photophore-unifi && python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml run
 ```
 
 `run` does one pass and pushes, `loop` repeats every `interval_s`, and `push`

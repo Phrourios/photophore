@@ -36,6 +36,31 @@ follow [Semantic Versioning](https://semver.org/).
 - The ExploitGraph sync checks the `assess` contract: another schema name or a major version
   other than 1 stops the sync in the `error` state with a named reason, and output that is not
   JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
+### Fixed (soak day 1, 2026-12-15)
+- An integration sync derives findings at once. `vuln.match` findings used to wait for the next
+  sensor batch or page view.
+- The appliance installs `photophore-integrations.timer` (hourly, no network). Before, nothing ran
+  the integrations on an appliance.
+- Community scripts download v0.3.0, not v0.1.0. The scanner config they write sets
+  `allow_plaintext = true`; without it the scanner refused the plain-HTTP appliance hub and exited.
+- Host sensor: a secret-looking variable that points at a file (a name ending in `_FILE`, `_PATH`,
+  `_DIR` or `_DIRECTORY`, or a value that is an existing absolute path) is no longer listed as a
+  secret name.
+- Honeypot egress sample: a reload kept the old hub allowed next to the new one. The file now
+  deletes its table before it adds the rules.
+- Fleet docs: the artifact push budget (70, then 1 per 10 s) and what to do with many repos.
+- `photophore_sdk node join` stored `--ca-file` as typed. A relative path broke every later
+  push from the timer. It now stores the absolute path.
+- The SDK did not build with setuptools 77 or later: its licence classifier conflicts with the
+  PEP 639 `license` expression. The classifier is gone, so `pip install ./sdk` works on a code node.
+- `install-appliance.sh` did not restart running services on an upgrade, so the old code kept
+  running and new migrations never applied (soak day 1: schema stayed at 2). It now runs
+  `systemctl try-restart` after `enable --now`.
+- `install-appliance.sh` rewrote `/etc/photophore/photophore.env` on every run, so an upgrade
+  dropped TLS, webhook and other settings and the sensors lost the hub. A rerun now keeps the
+  file and its values, and changes only a key given as a flag.
+- Host sensor README: a wildcard listener or publish on a non-AI port is not a finding; two table
+  rows said it was. UniFi README: the install steps copy `photophore_sdk`, which the sensor imports.
 
 ### Fixed
 - Audit detail redaction is recursive (critique 4.1, 2026-12-15):

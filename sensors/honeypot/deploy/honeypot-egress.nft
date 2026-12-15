@@ -6,6 +6,11 @@
 define HUB = 192.168.1.10
 define PORT = 8421
 
+# Declare, then delete, so a reload replaces the old rules. Without this, a new
+# HUB is added next to the old one and the old hub stays allowed.
+table inet photophore_pot
+delete table inet photophore_pot
+
 table inet photophore_pot {
   chain output {
     type filter hook output priority 0; policy drop;

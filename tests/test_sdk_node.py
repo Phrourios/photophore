@@ -167,3 +167,14 @@ def test_cli_push_without_config_fails(tmp_path, capsys):
     f.write_text("{}")
     rc = sdk_main(["node", "push", "--kind", "reach", "--config-dir", str(tmp_path / "none"), str(f)])
     assert rc == 1 and "run `node join` first" in capsys.readouterr().err
+
+
+def test_join_stores_an_absolute_ca_path(ingest, tmp_path, monkeypatch):
+    # A relative --ca-file must still work for the timer, which runs elsewhere (2026-12-15).
+    cfg = tmp_path / "cfg"
+    (tmp_path / "ca.pem").write_text("x")
+    monkeypatch.chdir(tmp_path)
+    node_mod.join("https://hub.lan:8421", tok(), "dev-alice", config_dir=cfg,
+                  ca_file="ca.pem", poster=poster_for(ingest))
+    stored = json.loads((cfg / "node.json").read_text())["ca_file"]
+    assert stored == str(tmp_path / "ca.pem")

@@ -103,6 +103,13 @@ the script runs `declared`, a `reach` for each repo in
 `PHOTOPHORE_NODE_REPOS` (or `all`), pushes each one, then sends a heartbeat.
 It exits 0 when every step worked, 1 when one failed, 2 on a setup error.
 
+The hub accepts a burst of 70 artifact pushes per node, then one every 10
+seconds. One sync pushes one inventory plus one `reach` document per repo, so
+a node with more than about 60 repos gets `429 rate limited` on some pushes.
+Set `PHOTOPHORE_NODE_REPOS` to the repos that matter instead of `all`. Runs of
+the sync a few minutes apart use the same budget; the 15-minute timer refills
+it.
+
 `--drop-paths` (or `PHOTOPHORE_DROP_PATHS=1`) replaces every value under a
 `path` or `file` key with `h:` and 16 hex digits of its SHA-256, before the
 push. The same path gives the same tag, so counts and drift still work.

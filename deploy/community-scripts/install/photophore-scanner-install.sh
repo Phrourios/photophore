@@ -16,7 +16,7 @@ msg_info "Installing dependencies"
 $STD apt install -y ca-certificates curl nmap python3 tar
 msg_ok "Installed dependencies"
 
-RELEASE_URL="${PHOTOPHORE_RELEASE_URL:-https://github.com/Phrourios/photophore/archive/refs/tags/v0.1.0.tar.gz}"
+RELEASE_URL="${PHOTOPHORE_RELEASE_URL:-https://github.com/Phrourios/photophore/archive/refs/tags/v0.3.0.tar.gz}"
 PHOTOPHORE_SHA256="${PHOTOPHORE_SHA256:-}"
 WORK_DIR="$(mktemp -d /tmp/photophore-scanner-install.XXXXXX)"
 
@@ -74,7 +74,8 @@ name = "scanner-1"                          # as registered on the hub's Sensors
 # Plain HTTP is for sensors on the hub host only. For a remote sensor use
 # https:// with ca_file, or keep this line with allow_plaintext = true.
 hub_url = "http://192.168.1.10:8421"        # the hub's ingest address, not the hub UI
-allow_plaintext = true                      # remove this line once hub_url is https://
+allow_plaintext = true                      # the appliance hub serves plain HTTP until TLS is set up;
+                                            # then use https, set ca_file and remove this line
 key_file = "/etc/photophore-scanner/key"    # paste the key the Sensors page showed once; mode 600
 state_dir = "/var/lib/photophore-scanner"
 

@@ -42,10 +42,11 @@ or later.
 | `host.inventory` | info | Every pass: listener and process counts, secret env names, Docker and UFW state, raw listener and process lines |
 | `host.exposure` | high | Wildcard listener on an AI port or owned by an AI process |
 | `host.exposure` | high | Docker publishes an AI port on every interface |
-| `host.exposure` | medium | Wildcard listener on any other port |
-| `host.exposure` | medium | Docker publishes any other port on every interface |
 | `host.exposure` | medium | UFW allows an AI port |
 | `host.exposure` | medium | Agent instruction or config file added, changed or removed |
+
+A wildcard listener or publish on a port that is not an AI port stays in
+`host.inventory` only. Flagging ssh, rpc and ephemeral ports is noise.
 
 Every `host.exposure` event carries `data.fix` as plain text and a short
 `data.code` (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`,
