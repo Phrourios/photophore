@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SVG="$ROOT/docs/brand/favicon.svg"
 OUT="$ROOT/static/icons"
 SITE="$ROOT/web/assets"
-BASE="#050d1a"
+BASE="#0a0f11"
 
 mkdir -p "$OUT" "$SITE"
 tmp="$(mktemp -d)"

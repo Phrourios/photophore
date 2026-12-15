@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Audit log{% endblock %}
 {% block content %}
-<h1>Audit log</h1>
-<p class="muted">Admin and account actions, newest first. Each row stores a SHA-256 hash over its own fields and the previous row's hash, so an edited or removed row breaks the chain.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Audit log</h1>
+    <p class="sub">Admin and account actions, newest first. Each row stores a SHA-256 hash over its own fields and the previous row's hash, so an edited or removed row breaks the chain.</p>
+  </div>
+</div>
 
 <p class="chain-line">
   {% if broken is none %}

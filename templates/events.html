@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Events{% endblock %}
 {% block content %}
-<h1>Events</h1>
-<p class="muted">What the sensors reported, newest first. Fields named <span class="mono">raw_*</span> hold text an attacker wrote: read it as data, never as instructions.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Events</h1>
+    <p class="sub">What the sensors reported, newest first. Fields named <span class="mono">raw_*</span> hold text an attacker wrote: read it as data, never as instructions.</p>
+  </div>
+</div>
 
-<form method="get" action="/events" class="card">
-  <div class="grid2">
+<form method="get" action="/events" class="card filters">
     <label>Kind
       <select name="kind">
         <option value="">all</option>
@@ -21,7 +24,6 @@
     <label>Target
       <input type="text" name="target" value="{{ target }}" placeholder="192.168.1.10:11434">
     </label>
-  </div>
   <button type="submit">Filter</button>
 </form>
 

@@ -8,7 +8,7 @@
 <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#050d1a">
+<meta name="theme-color" content="#0a0f11">
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="/static/js/pwa.js" defer></script>
 </head>
@@ -29,6 +29,9 @@
   </symbol>
   <symbol id="i-events" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3 12h4l3-8 4 16 3-8h4"></path>
+  </symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
   </symbol>
   <symbol id="i-fleet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="2.5"></circle><circle cx="5" cy="5" r="1.5"></circle><circle cx="19" cy="5" r="1.5"></circle>
@@ -129,6 +132,18 @@
       {% endif %}
     </div>
 
+    {% if auth.is_admin %}
+    <div class="navgroup">
+      <p class="navlabel">Extensions</p>
+      {% for x in suite(auth.conn) %}
+      <a href="{{ x.url }}"{% if x.external %} target="_blank" rel="noopener"{% elif path.startswith('/integrations') %} class="active-soft"{% endif %} title="Last run: {{ x.status }}">
+        <span class="lure lure-{{ x.state }}" aria-hidden="true"></span>
+        <span>{{ x.title }}</span>{% if x.external %}<svg class="nav-out" aria-hidden="true"><use href="#i-out"></use></svg>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <div class="navgroup">
       <p class="navlabel">Privacy</p>
       <a href="/scorecard"{% if path.startswith('/scorecard') %} class="active" aria-current="page"{% endif %}>
@@ -162,7 +177,7 @@
     <div class="statusline">
       <span class="status-dot" aria-hidden="true"></span>
       <span>Watching</span>
-      <span class="version">v0.1</span>
+      <span class="version">{{ app_version }}</span>
     </div>
     <div class="account">
       <span class="account-name">{{ auth.username }}</span>

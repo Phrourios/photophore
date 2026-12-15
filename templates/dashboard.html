@@ -16,8 +16,8 @@
   </div>
   {% if overview and sensor_count %}
   <div class="pagehead-status{% if up_count < sensor_count %} is-warn{% endif %}">
-    <span class="status-dot" aria-hidden="true"></span>
-    <span>{{ up_count }} / {{ sensor_count }} sensors reporting</span>
+    <span class="lure {{ 'lure-stale' if up_count < sensor_count else 'lure-up' }}" aria-hidden="true"></span>
+    <span>{{ up_count }} of {{ sensor_count }} reporting</span>
   </div>
   {% endif %}
 </div>
@@ -46,20 +46,56 @@
   </a>
 </div>
 
+{% if truths %}
 <div class="section-head">
-  <h2>Sensors</h2>
-  <a class="quiet-link" href="/sensors">Manage</a>
+  <h2>Three truths</h2>
+  <span class="quiet-note">Seen on the network, declared in code, reachable by an advisory</span>
+</div>
+<div class="truths">
+  <a class="truth" href="/scan-ledger">
+    <span class="truth-head"><span class="lure {{ 'lure-up' if truths.observed.hosts else 'lure-never' }}" aria-hidden="true"></span>Observed<span class="truth-source">sensors</span></span>
+    <span class="truth-figure">{{ truths.observed.ports }} <span class="readout-of">open ports</span></span>
+    <span class="truth-note">on {{ truths.observed.hosts }} host{{ '' if truths.observed.hosts == 1 else 's' }} in the latest scans</span>
+  </a>
+  <a class="truth" href="/integrations#repograph">
+    {% set d = truths.declared %}
+    <span class="truth-head"><span class="lure {{ 'lure-up' if d and d.status == 'ok' else ('lure-error' if d and d.status == 'error' else 'lure-never') }}" aria-hidden="true"></span>Declared<span class="truth-source">PhrourRepograph</span></span>
+    {% if d and d.status == 'ok' %}
+    <span class="truth-figure">{{ d.bindings }} <span class="readout-of">bindings</span></span>
+    <span class="truth-note">{% if d.undeclared is not none %}{{ d.undeclared }} open port{{ '' if d.undeclared == 1 else 's' }} no file declares{% else %}{{ d.inventories }} inventor{{ 'y' if d.inventories == 1 else 'ies' }}, no host bindings{% endif %}</span>
+    {% else %}
+    <span class="truth-figure">Not run</span>
+    <span class="truth-note">{% if d %}Last run: {{ d.status }}{% else %}Connect a store or a code node{% endif %}</span>
+    {% endif %}
+  </a>
+  <a class="truth truth-reach" href="/findings">
+    {% set r = truths.reachable %}
+    <span class="truth-head"><span class="lure {{ 'lure-up' if r and r.status == 'ok' else ('lure-error' if r and r.status == 'error' else 'lure-never') }}" aria-hidden="true"></span>Reachable<span class="truth-source">ExploitGraph</span></span>
+    {% if r and r.status == 'ok' %}
+    <span class="truth-figure{% if r.reachable %} is-high{% endif %}">{{ r.reachable }} <span class="readout-of">advisories</span></span>
+    <span class="truth-note">{{ r.installed }} more installed with no open port</span>
+    {% else %}
+    <span class="truth-figure">Not run</span>
+    <span class="truth-note">{% if r and r.reason %}{{ r.reason }}{% elif r %}Last run: {{ r.status }}{% else %}Set an OSV file on Integrations{% endif %}</span>
+    {% endif %}
+  </a>
+</div>
+{% endif %}
+
+<div class="section-head">
+  <h2>Fleet</h2>
+  <a class="quiet-link" href="/fleet">Open fleet</a>
 </div>
 {% if overview.sensors %}
 <div class="sensor-chain">
-  {% for s in overview.sensors %}
-  <a class="sensor-cell" href="/sensors">
+  {% for s in overview.sensors if s.kind != 'integration' %}
+  <a class="sensor-cell" href="/fleet">
     <span class="sensor-top">
       <span class="sensor-name">{{ s.name }}</span>
       <span class="sensor-state{% if s.up %} is-up{% elif s.last_seen %} is-stale{% else %} is-never{% endif %}">{% if s.up %}up{% elif s.last_seen %}stale{% else %}never{% endif %}</span>
     </span>
     <span class="sensor-kind">{{ s.kind }}</span>
-    <span class="sensor-time">{% if s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}">{{ s.last_seen_iso }}</time> <span class="muted">{{ s.last_seen | age }}</span>{% else %}never seen{% endif %}</span>
+    <span class="sensor-time">{% if s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}" title="{{ s.last_seen_iso }}">{{ s.last_seen | age }}</time>{% else %}never seen{% endif %}</span>
   </a>
   {% endfor %}
 </div>

@@ -3,14 +3,14 @@
 /* Hallmark · waive 1 · docs/brand/BRAND.md pins the system stack and forbids web fonts · the system face is the product's own type */
 :root {
   /* Colour: docs/brand/BRAND.md, measured on base. */
-  --base: #050d1a;
-  --surface: #0b1a2a;
+  --base: #0a0f11;
+  --surface: #131c20;
   --surface-raised: #0d2032;
   --deep-teal: #0f3346;
-  --lure: #3ce0cf;
-  --ice: #d6edf2;
-  --slate: #7f97a6;
-  --amber: #ffb454;
+  --lure: #4fd6cf;
+  --ice: #e6ecec;
+  --slate: #8b9a9d;
+  --amber: #f7b83d;
   --line: #143247;
   --line-strong: #1b3d54;
 

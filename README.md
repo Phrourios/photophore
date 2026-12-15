@@ -10,16 +10,16 @@
 
 <p align="center">
   <a href="https://github.com/Phrourios/photophore/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Phrourios/photophore/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/Phrourios/photophore/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Phrourios/photophore?include_prereleases&amp;sort=semver&amp;color=3ce0cf"></a>
+  <a href="https://github.com/Phrourios/photophore/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Phrourios/photophore?include_prereleases&amp;sort=semver&amp;color=4fd6cf"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
   <a href="pyproject.toml"><img alt="Python" src="https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab.svg"></a>
-  <a href="#security"><img alt="Telemetry" src="https://img.shields.io/badge/telemetry-none-3ce0cf.svg"></a>
-  <a href="https://docs.photophore.dev"><img alt="Documentation" src="https://img.shields.io/badge/docs-photophore.dev-3ce0cf.svg"></a>
+  <a href="#security"><img alt="Telemetry" src="https://img.shields.io/badge/telemetry-none-4fd6cf.svg"></a>
+  <a href="https://docs.photophore.dev"><img alt="Documentation" src="https://img.shields.io/badge/docs-photophore.dev-4fd6cf.svg"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Phrourios/phrour-repograph"><img alt="PhrourRepograph: optional companion repository" src="https://img.shields.io/badge/PhrourRepograph-optional_companion-3ce0cf?logo=github"></a>
-  <a href="https://github.com/Phrourios/ExploitGraph"><img alt="ExploitGraph: optional companion repository" src="https://img.shields.io/badge/ExploitGraph-optional_companion-3ce0cf?logo=github"></a>
+  <a href="https://github.com/Phrourios/phrour-repograph"><img alt="PhrourRepograph: optional companion repository" src="https://img.shields.io/badge/PhrourRepograph-optional_companion-4fd6cf?logo=github"></a>
+  <a href="https://github.com/Phrourios/ExploitGraph"><img alt="ExploitGraph: optional companion repository" src="https://img.shields.io/badge/ExploitGraph-optional_companion-4fd6cf?logo=github"></a>
 </p>
 
 <p align="center">

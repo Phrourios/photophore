@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Integrations{% endblock %}
 {% block content %}
-<h1>Integrations</h1>
-<p class="muted">Other tools that plug into Photophore. Each one runs inside the hub, reads its tool's data from local files, and writes only through the hub's own store. Events from an integration appear under the sensor <span class="mono">integ-&lt;name&gt;</span>.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Integrations</h1>
+    <p class="sub">Other tools that plug into Photophore. Each one runs inside the hub, reads its tool's data from local files, and writes only through the hub's own store. Events from an integration appear under the sensor <span class="mono">integ-&lt;name&gt;</span>.</p>
+  </div>
+</div>
 
 {% if settings_error %}<p class="card error">{{ settings_error }}</p>{% endif %}
 {% if osv_note %}<p class="card">{{ osv_note }}</p>{% endif %}
@@ -29,7 +33,7 @@
 {% endif %}
 
 {% for c in cards %}
-<div class="card">
+<div class="card" id="{{ c.name }}">
   <h2>{{ c.title }}
     {% if c.status.available %}<span class="badge ok">available</span>{% else %}<span class="badge pending">not available</span>{% endif %}
   </h2>

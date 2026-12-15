@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Scan ledger{% endblock %}
 {% block content %}
-<h1>Scan ledger</h1>
-<p class="muted">Every scan a sensor ran on your network, newest first: what it probed, with which check, and how many results came back.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Scan ledger</h1>
+    <p class="sub">Every scan a sensor ran on your network, newest first: what it probed, with which check, and how many results came back.</p>
+  </div>
+</div>
 {% if rows %}
 <div class="tablewrap">
 <table>

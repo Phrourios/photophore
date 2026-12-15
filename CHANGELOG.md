@@ -8,6 +8,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Console redesign (`docs/brand/BRAND.md`, "Suite palette"): the hub, its
+  PWA icons, photophore.dev and the docs site use the PhrourRepograph and
+  ExploitGraph ramp and type. Overview gains a "Three truths" strip
+  (observed by sensors, declared by PhrourRepograph, reachable by
+  ExploitGraph); the sidebar gains an Extensions group with each
+  companion's last run state; every page uses one page header; severity
+  reads the same on every page; the footer shows the real version. PWA: a
+  manifest `id`, shortcuts to Findings and Fleet, a root `/favicon.ico`, new
+  icons at every size, and service worker cache `photophore-static-v2`.
+
 - Fleet step 2, code nodes (`docs/FLEET.md`): `POST /ingest/v1/artifact`
   takes a declared inventory or a reach document from an approved code
   node, signed like a batch, size, hash and schema checked. The Repograph

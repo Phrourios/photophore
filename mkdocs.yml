@@ -40,12 +40,12 @@ extra:
   # Material variables. No analytics, no remote assets.
   homepage: https://photophore.dev/
   brand:
-    base: "#050d1a"
-    surface: "#0b1a2a"
-    cyan: "#3ce0cf"
-    ice: "#d6edf2"
-    slate: "#7f97a6"
-    amber: "#ffb454"
+    base: "#0a0f11"
+    surface: "#131c20"
+    cyan: "#4fd6cf"
+    ice: "#e6ecec"
+    slate: "#8b9a9d"
+    amber: "#f7b83d"
 
 markdown_extensions:
   - admonition

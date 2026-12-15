@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Network ledger{% endblock %}
 {% block content %}
-<h1>Network ledger</h1>
-<p class="muted">Every outbound call this instance made, newest first. A refused call means a module tried to reach a host outside the allowlist.</p>
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Network ledger</h1>
+    <p class="sub">Every outbound call this instance made, newest first. A refused call means a module tried to reach a host outside the allowlist.</p>
+  </div>
+</div>
 {% if rows %}
 <div class="tablewrap">
 <table>
