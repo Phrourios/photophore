@@ -67,6 +67,7 @@ def render(text: str, ctx: dict) -> str:
 def main() -> None:
     template = (ROOT / "index.template.html").read_text(encoding="utf-8")
     out = render(template, DATA)
+    out = "\n".join(line.rstrip() for line in out.splitlines()) + "\n"
     (ROOT / "index.html").write_text(out, encoding="utf-8")
     print(f"wrote {ROOT / 'index.html'} ({len(out)} bytes)")
 

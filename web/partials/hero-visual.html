@@ -1,73 +1,54 @@
-<svg viewBox="860 40 700 600" role="img" aria-labelledby="lure-title lure-desc" preserveAspectRatio="xMidYMid meet">
-  <title id="lure-title">Signals arriving at the Photophore hub</title>
-  <desc id="lure-desc">Three quiet sensor lines carry a travelling point into a central light. Rings pulse outward from the hub.</desc>
+<svg viewBox="0 0 520 420" role="img" aria-labelledby="hub-title hub-desc" preserveAspectRatio="xMidYMid meet">
+  <title id="hub-title">Interactive Photophore sensor hub</title>
+  <desc id="hub-desc">Three sensor lines converge into the Photophore hub. Select scanner, host sensor or decoy to open its signed event preview. The idle hub shows a healthy read-only heartbeat of initialize and tools/list.</desc>
   <defs>
-    <radialGradient id="lure-glow">
-      <stop offset="0" stop-color="#4fd6cf" stop-opacity="0.55"></stop>
-      <stop offset="0.45" stop-color="#4fd6cf" stop-opacity="0.12"></stop>
-      <stop offset="1" stop-color="#4fd6cf" stop-opacity="0"></stop>
+    <radialGradient id="hub-glow">
+      <stop class="glow-stop" offset="0" stop-color="#38bdf8" stop-opacity="0.5"></stop>
+      <stop class="glow-stop" offset="0.45" stop-color="#38bdf8" stop-opacity="0.12"></stop>
+      <stop class="glow-stop" offset="1" stop-color="#38bdf8" stop-opacity="0"></stop>
     </radialGradient>
-    <filter id="lure-soft" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="6"></feGaussianBlur>
-    </filter>
-    <path id="lure-p1" d="M 900 180 C 1010 180, 1050 270, 1150 300"></path>
-    <path id="lure-p2" d="M 940 470 C 1030 470, 1060 380, 1150 340"></path>
-    <path id="lure-p3" d="M 1380 470 C 1310 470, 1260 400, 1210 350"></path>
+    <path id="path-scanner" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <path id="path-host" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <path id="path-decoy" d="M 88 324 C 180 324, 238 272, 314 226"></path>
   </defs>
 
-  <g>
-    <circle cx="1180" cy="320" r="252" fill="none" stroke="#1b3346" stroke-width="1"></circle>
-    <circle cx="1180" cy="320" r="190" fill="none" stroke="#1b3346" stroke-width="1"></circle>
-    <circle cx="1180" cy="320" r="128" fill="none" stroke="#27475f" stroke-width="1"></circle>
+  <g aria-hidden="true">
+    <circle class="hub-ring" cx="360" cy="210" r="132"></circle>
+    <circle class="hub-ring" cx="360" cy="210" r="98"></circle>
+    <circle class="hub-ring" cx="360" cy="210" r="66"></circle>
+    <circle cx="360" cy="210" r="74" fill="url(#hub-glow)"></circle>
+    <circle class="hub-pulse" data-hub-pulse cx="360" cy="210" r="46"></circle>
+    <circle class="hub-core" cx="360" cy="210" r="8"></circle>
+    <text class="hub-label" data-hub-label x="360" y="360" text-anchor="middle">initialize · tools/list</text>
+  </g>
 
-    <g fill="none" stroke="#4fd6cf">
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" repeatCount="indefinite"></animate>
-      </circle>
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" begin="2s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="2s" repeatCount="indefinite"></animate>
-      </circle>
-      <circle cx="1180" cy="320" r="40" stroke-opacity="0.8">
-        <animate attributeName="r" values="40;60;252" dur="6s" begin="4s" repeatCount="indefinite"></animate>
-        <animate attributeName="stroke-opacity" values="0.8;0.25;0" dur="6s" begin="4s" repeatCount="indefinite"></animate>
-      </circle>
-    </g>
+  <g class="sensor-line" data-sensor="scanner" tabindex="0" role="button" aria-pressed="false" aria-label="Scanner sensor: show unauthenticated MCP finding on port 8080">
+    <path class="sensor-hit" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <path class="sensor-path" d="M 88 96 C 180 96, 238 148, 314 194"></path>
+    <circle class="sensor-dot" cx="88" cy="96" r="5"></circle>
+    <text class="sensor-label" x="88" y="76" text-anchor="middle">scanner</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-scanner" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-scanner"></mpath></animateMotion>
+    </circle>
+  </g>
 
-    <circle cx="1180" cy="320" r="70" fill="url(#lure-glow)">
-      <animate attributeName="opacity" values="0.85;1;0.85" dur="4s" repeatCount="indefinite"></animate>
+  <g class="sensor-line" data-sensor="host" tabindex="0" role="button" aria-pressed="false" aria-label="Host sensor: show file-integrity drift on AGENTS.md and CLAUDE.md">
+    <path class="sensor-hit" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <path class="sensor-path" d="M 88 210 C 170 210, 224 210, 314 210"></path>
+    <circle class="sensor-dot" cx="88" cy="210" r="5"></circle>
+    <text class="sensor-label" x="88" y="190" text-anchor="middle">host sensor</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-host" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-host"></mpath></animateMotion>
     </circle>
-    <circle cx="1180" cy="320" r="10" fill="#4fd6cf">
-      <animate attributeName="opacity" values="0.82;1;0.82" dur="4s" repeatCount="indefinite"></animate>
-    </circle>
-    <circle cx="1180" cy="320" r="10" fill="#4fd6cf" filter="url(#lure-soft)" opacity="0.6">
-      <animate attributeName="opacity" values="0.4;0.7;0.4" dur="4s" repeatCount="indefinite"></animate>
-    </circle>
+  </g>
 
-    <g stroke="#27475f" stroke-width="1" fill="none">
-      <use href="#lure-p1"></use>
-      <use href="#lure-p2"></use>
-      <use href="#lure-p3"></use>
-    </g>
-    <g fill="#4fd6cf">
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="0.4s"><mpath href="#lure-p1"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="0.4s"></animate>
-      </circle>
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="1.8s"><mpath href="#lure-p2"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="1.8s"></animate>
-      </circle>
-      <circle r="3.5" opacity="0">
-        <animateMotion dur="4s" repeatCount="indefinite" begin="3.1s"><mpath href="#lure-p3"></mpath></animateMotion>
-        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" dur="4s" repeatCount="indefinite" begin="3.1s"></animate>
-      </circle>
-    </g>
-    <g fill="#5d7686">
-      <circle cx="900" cy="180" r="2.5"></circle>
-      <circle cx="940" cy="470" r="2.5"></circle>
-      <circle cx="1380" cy="470" r="2.5"></circle>
-    </g>
+  <g class="sensor-line" data-sensor="decoy" tabindex="0" role="button" aria-pressed="false" aria-label="Decoy: show a rogue agent session hitting a canary MCP tool">
+    <path class="sensor-hit" d="M 88 324 C 180 324, 238 272, 314 226"></path>
+    <path class="sensor-path" d="M 88 324 C 180 324, 238 272, 314 226"></path>
+    <circle class="sensor-dot" cx="88" cy="324" r="5"></circle>
+    <text class="sensor-label" x="88" y="304" text-anchor="middle">decoy</text>
+    <circle class="sensor-pulse-dot" r="4">
+      <animateMotion id="pulse-decoy" dur="0.65s" begin="indefinite" fill="freeze"><mpath href="#path-decoy"></mpath></animateMotion>
+    </circle>
   </g>
 </svg>

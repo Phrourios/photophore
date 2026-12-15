@@ -1,124 +1,255 @@
 (() => {
-  const copyButton = document.querySelector("[data-copy]");
-  if (copyButton) {
-    copyButton.addEventListener("click", async () => {
-      const target = document.querySelector(copyButton.getAttribute("data-copy"));
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Copy buttons: every install block has one.
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const target = document.querySelector(button.getAttribute("data-copy"));
       if (!target) return;
       const text = target.textContent.trim();
+      const restore = button.dataset.label || button.textContent;
+      button.dataset.label = restore;
       try {
         await navigator.clipboard.writeText(text);
-        copyButton.textContent = "Copied";
-        setTimeout(() => { copyButton.textContent = "Copy"; }, 1600);
+        button.textContent = "Copied";
+        setTimeout(() => { button.textContent = restore; }, 1600);
       } catch {
         const range = document.createRange();
         range.selectNodeContents(target);
         const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copyButton.textContent = "Selected";
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        button.textContent = "Selected";
+        setTimeout(() => { button.textContent = restore; }, 1600);
       }
+    });
+  });
+
+  // Hero install tabs.
+  const tabButtons = Array.from(document.querySelectorAll("[data-tab]"));
+  const tabPanels = Array.from(document.querySelectorAll("[data-tab-panel]"));
+  if (tabButtons.length && tabPanels.length) {
+    const activateTab = (id) => {
+      tabButtons.forEach((button) => {
+        const on = button.getAttribute("data-tab") === id;
+        button.setAttribute("aria-selected", on ? "true" : "false");
+        button.setAttribute("tabindex", on ? "0" : "-1");
+      });
+      tabPanels.forEach((panel) => {
+        panel.hidden = panel.getAttribute("data-tab-panel") !== id;
+      });
+    };
+    tabButtons.forEach((button, index) => {
+      button.addEventListener("click", () => activateTab(button.getAttribute("data-tab")));
+      button.addEventListener("keydown", (event) => {
+        let next = null;
+        if (event.key === "ArrowRight") next = (index + 1) % tabButtons.length;
+        if (event.key === "ArrowLeft") next = (index - 1 + tabButtons.length) % tabButtons.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = tabButtons.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        tabButtons[next].focus();
+        activateTab(tabButtons[next].getAttribute("data-tab"));
+      });
     });
   }
 
-  const themeButton = document.querySelector("[data-theme-toggle]");
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  const setTheme = (theme) => {
-    if (theme === "light") {
-      document.documentElement.setAttribute("data-theme", "light");
-      if (metaTheme) metaTheme.setAttribute("content", "#f2f6f6");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      if (metaTheme) metaTheme.setAttribute("content", "#0a0f11");
-    }
-    if (themeButton) {
-      themeButton.textContent = theme === "light" ? "Dark" : "Light";
-      themeButton.setAttribute(
-        "aria-label",
-        theme === "light" ? "Switch to dark theme" : "Switch to light theme"
-      );
-    }
+  // Interactive hero hub and signed event preview.
+  const heroVisual = document.querySelector(".hero-visual");
+  const sensorLines = Array.from(document.querySelectorAll(".sensor-line"));
+  const sensorPanels = Array.from(document.querySelectorAll("[data-panel]"));
+  const payloads = Array.from(document.querySelectorAll("[data-payload]"));
+  const payloadNotes = Array.from(document.querySelectorAll("[data-payload-note]"));
+  const inspectorTitle = document.querySelector("[data-inspector-title]");
+  const inspectorState = document.querySelector("[data-inspector-state]");
+  const payloadLabel = document.querySelector("[data-payload-label]");
+  const hubLabel = document.querySelector("[data-hub-label]");
+  const hubPulse = document.querySelector("[data-hub-pulse]");
+
+  const SENSOR_META = {
+    scanner: {
+      head: "scanner · ai.exposure · high",
+      state: "anomaly · unauthenticated MCP exposure",
+      label: "scanner",
+      hub: "ai.exposure · mcp-no-auth",
+    },
+    host: {
+      head: "host sensor · host.exposure · medium",
+      state: "anomaly · agent config hash drift",
+      label: "host sensor",
+      hub: "host.exposure · drift",
+    },
+    decoy: {
+      head: "decoy · pot.hit · high",
+      state: "anomaly · canary MCP tool call",
+      label: "decoy",
+      hub: "pot.hit · decoy tool call",
+    },
   };
-  let saved = null;
-  try {
-    saved = window.localStorage.getItem("photophore-theme");
-  } catch {
-    saved = null;
-  }
-  if (saved === "light") setTheme("light");
-  if (themeButton) {
-    themeButton.addEventListener("click", () => {
-      const light = document.documentElement.getAttribute("data-theme") === "light";
-      const next = light ? "dark" : "light";
-      setTheme(next);
-      try {
-        window.localStorage.setItem("photophore-theme", next);
-      } catch {
-        // Storage can be blocked; the toggle still works for this page.
+
+  const firePulse = (name) => {
+    if (motion.matches) return;
+    const line = sensorLines.find((item) => item.getAttribute("data-sensor") === name);
+    const dot = line ? line.querySelector(".sensor-pulse-dot") : null;
+    const animation = document.querySelector("#pulse-" + name);
+    if (dot) dot.style.opacity = "1";
+    if (animation && typeof animation.beginElement === "function") {
+      animation.beginElement();
+    }
+    if (hubPulse) {
+      hubPulse.classList.remove("is-firing");
+      void hubPulse.getBoundingClientRect();
+      hubPulse.classList.add("is-firing");
+    }
+    window.setTimeout(() => {
+      if (dot) dot.style.opacity = "0";
+      if (hubPulse) hubPulse.classList.remove("is-firing");
+    }, 700);
+  };
+
+  const selectSensor = (name, pulse) => {
+    const meta = SENSOR_META[name];
+    if (!meta) return;
+    sensorLines.forEach((line) => {
+      const on = line.getAttribute("data-sensor") === name;
+      line.classList.toggle("is-selected", on);
+      line.classList.toggle("is-anomaly", on);
+      line.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    sensorPanels.forEach((panel) => {
+      panel.hidden = panel.getAttribute("data-panel") !== name;
+    });
+    payloads.forEach((payload) => {
+      payload.hidden = payload.getAttribute("data-payload") !== name;
+    });
+    payloadNotes.forEach((note) => {
+      note.hidden = note.getAttribute("data-payload-note") !== name;
+    });
+    if (inspectorTitle) inspectorTitle.textContent = meta.head;
+    if (inspectorState) {
+      inspectorState.textContent = meta.state;
+      inspectorState.className = "anomaly";
+    }
+    if (payloadLabel) payloadLabel.textContent = meta.label;
+    if (hubLabel) hubLabel.textContent = meta.hub;
+    if (heroVisual) heroVisual.setAttribute("data-hub-state", "anomaly");
+    if (pulse) firePulse(name);
+  };
+
+  sensorLines.forEach((line) => {
+    const name = line.getAttribute("data-sensor");
+    line.addEventListener("click", () => selectSensor(name, true));
+    line.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectSensor(name, true);
       }
     });
+  });
+
+  // Integration switches and architecture diagram.
+  const integration = document.querySelector("[data-integration]");
+  if (integration) {
+    const toggles = Array.from(integration.querySelectorAll("[data-tool-toggle]"));
+    const title = integration.querySelector("[data-capability-title]");
+    const text = integration.querySelector("[data-capability-text]");
+    const contractEls = Array.from(integration.querySelectorAll("[data-contract], [data-contract-edge]"));
+    const contractRows = Array.from(integration.querySelectorAll("[data-contract-state]"));
+
+    const CAPABILITIES = {
+      "000": ["No tool selected", "Turn on Photophore, Repograph or ExploitGraph to see its contracts."],
+      "100": ["Photophore alone", "Finds exposed AI services, agent configuration drift and MCP tool drift on the network. Full scanner, host sensor, decoy and console."],
+      "010": ["Repograph alone", "Builds a code and infrastructure graph, maps changes to tests and records observations. Full code graph and reach document."],
+      "001": ["ExploitGraph alone", "Answers, per advisory, whether a vulnerable package is installed or reachable. Full assess run from an SBOM, OSV file and optional services file."],
+      "110": ["Observed inventory and asset drift", "Turns on Observed inventory and asset drift. Photophore writes observed-inventory.json and Repograph imports it. The graph and ping map raise asset.down and asset.unlisted events."],
+      "101": ["Network advisory matching", "Turns on Network advisory matching. Photophore writes packages and services, ExploitGraph matches observed versions against the OSV feed, and the hub records vuln.match events and the SEF record."],
+      "011": ["Code evidence on advisories", "Turns on Code evidence on advisories. Repograph writes a reach document, ExploitGraph reads it and adds a code evidence level to each finding. No hub is needed for the assess run itself."],
+      "111": ["Evidence chain", "Turns on Evidence chain. A vuln.match event carries the network classification, a code evidence level and the record_sha256, so one finding ties the network to the code."],
+    };
+
+    const renderIntegration = () => {
+      const state = { photophore: false, repograph: false, exploitgraph: false };
+      toggles.forEach((toggle) => {
+        state[toggle.getAttribute("data-tool")] = toggle.checked;
+      });
+      const key = (state.photophore ? "1" : "0") + (state.repograph ? "1" : "0") + (state.exploitgraph ? "1" : "0");
+      const capability = CAPABILITIES[key] || CAPABILITIES["000"];
+      if (title) title.textContent = capability[0];
+      if (text) text.textContent = capability[1];
+
+      const contracts = {
+        "observed-inventory": state.photophore && state.repograph,
+        "reach": state.repograph && state.exploitgraph,
+        "osv": state.exploitgraph,
+        "sef": state.exploitgraph,
+      };
+      contractEls.forEach((el) => {
+        const keyName = el.getAttribute("data-contract") || el.getAttribute("data-contract-edge");
+        el.classList.toggle("is-active", Boolean(contracts[keyName]));
+      });
+      contractRows.forEach((row) => {
+        const on = Boolean(contracts[row.getAttribute("data-contract-state")]);
+        row.classList.toggle("is-active", on);
+        const badge = row.querySelector(".state");
+        if (badge) badge.textContent = on ? "active" : "inactive";
+      });
+    };
+
+    toggles.forEach((toggle) => toggle.addEventListener("change", renderIntegration));
+    renderIntegration();
   }
 
-  const svg = document.querySelector(".hero-visual svg");
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const applyMotion = () => {
-    if (!svg) return;
-    if (motion.matches && typeof svg.pauseAnimations === "function") {
-      svg.pauseAnimations();
-    } else if (typeof svg.unpauseAnimations === "function") {
-      svg.unpauseAnimations();
-    }
-  };
-  applyMotion();
-  if (typeof motion.addEventListener === "function") {
-    motion.addEventListener("change", applyMotion);
-  }
-
-  // Section navigation. The links work without this script; it only adds the
-  // active state and the scroll progress on the desktop rail.
-  const sections = Array.from(document.querySelectorAll("main section[id]"));
+  // Section navigation: active state and rail progress.
   const links = Array.from(document.querySelectorAll("[data-section]"));
+  const ids = new Set(links.map((link) => link.getAttribute("data-section")));
+  const sections = Array.from(document.querySelectorAll("main section[id]"))
+    .filter((section) => ids.has(section.id));
   const fill = document.querySelector("[data-rail-fill]");
-  if (!sections.length || !links.length) return;
 
-  const setActive = (id) => {
-    links.forEach((link) => {
-      if (link.getAttribute("data-section") === id) {
-        link.setAttribute("aria-current", "true");
-      } else {
-        link.removeAttribute("aria-current");
-      }
-    });
-  };
-
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible.length) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-40% 0px -55% 0px", threshold: [0, 0.25, 0.5, 1] }
-    );
-    sections.forEach((section) => observer.observe(section));
-  }
-
-  if (fill) {
-    let queued = false;
-    const update = () => {
-      queued = false;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      fill.style.height = (ratio * 100).toFixed(2) + "%";
+  if (sections.length && links.length) {
+    const setActive = (id) => {
+      links.forEach((link) => {
+        if (link.getAttribute("data-section") === id) {
+          link.setAttribute("aria-current", "true");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
     };
-    const request = () => {
-      if (!queued) {
-        queued = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    update();
-    window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", request, { passive: true });
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: "-40% 0px -55% 0px", threshold: [0, 0.25, 0.5, 1] }
+      );
+      sections.forEach((section) => observer.observe(section));
+    }
+
+    if (fill) {
+      let queued = false;
+      const update = () => {
+        queued = false;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        fill.style.height = (ratio * 100).toFixed(2) + "%";
+      };
+      const request = () => {
+        if (!queued) {
+          queued = true;
+          window.requestAnimationFrame(update);
+        }
+      };
+      update();
+      window.addEventListener("scroll", request, { passive: true });
+      window.addEventListener("resize", request, { passive: true });
+    }
   }
 })();
