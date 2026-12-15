@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "Package": "pve-manager",
+      "Priority": "optional",
+      "Section": "pve",
+      "Version": "9.2.12"
+    },
+    {
+      "Package": "openssl",
+      "Priority": "high",
+      "Section": "security",
+      "Version": "3.5.1"
+    }
+  ]
+}

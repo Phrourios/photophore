@@ -54,6 +54,15 @@ The contracts:
 - Each integration can be run alone:
   `python3 scripts/run_integrations.py repograph` or `... exploitgraph`.
 
+## Hypervisor integrations
+
+Proxmox VE, Proxmox Backup Server, libvirt and Incus have read-only
+integrations at intermediate and advanced tiers. Each endpoint is one
+`[[hypervisor]]` block in the operator-only TOML file named by
+`PHOTOPHORE_HYPERVISORS`. Setup, least-privilege commands, posture checks
+and the plan for XCP-ng, ESXi/vCenter and Hyper-V are in
+[hypervisors.md](hypervisors.md).
+
 ## Third-party connectors
 
 Other tools use the external connector path, not the first-party registry.

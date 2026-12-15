@@ -99,7 +99,11 @@ KINDS_BY_SENSOR = {
     "node": ("node.heartbeat", "sensor.health"),
 }
 # Kinds only an integration may write (never accepted from the ingest app).
-INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted", "asset.down")
+# Hypervisor integrations (additive, 2026-12-15): read-only inventory,
+# posture, change and log events from Proxmox VE, PBS, libvirt and Incus.
+HV_EVENT_KINDS = ("hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted",
+                           "asset.down") + HV_EVENT_KINDS
 SEVERITIES = ("info", "low", "medium", "high")
 EVENT_KEYS = {"v", "sensor_id", "event_id", "ts", "kind", "severity", "target", "summary", "data"}
 

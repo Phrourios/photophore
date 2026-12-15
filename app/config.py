@@ -82,6 +82,11 @@ if ALERT_WEBHOOK:
 # EGRESS_ALLOWLIST from that file only (app/alert_channels).
 ALERT_CHANNELS = os.environ.get("PHOTOPHORE_ALERT_CHANNELS", "").strip()
 
+# Optional hypervisor integration config (TOML, mode 0640 or stricter). The
+# file holds no secrets: each token is named by a token_file key. Endpoint
+# hosts join EGRESS_ALLOWLIST from that file only (app/hypervisors).
+HYPERVISORS = os.environ.get("PHOTOPHORE_HYPERVISORS", "").strip()
+
 # Browser egress the UI must announce before making (host, purpose).
 BROWSER_EGRESS = {
     "api.pwnedpasswords.com": "Password breach lookup: only a 5-char SHA-1 prefix is sent (k-anonymity). No password leaves your browser.",

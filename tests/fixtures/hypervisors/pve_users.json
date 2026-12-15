@@ -1,0 +1,24 @@
+{
+  "data": [
+    {
+      "tokens": [
+        {
+          "expire": 0,
+          "privsep": 0,
+          "tokenid": "hub"
+        }
+      ],
+      "userid": "root@pam"
+    },
+    {
+      "tokens": [
+        {
+          "expire": 1893456000,
+          "privsep": 1,
+          "tokenid": "ci"
+        }
+      ],
+      "userid": "alice@pve"
+    }
+  ]
+}

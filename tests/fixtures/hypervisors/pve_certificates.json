@@ -1,0 +1,9 @@
+{
+  "data": [
+    {
+      "filename": "pve-ssl.pem",
+      "notafter": 1893456000,
+      "subject": "CN=pve1"
+    }
+  ]
+}

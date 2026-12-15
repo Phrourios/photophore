@@ -1,0 +1,24 @@
+{
+  "data": [
+    {
+      "active": 1,
+      "address": "192.168.1.10",
+      "bridge_ports": "eth0",
+      "iface": "vmbr0",
+      "netmask": "255.255.255.0",
+      "type": "bridge"
+    },
+    {
+      "active": 1,
+      "bridge_ports": "",
+      "iface": "vmbr1",
+      "type": "bridge"
+    },
+    {
+      "active": 1,
+      "address": "192.168.1.10",
+      "iface": "eth0",
+      "type": "eth"
+    }
+  ]
+}

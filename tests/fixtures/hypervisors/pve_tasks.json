@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "exitstatus": "command failed",
+      "upid": "UPID:pve1:00001:00000001:00000001:00000001:qmstart:100:root@pam:",
+      "user": "root@pam",
+      "worker_type": "qmstart"
+    },
+    {
+      "exitstatus": "OK",
+      "upid": "UPID:pve1:00002:00000002:00000002:00000002:vzstart:101:root@pam:",
+      "user": "root@pam",
+      "worker_type": "vzstart"
+    }
+  ]
+}

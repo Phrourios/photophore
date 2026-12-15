@@ -1,0 +1,42 @@
+{
+  "metadata": [
+    {
+      "config": {
+        "security.privileged": "true"
+      },
+      "devices": {
+        "eth0": {
+          "hwaddr": "AA:BB:CC:DD:EE:11",
+          "network": "incusbr0",
+          "type": "nic"
+        }
+      },
+      "name": "priv",
+      "profiles": [
+        "default"
+      ],
+      "status": "Running",
+      "type": "container"
+    },
+    {
+      "config": {
+        "security.secureboot": "true"
+      },
+      "devices": {
+        "eth0": {
+          "hwaddr": "AA:BB:CC:DD:EE:12",
+          "network": "incusbr0",
+          "type": "nic"
+        }
+      },
+      "name": "vm1",
+      "profiles": [
+        "default"
+      ],
+      "status": "Stopped",
+      "type": "virtual-machine"
+    }
+  ],
+  "status": "Success",
+  "type": "sync"
+}
