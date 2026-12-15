@@ -126,3 +126,25 @@ the new values.
   the icon rail of its companions. The sidebar lists the companions under
   Extensions, with their last run state, and opens their UI when a `ui_url`
   is set.
+
+## Landing page amendment (2026-12-15)
+
+Operator exception for photophore.dev, recorded 2026-12-15. This supersedes
+"No web fonts" and the 2026-12-14 suite palette for the landing page only.
+The console and docs keep the system stack.
+
+- Aesthetic: Abyssal Bioluminescence. Obsidian canvas `#05080D`, elevated
+  panels `#0A1019`, 1px specular top borders `rgba(130,220,255,0.14)`. Depth
+  comes from luminance steps, not heavy shadows.
+- Strict semantic colour: bioluminescent cyan `#38BDF8` and teal `#5EEAD4`
+  only for healthy read-only sensor heartbeats (initialize, tools/list).
+  Amber `#F59E0B` and coral `#FB7185` only when an anomaly trips (CLAUDE.md
+  hash drift, unauthenticated MCP exposure, decoy key touch). General text
+  and controls use neutral ice and slate, not the semantic colours.
+- Fonts: two self-hosted variable `.woff2` files, latin subset, with
+  `@font-face`, `font-display: swap` and preload. Space Grotesk (OFL 1.1) is
+  the interface and headline face with tight tracking `-0.03em`. Geist Mono
+  (OFL 1.1) is the ligature-free engineering mono with `tabular-nums` for
+  numbers and SHA-256 hashes. Licence files sit beside the fonts in
+  `web/fonts/`. Keep the system stack as fallback. No external font host and
+  no third-party CDN.

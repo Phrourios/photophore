@@ -12,7 +12,7 @@
     "hub_memory": "41 MB",
     "soak_memory": "soak running",
     "seeded": "6 of 6",
-    "tests": "1458",
+    "tests": "1466",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -20,7 +20,36 @@
     "headline": "See what your local network exposes, and what changed.",
     "sentence": "It finds exposed AI services, records decoy touches, and shows what changed since the last scan.",
     "install": "./scripts/install.sh",
-    "install_note": "Run from the source checkout. The installer never uses sudo and never downloads."
+    "install_note": "Run from the source checkout. The installer never uses sudo and never downloads.",
+    "install_tabs": [
+      {
+        "id": "source",
+        "label": "Source clone",
+        "command": "git clone https://github.com/Phrourios/photophore.git ~/photophore && cd ~/photophore",
+        "note": "From the quickstart. Then run the installer or Compose from the checkout.",
+        "selected": "true",
+        "tabindex": "0",
+        "hidden": ""
+      },
+      {
+        "id": "compose",
+        "label": "Compose",
+        "command": "docker compose -f deploy/docker/compose.published.yaml up -d",
+        "note": "From the source checkout. Pulls the published multi-arch image and starts the hub and ingest on loopback.",
+        "selected": "false",
+        "tabindex": "-1",
+        "hidden": " hidden"
+      },
+      {
+        "id": "debian",
+        "label": "Debian and Pi 5",
+        "command": "./scripts/install.sh --port 8420",
+        "note": "Run from the source checkout. The installer never uses sudo and never downloads; the first run stops to print the pinned pip step.",
+        "selected": "false",
+        "tabindex": "-1",
+        "hidden": " hidden"
+      }
+    ]
   },
   "addons": {
     "note": "Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install."
@@ -83,7 +112,7 @@
   "duties": [
     {
       "role": "Development team",
-      "runs": "PhrourRepograph code nodes on coding machines",
+      "runs": "Repograph code nodes on coding machines",
       "sends": "Declared inventory and reach documents. Source code stays local."
     },
     {
@@ -97,7 +126,7 @@
       "sends": "Case notes and imported Strix runs"
     }
   ],
-  "duty_note": "Photophore never needs to be on a code machine. PhrourRepograph and ExploitGraph run where the coding happens.",
+  "duty_note": "Photophore never needs to be on a code machine. Repograph and ExploitGraph run where the coding happens.",
   "tiers": [
     {
       "tier": "Basic",
@@ -107,7 +136,7 @@
     {
       "tier": "Intermediate",
       "who": "Small team with coding and security staff",
-      "adds": "ExploitGraph, PhrourRepograph code nodes and alert channels."
+      "adds": "ExploitGraph, Repograph code nodes and alert channels."
     },
     {
       "tier": "Advanced (SOC)",
@@ -179,7 +208,7 @@
         "alone": "Full scanner, host sensor, decoy and console."
       },
       {
-        "tool": "PhrourRepograph",
+        "tool": "Repograph",
         "job": "Builds a code and infrastructure graph, maps changes to tests and records observations.",
         "alone": "Full code graph and reach document."
       },
@@ -226,7 +255,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1458",
+      "value": "1466",
       "label": "tests in the suite"
     }
   ],
@@ -235,8 +264,8 @@
     "status": "v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.",
     "options": [
       {
-        "name": "Docker Compose",
-        "body": "Hub and ingest with host networking, health checks and a data volume.",
+        "name": "Podman or Docker Compose",
+        "body": "Hub and ingest with host networking, health checks and a data volume. Works with podman compose or docker compose.",
         "command": "podman compose up -d"
       },
       {
@@ -357,5 +386,13 @@
       "id": "docs",
       "label": "Docs"
     }
+  ],
+  "version": "v0.4.0rc1",
+  "repo": "https://github.com/Phrourios/photophore",
+  "spec_strip": [
+    "Apache-2.0",
+    "Zero Telemetry",
+    "Loopback-Bound",
+    "SQLite"
   ]
 }

@@ -1,4 +1,4 @@
-/* Hallmark · layout follows docs/brand/BRAND.md: base surface, hairline rules, one lure. */
+/* Layout follows docs/brand/BRAND.md and the 2026-12-15 palette amendment. */
 *,
 *::before,
 *::after {
@@ -7,6 +7,7 @@
 
 html {
   overflow-x: clip;
+  color-scheme: dark;
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
@@ -14,7 +15,7 @@ html {
 body {
   overflow-x: clip;
   margin: 0;
-  background: var(--base);
+  background: var(--bg);
   color: var(--ice);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -51,13 +52,14 @@ h1,
 h2,
 h3 {
   font-weight: 600;
+  letter-spacing: var(--tracking-tight);
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
 }
 
 :focus-visible {
-  outline: 2px solid var(--lure);
+  outline: 2px solid var(--ice);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -89,6 +91,7 @@ h3 {
 /* Header */
 
 .site-header {
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -278,7 +281,7 @@ h3 {
 
 /* Hero */
 
-.hero .wrap {
+.hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
@@ -290,7 +293,7 @@ h3 {
   max-width: 16ch;
   font-size: var(--text-hero);
   line-height: var(--leading-hero);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .hero .lede {
@@ -315,8 +318,9 @@ h3 {
   display: flex;
   align-items: stretch;
   gap: 0;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top-color: var(--specular);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -336,7 +340,7 @@ h3 {
 .copy {
   flex: none;
   padding: var(--space-2) var(--space-4);
-  background: var(--deep-teal);
+  background: var(--panel-2);
   color: var(--ice);
   border: 0;
   border-left: 1px solid var(--line-strong);
@@ -355,7 +359,7 @@ h3 {
 
 a:active {
   color: var(--ice);
-  text-decoration-color: var(--lure);
+  text-decoration-color: var(--ice);
 }
 
 .hero-actions {
@@ -403,7 +407,7 @@ a:active {
 .section h2 {
   font-size: var(--text-section);
   line-height: 1.08;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .section .lead {
@@ -433,7 +437,8 @@ a:active {
 
 .signal-card {
   padding: var(--space-5) var(--space-5) var(--space-6);
-  background: var(--base);
+  background: var(--panel);
+  border-top: 1px solid var(--specular);
 }
 
 .card-kicker {
@@ -537,7 +542,8 @@ a:active {
 
 .points li {
   padding: var(--space-5) var(--space-5) var(--space-6);
-  background: var(--base);
+  background: var(--panel);
+  border-top: 1px solid var(--specular);
 }
 
 .points h3 {
@@ -589,7 +595,7 @@ a:active {
 /* Proof */
 
 .proof {
-  background: var(--surface);
+  background: var(--panel);
   border-block: 1px solid var(--line);
 }
 
@@ -613,7 +619,7 @@ a:active {
   font-size: clamp(2.4rem, 4vw, 3.3rem);
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -666,15 +672,16 @@ a:active {
 .status {
   margin: 0 0 var(--space-3);
   padding: var(--space-5);
-  background: var(--base);
-  border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--amber);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top-color: var(--specular);
+  border-left: 2px solid var(--border-strong);
   border-radius: var(--radius);
   color: var(--ice);
 }
 
 .status strong {
-  color: var(--amber);
+  color: var(--ice);
   font-weight: 600;
 }
 
@@ -697,8 +704,9 @@ a:active {
   display: flex;
   flex-direction: column;
   padding: var(--space-5);
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--line);
+  border-top-color: var(--specular);
   border-radius: var(--radius);
 }
 
@@ -751,7 +759,7 @@ a:active {
 
 .doc {
   padding-top: var(--space-4);
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid var(--specular);
 }
 
 .doc a {
@@ -832,7 +840,7 @@ a:active {
 }
 
 @media (max-width: 960px) {
-  .hero .wrap {
+  .hero-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
