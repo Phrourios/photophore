@@ -12,6 +12,8 @@ ExecStart=/opt/photophore/.venv/bin/python scripts/run_integrations.py
 # A sync that finds an error exits 1; the run is recorded in the hub either way.
 SuccessExitStatus=1
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
@@ -24,6 +26,8 @@ RestrictNamespaces=yes
 LockPersonality=yes
 RestrictSUIDSGID=yes
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ProtectProc=invisible
 UMask=0077
 ReadWritePaths=/var/lib/photophore
 MemoryMax=512M
