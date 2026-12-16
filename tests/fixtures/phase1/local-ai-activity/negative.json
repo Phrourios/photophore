@@ -1,0 +1,89 @@
+{
+  "description": "Negative cases. Each case starts from a timeline event by name, applies the listed edit operations, and must fail validation with an error that names expect_field.",
+  "cases": [
+    {
+      "name": "request-missing-origin-confidence",
+      "base": "request.sample",
+      "ops": [{"op": "delete", "path": "data.origin.confidence"}],
+      "expect_field": "confidence"
+    },
+    {
+      "name": "model-event-missing-origin-confidence",
+      "base": "model.queued",
+      "ops": [{"op": "delete", "path": "data.origin.confidence"}],
+      "expect_field": "confidence"
+    },
+    {
+      "name": "request-with-prompt",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.endpoint.prompt", "value": "synthetic prompt text"}],
+      "expect_field": "prompt",
+      "forbidden": true
+    },
+    {
+      "name": "request-with-body",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.body", "value": "synthetic body"}],
+      "expect_field": "body",
+      "forbidden": true
+    },
+    {
+      "name": "model-event-with-arguments",
+      "base": "model.load_started",
+      "ops": [{"op": "set", "path": "data.trigger.arguments", "value": ["--fake-arg"]}],
+      "expect_field": "arguments",
+      "forbidden": true
+    },
+    {
+      "name": "request-with-message-content",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.messages", "value": [{"role": "user", "content": "synthetic"}]}],
+      "expect_field": "messages",
+      "forbidden": true
+    },
+    {
+      "name": "request-with-tool-result",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.result.tool_result", "value": "synthetic tool output"}],
+      "expect_field": "tool_result",
+      "forbidden": true
+    },
+    {
+      "name": "request-generation-result-content",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.result.content", "value": "synthetic output"}],
+      "expect_field": "content",
+      "forbidden": true
+    },
+    {
+      "name": "rollup-with-source-port",
+      "base": "rollup.top",
+      "ops": [{"op": "set", "path": "data.dim.src_port", "value": 39056}],
+      "expect_field": "src_port"
+    },
+    {
+      "name": "rollup-with-pid",
+      "base": "rollup.top",
+      "ops": [{"op": "set", "path": "data.dim.pid", "value": 4242}],
+      "expect_field": "pid"
+    },
+    {
+      "name": "rollup-with-session-id",
+      "base": "rollup.top",
+      "ops": [{"op": "set", "path": "data.dim.session_id", "value": "session-2f6a"}],
+      "expect_field": "session_id"
+    },
+    {
+      "name": "rollup-with-query",
+      "base": "rollup.top",
+      "ops": [{"op": "set", "path": "data.dim.query", "value": "token=synthetic"}],
+      "expect_field": "query"
+    },
+    {
+      "name": "request-path-with-query",
+      "base": "request.sample",
+      "ops": [{"op": "set", "path": "data.endpoint.path", "value": "/v1/chat/completions?token=synthetic"}],
+      "expect_field": "path"
+    }
+  ]
+}

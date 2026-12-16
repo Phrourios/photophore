@@ -1,0 +1,594 @@
+{
+  "description": "Seeded synthetic timeline for local AI activity: one request that queues and loads a model while another model is active, a swap, an unattributed load and hourly rollups. All values are synthetic.",
+  "events": [
+    {
+      "name": "request.sample",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000001",
+        "ts": "2026-12-16T10:08:27Z",
+        "kind": "ai.request",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "chat other-model from scheduled process",
+        "data": {
+          "schema": "photophore.ai.request/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "endpoint": {"method": "POST", "path": "/v1/chat/completions", "operation": "chat", "stream": true},
+          "model": {"requested": "other-model", "resolved": "other-model", "previous": "active-model", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002"},
+          "result": {
+            "status": 200,
+            "error_class": "",
+            "duration_ms": 12345,
+            "queue_wait_ms": 4200,
+            "ttft_ms": 4310,
+            "tokens_in": 1200,
+            "tokens_out": 80
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "kind": "process",
+            "method": "socket_inode",
+            "confidence": "strong",
+            "candidate_count": 1,
+            "process": {
+              "pid": 4242,
+              "started_at": "2026-12-16T10:04:25Z",
+              "uid": 1000,
+              "comm": "python3",
+              "exe": "/usr/bin/python3",
+              "exe_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+              "argv": ["python3", "-m", "nightly_agent", "--model", "other-model"],
+              "cwd": "/srv/work",
+              "parent_chain": [
+                {"pid": 4241, "started_at": "2026-12-16T10:04:24Z", "comm": "systemd", "exe": "/usr/lib/systemd/systemd"}
+              ],
+              "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/nightly-agent.service",
+              "systemd_unit": "nightly-agent.service",
+              "container": null
+            },
+            "socket": {"protocol": "tcp", "src_addr": "127.0.0.1", "src_port": 39056, "dst_addr": "127.0.0.1", "dst_port": 8080},
+            "remote": null,
+            "claimed": {
+              "agent": "nightly-summarizer",
+              "session": "session-2f6a",
+              "run": "run-91c0",
+              "parent_agent": "",
+              "schedule": "hourly",
+              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "span_id": "00f067aa0ba902b7",
+              "user_agent": "nightly-agent/1.4",
+              "api_key_id": "hmac-sha256:8ab1c2d3e4f5061728394a5b6c7d8e9f"
+            },
+            "automation": {"class": "scheduled", "scheduler": "systemd-timer", "unit": "nightly-agent.timer", "schedule_key": "hourly"},
+            "not_checked": []
+          },
+          "correlation": {
+            "id": "a1b2c3d4-0001-4000-8000-0000000000a1",
+            "runtime_request_id": "",
+            "request_ref": "conn:127.0.0.1:39056->127.0.0.1:8080",
+            "session_id": "session-2f6a",
+            "call_id": "",
+            "caused_model_event": "10000000-0000-4000-8000-000000000003"
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "access_log+proc",
+            "observed_at": "2026-12-16T10:08:27Z",
+            "runtime_ts": "2026-12-16T10:08:27.021Z",
+            "client_port_known": true
+          },
+          "not_checked": ["runtime_client_port"]
+        }
+      }
+    },
+    {
+      "name": "request.control.load",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000002",
+        "ts": "2026-12-16T10:20:00Z",
+        "kind": "ai.request",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "load active-model from interactive process",
+        "data": {
+          "schema": "photophore.ai.request/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "endpoint": {"method": "POST", "path": "/api/models/load", "operation": "load", "stream": false},
+          "model": {"requested": "active-model", "resolved": "active-model", "previous": "", "digest": ""},
+          "result": {"status": 200, "error_class": "", "duration_ms": 38800, "queue_wait_ms": 0},
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+            "kind": "process",
+            "method": "socket_window",
+            "confidence": "probable",
+            "candidate_count": 2,
+            "process": {
+              "pid": 5100,
+              "started_at": "2026-12-16T10:10:01Z",
+              "uid": 1000,
+              "comm": "node",
+              "exe": "/usr/bin/node",
+              "exe_sha256": null,
+              "argv": ["node", "/opt/app/agent.js"],
+              "cwd": "/opt/app",
+              "parent_chain": [],
+              "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/app.service",
+              "systemd_unit": "app.service",
+              "container": null
+            },
+            "socket": null,
+            "remote": null,
+            "claimed": null,
+            "automation": {"class": "service", "scheduler": "", "unit": "app.service", "schedule_key": ""},
+            "not_checked": ["short_lived_connection"]
+          },
+          "correlation": {
+            "id": "a1b2c3d4-0001-4000-8000-0000000000a2",
+            "runtime_request_id": "",
+            "request_ref": "log:2026-12-16T10:20:00Z",
+            "session_id": "",
+            "call_id": "",
+            "caused_model_event": ""
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "access_log+proc",
+            "observed_at": "2026-12-16T10:20:00Z",
+            "runtime_ts": "",
+            "client_port_known": false
+          },
+          "not_checked": ["runtime_client_port"]
+        }
+      }
+    },
+    {
+      "name": "model.queued",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000003",
+        "ts": "2026-12-16T10:08:05Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "queued other-model for request from scheduled process",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "queued",
+          "model": {"id": "other-model", "requested_as": "other-model", "digest": ""},
+          "previous": {
+            "model": "active-model",
+            "active_requests": 1,
+            "origin_key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000b1",
+            "origin": null
+          },
+          "elapsed": {"queue_wait_ms": 4200},
+          "trigger": {
+            "kind": "request",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000a1",
+            "request_runtime_id": "",
+            "request_event_id": "10000000-0000-4000-8000-000000000001"
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "kind": "process",
+            "method": "socket_inode",
+            "confidence": "strong",
+            "candidate_count": 1,
+            "process": {
+              "pid": 4242,
+              "started_at": "2026-12-16T10:04:25Z",
+              "uid": 1000,
+              "comm": "python3",
+              "exe": "/usr/bin/python3",
+              "exe_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+              "argv": ["python3", "-m", "nightly_agent", "--model", "other-model"],
+              "cwd": "/srv/work",
+              "parent_chain": [
+                {"pid": 4241, "started_at": "2026-12-16T10:04:24Z", "comm": "systemd", "exe": "/usr/lib/systemd/systemd"}
+              ],
+              "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/nightly-agent.service",
+              "systemd_unit": "nightly-agent.service",
+              "container": null
+            },
+            "socket": {"protocol": "tcp", "src_addr": "127.0.0.1", "src_port": 39056, "dst_addr": "127.0.0.1", "dst_port": 8080},
+            "remote": null,
+            "claimed": {
+              "agent": "nightly-summarizer",
+              "session": "session-2f6a",
+              "run": "run-91c0",
+              "parent_agent": "",
+              "schedule": "hourly",
+              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "span_id": "00f067aa0ba902b7",
+              "user_agent": "nightly-agent/1.4",
+              "api_key_id": "hmac-sha256:8ab1c2d3e4f5061728394a5b6c7d8e9f"
+            },
+            "automation": {"class": "scheduled", "scheduler": "systemd-timer", "unit": "nightly-agent.timer", "schedule_key": "hourly"},
+            "not_checked": []
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:08:05Z",
+            "runtime_ts": "2026-12-16T10:08:05.140Z"
+          },
+          "not_checked": []
+        }
+      }
+    },
+    {
+      "name": "model.load_started",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000004",
+        "ts": "2026-12-16T10:08:06Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "load_started other-model, displacing active-model, from scheduled process",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "load_started",
+          "model": {"id": "other-model", "requested_as": "other-model", "digest": ""},
+          "previous": {
+            "model": "active-model",
+            "active_requests": 1,
+            "origin_key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000b1",
+            "origin": {
+              "schema": 1,
+              "key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+              "kind": "process",
+              "method": "socket_window",
+              "confidence": "probable",
+              "candidate_count": 2,
+              "process": null,
+              "socket": null,
+              "remote": null,
+              "claimed": null,
+              "automation": {"class": "service", "scheduler": "", "unit": "app.service", "schedule_key": ""},
+              "not_checked": ["previous_origin_truncated"]
+            }
+          },
+          "elapsed": {"queue_wait_ms": 4200, "load_ms": 38800, "total_ms": 43000},
+          "trigger": {
+            "kind": "request",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000a1",
+            "request_runtime_id": "",
+            "request_event_id": "10000000-0000-4000-8000-000000000001"
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "kind": "process",
+            "method": "socket_inode",
+            "confidence": "strong",
+            "candidate_count": 1,
+            "process": {
+              "pid": 4242,
+              "started_at": "2026-12-16T10:04:25Z",
+              "uid": 1000,
+              "comm": "python3",
+              "exe": "/usr/bin/python3",
+              "exe_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+              "argv": ["python3", "-m", "nightly_agent", "--model", "other-model"],
+              "cwd": "/srv/work",
+              "parent_chain": [
+                {"pid": 4241, "started_at": "2026-12-16T10:04:24Z", "comm": "systemd", "exe": "/usr/lib/systemd/systemd"}
+              ],
+              "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/nightly-agent.service",
+              "systemd_unit": "nightly-agent.service",
+              "container": null
+            },
+            "socket": {"protocol": "tcp", "src_addr": "127.0.0.1", "src_port": 39056, "dst_addr": "127.0.0.1", "dst_port": 8080},
+            "remote": null,
+            "claimed": {
+              "agent": "nightly-summarizer",
+              "session": "session-2f6a",
+              "run": "run-91c0",
+              "parent_agent": "",
+              "schedule": "hourly",
+              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+              "span_id": "00f067aa0ba902b7",
+              "user_agent": "nightly-agent/1.4",
+              "api_key_id": "hmac-sha256:8ab1c2d3e4f5061728394a5b6c7d8e9f"
+            },
+            "automation": {"class": "scheduled", "scheduler": "systemd-timer", "unit": "nightly-agent.timer", "schedule_key": "hourly"},
+            "not_checked": []
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:08:06Z",
+            "runtime_ts": "2026-12-16T10:08:06.010Z"
+          },
+          "not_checked": []
+        }
+      }
+    },
+    {
+      "name": "model.loaded",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000005",
+        "ts": "2026-12-16T10:08:45Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "loaded other-model",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "loaded",
+          "model": {"id": "other-model", "requested_as": "other-model", "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002"},
+          "previous": null,
+          "elapsed": {"load_ms": 38800, "total_ms": 43000},
+          "trigger": {
+            "kind": "request",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000a1",
+            "request_runtime_id": "",
+            "request_event_id": "10000000-0000-4000-8000-000000000001"
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "kind": "process",
+            "method": "socket_inode",
+            "confidence": "strong",
+            "candidate_count": 1,
+            "process": null,
+            "socket": null,
+            "remote": null,
+            "claimed": null,
+            "automation": {"class": "scheduled", "scheduler": "systemd-timer", "unit": "nightly-agent.timer", "schedule_key": "hourly"},
+            "not_checked": []
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:08:45Z",
+            "runtime_ts": "2026-12-16T10:08:45.980Z"
+          },
+          "not_checked": []
+        }
+      }
+    },
+    {
+      "name": "model.swap_started",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000006",
+        "ts": "2026-12-16T10:20:01Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "swap_started other-model to active-model from service process",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "swap_started",
+          "model": {"id": "active-model", "requested_as": "active-model", "digest": ""},
+          "previous": {
+            "model": "other-model",
+            "active_requests": 0,
+            "origin_key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000b2",
+            "origin": null
+          },
+          "elapsed": {"queue_wait_ms": 0},
+          "trigger": {
+            "kind": "request",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000a2",
+            "request_runtime_id": "",
+            "request_event_id": "10000000-0000-4000-8000-000000000002"
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+            "kind": "process",
+            "method": "socket_window",
+            "confidence": "probable",
+            "candidate_count": 2,
+            "process": null,
+            "socket": null,
+            "remote": null,
+            "claimed": null,
+            "automation": {"class": "service", "scheduler": "", "unit": "app.service", "schedule_key": ""},
+            "not_checked": ["short_lived_connection"]
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:20:01Z",
+            "runtime_ts": "2026-12-16T10:20:01.005Z"
+          },
+          "not_checked": []
+        }
+      }
+    },
+    {
+      "name": "model.swap_complete",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000007",
+        "ts": "2026-12-16T10:20:44Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "swap_complete other-model to active-model",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "swap_complete",
+          "model": {"id": "active-model", "requested_as": "active-model", "digest": ""},
+          "previous": {
+            "model": "other-model",
+            "active_requests": 0,
+            "origin_key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000b2",
+            "origin": null
+          },
+          "elapsed": {"load_ms": 38800, "total_ms": 43000},
+          "trigger": {
+            "kind": "request",
+            "correlation_id": "a1b2c3d4-0001-4000-8000-0000000000a2",
+            "request_runtime_id": "",
+            "request_event_id": "10000000-0000-4000-8000-000000000002"
+          },
+          "origin": {
+            "schema": 1,
+            "key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+            "kind": "process",
+            "method": "socket_window",
+            "confidence": "probable",
+            "candidate_count": 2,
+            "process": null,
+            "socket": null,
+            "remote": null,
+            "claimed": null,
+            "automation": {"class": "service", "scheduler": "", "unit": "app.service", "schedule_key": ""},
+            "not_checked": ["short_lived_connection"]
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:20:44Z",
+            "runtime_ts": "2026-12-16T10:20:44.500Z"
+          },
+          "not_checked": []
+        }
+      }
+    },
+    {
+      "name": "model.unattributed_load",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000008",
+        "ts": "2026-12-16T10:30:00Z",
+        "kind": "ai.model_event",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "load_started warmup-model with no attributed origin",
+        "data": {
+          "schema": "photophore.ai.model_event/1",
+          "service": {"id": "llama-swap-1", "kind": "llama-swap", "host": "model-host.example.test", "port": 8080},
+          "op": "load_started",
+          "model": {"id": "warmup-model", "requested_as": "warmup-model", "digest": ""},
+          "previous": null,
+          "elapsed": {},
+          "trigger": {
+            "kind": "unknown",
+            "correlation_id": "",
+            "request_runtime_id": "",
+            "request_event_id": ""
+          },
+          "origin": {
+            "schema": 1,
+            "key": null,
+            "kind": "unknown",
+            "method": "none",
+            "confidence": "unattributed",
+            "candidate_count": 0,
+            "process": null,
+            "socket": null,
+            "remote": null,
+            "claimed": null,
+            "automation": {"class": "unknown", "scheduler": "", "unit": "", "schedule_key": ""},
+            "not_checked": ["short_lived_connection", "proc_permission_denied"]
+          },
+          "evidence": {
+            "adapter": "llama-swap",
+            "source": "runtime_event",
+            "observed_at": "2026-12-16T10:30:00Z",
+            "runtime_ts": "2026-12-16T10:30:00.000Z"
+          },
+          "not_checked": ["short_lived_connection", "proc_permission_denied"]
+        }
+      }
+    },
+    {
+      "name": "rollup.top",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000009",
+        "ts": "2026-12-16T10:59:59Z",
+        "kind": "ai.request.rollup",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "hourly rollup chat other-model top origin 120 calls",
+        "data": {
+          "schema": "photophore.ai.request.rollup/1",
+          "window": {"seconds": 3600, "start": "2026-12-16T10:00:00Z", "end": "2026-12-16T10:59:59Z"},
+          "dim": {
+            "service_id": "llama-swap-1",
+            "origin_key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+            "operation": "chat",
+            "model": "other-model",
+            "status_class": "2xx",
+            "bucket": "top"
+          },
+          "count": 120,
+          "errors": 1,
+          "duration_ms_sum": 840000,
+          "duration_ms_max": 12000,
+          "tokens_in": 140000,
+          "tokens_out": 12000,
+          "first_seen": "2026-12-16T10:00:04Z",
+          "last_seen": "2026-12-16T10:58:52Z",
+          "provenance": {"source": "ai-activity", "method": "rollup"}
+        }
+      }
+    },
+    {
+      "name": "rollup.other",
+      "event": {
+        "v": 1,
+        "sensor_id": "ai-activity-model-host",
+        "event_id": "10000000-0000-4000-8000-000000000010",
+        "ts": "2026-12-16T10:59:59Z",
+        "kind": "ai.request.rollup",
+        "severity": "info",
+        "target": "model-host.example.test:8080",
+        "summary": "hourly rollup embedding other-model other origins 7 calls",
+        "data": {
+          "schema": "photophore.ai.request.rollup/1",
+          "window": {"seconds": 3600, "start": "2026-12-16T10:00:00Z", "end": "2026-12-16T10:59:59Z"},
+          "dim": {
+            "service_id": "llama-swap-1",
+            "origin_key": "other",
+            "operation": "embedding",
+            "model": "other-model",
+            "status_class": "2xx",
+            "bucket": "other"
+          },
+          "count": 7,
+          "errors": 0,
+          "duration_ms_sum": 4200,
+          "duration_ms_max": 900,
+          "tokens_in": 700,
+          "tokens_out": 0,
+          "first_seen": "2026-12-16T10:12:10Z",
+          "last_seen": "2026-12-16T10:55:01Z",
+          "provenance": {"source": "ai-activity", "method": "rollup"}
+        }
+      }
+    }
+  ]
+}

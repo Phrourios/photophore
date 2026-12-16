@@ -1,0 +1,120 @@
+{
+  "description": "Synthetic origin object examples for the draft local AI activity schema. No real hosts, processes, users or credentials.",
+  "origins": {
+    "strong_process": {
+      "schema": 1,
+      "key": "hmac-sha256:6f1c0d2e3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f80",
+      "kind": "process",
+      "method": "socket_inode",
+      "confidence": "strong",
+      "candidate_count": 1,
+      "process": {
+        "pid": 4242,
+        "started_at": "2026-12-16T10:04:25Z",
+        "uid": 1000,
+        "comm": "python3",
+        "exe": "/usr/bin/python3",
+        "exe_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+        "argv": ["python3", "-m", "nightly_agent", "--model", "other-model"],
+        "cwd": "/srv/work",
+        "parent_chain": [
+          {"pid": 4241, "started_at": "2026-12-16T10:04:24Z", "comm": "systemd", "exe": "/usr/lib/systemd/systemd"}
+        ],
+        "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/nightly-agent.service",
+        "systemd_unit": "nightly-agent.service",
+        "container": null
+      },
+      "socket": {
+        "protocol": "tcp",
+        "src_addr": "127.0.0.1",
+        "src_port": 39056,
+        "dst_addr": "127.0.0.1",
+        "dst_port": 8080
+      },
+      "remote": null,
+      "claimed": {
+        "agent": "nightly-summarizer",
+        "session": "session-2f6a",
+        "run": "run-91c0",
+        "parent_agent": "",
+        "schedule": "hourly",
+        "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "span_id": "00f067aa0ba902b7",
+        "user_agent": "nightly-agent/1.4",
+        "api_key_id": "hmac-sha256:8ab1c2d3e4f5061728394a5b6c7d8e9f"
+      },
+      "automation": {
+        "class": "scheduled",
+        "scheduler": "systemd-timer",
+        "unit": "nightly-agent.timer",
+        "schedule_key": "hourly"
+      },
+      "not_checked": []
+    },
+    "probable_two_candidates": {
+      "schema": 1,
+      "key": "hmac-sha256:1a2b3c4d5e6f708192a3b4c5d6e7f80112233445566778899aabbccddeeff00",
+      "kind": "process",
+      "method": "socket_window",
+      "confidence": "probable",
+      "candidate_count": 2,
+      "process": {
+        "pid": 5100,
+        "started_at": "2026-12-16T10:10:01Z",
+        "uid": 1000,
+        "comm": "node",
+        "exe": "/usr/bin/node",
+        "exe_sha256": null,
+        "argv": ["node", "/opt/app/agent.js"],
+        "cwd": "/opt/app",
+        "parent_chain": [],
+        "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/app.service",
+        "systemd_unit": "app.service",
+        "container": null
+      },
+      "socket": null,
+      "remote": null,
+      "claimed": null,
+      "automation": {"class": "service", "scheduler": "", "unit": "app.service", "schedule_key": ""},
+      "not_checked": ["short_lived_connection"]
+    },
+    "remote_caller": {
+      "schema": 1,
+      "key": null,
+      "kind": "remote",
+      "method": "socket_window",
+      "confidence": "strong",
+      "candidate_count": 1,
+      "process": null,
+      "socket": null,
+      "remote": {"addr": "192.0.2.10", "port": 52114},
+      "claimed": {
+        "agent": "",
+        "session": "",
+        "run": "",
+        "parent_agent": "",
+        "schedule": "",
+        "trace_id": "",
+        "span_id": "",
+        "user_agent": "console-client/2.0",
+        "api_key_id": ""
+      },
+      "automation": {"class": "unknown", "scheduler": "", "unit": "", "schedule_key": ""},
+      "not_checked": []
+    },
+    "unattributed": {
+      "schema": 1,
+      "key": null,
+      "kind": "unknown",
+      "method": "none",
+      "confidence": "unattributed",
+      "candidate_count": 0,
+      "process": null,
+      "socket": null,
+      "remote": null,
+      "claimed": null,
+      "automation": {"class": "unknown", "scheduler": "", "unit": "", "schedule_key": ""},
+      "not_checked": ["short_lived_connection", "proc_permission_denied"]
+    }
+  }
+}

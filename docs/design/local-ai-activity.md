@@ -853,3 +853,28 @@ The scope guard freezes product code until the Phase 0 gates close. Ticket
   a later feature in the advanced tier.
 - It does not replace model artifact integrity, template hashing or
   provenance. Those remain in [AI integrity](ai-integrity.md).
+
+## Operator decisions, 2026-12-16
+
+The operator answered the six decisions above on 2026-12-16. These
+confirm the recommendations.
+
+1. **Package.** Ship a separate optional first-class `ai-activity` sensor on
+   model hosts.
+2. **Names.** Confirm `ai.request`, `ai.model_event`, `ai.request.rollup`
+   and sensor kind `ai-activity`.
+3. **First adapters.** Start with `llama-swap` and the generic
+   OpenAI-compatible socket watcher. Ollama, vLLM, llama.cpp and ComfyUI
+   follow.
+4. **Local metadata.** Keep redacted argv, cwd, executable path, cgroup,
+   systemd unit and container labels, with the config option to hash paths.
+   The hub stays local.
+5. **Compliance.** Update the core collection list and data-protection note
+   before the sensor ships. If legal review treats local client process
+   metadata as endpoint monitoring, require add-on enrolment.
+6. **Finding defaults.** Confirm the design's default severities and
+   `swap-during-active` as the main high-signal finding.
+
+The ticket 1 schema draft and fixtures are in
+`tests/fixtures/phase1/local-ai-activity/`. Tickets 2 to 10 stay frozen
+until the Phase 0 gates close.
