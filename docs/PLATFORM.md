@@ -254,6 +254,10 @@ Honeypot rules:
    optional operator webhook through the egress ledger. Later: analyst
    digests, DNS baseline sensor, agent tripwires, model provenance, the quant
    safety screen, the public honeypot on a VPS.
+   Dated note 2026-12-16: findings, alerts, cases, the live feed, MCP
+   profiles, learning mode, hypervisors and web exposure checks landed in
+   v0.4.0rc1. This list stays as history. The current phase order and
+   maturity scope guard are in [ROADMAP.md](ROADMAP.md).
 
 ## Metrics
 

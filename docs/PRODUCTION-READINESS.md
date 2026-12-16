@@ -9,7 +9,7 @@ output or a published measurement. Nothing on this page is a promise.
 |---|---|---|---|
 | Hermetic tests | A test that reads the host's files or network fails on a clean machine and hides real breaks | Partly done | The scanner no longer reads the host's `/usr/share/nmap/nmap-services`: a checked-in table in `tests/fixtures/nmap-services` replaced it on 2026-12-12, and `tests/test_scanner_native.py` passes with `/usr/share/nmap` empty. The `security.yml` workflow added 2026-12-12 runs pip-audit on the lock, ruff bandit rules on `app/` and `sensors/`, and gitleaks over the full history. The `lint` job in `ci.yml` runs ruff and mypy. A CI run with no network beyond loopback and no writable home directory is not proven yet. |
 | Schema migrations | A pack upgrade must not lose evidence | Done (2026-12-15, PR #50) | Numbered, forward-only files in `app/migrations/`, run by `app/schema.py`; `PRAGMA user_version` holds the last applied number. `tests/test_schema_migrations.py` upgrades a 0.3.0 database with a row in every table and checks that every row survives. An upgrade test from 0.2.x is open. |
-| TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | In flight | TLS is native since 0.2.0 (`app/tls.py`, `scripts/photophore_ca.py`) and sensor keys are wrapped under a KEK since 0.2.0 (`app/keystore.py`). Cert expiry and missing CA raise a `hub.tls` finding since 2026-12-15 (`app/certcheck.py`, `tests/test_certcheck.py`). TOTP is on branch `feat/admin-auth` (not merged). TLS as the default remote-ingest path is open: installers still default to plain HTTP, and the docs now say plain HTTP is same-host only (`docs/DEPLOY.md`). There is no OIDC. |
+| TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | Partly done (2026-12-16) | TLS is native since 0.2.0 (`app/tls.py`, `scripts/photophore_ca.py`) and sensor keys are wrapped under a KEK since 0.2.0 (`app/keystore.py`). Cert expiry and missing CA raise a `hub.tls` finding since 2026-12-15 (`app/certcheck.py`, `tests/test_certcheck.py`). TOTP, recovery codes, `auth.require_2fa` and scoped API tokens are merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`, `app/mfa.py`, `app/totp.py`, `app/api_tokens.py`, `tests/test_admin_auth.py`; test passes 2026-12-16). TLS as the default remote-ingest path is open: installers still default to plain HTTP, and the docs now say plain HTTP is same-host only (`docs/DEPLOY.md`). There is no OIDC. |
 | Backup and restore test | A backup that cannot be restored loses the evidence | Done (2026-12-15) | `tests/test_backup.py` and `tests/test_backup_enc.py` run in `ci.yml`; `scripts/restore.py` checks integrity before it renames the result. A restore drill on the appliance is still to be recorded. |
 | Seven-day soak | A clean seven-day run is the v0.1 exit criterion | In flight | The soak hub runs day 1 of 7 on a frozen build (2026-12-15). No soak log or published number is in the repository yet. Release gate, decision 2026-12-15: after learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal, over the soak. |
 | Signed releases | An unsigned image or binary can be replaced before install | Open | `scripts/publish-image.sh` publishes the image without cosign (`deploy/docker/README.md` says not signed yet). `docs/RELEASE.md` lists cosign as a manual step. Decision 2026-12-15: Azure code signing in progress, Apple enrolment to prepare; Windows and macOS agents ship signed only. |
@@ -43,7 +43,8 @@ output or a published measurement. Nothing on this page is a promise.
 - **TOTP, TLS and keys.** TOTP enrolment for admin accounts, TLS on the hub
   listener by default with a `Secure` session cookie, and sensor keys
   encrypted at rest. Release 0.2.0 delivered the native TLS listener and
-  the encrypted-at-rest keys; TOTP and a default-on TLS listener are open.
+  the encrypted-at-rest keys; TOTP shipped in `v0.4.0rc1`; a default-on TLS
+  listener is open.
   Sensor keys stay HMAC-SHA256 wrapped under the KEK; no Ed25519
   replacement is planned (see the dated note in ROADMAP.md).
 - **Seven-day soak.** Seven days on one small box with seeded exposures,
@@ -130,3 +131,20 @@ is done, TOTP is in flight on `feat/admin-auth`, the soak is in flight on
 the soak hub, and signed releases, the 0.2.x upgrade test, the hermetic CI
 run and the external review stay open. The release path, freeze and
 release gate are recorded under "Decisions, 2026-12-15" above.
+
+## Gate correction, 2026-12-16
+
+Dated note. Supersedes the TOTP lines above:
+
+- TOTP, recovery codes, the `auth.require_2fa` setting and scoped API
+  tokens are merged in `v0.4.0rc1` (2026-12-15, commit `7044c97`).
+  Evidence: `app/migrations/0006_admin_auth.sql`, `app/totp.py`,
+  `app/mfa.py`, `app/api_tokens.py`, `tests/test_admin_auth.py`
+  (passes 2026-12-16).
+- `v0.4.0rc1` is tagged (2026-12-15) for the 7-day soak; `master` is 29
+  commits ahead. The public release remains `v0.3.0`.
+- The suite collects 1,492 tests (2026-12-16). `docs/index.md`,
+  `docs/DEPLOYMENT-MODELS.md`, `README.md`, `docs/HARDWARE.md`,
+  `docs/WHY.md`, `docs/PLATFORM.md`, `web/` and `tests/test_docs_claims.py`
+  were corrected on the same date. Status drift remains a gate task, not
+  a code feature.
