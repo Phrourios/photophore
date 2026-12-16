@@ -71,6 +71,16 @@ def coverage_for(kind: str) -> str:
 def dimensions(kind: str) -> dict:
     """The confidence and coverage that sit beside a finding's severity."""
     return {"confidence": confidence_for(kind), "coverage": coverage_for(kind)}
+
+
+def open_high_count(conn) -> int:
+    """Open high-severity findings, for the sidebar badge."""
+    row = conn.execute(
+        "SELECT COUNT(*) FROM findings WHERE state=? AND severity='high'", (STATE_OPEN,)
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
 MAX_EVIDENCE = 20
 MAX_TITLE = 200
 

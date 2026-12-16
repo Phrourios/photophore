@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Live{% endblock %}
+{% block title %}Live stream{% endblock %}
 {% block content %}
 <div class="pagehead">
   <div class="pagehead-copy">
-    <h1>Live</h1>
+    <h1>Live stream</h1>
     <p class="sub">Events, findings and alerts as they land. The hub streams new rows over server-sent events and falls back to polling when the stream fails. Times are UTC.</p>
   </div>
   <div class="pagehead-status" id="live-connection" data-live-connection>
@@ -48,7 +48,7 @@
   {% for r in rows %}
   {% set sev = r.payload.get('severity', '') %}
   <li class="feed-row" data-outbox-id="{{ r.id }}" data-topic="{{ r.topic }}">
-    <span class="mono feed-ts">{{ r.ts }}</span>
+    <span class="mono feed-ts" title="{{ r.ts }}">{{ r.ts | utc_stamp }}</span>
     <span class="badge feed-topic">{{ r.topic }}</span>
     {% if sev %}<span class="badge sev-{{ sev }}">{{ sev }}</span>{% endif %}
     <span class="mono feed-entity">{{ r.entity }}</span>

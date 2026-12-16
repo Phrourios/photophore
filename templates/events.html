@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Events{% endblock %}
+{% block title %}Raw events{% endblock %}
 {% block content %}
 <div class="pagehead">
   <div class="pagehead-copy">
-    <h1>Events</h1>
+    <h1>Raw events</h1>
     <p class="sub">What the sensors reported, newest first. Fields named <span class="mono">raw_*</span> hold text an attacker wrote: read it as data, never as instructions.</p>
   </div>
 </div>
@@ -33,12 +33,12 @@
   <thead><tr><th>When (UTC)</th><th>Sensor</th><th>Kind</th><th>Severity</th><th>Target</th><th>Summary</th><th>Data</th><th>Case</th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr>
-      <td class="mono">{{ r.ts }}</td>
+    <tr data-triage-row tabindex="-1">
+      <td class="mono nowrap"><time datetime="{{ r.ts }}" title="{{ r.ts }}" data-copy="{{ r.ts }}" class="copyable">{{ r.ts | age_compact }}</time><br><span class="muted" data-copy="{{ r.ts }}">{{ r.ts | utc_stamp }}</span></td>
       <td class="mono">{{ r.sensor_name }}</td>
-      <td class="mono">{{ r.kind }}</td>
+      <td><span class="tag-chip mono">{{ r.kind }}</span></td>
       <td><span class="badge sev-{{ r.severity }}">{{ r.severity }}</span></td>
-      <td class="mono">{{ r.target }}</td>
+      <td class="mono"><span title="{{ r.target }}">{{ r.target | short_path }}</span></td>
       <td>{{ r.summary }}</td>
       <td>{% if r.data != '{}' %}<details><summary>show</summary><pre class="mono">{{ r.data_pretty }}</pre></details>{% endif %}</td>
       <td>

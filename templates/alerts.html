@@ -9,60 +9,103 @@
   <span class="count">{{ unread }} unread</span>
 </div>
 
-<div class="card">
-  <div class="filters">
-    <a class="button small {% if not state %}primary{% endif %}" href="/alerts">All</a>
-    <a class="button small {% if state == 'new' %}primary{% endif %}" href="/alerts?state=new">Unread</a>
-    {% if failed %}
-    <form method="post" action="/alerts/retry" class="inline" style="margin-left:auto">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="small" type="submit">Retry {{ failed }} failed</button>
-    </form>
-    {% endif %}
-    {% if unread %}
-    <form method="post" action="/alerts/read-all" class="inline" {% if not failed %}style="margin-left:auto"{% endif %}>
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="small" type="submit">Mark all read</button>
-    </form>
-    {% endif %}
+<div class="card alert-controls">
+  <div class="alert-toolbar">
+    <div class="filter-group" role="group" aria-label="Read state">
+      <a class="pill{% if not state %} is-active{% endif %}" href="{{ query_url('/alerts', severity=severity, delivery=delivery, q=q) }}">All</a>
+      <a class="pill{% if state == 'new' %} is-active{% endif %}" href="{{ query_url('/alerts', state='new', severity=severity, delivery=delivery, q=q) }}">Unread</a>
+    </div>
+    <div class="filter-group" role="group" aria-label="Severity">
+      <a class="pill sev-chip{% if severity == 'high' %} is-active is-high{% endif %}" href="{{ query_url('/alerts', state=state, severity='' if severity == 'high' else 'high', delivery=delivery, q=q) }}">High</a>
+      <a class="pill sev-chip{% if severity == 'medium' %} is-active is-medium{% endif %}" href="{{ query_url('/alerts', state=state, severity='' if severity == 'medium' else 'medium', delivery=delivery, q=q) }}">Medium</a>
+    </div>
+    <div class="filter-group" role="group" aria-label="Delivery state">
+      <a class="pill{% if delivery == 'live' %} is-active{% endif %}" href="{{ query_url('/alerts', state=state, severity=severity, delivery='' if delivery == 'live' else 'live', q=q) }}">Live</a>
+      <a class="pill{% if delivery == 'learning' %} is-active{% endif %}" href="{{ query_url('/alerts', state=state, severity=severity, delivery='' if delivery == 'learning' else 'learning', q=q) }}">Learning only</a>
+    </div>
+    <button type="button" class="pill filter-toggle" data-group-toggle aria-pressed="true" title="Collapse identical rule hits in the same second and host">Group bursts</button>
+    <div class="toolbar-actions">
+      {% if failed %}
+      <form method="post" action="/alerts/retry" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="small" type="submit">Retry {{ failed }} failed</button>
+      </form>
+      {% endif %}
+      {% if unread %}
+      <form method="post" action="/alerts/read-all" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="small" type="submit">Mark all read</button>
+      </form>
+      {% endif %}
+    </div>
   </div>
+  <form method="get" action="/alerts" class="alert-search" role="search">
+    {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+    {% if severity %}<input type="hidden" name="severity" value="{{ severity }}">{% endif %}
+    {% if delivery %}<input type="hidden" name="delivery" value="{{ delivery }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Filter target or rule…" aria-label="Filter target or rule" data-filter-input>
+    <button class="small" type="submit">Filter</button>
+    {% if q %}<a class="pill" href="{{ query_url('/alerts', state=state, severity=severity, delivery=delivery) }}">Clear</a>{% endif %}
+  </form>
 </div>
 
 {% if alerts %}
+<div class="bulk-bar" data-alert-bulk hidden>
+  <span><span data-bulk-count>0</span> selected</span>
+  <button type="button" class="ghost-btn" data-bulk-read>Mark read</button>
+  <button type="button" class="ghost-btn" data-bulk-clear>Clear</button>
+</div>
 <div class="tablewrap mobile-list">
-<table class="alerts-table mobile-table">
+<table class="alerts-table mobile-table" data-alerts-table>
   <colgroup>
-    <col style="width:92px"><col style="width:150px"><col style="width:170px">
-    <col><col style="width:110px"><col style="width:124px">
+    <col style="width:30px"><col style="width:82px"><col style="width:146px"><col style="width:210px">
+    <col><col style="width:96px"><col style="width:142px">
   </colgroup>
-  <thead><tr><th>Severity</th><th>Time</th><th>Target</th><th>Alert</th><th>Delivery</th><th></th></tr></thead>
+  <thead><tr><th class="col-check"><input type="checkbox" data-alert-select-all aria-label="Select all alerts"></th><th>Severity</th><th>Time</th><th>Target</th><th>Alert</th><th>Delivery</th><th>Actions</th></tr></thead>
   <tbody>
   {% for a in alerts %}
-    <tr>
+    {% set clean_title = a.title | strip_target(a.target) %}
+    {% set hu = a.target | home_user %}
+    <tr class="{% if a.state == 'new' %}is-unread{% endif %}" data-alert-row data-triage-row tabindex="-1"
+        data-alert-id="{{ a.id }}" data-alert-state="{{ a.state }}" data-alert-severity="{{ a.severity }}"
+        data-alert-ts="{{ a.ts | utc_stamp }}" data-alert-host="{{ hu }}" data-alert-kind="{{ a.kind }}"
+        data-alert-rule="{{ clean_title }}" data-alert-title="{{ a.title }}">
+      <td class="col-check"><input type="checkbox" data-alert-check value="{{ a.id }}" aria-label="Select alert {{ a.id }}"></td>
       <td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
-      <td class="mono nowrap">{{ a.ts }}<br><span class="muted">{{ a.ts | age }}</span></td>
-      <td class="mono">{{ a.target }}</td>
-      <td>
-        <span class="cell-title">{{ a.title }}</span><br>
-        <span class="cell-note mono">{{ a.kind }}{% if a.state == 'new' %} · unread{% endif %}</span>
+      <td class="alert-time mono nowrap">
+        <time datetime="{{ a.ts }}" title="{{ a.ts }}" data-copy="{{ a.ts }}" class="copyable">{{ a.ts | age_compact }}</time>
+        <span class="alert-stamp muted" title="Click to copy full ISO-8601" data-copy="{{ a.ts }}">{{ a.ts | utc_stamp }}</span>
       </td>
-      <td>
-        {% if a.delivery == 'sent' %}<span class="muted">sent</span>
-        {% elif a.delivery == 'pending' %}<span class="muted">queued</span>
-        {% elif a.delivery == 'failed' %}<span class="badge sev-medium" title="{{ a.delivery_note or '' }}">failed</span>
-        {% elif a.delivery == 'learning' %}<span class="muted">learning only</span>
-        {% else %}<span class="muted">local only</span>{% endif %}
+      <td class="alert-target">
+        <button type="button" class="copy-path mono" data-copy="{{ a.target }}" title="{{ a.target }}">{{ a.target | short_path }}</button>
       </td>
-      <td>
+      <td class="alert-rule">
+        <span class="cell-title">{{ clean_title }}</span>
+        <span class="alert-meta">
+          <span class="tag-chip mono">{{ a.kind }}</span>
+          {% if hu %}<span class="tag-chip" title="Host">{{ hu }}</span>{% endif %}
+        </span>
+      </td>
+      <td class="alert-delivery">
+        {% if a.delivery == 'sent' %}<span class="state-text is-sent">sent</span>
+        {% elif a.delivery == 'pending' %}<span class="state-text">queued</span>
+        {% elif a.delivery == 'failed' %}<span class="badge error" title="{{ a.delivery_note or '' }}">failed</span>
+        {% elif a.delivery == 'learning' %}<span class="state-text is-learning">learning only</span>
+        {% else %}<span class="state-text">local only</span>{% endif %}
+      </td>
+      <td class="col-actions">
+        <div class="row-actions">
         {% if a.state == 'new' %}
         <form method="post" action="/alerts/read" class="inline">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="alert_pk" value="{{ a.id }}">
-          <button class="small" type="submit">Mark read</button>
+          <button class="ghost-btn" type="submit" data-mark-read>Mark read</button>
         </form>
         {% endif %}
         {% set tag_entity = "alert:" ~ a.id %}
+        {% set tag_summary = "Case +" %}
         {% include "cases_tag_form.html" %}
+        </div>
       </td>
     </tr>
   {% endfor %}
@@ -70,7 +113,7 @@
 </table>
 </div>
 {% else %}
-<div class="card"><p class="muted">No alerts in this view. A new medium or high finding appears here.</p></div>
+<div class="card"><p class="muted">{% if state or severity or delivery or q %}No alerts match these filters.{% else %}No alerts in this view. A new medium or high finding appears here.{% endif %}</p></div>
 {% endif %}
 
 <div class="card">

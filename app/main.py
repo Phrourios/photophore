@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 
 from . import config, db as dbmod
 from . import mfa
+from . import ui as _ui
 from .auth import issue_setup_token, request_is_tls, request_session_token, server_secret
 
 BASE = Path(__file__).resolve().parent.parent
@@ -46,6 +47,15 @@ def human_age(value) -> str:
 
 
 TEMPLATES.env.filters["age"] = human_age
+TEMPLATES.env.filters["utc_stamp"] = _ui.utc_stamp
+TEMPLATES.env.filters["age_compact"] = _ui.age_compact
+TEMPLATES.env.filters["age_short"] = _ui.age_short
+TEMPLATES.env.filters["short_path"] = _ui.short_path
+TEMPLATES.env.filters["home_user"] = _ui.home_user
+TEMPLATES.env.filters["strip_target"] = _ui.strip_target
+TEMPLATES.env.globals["query_url"] = _ui.query_url
+TEMPLATES.env.globals["utc_clock_now"] = _ui.utc_clock_now
+TEMPLATES.env.globals["utc_now_iso"] = _ui.utc_now_iso
 
 
 def _connect_sources() -> str:
@@ -136,6 +146,9 @@ def create_app() -> FastAPI:
     TEMPLATES.env.globals["learning_state"] = _learning.state
     from . import findings as _findings
     TEMPLATES.env.globals["rules_are_stale"] = _findings.rules_stale
+    TEMPLATES.env.globals["open_high_findings"] = _findings.open_high_count
+    from .alerts import inbox_summary as _inbox_summary
+    TEMPLATES.env.globals["alerts_summary"] = _inbox_summary
 
     from .routers import (api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
                           learning as learning_routes, live, optout, pages, platform,

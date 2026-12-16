@@ -15,6 +15,7 @@ from .. import audit as audit_mod
 from .. import config
 from .. import findings as findings_mod
 from .. import platform_store as store
+from .. import ui as ui_mod
 from ..auth import Auth, check_csrf, client_ip
 from ..main import TEMPLATES
 
@@ -156,7 +157,7 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
     st = state if state in findings_mod.STATES else findings_mod.STATE_OPEN
     ctx = {
         "auth": auth, "csrf": auth.csrf(),
-        "items": findings_mod.list_findings(auth.conn, sev, st),
+        "items": ui_mod.finding_targets(auth.conn, findings_mod.list_findings(auth.conn, sev, st)),
         "retention_days": store.retention_days(auth.conn),
         "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
         "severity": sev, "state": st,
@@ -167,16 +168,26 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
 
 
 @router.get("/alerts", response_class=HTMLResponse)
-def alerts_page(request: Request, state: str = ""):
+def alerts_page(request: Request, state: str = "", severity: str = "",
+                delivery: str = "", q: str = ""):
     auth, deny = _admin(request)
     if deny:
         return deny
     findings_mod.derive(auth.conn)
+    sev = severity if severity in ("medium", "high") else ""
+    deliv = delivery if delivery in ("live", "learning") else ""
+    query = q.strip()[:200]
+    alerts = alerts_mod.list_alerts(auth.conn, state=state, severity=sev,
+                                    delivery=deliv, q=query)
+    ui_mod.finding_targets(auth.conn, alerts)
     ctx = {
         "auth": auth,
         "csrf": auth.csrf(),
-        "alerts": alerts_mod.list_alerts(auth.conn, state=state),
+        "alerts": alerts,
         "state": state,
+        "severity": sev,
+        "delivery": deliv,
+        "q": query,
         "unread": alerts_mod.unread_count(auth.conn),
         "failed": alerts_mod.failed_count(auth.conn),
         "webhook": bool(config.ALERT_WEBHOOK),
