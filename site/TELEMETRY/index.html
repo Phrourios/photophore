@@ -2503,7 +2503,9 @@ device-to-person identity.</p>
 <p>Full example: <code>sensors/unifi/unifi.example.toml</code>. Shape:</p>
 <pre><code class="language-toml">[sensor]
 name = &quot;unifi-1&quot;
-hub_url = &quot;http://192.168.1.10:8421&quot;
+hub_url = &quot;https://192.168.1.10:8421&quot;
+ca_file = &quot;/etc/photophore-unifi/hub-ca.pem&quot;   # hub CA from scripts/photophore_ca.py
+# allow_plaintext = true   # explicit opt-out; keep https with ca_file
 key_file = &quot;/etc/photophore-unifi/key&quot;          # hub sensor key
 state_dir = &quot;/var/lib/photophore-unifi&quot;
 max_outbox = 20000

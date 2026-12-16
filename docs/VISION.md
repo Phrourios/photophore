@@ -156,4 +156,8 @@ default for installers and remote ingest, 0.2.x and 0.3.0 upgrade and
 restore tests, hermetic CI and signed-release tooling. Remaining are the
 7-day soak, the external review, release-time signing and an LXC restore
 drill. Phase 1 preparation is in
-[research/2026-12-16-phase1-prep.md](../research/2026-12-16-phase1-prep.md).
+[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+
+Code-signing status, 2026-12-16: Microsoft is validating our organization
+identity for Azure Artifact Signing. Apple Developer Program enrolment is
+next. Windows and macOS agents will ship signed only.

@@ -2398,30 +2398,43 @@ not in a lab working tree. Do not push until every step passes.</p>
 </ul>
 <h2 id="6-signed-release">6. Signed release<a class="headerlink" href="#6-signed-release" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Create a signed annotated tag with a maintainer key:</li>
+<li>Build and push the image with SBOM and provenance. <code>publish-image.sh</code>
+  signs the pushed digest with cosign by default; set <code>PHOTOPHORE_COSIGN_KEY</code>
+  to a cosign private key for key-based signing, or leave it unset for
+  keyless signing:</li>
 </ul>
 <p><code>sh
-  git tag -s -a vX.Y.Z -m "Photophore X.Y.Z"
-  git tag -v vX.Y.Z</code></p>
+  DOCKER="sudo -n docker" scripts/publish-image.sh --sbom --provenance</code></p>
 <ul>
-<li>Build the image for the release and sign its digest with cosign:</li>
+<li>Create the source archive and put it in the release directory with any
+  attached files. Sign the image digest, the checksums and the annotated git
+  tag in one step:</li>
 </ul>
 <p><code>sh
-  cosign sign &lt;registry&gt;/photophore@sha256:&lt;digest&gt;
-  cosign verify &lt;registry&gt;/photophore@sha256:&lt;digest&gt;</code></p>
-<ul>
-<li>Write <code>SHA256SUMS</code> for the source archive, the image digest and any
-  attached files. Sign the checksum file:</li>
-</ul>
-<p><code>sh
-  gpg --armor --detach-sign SHA256SUMS
-  gpg --verify SHA256SUMS.asc SHA256SUMS</code></p>
+  mkdir -p dist
+  git archive --format=tar.gz --prefix=photophore-X.Y.Z/ \
+    -o dist/photophore-X.Y.Z.tar.gz HEAD
+  scripts/release-sign.sh --version X.Y.Z \
+    --digest sha256:&lt;64hex&gt; --dir dist --artifact dist/photophore-X.Y.Z.tar.gz \
+    --tag --gpg-key &lt;KEYID&gt; \
+    --cosign-key cosign.key --cosign-pub cosign.pub</code></p>
+<p>The script writes <code>image-digest.txt</code>, <code>SHA256SUMS</code> and
+  <code>SHA256SUMS.asc</code>, signs the image digest with cosign, creates <code>vX.Y.Z</code>
+  with <code>git tag -s</code>, and verifies each result. For keyless signing add
+  <code>--keyless --certificate-identity &lt;identity&gt; --certificate-oidc-issuer
+  &lt;issuer&gt;</code> in place of the key arguments. It never prints key values.</p>
 <h2 id="7-publish-and-verify">7. Publish and verify<a class="headerlink" href="#7-publish-and-verify" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Push the release commit and the signed tag.</li>
 <li>Create the release page with the changelog entry, the checksums and the
   signature. State the supported Python versions and the container digest.</li>
-<li>Download the published files again and check the signatures and checksums.</li>
+<li>Download the published files again and verify them:</li>
+</ul>
+<p><code>sh
+  scripts/release-sign.sh --verify-only --version X.Y.Z \
+    --digest sha256:&lt;64hex&gt; --dir dist --tag \
+    --cosign-key cosign.key --cosign-pub cosign.pub</code></p>
+<ul>
 <li>Pull the public image and start it once. If a step fails, mark the release
   as a draft and fix it before you announce.</li>
 </ul>

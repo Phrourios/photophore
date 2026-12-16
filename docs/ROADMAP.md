@@ -72,7 +72,7 @@ Remaining Phase 0 work: the 7-day soak of `v0.4.0rc1` (in flight), the
 independent external security review booked after a clean soak, signing
 the public v0.4.0 image and tag at release, and an LXC appliance restore
 drill record. Phase 1 preparation starts with
-[research/2026-12-16-phase1-prep.md](../research/2026-12-16-phase1-prep.md).
+[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
 
 **Scope guard.** No new product surface lands before the gates close. The
 endpoint agent, the browser extension, passkeys and OIDC, the add-on
@@ -88,7 +88,7 @@ ledger and metadata-only evidence, deterministic-first verdicts, and the
 not enter this stage.
 
 **Session today.** The plan and verified data for 2026-12-16 are in
-[research/2026-12-16-maturity-session.md](../research/2026-12-16-maturity-session.md).
+[research/2026-12-16-maturity-session.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md).
 
 ## Product direction and phase order, 2026-12-15
 
@@ -155,9 +155,9 @@ sequence in "Scope and sequence, 2026-12-12" below):
   `research/2026-12-15-repo-review-flow.md`.
 - Endpoint agents for macOS, Windows and Linux: one Go codebase, small
   static signed binaries. The hub and sensors stay Python.
-- Code signing: Azure code signing for the organization is in progress;
-  Apple Developer Program enrolment (D-U-N-S) is to be prepared. Windows
-  and macOS agents ship signed only.
+- Code signing: Microsoft is validating our organization identity for
+  Azure Artifact Signing (2026-12-16); Apple Developer Program enrolment
+  (D-U-N-S) is next. Windows and macOS agents ship signed only.
 - The hub keeps its internal event schema and exports OCSF and
   OpenTelemetry GenAI. Add-ons use the same names where they fit.
 - One site per instance through 2027 H1, no MSP multi-tenant mode. 1.0

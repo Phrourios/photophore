@@ -2542,7 +2542,7 @@ privately.</p>
 <td>Security fixes only, until 2027-03-31 (proposed date, pending operator confirmation)</td>
 </tr>
 <tr>
-<td><code>main</code></td>
+<td><code>master</code></td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -2732,6 +2732,24 @@ password, and scripts read hub data through scoped, expiring tokens.</p>
   <code>Authorization: Bearer &lt;token&gt;</code>. A token never opens an HTML admin page
   and never works on a session-only POST. A session cookie alone never
   opens <code>/api/v1</code>.</li>
+<li><code>GET /api/v1/findings</code> takes <code>state</code> (<code>open</code> by default, or <code>resolved</code>,
+  <code>suppressed</code>, <code>all</code>), <code>severity</code>, <code>limit</code> (1 to 500, default 100) and
+  <code>offset</code>. The reply carries <code>findings</code>, <code>total</code>, <code>returned</code>, <code>offset</code> and
+  <code>truncated</code>. Each finding also carries <code>confidence</code> and <code>coverage</code>.
+  <code>GET /api/v1/events</code> takes <code>kind</code>, <code>since</code> (ISO 8601 UTC),
+  <code>limit</code> and <code>offset</code>, and returns the same envelope with <code>events</code>. An
+  unknown state, severity or event kind, or a bad <code>since</code>, answers 400.
+  <code>GET /api/v1/cases?state=</code> answers 400 for an unknown state.</li>
+<li>Case write routes need <code>write:cases</code> and use the same audit rows as the
+  admin pages. <code>GET /api/v1/cases/{id}</code> returns the case, its <code>notes</code> and
+  its <code>items</code>. <code>POST /api/v1/cases</code> takes <code>title</code>, optional <code>finding_id</code>
+  (tagged as an item) and optional <code>note</code>. <code>POST /api/v1/cases/{id}/state</code>
+  takes <code>state</code> and optional <code>note</code>. <code>POST /api/v1/cases/{id}/notes</code> takes
+  <code>text</code>. <code>POST /api/v1/cases/{id}/items</code> takes <code>kind</code> (<code>finding</code> or
+  <code>event</code>), <code>ref_id</code> and optional <code>note</code>. Unknown cases answer 404, bad
+  input answers 400, and a token without the scope answers 403.
+  <code>GET /api/v1/cases?entity=finding:&lt;id&gt;</code> lists the cases that link that
+  entity.</li>
 <li>Failed token attempts are rate limited per client address: 20 failures
   in 5 minutes answer 429. The lockout counts the resolved client address,
   so one client behind a local proxy does not lock out every token user.</li>

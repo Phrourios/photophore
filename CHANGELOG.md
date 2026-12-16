@@ -92,6 +92,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The README, docs index, roadmap, production readiness page and
+  photophore.dev status say Microsoft is validating our organization
+  identity for Azure Artifact Signing, Apple Developer Program enrolment is
+  next, and Windows and macOS agents will ship signed only.
 - The console got a quieter, denser pass. The wordmark is uppercase, cyan is
   reserved for one focal element per view, the Learning and sensor pulse rows
   collapse into one telemetry bar with a heartbeat drawer, the sidebar is

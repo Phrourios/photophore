@@ -46,6 +46,9 @@ remote fonts, no hosted control plane.
   an LXC restore drill record. See
   [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) and the gate order in
   [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16).
+- **Code-signing:** Microsoft is validating our organization identity for
+  Azure Artifact Signing (2026-12-16). Apple Developer Program enrolment is
+  next. Windows and macOS agents will ship signed only.
 - **Planned after the gates:** optional local encryption (design note
   `research/2026-12-15-local-encryption.md` in the repository), passkeys,
   and later-phase roadmap work.

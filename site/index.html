@@ -2285,15 +2285,25 @@ remote fonts, no hosted control plane.</p>
 <ul>
 <li><strong>Released:</strong> v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
   <code>scripts/migrate.py</code> and ExploitGraph 0.3.0 in the image.</li>
-<li><strong>Running:</strong> a 7-day soak test that started 2026-12-15.</li>
-<li><strong>In review:</strong> Phase A (live feed, cases, MCP profiles, 11 alert
-  channels), web exposure checks, local Strix import, fleet code nodes.
-  These are on the review branch and are not released.</li>
-<li><strong>In progress:</strong> learning mode, a 14-day learning period before
-  production alerts.</li>
-<li><strong>Planned:</strong> optional local encryption (design note
-  <code>research/2026-12-15-local-encryption.md</code> in the repository), passkeys
-  and scoped API tokens.</li>
+<li><strong>Release candidate:</strong> v0.4.0rc1 (2026-12-15) is tagged and on the
+  7-day soak. It includes the Phase A features (live feed, cases, MCP
+  profiles, alert channels, web exposure checks, Strix import, fleet code
+  nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API
+  tokens. The public release remains v0.3.0.</li>
+<li><strong>Running:</strong> a 7-day soak test of v0.4.0rc1 that started 2026-12-15.</li>
+<li><strong>Maturity stage (2026-12-16):</strong> Phase 0 engineering gates are closed:
+  TLS default for installers and remote ingest, 0.2.x and 0.3.0 upgrade
+  and restore tests, hermetic CI, and signed-release tooling. Remaining:
+  the 7-day soak, the external security review, release-time signing and
+  an LXC restore drill record. See
+  <a href="PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a> and the gate order in
+  <a href="ROADMAP/#maturity-stage-2026-12-16">ROADMAP.md</a>.</li>
+<li><strong>Code-signing:</strong> Microsoft is validating our organization identity for
+  Azure Artifact Signing (2026-12-16). Apple Developer Program enrolment is
+  next. Windows and macOS agents will ship signed only.</li>
+<li><strong>Planned after the gates:</strong> optional local encryption (design note
+  <code>research/2026-12-15-local-encryption.md</code> in the repository), passkeys,
+  and later-phase roadmap work.</li>
 </ul>
 <p>Nothing is called production yet. See <a href="ROADMAP/">Roadmap</a> for phases,
 targets and the exit criteria, and
