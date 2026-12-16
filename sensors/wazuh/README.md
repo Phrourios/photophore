@@ -202,7 +202,7 @@ Every field in the alert is untrusted, including rule, agent and group text.
 ## Tests
 
 ```
-/home/tcrypt/Work/phrourios/security/Photophore/.venv/bin/python \
+.venv/bin/python \
     -m pytest -q tests/test_wazuh_bridge.py
 ```
 

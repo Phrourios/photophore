@@ -1,7 +1,6 @@
 # Photophore as the local hub for everything cyber: competitors, standards and roadmap
 
 Date: 2026-12-15. Status: research note for review. Branch: `research/competitors-20261215`.
-Worktree: `/home/tcrypt/Work/phrourios/security/Photophore-wt/research`.
 
 Labels: **FACT** is checked in the repository, a primary source, or a named file, and the citation is given. **ESTIMATE** is a sized guess or an inference from facts. **OPINION** is a recommendation. Page text was read as data only. All web sources were read on 2026-12-15 unless another date is given.
 
@@ -37,18 +36,18 @@ Source keys for section 1:
 - S18: promptfoo `README.md` (GitHub, 2026-12-15) and red-team guide `https://www.promptfoo.dev/docs/red-team/`, 2026-12-15.
 - S19: Microsoft PyRIT `README.md` (GitHub, 2026-12-15).
 - S20: Snyk Agent Scan `README.md` and `LICENSE` (Apache-2.0, formerly Invariant MCP-Scan), 2026-12-15.
-- P1: repo `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/README.md`.
+- P1: repo `README.md`.
 - P2: repo `docs/ROADMAP.md`, `docs/WHY.md`.
 - P3: repo `docs/PLATFORM.md`.
 - P4: repo `app/` read at this branch: `alerts.py`, `findings.py`, `sarif.py`, `platform_store.py`, `integrations/*`, `mcp.py`; `sensors/scanner/checks/ai.toml`; `sdk/README.md`.
 - P5: repo `research/2026-12-12-market-scan.md`, `research/2026-12-12-product-ecosystem-plan.md`, `research/2026-12-14-fleet-architecture.md`.
-- D1: `/home/tcrypt/Work/deep-research/KEY-FACTS.md`.
-- D2: `/home/tcrypt/Work/deep-research/decisions.md`.
-- D3: `/home/tcrypt/Work/deep-research/general/2026-12-02-agentic-pentest-platforms/2026-12-02-agentic-pentest-platforms.md` and its `README.md`.
-- D4: `/home/tcrypt/Work/deep-research/general/2026-12-14-ai-cyber-claims/findings.md` and `review.md`.
-- D5: `/home/tcrypt/Work/deep-research/phrourios/graph-stack/README.md` (DR-023).
-- D6: `/home/tcrypt/Work/deep-research/malcap/README.md` and `/home/tcrypt/Work/deep-research/malcap/2026-12-08-licence-and-open-core/report.md`.
-- D7: `/home/tcrypt/Work/deep-research/general/2026-12-01-tech-blueprint/review.md`.
+- D1: deep-research base `KEY-FACTS.md`.
+- D2: deep-research base `decisions.md`.
+- D3: deep-research base `general/2026-12-02-agentic-pentest-platforms/2026-12-02-agentic-pentest-platforms.md` and its `README.md`.
+- D4: deep-research base `general/2026-12-14-ai-cyber-claims/findings.md` and `review.md`.
+- D5: deep-research base `phrourios/graph-stack/README.md` (DR-023).
+- D6: deep-research base `malcap/README.md` and `malcap/2026-12-08-licence-and-open-core/report.md`.
+- D7: deep-research base `general/2026-12-01-tech-blueprint/review.md`.
 
 ### 1.1 Network, host and exposure tools
 
@@ -436,42 +435,42 @@ Total ESTIMATE for v0.2 to v1.0: about 130 to 170 person-days, spread over four 
 
 ## Sources
 
-Repository and local notes:
+Repository notes:
 
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/README.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/ROADMAP.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/WHY.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/PLATFORM.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/SARIF.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/MCP.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/docs/integrations/index.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/sdk/README.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/sensors/scanner/README.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/app/alerts.py`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/app/findings.py`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/app/sarif.py`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/app/platform_store.py`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/app/integrations/`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/research/2026-12-12-market-scan.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/research/2026-12-12-architecture.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/research/2026-12-12-malcap-tiein.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/research/2026-12-12-product-ecosystem-plan.md`
-- `/home/tcrypt/Work/phrourios/security/Photophore-wt/research/research/2026-12-14-fleet-architecture.md`
-- `/home/tcrypt/.hadal/uploads/509074/mxosi5w3-3853a4ce-Live-map.md`
+- `README.md`
+- `docs/ROADMAP.md`
+- `docs/WHY.md`
+- `docs/PLATFORM.md`
+- `docs/SARIF.md`
+- `docs/MCP.md`
+- `docs/integrations/index.md`
+- `sdk/README.md`
+- `sensors/scanner/README.md`
+- `app/alerts.py`
+- `app/findings.py`
+- `app/sarif.py`
+- `app/platform_store.py`
+- `app/integrations/`
+- `research/2026-12-12-market-scan.md`
+- `research/2026-12-12-architecture.md`
+- `research/2026-12-12-malcap-tiein.md`
+- `research/2026-12-12-product-ecosystem-plan.md`
+- `research/2026-12-14-fleet-architecture.md`
+- Live-map design note, 2026-12-15 (internal working document)
 
-Deep-research base:
+Deep-research base (internal):
 
-- `/home/tcrypt/Work/deep-research/INDEX.md`
-- `/home/tcrypt/Work/deep-research/KEY-FACTS.md`
-- `/home/tcrypt/Work/deep-research/decisions.md`
-- `/home/tcrypt/Work/deep-research/general/2026-12-02-agentic-pentest-platforms/2026-12-02-agentic-pentest-platforms.md`
-- `/home/tcrypt/Work/deep-research/general/2026-12-02-agentic-pentest-platforms/README.md`
-- `/home/tcrypt/Work/deep-research/general/2026-12-14-ai-cyber-claims/findings.md`
-- `/home/tcrypt/Work/deep-research/general/2026-12-14-ai-cyber-claims/review.md`
-- `/home/tcrypt/Work/deep-research/phrourios/graph-stack/README.md`
-- `/home/tcrypt/Work/deep-research/malcap/README.md`
-- `/home/tcrypt/Work/deep-research/malcap/2026-12-08-licence-and-open-core/report.md`
-- `/home/tcrypt/Work/deep-research/general/2026-12-01-tech-blueprint/review.md`
+- `INDEX.md`
+- `KEY-FACTS.md`
+- `decisions.md`
+- `general/2026-12-02-agentic-pentest-platforms/2026-12-02-agentic-pentest-platforms.md`
+- `general/2026-12-02-agentic-pentest-platforms/README.md`
+- `general/2026-12-14-ai-cyber-claims/findings.md`
+- `general/2026-12-14-ai-cyber-claims/review.md`
+- `phrourios/graph-stack/README.md`
+- `malcap/README.md`
+- `malcap/2026-12-08-licence-and-open-core/report.md`
+- `general/2026-12-01-tech-blueprint/review.md`
 
 Web pages and papers read on 2026-12-15:
 
