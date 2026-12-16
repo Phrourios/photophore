@@ -38,6 +38,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Generic webhook alert channels support any receiver format: `url` or
+  `url_file`, `format` `json` (default), `text`, or a JSON `template` body
+  with `{{text}}`, `{{title}}`, `{{severity}}`, `{{target}}` and `{{kind}}`,
+  and optional HMAC-SHA256 through `secret_file`. Template values are
+  JSON-escaped and invalid bodies fail at config load. Docs: `docs/ALERTS.md`.
 - Repository automation and triage: issue forms for bugs, features, scanner
   check reports, documentation and usage questions; a `needs-triage`
   workflow; a path labeler; labels kept in `.github/labels.json`; CodeQL for
@@ -275,11 +280,11 @@ Found by running 0.4.0 on our own hub against real Proxmox VE 9.2 nodes.
   `docs/MCP.md`.
 - Alert channels (2026-12-15): operator-only TOML file
   (`PHOTOPHORE_ALERT_CHANNELS`, mode 0640 or stricter, secrets only in
-  `*_file` files). Channel types: Discord, Slack, Microsoft Teams Workflows,
+  `*_file` files). Channel types: Slack, Microsoft Teams Workflows,
   Telegram, ntfy, Gotify, Pushover, Matrix, local signal-cli REST API,
-  generic webhook with HMAC-SHA256 (`X-Photophore-Signature`, 300 s replay
-  window), and SMTP email (port 465 TLS or 587 STARTTLS, verified
-  certificate). Per channel `min_severity`, `kinds` and rate limit (default
+  generic webhook (`json`, `text` or a JSON `template` body; optional
+  HMAC-SHA256 with `X-Photophore-Signature` and a 300 s replay window),
+  and SMTP email (port 465 TLS or 587 STARTTLS, verified certificate). Per channel `min_severity`, `kinds` and rate limit (default
   10 messages per 10 minutes), with held alerts folded into one digest at
   the window end. Migration 5 adds `alert_deliveries`. Every send is
   ledgered with secrets redacted; message text is plain and escaped per

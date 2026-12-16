@@ -119,14 +119,14 @@ def test_config_file_mode_rules(allow, tmp_path):
 
 
 def test_unknown_key_with_inline_secret_is_refused(allow, tmp_path):
-    p = _config(tmp_path, '[[channels]]\nname="x"\ntype="discord"\nurl="https://discord.com/api/webhooks/1/t"\n')
+    p = _config(tmp_path, '[[channels]]\nname="x"\ntype="slack"\nurl="https://hooks.slack.com/x"\n')
     with pytest.raises(alert_channels.ChannelConfigError, match="unknown keys url"):
         alert_channels.load_channels(p)
 
 
 def test_url_secret_file_mode_is_checked(allow, tmp_path):
-    secret = _secret(tmp_path, "discord.url", "https://discord.com/api/webhooks/1/tok", mode=0o640)
-    p = _config(tmp_path, f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n')
+    secret = _secret(tmp_path, "slack.url", "https://hooks.slack.com/services/1/tok", mode=0o640)
+    p = _config(tmp_path, f'[[channels]]\nname="ops"\ntype="slack"\nurl_file="{secret}"\n')
     with pytest.raises(alert_channels.SecretFileError, match="0600 or stricter"):
         alert_channels.load_channels(p)
 
@@ -158,23 +158,90 @@ def test_egress_refuses_http_to_a_non_local_host(allow, client):
 
 # --- exact requests per channel type ----------------------------------------
 
-def test_discord_request_and_mentions_disabled(allow, tmp_path):
-    url = f"https://discord.com/api/webhooks/123/{TOKEN}"
-    secret = _secret(tmp_path, "d.url", url)
-    toml = f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+def test_webhook_default_json_body_and_sanitized_text(allow, tmp_path):
+    url = f"https://hooks.example.test/alert?token={TOKEN}"
+    secret = _secret(tmp_path, "w.url", url)
+    toml = f'[[channels]]\nname="ops"\ntype="webhook"\nurl_file="{secret}"\n'
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     ch = alert_channels.load_channels(_config(tmp_path, toml))[0]
     note = alert_channels.alert_notice({
         "severity": "high", "title": "@everyone <script>\nnext\x07", "target": "192.168.1.10",
         "kind": "ai.exposure"})
     out = alert_channels.build_http(ch, note)
-    assert out.method == "POST" and out.host == "discord.com"
-    assert out.path == f"/api/webhooks/123/{TOKEN}"
-    assert out.ledger_url == "https://discord.com/..."
+    assert out.method == "POST" and out.host == "hooks.example.test"
+    assert out.path == f"/alert?token={TOKEN}"
+    assert out.ledger_url == "https://hooks.example.test/..."
+    assert out.headers["Content-Type"] == "application/json"
+    assert "X-Photophore-Signature" not in out.headers
     body = json.loads(out.body)
-    assert body["allowed_mentions"] == {"parse": []}
-    assert "\n" not in body["content"] and "\x07" not in body["content"]
-    assert "<script>" in body["content"]
+    assert set(body) == {"text", "title", "severity", "target"}
+    assert "\n" not in body["text"] and "\x07" not in body["text"]
+    assert "<script>" in body["text"]
+
+
+def test_webhook_text_format_and_inline_url(allow, tmp_path):
+    toml = ('[[channels]]\nname="plain"\ntype="webhook"\n'
+            'url="https://hooks.example.test/plain"\nformat="text"\n')
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
+    ch = alert_channels.load_channels(_config(tmp_path, toml))[0]
+    note = alert_channels.test_notice()
+    out = alert_channels.build_http(ch, note)
+    assert out.headers["Content-Type"] == "text/plain; charset=utf-8"
+    assert out.body == note.text.encode("utf-8")
+    assert out.path == "/plain"
+
+
+def test_webhook_template_format_escapes_values(allow, tmp_path):
+    body = ('{"content": "[{{severity}}] {{title}} | {{target}}", '
+            '"extra": {"kind": "{{kind}}", "text": "{{text}}"}}')
+    toml = ('[[channels]]\nname="tpl"\ntype="webhook"\n'
+            'url="https://hooks.example.test/event"\nformat="template"\n'
+            f'body = {json.dumps(body)}\n')
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
+    ch = alert_channels.load_channels(_config(tmp_path, toml))[0]
+    note = alert_channels.alert_notice({
+        "severity": "high", "title": 'quote " and \\ slash', "target": "host", "kind": "k"})
+    out = alert_channels.build_http(ch, note)
+    payload = json.loads(out.body)
+    assert payload["content"] == f"[high] {note.title} | host"
+    assert payload["extra"]["kind"] == "k"
+    assert payload["extra"]["text"] == note.text
+
+
+def test_webhook_template_config_refuses_bad_placeholders_and_body(allow, tmp_path):
+    base = ('[[channels]]\nname="tpl"\ntype="webhook"\n'
+            'url="https://hooks.example.test/event"\n')
+    cases = [
+        ('format="template"\nbody = \'{"text": "{{unknown}}"}\'\n', "unknown placeholder"),
+        ('format="template"\nbody = \'{"text": "{{text}}"\'\n', "not valid JSON"),
+        ('format="template"\nbody = \'{"text": {{text}}}\'\n', "not valid JSON"),
+        ('format="json"\nbody = \'{"text": "x"}\'\n', "needs format template"),
+        ('format="template"\n', "needs body"),
+        ('format="xml"\n', "format must be one of"),
+    ]
+    for i, (extra, message) in enumerate(cases):
+        with pytest.raises(alert_channels.ChannelConfigError, match=message):
+            alert_channels.load_channels(_config(tmp_path, base + extra, name=f"bad{i}.toml"))
+
+
+def test_webhook_url_rules_refuse_http_userinfo_and_duplicate_url(allow, tmp_path):
+    cases = [
+        ('url="http://hooks.example.test/x"\n', "https URL"),
+        ('url="https://user:pass@hooks.example.test/x"\n', "without userinfo"),
+        ('url="https://hooks.example.test/x"\nurl_file="/tmp/other"\n', "exactly one"),
+        ('format="text"\n', "exactly one"),
+    ]
+    for i, (extra, message) in enumerate(cases):
+        toml = f'[[channels]]\nname="w"\ntype="webhook"\n{extra}'
+        with pytest.raises(alert_channels.ChannelConfigError, match=message):
+            alert_channels.load_channels(_config(tmp_path, toml, name=f"wbad{i}.toml"))
+
+
+def test_unknown_channel_type_is_refused(allow, tmp_path):
+    secret = _secret(tmp_path, "old.url", "https://example.test/hook")
+    toml = f'[[channels]]\nname="old"\ntype="sms"\nurl_file="{secret}"\n'
+    with pytest.raises(alert_channels.ChannelConfigError, match="unknown type"):
+        alert_channels.load_channels(_config(tmp_path, toml))
 
 
 def test_slack_request_escapes_mentions(allow, tmp_path):
@@ -408,9 +475,9 @@ def test_email_refuses_other_ports_at_config(allow, tmp_path):
 # --- routing, rate limit and digest -----------------------------------------
 
 def test_min_severity_and_kinds_filter(admin_client, monkeypatch, tmp_path, allow):
-    toml = ('[[channels]]\nname="only-high"\ntype="discord"\n'
-            'url_file="%s"\nmin_severity="high"\n' % _secret(tmp_path, "d2.url", "https://discord.com/api/webhooks/1/t"))
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    toml = ('[[channels]]\nname="only-high"\ntype="webhook"\n'
+            'url="https://hooks.example.test/alert"\nmin_severity="high"\n')
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml))
     conn = dbmod.get_conn()
     _found(conn, severity="medium")
@@ -422,8 +489,8 @@ def test_min_severity_and_kinds_filter(admin_client, monkeypatch, tmp_path, allo
     assert row["delivery"] == "local"
     assert conn.execute("SELECT COUNT(*) FROM alert_deliveries").fetchone()[0] == 0
 
-    toml2 = ('[[channels]]\nname="only-kind"\ntype="discord"\n'
-             'url_file="%s"\nkinds=["other.kind"]\n' % _secret(tmp_path, "d3.url", "https://discord.com/api/webhooks/1/t"))
+    toml2 = ('[[channels]]\nname="only-kind"\ntype="webhook"\n'
+             'url="https://hooks.example.test/alert"\nkinds=["other.kind"]\n')
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml2, name="k.toml"))
     _found(conn, severity="high", kind="ai.exposure", ts="2031-01-01T00:00:00Z")
     findings.derive(conn)
@@ -432,10 +499,9 @@ def test_min_severity_and_kinds_filter(admin_client, monkeypatch, tmp_path, allo
 
 
 def test_rate_limit_holds_and_digest_at_window_end(admin_client, monkeypatch, tmp_path, allow):
-    secret = _secret(tmp_path, "d4.url", "https://discord.com/api/webhooks/1/tok")
-    toml = (f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
-            'rate_limit=2\nrate_window=600\n')
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    toml = ('[[channels]]\nname="ops"\ntype="webhook"\n'
+            'url="https://hooks.example.test/alert"\nrate_limit=2\nrate_window=600\n')
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml))
     conn = dbmod.get_conn()
     admin_id = _admin_id(conn)
@@ -465,7 +531,7 @@ def test_rate_limit_holds_and_digest_at_window_end(admin_client, monkeypatch, tm
     result = alerts.deliver_pending(conn, admin_id, client_factory=_Client)
     assert len(_Client.calls) == 1
     body = json.loads(_Client.calls[0][2]["content"])
-    assert body["content"] == "1 more alerts: 1 high, 0 medium; open the console"
+    assert body["text"] == "1 more alerts: 1 high, 0 medium; open the console"
     assert result["sent"] == 1
     states = [r["state"] for r in conn.execute(
         "SELECT state FROM alert_deliveries ORDER BY id").fetchall()]
@@ -474,10 +540,9 @@ def test_rate_limit_holds_and_digest_at_window_end(admin_client, monkeypatch, tm
 
 
 def test_digest_counts_high_and_medium(admin_client, monkeypatch, tmp_path, allow):
-    secret = _secret(tmp_path, "d5.url", "https://discord.com/api/webhooks/1/tok")
-    toml = (f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
-            'rate_limit=1\nrate_window=600\n')
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    toml = ('[[channels]]\nname="ops"\ntype="webhook"\n'
+            'url="https://hooks.example.test/alert"\nrate_limit=1\nrate_window=600\n')
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml))
     conn = dbmod.get_conn()
     _found(conn, severity="high", target="192.168.1.20")
@@ -493,20 +558,20 @@ def test_digest_counts_high_and_medium(admin_client, monkeypatch, tmp_path, allo
     alerts.deliver_pending(conn, _admin_id(conn), client_factory=_Client)
     assert len(_Client.calls) == 1
     body = json.loads(_Client.calls[0][2]["content"])
-    assert body["content"] == "2 more alerts: 1 high, 1 medium; open the console"
+    assert body["text"] == "2 more alerts: 1 high, 1 medium; open the console"
 
 
 # --- admin page, CLI ---------------------------------------------------------
 
 def test_admin_page_lists_channels_masked_and_send_test_needs_csrf(
         admin_client, monkeypatch, tmp_path, allow):
-    secret = _secret(tmp_path, "d6.url", f"https://discord.com/api/webhooks/1/{TOKEN}")
-    toml = (f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
+    secret = _secret(tmp_path, "d6.url", f"https://hooks.example.test/alert/{TOKEN}")
+    toml = (f'[[channels]]\nname="ops"\ntype="webhook"\nurl_file="{secret}"\n'
             'min_severity="high"\n')
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml))
     page = admin_client.get("/alerts").text
-    assert "ops" in page and "https://discord.com/..." in page
+    assert "ops" in page and "https://hooks.example.test/..." in page
     assert TOKEN not in page and secret not in page
     assert "Send test" in page
 
@@ -522,13 +587,13 @@ def test_admin_page_lists_channels_masked_and_send_test_needs_csrf(
 
 
 def test_channel_status_masks_and_shows_last(admin_client, monkeypatch, tmp_path, allow):
-    secret = _secret(tmp_path, "d7.url", f"https://discord.com/api/webhooks/1/{TOKEN}")
-    toml = f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    secret = _secret(tmp_path, "d7.url", f"https://hooks.example.test/alert/{TOKEN}")
+    toml = f'[[channels]]\nname="ops"\ntype="webhook"\nurl_file="{secret}"\n'
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     monkeypatch.setattr(config, "ALERT_CHANNELS", _config(tmp_path, toml))
     conn = dbmod.get_conn()
     status = alerts.channel_status(conn)
-    assert status["errors"] == [] and status["channels"][0]["target"] == "https://discord.com/..."
+    assert status["errors"] == [] and status["channels"][0]["target"] == "https://hooks.example.test/..."
     result = alerts.send_test(conn, _admin_id(conn), "ops", client_factory=_Client)
     assert result["ok"] is True
     status = alerts.channel_status(conn)
@@ -536,9 +601,9 @@ def test_channel_status_masks_and_shows_last(admin_client, monkeypatch, tmp_path
 
 
 def test_cli_list_masks_secrets_and_test_sends(admin_client, monkeypatch, tmp_path, allow, capsys):
-    secret = _secret(tmp_path, "d8.url", f"https://discord.com/api/webhooks/1/{TOKEN}")
-    toml = f'[[channels]]\nname="ops"\ntype="discord"\nurl_file="{secret}"\n'
-    config.EGRESS_ALLOWLIST["discord.com"] = "test"
+    secret = _secret(tmp_path, "d8.url", f"https://hooks.example.test/alert/{TOKEN}")
+    toml = f'[[channels]]\nname="ops"\ntype="webhook"\nurl_file="{secret}"\n'
+    config.EGRESS_ALLOWLIST["hooks.example.test"] = "test"
     path = _config(tmp_path, toml)
     monkeypatch.setattr(config, "ALERT_CHANNELS", path)
 
@@ -548,7 +613,7 @@ def test_cli_list_masks_secrets_and_test_sends(admin_client, monkeypatch, tmp_pa
 
     assert mod.main(["--list"]) == 0
     out = capsys.readouterr().out
-    assert "ops" in out and "https://discord.com/..." in out
+    assert "ops" in out and "https://hooks.example.test/..." in out
     assert TOKEN not in out
 
     monkeypatch.setattr(alert_channels, "send_channel", lambda *a, **k: (True, "http 204"))
@@ -558,9 +623,9 @@ def test_cli_list_masks_secrets_and_test_sends(admin_client, monkeypatch, tmp_pa
 
 
 def test_load_all_channels_skips_only_the_bad_entry(allow, tmp_path):
-    url = _secret(tmp_path, "good.url", "https://discord.com/api/webhooks/123/abc")
+    url = _secret(tmp_path, "good.url", "https://hooks.example.test/alert")
     toml = (
-        f'[[channels]]\nname="good"\ntype="discord"\nurl_file="{url}"\n'
+        f'[[channels]]\nname="good"\ntype="webhook"\nurl_file="{url}"\n'
         '[[channels]]\nname="bad"\ntype="ntfy"\nserver="http://ntfy.example.com"\ntopic="ops"\n'
     )
     channels, errors = alert_channels.load_all_channels(_config(tmp_path, toml))

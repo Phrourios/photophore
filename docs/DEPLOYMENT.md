@@ -187,9 +187,11 @@ PHOTOPHORE_ALERT_WEBHOOK=https://ntfy.sh/your-private-topic
   is added to the egress allow list, and every send writes a ledger row. The
   webhook path, which usually holds the token, is kept out of the ledger. An
   invalid value is disabled, not queued.
-- Discord webhooks get `{"content": ...}`. An `ntfy` host gets plain text
-  with a title. Any other host gets a JSON body with `text`, `severity`,
-  `title` and `target`.
+- An `ntfy` host gets plain text with a title. Any other host gets a
+  generic JSON body with `text`, `severity`, `title` and `target`. For
+  generic webhooks with text bodies, templates, optional HMAC signatures
+  and extra channels, use `PHOTOPHORE_ALERT_CHANNELS` as described in
+  [Alert channels](ALERTS.md).
 - The appliance installer enables `photophore-alerts.timer`, which drains
   queued copies every two minutes. With Docker, run the same drain from a
   host timer: `docker compose run --rm hub python scripts/run_alerts.py`.
