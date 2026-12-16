@@ -41,17 +41,17 @@
 <div class="tablewrap mobile-list">
 <table class="findings-table mobile-table">
   <colgroup>
-    <col style="width:74px"><col style="width:174px"><col style="width:180px">
-    <col><col style="width:210px"><col style="width:96px"><col style="width:140px">
+    <col style="width:74px"><col style="width:154px"><col style="width:140px">
+    <col><col style="width:108px"><col style="width:78px"><col style="width:168px">
   </colgroup>
   <thead><tr><th>Severity</th><th>Last seen</th><th>Target</th><th>Finding</th><th>Fix</th><th>Evidence</th><th></th></tr></thead>
   <tbody>
   {% for f in items %}
-    <tr>
+    <tr data-triage-row tabindex="-1">
       <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
-      <td class="mono nowrap">{{ f.last_seen }}<br><span class="muted">{{ f.last_seen | age }}</span></td>
-      <td class="mono">{{ f.target }}</td>
-      <td><span class="cell-title">{{ f.title }}</span><br><span class="cell-note mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}</td>
+      <td class="mono nowrap"><time datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC" data-copy="{{ f.last_seen }}" class="copyable">{{ f.last_seen | age_compact }}</time><br><span class="muted" data-copy="{{ f.last_seen }}">{{ f.last_seen | utc_stamp }}</span></td>
+      <td class="mono"><span title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span>{% if f.target_code %}<br><span class="muted">{{ f.target_code }}</span>{% endif %}</td>
+      <td><span class="cell-title">{{ f.title | strip_target(f.target) }}</span><br><span class="tag-chip mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}</td>
       <td class="muted">{{ f.fix }}</td>
       <td class="nowrap"><a href="/events?target={{ f.target | urlencode }}">{{ f.evidence | length }} event{{ '' if f.evidence | length == 1 else 's' }}</a></td>
       <td>

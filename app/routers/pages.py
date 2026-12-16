@@ -7,6 +7,7 @@ from .. import audit as audit_mod
 from .. import mfa
 from .. import platform_store as store
 from .. import findings as findings_mod
+from .. import ui as ui_mod
 from ..auth import (Auth, authenticate, change_password, check_csrf, clear_login_failures,
                     clear_session_cookie, clear_setup_token, client_ip, create_session,
                     create_user, csrf_ok, delete_session, locked_usernames, login_locked,
@@ -258,6 +259,7 @@ def dashboard(request: Request):
             (findings_mod.STATE_OPEN,),
         ):
             finding_sev[row["severity"]] = row["n"]
+        ui_mod.finding_targets(conn, findings)
         truths = _truths(conn)
     return TEMPLATES.TemplateResponse(
         request,
@@ -269,6 +271,7 @@ def dashboard(request: Request):
             "counts": counts,
             "overview": overview,
             "findings": findings,
+            "finding_total": sum(finding_sev.values()),
             "finding_sev": finding_sev,
             "truths": truths,
             "egress_hosts": config.EGRESS_ALLOWLIST,

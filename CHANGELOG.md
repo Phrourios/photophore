@@ -64,6 +64,17 @@ follow [Semantic Versioning](https://semver.org/).
   `app/cases.py` and answers 404 for an unknown case, 400 for bad input and
   403 without the scope.
 
+### Changed
+
+- The console got a quieter, denser pass. The wordmark is uppercase, cyan is
+  reserved for one focal element per view, the Learning and sensor pulse rows
+  collapse into one telemetry bar with a heartbeat drawer, the sidebar is
+  grouped into Triage, Topology, Evidence graph, Privacy suite and System, and
+  Overview accounts for every open finding by severity. Alerts can group
+  same-second bursts, filter by severity, delivery and text, copy paths and
+  ISO timestamps on click, and move with the keyboard (`j`, `k`, `e`, `c`, `/`,
+  `?`).
+
 ## [0.4.0rc1] - 2026-12-15
 
 Release candidate. It starts the 7-day soak; public release and site claims follow only if the soak passes.

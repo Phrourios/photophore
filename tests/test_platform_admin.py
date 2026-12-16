@@ -63,7 +63,7 @@ def test_overview_pillars(admin_client):
     assert "3 hosts up in the latest discovery" in page
     assert "1 scan changes in 24 h" in page
     assert "AI services" in page
-    assert "1 answer without auth" in page
+    assert "1 unauthenticated" in page
     # a compact no-auth finding without an auth key still counts as exposed
     add(conn, scanner, "ai.exposure", "high", "192.168.1.5:9090", "llama-swap answers without authentication",
         {"service": "llama-swap", "finding": "no-auth"})
