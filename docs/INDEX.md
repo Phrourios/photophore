@@ -35,6 +35,7 @@ and PLATFORM before you change code.
 | [ONION.md](ONION.md) | Optional Tor onion service, an operator decision. |
 | [FEED-SAFETY.md](FEED-SAFETY.md) | What the opt-in vulnerability feed fetches, checks and rolls back. |
 | [design/ai-integrity.md](design/ai-integrity.md) | Phase 1 and Phase 2 design: event kinds, model metadata, ML-BOM, approval. |
+| [design/local-ai-activity.md](design/local-ai-activity.md) | Local model API call, load and swap origin design: event kinds, confidence, scale and privacy. |
 | [design/endpoint-ai-activity.md](design/endpoint-ai-activity.md) | Endpoint and browser AI usage add-on design and compliance constraints. |
 | [design/addon-catalog.md](design/addon-catalog.md) | Add-on catalog, manifest trust and distribution. |
 | [design/vuln-feeds.md](design/vuln-feeds.md) | Vulnerability feed sources, schedule, cache and safety. |

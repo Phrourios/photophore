@@ -49,6 +49,10 @@ remote fonts, no hosted control plane.
 - **Code-signing:** Microsoft is validating our organization identity for
   Azure Artifact Signing (2026-12-16). Apple Developer Program enrolment is
   next. Windows and macOS agents will ship signed only.
+- **Local AI origin (design, 2026-12-16):** a design note for tracking the
+  source of local model API calls, model loads and model swaps, with scale,
+  privacy and confidence rules. Design only until the gates close. See
+  [Local AI activity origin](design/local-ai-activity.md).
 - **Planned after the gates:** optional local encryption (design note
   `research/2026-12-15-local-encryption.md` in the repository), passkeys,
   and later-phase roadmap work.

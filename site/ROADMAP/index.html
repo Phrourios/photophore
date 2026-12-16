@@ -527,6 +527,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-ai-activity-origin-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local AI activity origin, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#product-direction-and-phase-order-2026-12-15" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1958,6 +1969,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../design/local-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local AI activity origin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../design/endpoint-ai-activity/" class="md-nav__link">
         
   
@@ -2281,6 +2320,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-ai-activity-origin-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local AI activity origin, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#product-direction-and-phase-order-2026-12-15" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2524,6 +2574,30 @@ ledger and metadata-only evidence, deterministic-first verdicts, and the
 not enter this stage.</p>
 <p><strong>Session today.</strong> The plan and verified data for 2026-12-16 are in
 <a href="https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md">research/2026-12-16-maturity-session.md</a>.</p>
+<h2 id="local-ai-activity-origin-2026-12-16">Local AI activity origin, 2026-12-16<a class="headerlink" href="#local-ai-activity-origin-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>Dated design note. The operator requested on 2026-12-16 that Photophore
+track the origin of local model API calls, model loads and model swaps on
+model hosts, including autonomous and scheduled agents and large fleets.</p>
+<p>The design is <a href="../design/local-ai-activity/">Local AI activity origin</a>. It is
+design only. The Phase 0 scope guard keeps the sensor and event kinds
+frozen until the gates close; schema drafts and seeded fixtures can start
+now.</p>
+<p>The proposed shape:</p>
+<ul>
+<li>an optional first-class sensor <code>ai-activity</code> on model hosts, separate from
+  the host sensor;</li>
+<li>new first-party kinds <code>ai.request</code>, <code>ai.model_event</code> and <code>ai.request.rollup</code>;</li>
+<li>joins runtime lifecycle events, API request metadata and live kernel
+  process and socket evidence with explicit confidence and <code>not_checked</code>;</li>
+<li>local hop chains through gateways and consoles, with header claims marked
+  self-reported;</li>
+<li>hourly top-N rollups for routine calls and raw events for lifecycle,
+  control and exception events;</li>
+<li>findings <code>swap-during-active</code>, <code>unattributed-load</code>, <code>origin-new</code>,
+  <code>schedule-drift</code> and <code>origin-conflict</code>, subject to learning mode.</li>
+</ul>
+<p>Phase 1 preparation item 3 (model selection) includes this stream. See
+<a href="https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md">research/2026-12-16-phase1-prep.md</a>.</p>
 <h2 id="product-direction-and-phase-order-2026-12-15">Product direction and phase order, 2026-12-15<a class="headerlink" href="#product-direction-and-phase-order-2026-12-15" title="Permanent link">&para;</a></h2>
 <p>The operator answered ten direction questions and added three rules on
 2026-12-15. Each line below is a decision dated 2026-12-15. The review

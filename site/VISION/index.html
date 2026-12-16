@@ -1930,6 +1930,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../design/local-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local AI activity origin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../design/endpoint-ai-activity/" class="md-nav__link">
         
   
@@ -2459,6 +2487,13 @@ protection impact assessment can be written without the add-on.</p>
 follow from compliance: metadata only, visible notice on the endpoint,
 per-policy content capture with audit and retention limits, data on the
 organization's own hub, and export and delete per user.</p>
+<p>Dated note, 2026-12-16: local model service activity on a model host is
+separate from endpoint and browser usage monitoring. The design in
+<code>docs/design/local-ai-activity.md</code> covers an optional first-class sensor
+that records metadata for local model API calls, loads and swaps. It stays
+outside the hub install until the Phase 0 gates close. If an organization
+treats local client process metadata as endpoint monitoring, the note puts
+those kinds behind add-on enrolment.</p>
 <h2 id="add-ons">Add-ons<a class="headerlink" href="#add-ons" title="Permanent link">&para;</a></h2>
 <p>The product has two layers: the main stack (Photophore, PhrourRepograph,
 ExploitGraph), shown first on the site, then add-ons. The first catalog

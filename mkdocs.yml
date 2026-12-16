@@ -116,6 +116,7 @@ nav:
       - Release checklist: RELEASE.md
   - Design notes:
       - AI integrity: design/ai-integrity.md
+      - Local AI activity origin: design/local-ai-activity.md
       - Endpoint AI activity: design/endpoint-ai-activity.md
       - Add-on catalog: design/addon-catalog.md
       - Vulnerability feeds: design/vuln-feeds.md

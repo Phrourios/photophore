@@ -91,6 +91,14 @@ follow from compliance: metadata only, visible notice on the endpoint,
 per-policy content capture with audit and retention limits, data on the
 organization's own hub, and export and delete per user.
 
+Dated note, 2026-12-16: local model service activity on a model host is
+separate from endpoint and browser usage monitoring. The design in
+`docs/design/local-ai-activity.md` covers an optional first-class sensor
+that records metadata for local model API calls, loads and swaps. It stays
+outside the hub install until the Phase 0 gates close. If an organization
+treats local client process metadata as endpoint monitoring, the note puts
+those kinds behind add-on enrolment.
+
 ## Add-ons
 
 The product has two layers: the main stack (Photophore, PhrourRepograph,
