@@ -33,15 +33,20 @@ remote fonts, no hosted control plane.
 
 - **Released:** v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
   `scripts/migrate.py` and ExploitGraph 0.3.0 in the image.
-- **Running:** a 7-day soak test that started 2026-12-15.
-- **In review:** Phase A (live feed, cases, MCP profiles, 11 alert
-  channels), web exposure checks, local Strix import, fleet code nodes.
-  These are on the review branch and are not released.
-- **In progress:** learning mode, a 14-day learning period before
-  production alerts.
-- **Planned:** optional local encryption (design note
-  `research/2026-12-15-local-encryption.md` in the repository), passkeys
-  and scoped API tokens.
+- **Release candidate:** v0.4.0rc1 (2026-12-15) is tagged and on the
+  7-day soak. It includes the Phase A features (live feed, cases, MCP
+  profiles, alert channels, web exposure checks, Strix import, fleet code
+  nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API
+  tokens. The public release remains v0.3.0.
+- **Running:** a 7-day soak test of v0.4.0rc1 that started 2026-12-15.
+- **Maturity stage (2026-12-16):** feature freeze until the Phase 0 gates
+  close. Open gates: TLS default for remote ingest, signed releases, 0.2.x
+  upgrade and restore evidence, hermetic CI, the soak and the external
+  review. The order and scope guard are in
+  [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16).
+- **Planned after the gates:** optional local encryption (design note
+  `research/2026-12-15-local-encryption.md` in the repository), passkeys,
+  and later-phase roadmap work.
 
 Nothing is called production yet. See [Roadmap](ROADMAP.md) for phases,
 targets and the exit criteria, and

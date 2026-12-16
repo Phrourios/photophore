@@ -8,6 +8,57 @@ and unreleased; steps 3 to 6 of the fleet plan are not built. Dates are
 targets for a small team, not promises. The detailed phase plan and exit criteria are in
 [BLUEPRINT.md](BLUEPRINT.md).
 
+## Maturity stage, 2026-12-16
+
+Dated note. The operator set this stage on 2026-12-16: Photophore moves
+from adding surfaces to maturing the product, closing the Phase 0 gates
+and making the status pages match the code. This adds to the plan and
+does not rewrite past dates.
+
+**State on 2026-12-16.** Release candidate `v0.4.0rc1` is tagged
+(2026-12-15) for the 7-day soak, and `master` is 29 commits ahead. The
+public release remains `v0.3.0`. TOTP, recovery codes and scoped API
+tokens are merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`,
+`tests/test_admin_auth.py`). The suite collects 1,492 tests. Phase 0 gates
+still open: TLS default for remote sensors, signed releases, upgrade and
+restore evidence from 0.2.x, hermetic CI, the 7-day soak, and the external
+review.
+
+**Order of work for this stage.**
+
+1. Gate board truth and docs honesty: record merged work, remove stale
+   status, and tie every count to a dated command. Done for 2026-12-16 in
+   `docs/PRODUCTION-READINESS.md`, `docs/index.md` and this roadmap.
+2. TLS default for remote ingest. Installers generate and enable the local
+   CA and certificate with `scripts/photophore_ca.py`, sensors use
+   `https://` with `ca_file`, and a test checks that plain HTTP to a
+   non-loopback hub is refused.
+3. Upgrade and restore evidence from 0.2.x, 0.3.0 and rc1, plus a recorded
+   appliance restore drill.
+4. Signed releases: sign the image digest with cosign, sign the tag and
+   checksums, then verify the downloaded artifacts.
+5. Hermetic CI: the suite passes with no network beyond loopback and no
+   writable home directory.
+6. The 7-day soak of rc1 finishes and publishes measured RAM, disk, alert
+   rate and false-positive numbers.
+7. An independent external security review is booked after a clean soak.
+
+**Scope guard.** No new product surface lands before the gates close. The
+endpoint agent, the browser extension, passkeys and OIDC, the add-on
+catalog and third-party publishing, new sensors or connectors, and broad
+SOC breadth (connector packs, LLM triage copilots, large detector
+libraries) wait until after Phase 0. Items already placed in later phases
+stay in the roadmap; they are frozen now.
+
+**Wedge kept.** The research-backed separation stays local AI and MCP
+exposure truth, decoys and canaries, signed one-way sensors, the egress
+ledger and metadata-only evidence, deterministic-first verdicts, and the
+41 MB hub. Work that chases a broad AI SOC without adding that layer does
+not enter this stage.
+
+**Session today.** The plan and verified data for 2026-12-16 are in
+[research/2026-12-16-maturity-session.md](../research/2026-12-16-maturity-session.md).
+
 ## Product direction and phase order, 2026-12-15
 
 The operator answered ten direction questions and added three rules on

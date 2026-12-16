@@ -35,12 +35,15 @@ for production; the Phase 0 gates are listed in
 |---|---|---|
 | Full packet capture | Yes, with Stenographer replaced by Suricata PCAP in 3.0 | No. Packets are an optional Suricata pack, planned |
 | Signature detection | Suricata with mature rule feeds and a rule manager | Not a signature engine. Exposure checks and later Sigma rules |
-| Analyst workflow | Alerts, Hunt, Cases, PCAP pivot, CyberChef, ATT&CK | Findings with evidence links; a case workflow is planned |
+| Analyst workflow | Alerts, Hunt, Cases, PCAP pivot, CyberChef, ATT&CK | Findings with evidence links; cases and timeline |
 | Protocol metadata | Zeek, with file extraction and Strelka analysis | Flow and DNS metadata planned; no file extraction |
 | Scale | Small enterprise, sensors and a manager | Home and small team |
 | Support | Vendor behind the product | Community, Apache-2.0 |
 
 If those first four rows carry your work, Security Onion is the right answer.
+
+Dated note 2026-12-16: the case workflow and timeline landed in
+v0.4.0rc1. The Pi 5 measurement is still to be run.
 
 ## Where Security Onion does not fit
 
