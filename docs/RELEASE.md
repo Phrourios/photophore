@@ -87,34 +87,48 @@ not in a lab working tree. Do not push until every step passes.
 
 ## 6. Signed release
 
-- Create a signed annotated tag with a maintainer key:
+- Build and push the image with SBOM and provenance. `publish-image.sh`
+  signs the pushed digest with cosign by default; set `PHOTOPHORE_COSIGN_KEY`
+  to a cosign private key for key-based signing, or leave it unset for
+  keyless signing:
 
   ```sh
-  git tag -s -a vX.Y.Z -m "Photophore X.Y.Z"
-  git tag -v vX.Y.Z
+  DOCKER="sudo -n docker" scripts/publish-image.sh --sbom --provenance
   ```
 
-- Build the image for the release and sign its digest with cosign:
+- Create the source archive and put it in the release directory with any
+  attached files. Sign the image digest, the checksums and the annotated git
+  tag in one step:
 
   ```sh
-  cosign sign <registry>/photophore@sha256:<digest>
-  cosign verify <registry>/photophore@sha256:<digest>
+  mkdir -p dist
+  git archive --format=tar.gz --prefix=photophore-X.Y.Z/ \
+    -o dist/photophore-X.Y.Z.tar.gz HEAD
+  scripts/release-sign.sh --version X.Y.Z \
+    --digest sha256:<64hex> --dir dist --artifact dist/photophore-X.Y.Z.tar.gz \
+    --tag --gpg-key <KEYID> \
+    --cosign-key cosign.key --cosign-pub cosign.pub
   ```
 
-- Write `SHA256SUMS` for the source archive, the image digest and any
-  attached files. Sign the checksum file:
-
-  ```sh
-  gpg --armor --detach-sign SHA256SUMS
-  gpg --verify SHA256SUMS.asc SHA256SUMS
-  ```
+  The script writes `image-digest.txt`, `SHA256SUMS` and
+  `SHA256SUMS.asc`, signs the image digest with cosign, creates `vX.Y.Z`
+  with `git tag -s`, and verifies each result. For keyless signing add
+  `--keyless --certificate-identity <identity> --certificate-oidc-issuer
+  <issuer>` in place of the key arguments. It never prints key values.
 
 ## 7. Publish and verify
 
 - Push the release commit and the signed tag.
 - Create the release page with the changelog entry, the checksums and the
   signature. State the supported Python versions and the container digest.
-- Download the published files again and check the signatures and checksums.
+- Download the published files again and verify them:
+
+  ```sh
+  scripts/release-sign.sh --verify-only --version X.Y.Z \
+    --digest sha256:<64hex> --dir dist --tag \
+    --cosign-key cosign.key --cosign-pub cosign.pub
+  ```
+
 - Pull the public image and start it once. If a step fails, mark the release
   as a draft and fix it before you announce.
 

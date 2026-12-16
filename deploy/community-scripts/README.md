@@ -21,9 +21,9 @@ a real LXC on 2026-12-12.
 The scanner install copies the package and the systemd units, writes a
 commented `/etc/photophore-scanner/scanner.toml` with scope `192.168.1.0/24`
 and deny `192.168.1.184`, and stops. It never writes a key and never starts
-the timer. The installer prints the four next steps: register the scanner on
-the hub, paste the key, set `hub_url` and the scope, then
-`systemctl enable --now photophore-scanner.timer`.
+the timer. The installer prints the five next steps: register the scanner on
+the hub, copy the hub CA file, paste the key, set `hub_url` and the scope,
+then `systemctl enable --now photophore-scanner.timer`.
 
 ## Test from a branch
 
@@ -62,7 +62,7 @@ pct exec <ctid> -- bash -c 'PHOTOPHORE_RELEASE_URL=http://192.168.1.10:8000/v0.1
 
 What to check after a run:
 
-- the hub answers on `http://127.0.0.1:8420/setup` from inside the container;
+- the hub answers on `https://127.0.0.1:8420/setup` from inside the container with its CA file trusted;
 - `photophore.service` and `photophore-ingest.service` are active;
 - `/etc/photophore/photophore.env` holds the container address as
   `PHOTOPHORE_INGEST_BIND`;

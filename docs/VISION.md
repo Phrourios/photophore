@@ -150,3 +150,10 @@ averages 1 or fewer alerts per day that are not never-normal, over the soak.
 1.0 waits for an independent external security review, booked after v0.4
 soaks clean. Gates and proof are in
 [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+
+Dated note 2026-12-16: the Phase 0 engineering gates are closed: TOTP, TLS
+default for installers and remote ingest, 0.2.x and 0.3.0 upgrade and
+restore tests, hermetic CI and signed-release tooling. Remaining are the
+7-day soak, the external review, release-time signing and an LXC restore
+drill. Phase 1 preparation is in
+[research/2026-12-16-phase1-prep.md](../research/2026-12-16-phase1-prep.md).

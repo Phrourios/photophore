@@ -117,6 +117,14 @@ def test_ci_runs_pytest_on_both_pythons_with_node():
     assert "permissions:\n  contents: read" in text
 
 
+def test_ci_runs_tests_hermetically_with_read_only_home():
+    text = read(".github/workflows/ci.yml")
+    assert "unshare --map-root-user --mount --net" in text
+    assert "mount -o remount,ro,bind" in text
+    assert "ip link set lo up" in text
+    assert "-p no:cacheprovider" in text
+
+
 # --- Container files ------------------------------------------------------
 
 def test_containerfile_base_pinned_and_non_root():
@@ -159,6 +167,16 @@ def test_compose_ingest_default_passes_the_bind_check():
     assert mod.check_bind("192.168.1.10") == "192.168.1.10"
     with pytest.raises(ValueError):
         mod.check_bind("0.0.0.0")
+
+
+def test_user_installer_generates_tls_and_uses_run_hub():
+    script = read("scripts/install.sh")
+    assert "scripts/photophore_ca.py" in script
+    assert "write_launcher photophore scripts/run_hub.py" in script
+    assert "PHOTOPHORE_TLS_CERT=$TLS_DIR/hub.crt.pem" in script
+    assert "PHOTOPHORE_TLS_KEY=$TLS_DIR/hub.key.pem" in script
+    assert "PHOTOPHORE_HTTPS=1" in script
+    assert "https://127.0.0.1:$PORT/setup" in script
 
 
 def test_compose_uses_named_volume_and_non_root_user():

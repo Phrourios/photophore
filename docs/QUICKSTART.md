@@ -87,11 +87,16 @@ Start the hub with the launcher the installer printed:
 ```
 
 `--port` and the default data directory are recorded in
-`~/.config/photophore/env`; the launchers read that file.
+`~/.config/photophore/env`; the launchers read that file. The installer
+generates a local CA and hub certificate under `<data dir>/tls` and starts
+the hub with TLS 1.3. Trust `ca.crt.pem` on the client before you open the
+hub.
 
-Both options bind the hub to `127.0.0.1:8420`. Open
-`http://127.0.0.1:8420/setup` and create the admin account. New passwords
-need at least 15 characters.
+Both options bind the hub to `127.0.0.1:8420`. With Option A (Docker
+Compose), open `http://127.0.0.1:8420/setup`. With Option B (installer),
+trust `~/.local/share/photophore/data/tls/ca.crt.pem` and open
+`https://127.0.0.1:8420/setup`. Create the admin account there. New
+passwords need at least 15 characters.
 
 The hub prints a one-time setup token in its log each time it starts while
 no admin exists. Paste it into the setup page. With the installer, the token
@@ -104,7 +109,10 @@ token.
 ## 2. Ingest app (1 minute)
 
 The ingest app listens on `127.0.0.1:8421`. That is enough for sensors on
-this box.
+this box. With the installer, it serves TLS 1.3 using the same local
+certificate; use `https://127.0.0.1:8421` and give each sensor the CA file
+as `sensor.ca_file`. With Docker Compose it serves plain HTTP on loopback,
+so use `http://127.0.0.1:8421` there.
 
 ```sh
 podman compose up -d ingest                 # Compose
@@ -132,7 +140,9 @@ sudo install -m 600 -o root -g root /path/to/key /etc/photophore-scanner/key
 
 Edit the file:
 
-- `hub_url = "http://127.0.0.1:8421"`.
+- `hub_url = "http://127.0.0.1:8421"` for Docker Compose. For the installer,
+  use `https://127.0.0.1:8421` and set `ca_file` to the absolute path of
+  `tls/ca.crt.pem` in the installer data directory.
 - `include = ["192.168.1.0/24"]` with your own range.
 - `deny` wins over `include`. Add any device you must not touch.
 - Start with `top_ports = 100` and `timing = 3`.

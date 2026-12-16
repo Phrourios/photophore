@@ -108,6 +108,45 @@ else
   /opt/photophore/.venv/bin/pip install --disable-pip-version-check -q -r /opt/photophore/requirements.txt
 fi
 
+say "tls"
+TLS_DIR="$DATA_DIR/tls"
+if [ -n "${PHOTOPHORE_TLS_CERT:-}" ] || [ -n "${PHOTOPHORE_TLS_KEY:-}" ]; then
+  [ -n "${PHOTOPHORE_TLS_CERT:-}" ] && [ -n "${PHOTOPHORE_TLS_KEY:-}" ] || \
+    die "/etc/photophore/photophore.env sets only one of PHOTOPHORE_TLS_CERT and PHOTOPHORE_TLS_KEY; set both or neither"
+  TLS_CERT_FILE=$PHOTOPHORE_TLS_CERT
+  TLS_KEY_FILE=$PHOTOPHORE_TLS_KEY
+  say "keeping configured TLS certificate paths"
+else
+  TLS_CERT_FILE="$TLS_DIR/hub.crt.pem"
+  TLS_KEY_FILE="$TLS_DIR/hub.key.pem"
+  install -d -m 0750 -o photophore -g photophore "$TLS_DIR"
+  run_ca() {
+    if command -v runuser >/dev/null 2>&1; then
+      runuser -u photophore -- env PYTHONDONTWRITEBYTECODE=1 PHOTOPHORE_DATA="$DATA_DIR" \
+        /opt/photophore/.venv/bin/python /opt/photophore/scripts/photophore_ca.py --dir "$TLS_DIR" "$@"
+    else
+      env PYTHONDONTWRITEBYTECODE=1 PHOTOPHORE_DATA="$DATA_DIR" \
+        /opt/photophore/.venv/bin/python /opt/photophore/scripts/photophore_ca.py --dir "$TLS_DIR" "$@"
+    fi
+  }
+  if [ ! -f "$TLS_DIR/ca.key.pem" ] || [ ! -f "$TLS_DIR/ca.crt.pem" ]; then
+    run_ca init >/dev/null
+  fi
+  if [ ! -f "$TLS_DIR/hub.key.pem" ] || [ ! -f "$TLS_DIR/hub.crt.pem" ]; then
+    issue_args=(--name hub --ip "$INGEST_BIND" --ip 127.0.0.1 --dns localhost)
+    host_name="$(hostname 2>/dev/null || true)"
+    case "$host_name" in
+      ''|*[!A-Za-z0-9.-]*) ;;
+      *) issue_args+=(--dns "$host_name") ;;
+    esac
+    run_ca issue "${issue_args[@]}" >/dev/null
+  fi
+  chown -R photophore:photophore "$TLS_DIR"
+  chmod 0750 "$TLS_DIR"
+  say "local CA and hub certificate ready in $TLS_DIR"
+fi
+CA_FILE="$(dirname "$TLS_CERT_FILE")/ca.crt.pem"
+
 say "configuration"
 umask 027
 ENV_FILE=/etc/photophore/photophore.env
@@ -118,10 +157,13 @@ PHOTOPHORE_DATA=$DATA_DIR
 PHOTOPHORE_PORT=$PORT
 PHOTOPHORE_INGEST_BIND=$INGEST_BIND
 PHOTOPHORE_INGEST_PORT=$INGEST_PORT
+PHOTOPHORE_TLS_CERT=$TLS_CERT_FILE
+PHOTOPHORE_TLS_KEY=$TLS_KEY_FILE
+PHOTOPHORE_HTTPS=1
 EOF
 else
-  # An upgrade keeps the file: TLS, webhook and other lines stay. Only a key
-  # given as a flag on this run changes.
+  # An upgrade keeps the file: webhook and other lines stay. Only keys given
+  # as flags or missing TLS lines are added.
   set_env_key() {
     local key=$1 value=$2 tmp
     tmp=$(mktemp /etc/photophore/.env.XXXXXX)
@@ -136,6 +178,9 @@ else
       PHOTOPHORE_INGEST_PORT) set_env_key "$key" "$INGEST_PORT" ;;
     esac
   done
+  [ -n "${PHOTOPHORE_TLS_CERT:-}" ] || set_env_key PHOTOPHORE_TLS_CERT "$TLS_CERT_FILE"
+  [ -n "${PHOTOPHORE_TLS_KEY:-}" ] || set_env_key PHOTOPHORE_TLS_KEY "$TLS_KEY_FILE"
+  [ -n "${PHOTOPHORE_HTTPS:-}" ] || set_env_key PHOTOPHORE_HTTPS 1
   say "kept $ENV_FILE${SET_KEYS:+ (updated:$SET_KEYS)}"
 fi
 chown root:photophore /etc/photophore/photophore.env
@@ -175,19 +220,23 @@ fi
 cat <<EOF
 
 Photophore is running.
-  setup:   http://127.0.0.1:$PORT/setup
-  ingest:  http://$INGEST_BIND:$INGEST_PORT  (sensors only)
+  setup:   https://127.0.0.1:$PORT/setup
+  ingest:  https://$INGEST_BIND:$INGEST_PORT  (sensors only)
+  CA:      $CA_FILE  (copy to each sensor as sensor.ca_file)
   data:    $DATA_DIR
   config:  /etc/photophore/photophore.env
 
-Plain HTTP on the ingest port is for sensors on this same host only.
-For sensors on other hosts, set PHOTOPHORE_TLS_CERT and
-PHOTOPHORE_TLS_KEY in the config (docs/DEPLOY.md) and point sensors at
-https:// with the CA file.
+Both listeners use TLS 1.3. Trust the local CA on any client that opens the
+hub, and give the CA file to every sensor. A sensor on another host uses
+https:// with sensor.ca_file.
 
 Open the setup page through one of these, never a public bind:
   ssh -N -L $PORT:127.0.0.1:$PORT <user>@<this-box>
-  tailscale serve --bg http://127.0.0.1:$PORT
+  tailscale serve --bg --https=$PORT tcp://127.0.0.1:$PORT
+
+For a tailnet name, reissue the hub certificate with that DNS name:
+  /opt/photophore/.venv/bin/python /opt/photophore/scripts/photophore_ca.py \\
+    --dir $TLS_DIR issue --name hub --dns <name> --ip $INGEST_BIND --ip 127.0.0.1 --force
 
 Next: register a sensor on the Sensors page, then install it on its own host.
 EOF

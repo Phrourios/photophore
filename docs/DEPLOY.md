@@ -97,13 +97,15 @@ passwords need at least 15 characters.
 Plain HTTP is for the same host only (a sensor on the hub box talking to
 loopback). Any sensor on another host must use TLS: a sensor refuses
 `http://` to a non-loopback hub unless the config also sets
-`sensor.allow_plaintext = true`, and logs a warning when it does. The
-decision on 2026-12-15 makes TLS the default for remote ingest; that
-default is a Phase 0 gate and the installers do not set it yet (see
-[PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)). Set TLS by hand now.
+`sensor.allow_plaintext = true`, and logs a warning when it does. Both
+`scripts/install.sh` and `scripts/install-appliance.sh` run
+`scripts/photophore_ca.py` on the first install, issue a local certificate
+and write `PHOTOPHORE_TLS_CERT`, `PHOTOPHORE_TLS_KEY` and
+`PHOTOPHORE_HTTPS=1` into the env file. Both listeners then serve TLS 1.3
+only. The ingest app also refuses a non-loopback bind without TLS unless
+`PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set as an explicit opt-out.
 
-To stop sensor batches crossing the LAN in cleartext, give both server
-processes a certificate from a local CA:
+Manual installations, or a certificate for a new name, use the local CA:
 
 ```sh
 .venv/bin/python scripts/photophore_ca.py init
@@ -112,8 +114,11 @@ processes a certificate from a local CA:
 ```
 
 The second command prints the four file paths. Add the `--dns` and `--ip`
-values that sensors use to reach the box. Certificates last 397 days at most;
-reissue before then with `issue --name hub ... --force`.
+values that sensors and clients use to reach the box. The appliance
+installer issues `--ip <ingest-bind> --ip 127.0.0.1 --dns localhost` plus
+the host name. Certificates last 397 days at most; reissue before then
+with `issue --name hub ... --force`. The CA file is `ca.crt.pem` beside
+the certificate; give that file to every sensor as `sensor.ca_file`.
 
 Start both processes with the certificate and key. Both variables must be
 set together, or the process refuses to start:
@@ -168,14 +173,16 @@ cd ~/projects/photophore && .venv/bin/python scripts/run_ingest.py
   box, or one private LAN address for sensors on other hosts. `0.0.0.0`,
   `::` and public addresses are refused at start.
 - `PHOTOPHORE_INGEST_PORT`: default `8421`.
-- `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`: TLS 1.3 for remote
-  sensors, see the section above. Without them the ingest port serves plain
-  HTTP, which is for sensors on the same host only.
+- `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`: TLS 1.3 for the hub
+  and remote sensors, see the section above. The installers set them.
+  Without them the ingest port serves plain HTTP on loopback only; a
+  non-loopback bind without TLS is refused unless
+  `PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set as an explicit opt-out.
 - Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.
 - Prometheus: make a token on the Sensors page, then scrape
-  `http://<bind>:8421/metrics` with `authorization: credentials: <token>`
-  (type Bearer).
+  `https://<bind>:8421/metrics` with `authorization: credentials: <token>`
+  (type Bearer) and `tls_config.ca_file` pointing at the hub CA file.
 
 User unit, `~/.config/systemd/user/photophore-ingest.service`:
 

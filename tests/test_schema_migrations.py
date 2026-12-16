@@ -1,5 +1,6 @@
 """Numbered schema migrations: adoption of a 0.3.0 database, a new database,
 refusal of a newer schema, one transaction per migration."""
+import json
 import os
 import shutil
 import sqlite3
@@ -14,6 +15,7 @@ from app import keystore, schema
 
 ROOT = Path(__file__).resolve().parent.parent
 V030_SQL = ROOT / "tests" / "fixtures" / "schema-v0.3.0.sql"
+V020_SQL = ROOT / "tests" / "fixtures" / "schema-v0.2.0.sql"
 # The tables release 0.3.0 created. Later migrations add fleet_artifacts and cases.
 V030_TABLES = {
     "users", "sessions", "login_failures", "ledger", "audits", "audit_checks", "drops",
@@ -23,6 +25,8 @@ V030_TABLES = {
     "events", "scan_ledger", "integration_runs", "net_rollups", "fleet_join_tokens",
     "fleet_nodes",
 }
+# Release 0.2.0 had the same tables without the two fleet tables.
+V020_TABLES = V030_TABLES - {"fleet_join_tokens", "fleet_nodes"}
 
 
 def _tables(conn) -> list[str]:
@@ -64,6 +68,15 @@ def _snapshot(conn, tables) -> dict:
 def _make_v030_db(path: Path) -> None:
     conn = sqlite3.connect(path)
     conn.executescript(V030_SQL.read_text())
+    _seed_every_table(conn)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
+    conn.close()
+
+
+def _make_v020_db(path: Path) -> None:
+    conn = sqlite3.connect(path)
+    conn.executescript(V020_SQL.read_text())
+    assert set(_tables(conn)) == V020_TABLES
     _seed_every_table(conn)
     assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
     conn.close()
@@ -140,6 +153,25 @@ def test_v030_database_is_adopted_and_every_row_survives(tmp_path):
     assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
+def test_v020_database_is_adopted_and_every_row_survives(tmp_path):
+    db = tmp_path / "v020.db"
+    _make_v020_db(db)
+    conn = sqlite3.connect(db)
+    before = _snapshot(conn, V020_TABLES)
+    assert all(len(rows) == 1 for rows in before.values())
+    result = schema.migrate(conn)
+    assert result["adopted"] is True
+    assert result["from"] == 0 and result["applied"] == list(range(1, schema.latest() + 1))
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(conn, V020_TABLES) == before
+    assert set(_tables(conn)) == V020_TABLES | {
+        "fleet_artifacts", "outbox", "assets", "cases", "case_items", "case_notes",
+        "alert_deliveries", "api_tokens", "api_token_failures", "user_totp",
+        "user_recovery_codes", "login_challenges", "fleet_join_tokens", "fleet_nodes",
+    }
+    assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
 def test_v030_database_through_hub_startup(hub_data):
     """The hub's own start path (db.init_schema) keeps every row."""
     from app import db as dbmod
@@ -152,6 +184,21 @@ def test_v030_database_through_hub_startup(hub_data):
     after_conn = sqlite3.connect(hub_data)
     assert after_conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
     assert _snapshot(after_conn, V030_TABLES) == before
+    after_conn.close()
+
+
+def test_v020_database_through_hub_startup(hub_data):
+    """A 0.2.x database opens through the hub start path with every row."""
+    from app import db as dbmod
+
+    _make_v020_db(hub_data)
+    conn = sqlite3.connect(hub_data)
+    before = _snapshot(conn, V020_TABLES)
+    conn.close()
+    dbmod.init_schema()
+    after_conn = sqlite3.connect(hub_data)
+    assert after_conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(after_conn, V020_TABLES) == before
     after_conn.close()
 
 
@@ -262,12 +309,16 @@ def test_bad_migration_files_are_refused(tmp_path):
         schema.load(bad)
 
 
-def _git_has_v030() -> bool:
+def _git_has_tag(tag: str) -> bool:
     if shutil.which("git") is None:
         return False
-    r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "v0.3.0^{commit}"],
+    r = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{tag}^{{commit}}"],
                        capture_output=True)
     return r.returncode == 0
+
+
+def _git_has_v030() -> bool:
+    return _git_has_tag("v0.3.0")
 
 
 @pytest.mark.skipif(not _git_has_v030(), reason="tag v0.3.0 is not in this checkout")
@@ -293,3 +344,99 @@ def test_database_made_by_v030_code_survives(tmp_path):
     assert result["adopted"] is True
     assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
     assert _snapshot(conn, V030_TABLES) == before
+
+
+def test_v020_database_through_hub_startup(hub_data):
+    """A 0.2.x database opens through the hub start path with every row."""
+    from app import db as dbmod
+
+    _make_v020_db(hub_data)
+    conn = sqlite3.connect(hub_data)
+    before = _snapshot(conn, V020_TABLES)
+    conn.close()
+    dbmod.init_schema()
+    after_conn = sqlite3.connect(hub_data)
+    assert after_conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(after_conn, V020_TABLES) == before
+    after_conn.close()
+
+
+@pytest.mark.parametrize(
+    "label,sql,tables",
+    [("v0.2.0", V020_SQL, V020_TABLES), ("v0.3.0", V030_SQL, V030_TABLES)],
+)
+def test_release_backup_restore_and_upgrade_keeps_every_row(tmp_path, label, sql, tables):
+    """Back up each shipped release encrypted, restore it, then migrate it."""
+    data = tmp_path / "data"
+    data.mkdir()
+    db_path = data / "photophore.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript(sql.read_text())
+    _seed_every_table(conn)
+    before = _snapshot(conn, tables)
+    conn.close()
+
+    keys = tmp_path / "keys"
+    keygen = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "backup.py"), "--keygen", str(keys)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert keygen.returncode == 0, keygen.stderr + keygen.stdout
+    key_info = json.loads(keygen.stdout)
+    out = tmp_path / "backups"
+    env = dict(os.environ, PHOTOPHORE_DATA=str(data),
+               PHOTOPHORE_BACKUP_RECIPIENT=key_info["public"])
+    backup = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "backup.py"), "--out", str(out)],
+        capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert backup.returncode == 0, backup.stderr + backup.stdout
+    encrypted = list(out.glob("photophore-*.db.enc"))
+    assert len(encrypted) == 1, backup.stdout
+
+    restored = tmp_path / "restored" / "photophore.db"
+    restore = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "restore.py"),
+         "--key", key_info["private"], str(encrypted[0]), "--out", str(restored)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert restore.returncode == 0, restore.stderr + restore.stdout
+    result = json.loads(restore.stdout)
+    assert result["integrity"] == "ok"
+    assert result["schema_user_version"] == 0
+
+    restored_conn = sqlite3.connect(restored)
+    try:
+        assert _snapshot(restored_conn, tables) == before
+        migrated = schema.migrate(restored_conn)
+        assert migrated["adopted"] is True
+        assert restored_conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+        assert _snapshot(restored_conn, tables) == before
+        assert restored_conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    finally:
+        restored_conn.close()
+
+
+@pytest.mark.skipif(not _git_has_tag("v0.2.0"), reason="tag v0.2.0 is not in this checkout")
+def test_database_made_by_v020_code_survives(tmp_path):
+    """Run the 0.2.0 app code itself to make the database, then open it here."""
+    src = tmp_path / "v020"
+    src.mkdir()
+    archive = subprocess.run(["git", "-C", str(ROOT), "archive", "v0.2.0", "app"],
+                             capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(src)], input=archive, check=True)
+    data = tmp_path / "data"
+    env = dict(os.environ, PHOTOPHORE_DATA=str(data), PHOTOPHORE_KEK_FILE=str(tmp_path / "hub.kek"))
+    subprocess.run([sys.executable, "-c", "from app import db; db.init_schema()"],
+                   cwd=src, env=env, check=True, timeout=60)
+    db = data / "photophore.db"
+    conn = sqlite3.connect(db)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
+    assert set(_tables(conn)) == V020_TABLES
+    conn.execute("DELETE FROM sites")
+    _seed_every_table(conn)
+    before = _snapshot(conn, V020_TABLES)
+    result = schema.migrate(conn)
+    assert result["adopted"] is True
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
+    assert _snapshot(conn, V020_TABLES) == before

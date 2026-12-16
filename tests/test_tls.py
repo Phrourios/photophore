@@ -1,5 +1,6 @@
 """Native TLS: the local CA tool, the server context and a real round trip."""
 import http.server
+import importlib.util
 import json
 import socket
 import ssl
@@ -191,12 +192,32 @@ def test_loopback_plaintext_stays_allowed():
     assert tlsclient.check_hub_url("https://192.168.1.10:8421") == "https"
 
 
-def test_tlsclient_copies_match_the_sdk():
-    canonical = (ROOT / "sdk" / "photophore_sdk" / "tlsclient.py").read_bytes()
-    for sensor in ("host/photophore_host", "honeypot/photophore_honeypot",
-                   "scanner/photophore_scanner"):
-        copy = ROOT / "sensors" / sensor / "tlsclient.py"
-        assert copy.read_bytes() == canonical, f"{copy} drifted from the SDK copy"
+def _run_ingest_module():
+    spec = importlib.util.spec_from_file_location(
+        "run_ingest", ROOT / "scripts" / "run_ingest.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_ingest_refuses_plaintext_on_a_lan_bind():
+    mod = _run_ingest_module()
+    with pytest.raises(ValueError, match="plain HTTP on non-loopback"):
+        mod.check_tls_for_bind("192.168.1.10", None, False)
+    assert mod.check_tls_for_bind("192.168.1.10", None, True) is None
+    assert mod.check_tls_for_bind("192.168.1.10", ("cert", "key"), False) is None
+    assert mod.check_tls_for_bind("127.0.0.1", None, False) is None
+
+
+def test_run_ingest_main_refuses_plaintext_lan_without_opt_in(monkeypatch, capsys):
+    mod = _run_ingest_module()
+    monkeypatch.setenv("PHOTOPHORE_INGEST_BIND", "192.168.1.10")
+    monkeypatch.delenv("PHOTOPHORE_INGEST_PORT", raising=False)
+    monkeypatch.delenv("PHOTOPHORE_TLS_CERT", raising=False)
+    monkeypatch.delenv("PHOTOPHORE_TLS_KEY", raising=False)
+    monkeypatch.delenv(mod.ALLOW_PLAINTEXT_ENV, raising=False)
+    assert mod.main() == 2
+    assert "plain HTTP on non-loopback 192.168.1.10" in capsys.readouterr().err
 
 
 def test_tlsclient_copies_match_the_sdk():

@@ -10,7 +10,8 @@ A service worker runs only in a secure context. The hub must be reached over
 `https` or from `http://localhost` or `http://127.0.0.1`.
 
 - Tailscale Serve gives `https`, so install works on the tailnet hostname.
-- An SSH tunnel to `http://127.0.0.1:8420` is a secure context too.
+- An SSH tunnel to `https://127.0.0.1:8420` (installer, with the local CA
+  trusted) or `http://127.0.0.1:8420` (Docker image) is a secure context too.
 - A plain `http://` address on the LAN is not, and the browser will not
   register the worker there. The page still works; only the offline fallback
   and the install prompt are absent.

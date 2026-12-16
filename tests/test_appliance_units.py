@@ -54,3 +54,13 @@ def test_etc_photophore_is_group_readable_by_the_service():
     script = (Path(__file__).resolve().parent.parent / "scripts" / "install-appliance.sh").read_text()
     assert "install -d -m 0750 -o root -g photophore /etc/photophore" in script
     assert script.index("useradd --system") < script.index("-g photophore /etc/photophore")
+
+
+def test_appliance_installer_generates_and_enables_tls():
+    script = (Path(__file__).resolve().parent.parent / "scripts" / "install-appliance.sh").read_text()
+    assert "scripts/photophore_ca.py" in script
+    assert "PHOTOPHORE_TLS_CERT=$TLS_CERT_FILE" in script
+    assert "PHOTOPHORE_TLS_KEY=$TLS_KEY_FILE" in script
+    assert "PHOTOPHORE_HTTPS=1" in script
+    assert "https://127.0.0.1:$PORT/setup" in script
+    assert "sensor.ca_file" in script

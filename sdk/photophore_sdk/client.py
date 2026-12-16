@@ -42,11 +42,13 @@ class Client:
     """
 
     def __init__(self, hub_url: str, sensor: str, key_file, outbox_file=None,
-                 ca_file=None):
+                 ca_file=None, allow_plaintext: bool = False):
         self.hub_url = hub_url.rstrip("/")
         self.sensor = sensor
         self.key_file = Path(key_file)
         self.ca_file = ca_file
+        self.allow_plaintext = bool(allow_plaintext)
+        tlsclient.check_hub_url(self.hub_url, self.allow_plaintext)
         self.outbox_file = (Path(outbox_file) if outbox_file
                             else self.key_file.parent / f"{sensor}.outbox.jsonl")
         self.outbox_file.parent.mkdir(parents=True, exist_ok=True)

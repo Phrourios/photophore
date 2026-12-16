@@ -141,7 +141,9 @@ sudo PHOTOPHORE_TAG=0.3.0 docker compose -f deploy/docker/compose.published.yaml
 The multi-arch index digest is
 `sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a`
 (linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
-The image is not cosign-signed yet. Use a version tag, not `latest`, for a
+The 0.3.0 image is not cosign-signed (dated note 2026-12-16: new pushes
+through `scripts/publish-image.sh` are signed by default; the next release
+will be signed). Use a version tag, not `latest`, for a
 real deployment. The 0.1.0 and 0.2.0 digests and status notes are in
 `deploy/docker/README.md`.
 

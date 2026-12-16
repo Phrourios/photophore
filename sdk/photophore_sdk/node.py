@@ -98,6 +98,7 @@ def join(hub_url: str, token: str, name: str, ca_file=None, config_dir=None,
     _write_private(config_dir / "node.key", result["key"] + "\n")
     config = {"hub": hub_url, "sensor": result["sensor"], "role": result.get("role", ""),
               "team": result.get("team", ""), "ca_file": str(Path(ca_file).resolve()) if ca_file else "",
+              "allow_plaintext": bool(allow_plaintext),
               "heartbeat_s": result.get("heartbeat_s", 300)}
     _write_private(config_dir / "node.json", json.dumps(config, indent=2, sort_keys=True) + "\n")
     return {"sensor": result["sensor"], "status": result.get("status", "pending"),
@@ -136,7 +137,8 @@ def heartbeat(config_dir=None, versions: dict | None = None, sender=None) -> dic
 
     config, config_dir = load(config_dir)
     client = Client(config["hub"], config["sensor"], config_dir / "node.key",
-                    ca_file=config.get("ca_file") or None)
+                    ca_file=config.get("ca_file") or None,
+                    allow_plaintext=bool(config.get("allow_plaintext", False)))
     data = {
         "hostname": socket.gethostname(),
         "platform": f"{platform.system()} {platform.machine()}",
@@ -198,6 +200,7 @@ def push(path, kind: str, name: str | None = None, hide_paths: bool = False,
     hub already held the same content; anything else means not stored.
     """
     config, config_dir = load(config_dir)
+    tlsclient.check_hub_url(config["hub"], bool(config.get("allow_plaintext", False)))
     try:
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
     except ValueError as exc:

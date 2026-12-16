@@ -106,7 +106,9 @@ Full example: `sensors/unifi/unifi.example.toml`. Shape:
 ```toml
 [sensor]
 name = "unifi-1"
-hub_url = "http://192.168.1.10:8421"
+hub_url = "https://192.168.1.10:8421"
+ca_file = "/etc/photophore-unifi/hub-ca.pem"   # hub CA from scripts/photophore_ca.py
+# allow_plaintext = true   # explicit opt-out; keep https with ca_file
 key_file = "/etc/photophore-unifi/key"          # hub sensor key
 state_dir = "/var/lib/photophore-unifi"
 max_outbox = 20000

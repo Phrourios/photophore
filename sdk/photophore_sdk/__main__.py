@@ -23,10 +23,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     send = sub.add_parser("send", help="queue one event and push the outbox")
-    send.add_argument("--hub", required=True, help="hub base URL, for example http://127.0.0.1:8421")
+    send.add_argument("--hub", required=True,
+                      help="hub base URL, for example https://hub.lan:8421 or http://127.0.0.1:8421")
     send.add_argument("--sensor", required=True, help="registered external sensor name")
     send.add_argument("--key-file", required=True, help="file that holds the sensor key")
     send.add_argument("--outbox", default=None, help="outbox file (default next to the key file)")
+    send.add_argument("--ca-file", default=None, help="the hub's CA certificate for https")
+    send.add_argument("--allow-plaintext", action="store_true",
+                      help="accept http to a LAN hub (cleartext; not recommended)")
 
     kinds = send.add_subparsers(dest="kind", required=True)
 
@@ -129,7 +133,12 @@ def main(argv=None) -> int:
     if args.command == "node":
         return _node(args)
 
-    client = Client(args.hub, args.sensor, args.key_file, outbox_file=args.outbox)
+    try:
+        client = Client(args.hub, args.sensor, args.key_file, outbox_file=args.outbox,
+                        ca_file=args.ca_file, allow_plaintext=args.allow_plaintext)
+    except ValueError as exc:
+        print(f"send: {exc}", file=sys.stderr)
+        return 2
 
     if args.kind == "finding":
         client.finding(args.target, args.code, args.title, args.fix, args.severity)
