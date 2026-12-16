@@ -204,3 +204,14 @@ this phase.
     component per seeded model, and carries the SHA-256 and snapshot time.
 14. Static checks. Exit test: a seeded pickle payload triggers Fickling and
     one `model.static-suspicious` finding; no model code runs.
+
+## Dated addition, 2026-12-16: local model service origin
+
+[Local AI activity origin](local-ai-activity.md) defines a separate,
+optional model-host sensor for the origin of local model API calls, loads
+and swaps (`ai.request`, `ai.model_event`, `ai.request.rollup`). It
+complements the Phase 1 `agent.session`, `agent.tool_call` and
+`agent.mcp_server` kinds. This design says which process, remote source,
+agent claim or schedule called a model and what lifecycle change it
+caused. The Phase 1 workflow view joins both streams through `session_id`,
+`call_id`, `correlation.id` and `origin.key`. No code is built.

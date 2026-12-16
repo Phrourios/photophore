@@ -90,6 +90,34 @@ not enter this stage.
 **Session today.** The plan and verified data for 2026-12-16 are in
 [research/2026-12-16-maturity-session.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md).
 
+## Local AI activity origin, 2026-12-16
+
+Dated design note. The operator requested on 2026-12-16 that Photophore
+track the origin of local model API calls, model loads and model swaps on
+model hosts, including autonomous and scheduled agents and large fleets.
+
+The design is [Local AI activity origin](design/local-ai-activity.md). It is
+design only. The Phase 0 scope guard keeps the sensor and event kinds
+frozen until the gates close; schema drafts and seeded fixtures can start
+now.
+
+The proposed shape:
+
+- an optional first-class sensor `ai-activity` on model hosts, separate from
+  the host sensor;
+- new first-party kinds `ai.request`, `ai.model_event` and `ai.request.rollup`;
+- joins runtime lifecycle events, API request metadata and live kernel
+  process and socket evidence with explicit confidence and `not_checked`;
+- local hop chains through gateways and consoles, with header claims marked
+  self-reported;
+- hourly top-N rollups for routine calls and raw events for lifecycle,
+  control and exception events;
+- findings `swap-during-active`, `unattributed-load`, `origin-new`,
+  `schedule-drift` and `origin-conflict`, subject to learning mode.
+
+Phase 1 preparation item 3 (model selection) includes this stream. See
+[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+
 ## Product direction and phase order, 2026-12-15
 
 The operator answered ten direction questions and added three rules on

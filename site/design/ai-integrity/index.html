@@ -16,7 +16,7 @@
         <link rel="prev" href="../../RELEASE/">
       
       
-        <link rel="next" href="../endpoint-ai-activity/">
+        <link rel="next" href="../local-ai-activity/">
       
       
         
@@ -1954,10 +1954,49 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#dated-addition-2026-12-16-local-model-service-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dated addition, 2026-12-16: local model service origin
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local AI activity origin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2442,6 +2481,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#dated-addition-2026-12-16-local-model-service-origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dated addition, 2026-12-16: local model service origin
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2757,6 +2807,15 @@ this phase.</p>
 <li>Static checks. Exit test: a seeded pickle payload triggers Fickling and
     one <code>model.static-suspicious</code> finding; no model code runs.</li>
 </ol>
+<h2 id="dated-addition-2026-12-16-local-model-service-origin">Dated addition, 2026-12-16: local model service origin<a class="headerlink" href="#dated-addition-2026-12-16-local-model-service-origin" title="Permanent link">&para;</a></h2>
+<p><a href="../local-ai-activity/">Local AI activity origin</a> defines a separate,
+optional model-host sensor for the origin of local model API calls, loads
+and swaps (<code>ai.request</code>, <code>ai.model_event</code>, <code>ai.request.rollup</code>). It
+complements the Phase 1 <code>agent.session</code>, <code>agent.tool_call</code> and
+<code>agent.mcp_server</code> kinds. This design says which process, remote source,
+agent claim or schedule called a model and what lifecycle change it
+caused. The Phase 1 workflow view joins both streams through <code>session_id</code>,
+<code>call_id</code>, <code>correlation.id</code> and <code>origin.key</code>. No code is built.</p>
 
 
 
@@ -2809,13 +2868,13 @@ this phase.</p>
         
         
           
-          <a href="../endpoint-ai-activity/" class="md-footer__link md-footer__link--next" aria-label="Next: Endpoint AI activity">
+          <a href="../local-ai-activity/" class="md-footer__link md-footer__link--next" aria-label="Next: Local AI activity origin">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Endpoint AI activity
+                Local AI activity origin
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -66,3 +66,12 @@ signals to fire, so a single noisy event does not page anyone.
 
 See [ROADMAP.md](ROADMAP.md) for targets and [PLATFORM.md](PLATFORM.md) for the
 platform rules.
+
+## Local model service origin, 2026-12-16
+
+Dated note: the design in [Local AI activity origin](design/local-ai-activity.md)
+adds an optional sensor on the model host for the origin of local model API
+calls, loads and swaps. It covers clients of configured local model
+services. It does not see general endpoint lineage, sub-agent identity
+without claims, or whether a model output is safe. It is design only while
+the Phase 0 gates are open.

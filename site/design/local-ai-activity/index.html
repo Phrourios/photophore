@@ -1,0 +1,4028 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Safe local operations. Deployment, sensors, integrations and reference for the local Photophore hub.">
+      
+      
+      
+        <link rel="canonical" href="https://docs.photophore.dev/design/local-ai-activity/">
+      
+      
+        <link rel="prev" href="../ai-integrity/">
+      
+      
+        <link rel="next" href="../endpoint-ai-activity/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Local AI activity origin - Photophore</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Photophore">
+  <meta property="og:title" content="Photophore documentation">
+  <meta property="og:description" content="Deployment, sensors, connectors and the evidence model for safe local operations.">
+  <meta property="og:url" content="https://docs.photophore.dev/">
+  <meta property="og:image" content="https://docs.photophore.dev/brand/social-card.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Photophore documentation">
+  <meta name="twitter:description" content="Deployment, sensors, connectors and the evidence model for safe local operations.">
+  <meta name="twitter:image" content="https://docs.photophore.dev/brand/social-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#local-ai-activity-origin-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <div class="ph-banner">
+    <span>Photophore documentation. Free and open source, Apache-2.0.</span>
+    <a class="ph-banner__link" href="https://photophore.dev/">Project home at photophore.dev</a>
+  </div>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://photophore.dev/" title="Photophore" class="md-header__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../../brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Photophore
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Local AI activity origin
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://photophore.dev/" title="Photophore" class="md-nav__button md-logo" aria-label="Photophore" data-md-component="logo">
+      
+  <img src="../../brand/favicon.svg" alt="logo">
+
+    </a>
+    Photophore
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../VISION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vision
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../QUICKSTART/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DEPLOYMENT-MODELS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../HARDWARE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hardware and sizing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Status and roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../WHY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why not Security Onion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deploy
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deploy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DEPLOY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install paths
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../FLEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../STORAGE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../PWA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install as an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ONION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Onion service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operate
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../LEARNING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learning period
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../LIVE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../CASES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ALERTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alert channels
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../CHECKS-WEB/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web exposure checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../AGENT-SWARM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent and swarm defense
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../MCP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../SARIF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SARIF export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sensors
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sensors
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/scanner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scanner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/host/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/honeypot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Honeypot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/prometheus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prometheus
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../sensors/wazuh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wazuh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TELEMETRY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/repograph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PhrourRepograph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/exploitgraph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ExploitGraph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/hypervisors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hypervisors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../integrations/strix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Strix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../SDK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integration SDK
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../PLATFORM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DESIGN/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../BLUEPRINT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blueprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../PRODUCTION-READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../RELEASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-integrity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI integrity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local AI activity origin
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local AI activity origin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-and-non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-kinds-and-envelopes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event kinds and envelopes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Event kinds and envelopes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#common-origin-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common origin object
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#airequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aimodel_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.model_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#airequestrollup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.request.rollup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#collection-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collection architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Collection architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-process-and-socket-watcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Process and socket watcher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-runtime-adapters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Runtime adapters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-request-metadata-and-claims" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Request metadata and claims
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-scheduler-and-automation-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Scheduler and automation context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-time-and-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Time and ordering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#attribution-confidence-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attribution confidence rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scale-for-large-and-autonomous-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scale for large and autonomous environments
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scale for large and autonomous environments">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-sensor-budgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local sensor budgets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aggregation-and-retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aggregation and retention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenario-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenario fit
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hub-views-and-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub views and findings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hub views and findings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#views-and-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Views and exports
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#findings-and-learning-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings and learning mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-consent-and-trust-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy, consent and trust boundaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failure-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-tickets-and-exit-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation tickets and exit tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-does-not-solve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this does not solve
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../endpoint-ai-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Endpoint AI activity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addon-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-on catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vuln-feeds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feeds
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../INDEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../FEED-SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vulnerability feed safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../brand/BRAND/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../README-SITE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building this site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals-and-non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals and non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#event-kinds-and-envelopes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Event kinds and envelopes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Event kinds and envelopes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#common-origin-object" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common origin object
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#airequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.request
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aimodel_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.model_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#airequestrollup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ai.request.rollup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#collection-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collection architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Collection architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-process-and-socket-watcher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Process and socket watcher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-runtime-adapters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Runtime adapters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-request-metadata-and-claims" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Request metadata and claims
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-scheduler-and-automation-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Scheduler and automation context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-time-and-ordering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Time and ordering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#attribution-confidence-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attribution confidence rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scale-for-large-and-autonomous-environments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scale for large and autonomous environments
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scale for large and autonomous environments">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#local-sensor-budgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local sensor budgets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aggregation-and-retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Aggregation and retention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scenario-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scenario fit
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hub-views-and-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub views and findings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hub views and findings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#views-and-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Views and exports
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#findings-and-learning-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings and learning mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-consent-and-trust-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy, consent and trust boundaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#failure-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure modes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-tickets-and-exit-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation tickets and exit tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-this-does-not-solve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What this does not solve
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="local-ai-activity-origin-design">Local AI activity origin design<a class="headerlink" href="#local-ai-activity-origin-design" title="Permanent link">&para;</a></h1>
+<p>Status: design only, 2026-12-16. No code, event kind or sensor is built.
+The Phase 0 scope guard keeps new product surfaces frozen until the gates
+close. Schema drafts and seeded fixtures can start during the soak.</p>
+<p>Related designs: <a href="../ai-integrity/">AI integrity</a> covers agent sessions, tool
+calls and model artifacts. <a href="../endpoint-ai-activity/">Endpoint AI activity</a>
+covers the optional desktop and browser add-ons. This note covers the local
+model host: API calls, model loads, model swaps and the origin behind them.</p>
+<h2 id="problem">Problem<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>A local model host often has one GPU shared by several agents, automations
+and people. A request for an idle model can queue, load, unload the active
+model or swap it out. The user sees a model appear or an active session
+fail, but the runtime log names only the engine or the model. It does not
+name the caller.</p>
+<p>On 2026-12-16 a check of a one-GPU host found this gap in the current
+gateway logs. During an active session, a new engine start was logged and
+then waited on the active model's minimum turn. The log had the model, the
+engine and the wait. It had no client address, process, agent session,
+schedule or request id, so the trigger could not be tied to a source. The
+person using the active model had not asked for that load.</p>
+<p>Photophore today records exposure and configuration, not activity:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Current evidence</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which model API calls arrived?</td>
+<td>Runtime logs stay on the host</td>
+<td>The hub receives no request metadata</td>
+</tr>
+<tr>
+<td>Which process or automation sent a local call?</td>
+<td>Host sensor reads listening sockets</td>
+<td>Active connection owners and process context are not recorded</td>
+</tr>
+<tr>
+<td>Which request caused a load or swap?</td>
+<td>Runtime log line at best</td>
+<td>No link from lifecycle change to request, process or schedule</td>
+</tr>
+<tr>
+<td>Which model and caller were displaced?</td>
+<td>Runtime log at best</td>
+<td>No structured previous-model or previous-caller evidence</td>
+</tr>
+<tr>
+<td>Which scheduled task or agent did it?</td>
+<td>None in Photophore</td>
+<td>No cgroup, unit, timer, container or agent claim in the event</td>
+</tr>
+<tr>
+<td>What happens at fleet scale?</td>
+<td>No local activity stream</td>
+<td>No aggregation, baseline or backpressure plan</td>
+</tr>
+</tbody>
+</table>
+<p>The goal is evidence that answers "what called this, from where, and what did
+it displace", with a confidence level and a list of what could not be
+checked.</p>
+<h2 id="goals-and-non-goals">Goals and non-goals<a class="headerlink" href="#goals-and-non-goals" title="Permanent link">&para;</a></h2>
+<p>Goals:</p>
+<ol>
+<li>Record metadata for local model API requests and model lifecycle changes
+   on configured model hosts.</li>
+<li>Link a model load, unload, queue or swap to the request or local action
+   that caused it, or mark it <code>unattributed</code> with the checks that ran.</li>
+<li>Name the origin as far as the evidence allows: local process, container,
+   service unit, timer or schedule, remote address, agent or session claim.</li>
+<li>Show the displaced model and the origin of an active request when a swap
+   or queue happens.</li>
+<li>Support many autonomous and scheduled agents without storing every
+   routine request as a raw row.</li>
+<li>Keep the local-first rules: metadata only, signed one-way push, no cloud,
+   no packet capture, no TLS interception, no decrypting proxy.</li>
+<li>Export the evidence to cases, CSV or JSONL, OCSF and OpenTelemetry GenAI
+   with the same limits as other Photophore events.</li>
+</ol>
+<p>Non-goals:</p>
+<ul>
+<li>Prompts, completions, tool arguments, file contents, API keys or request
+  bodies. These are never collected.</li>
+<li>Blocking, delaying, rerouting or throttling model calls.</li>
+<li>Proxying model API traffic or terminating TLS.</li>
+<li>Packet capture, eBPF required for the first slice, or a kernel module.</li>
+<li>Claiming identity from a self-reported header. Headers are hints.</li>
+<li>Distinguishing deliberate action from an accident as a fact. Evidence
+  shows the chain; a rule can flag a pattern.</li>
+<li>General endpoint process lineage. Only clients and servers that touch
+  configured local model endpoints are in scope.</li>
+</ul>
+<h2 id="design-principles">Design principles<a class="headerlink" href="#design-principles" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Evidence first.</strong> Record facts with source and time. State confidence
+   and do not fill gaps with guesses.</li>
+<li><strong>Kernel facts over claims.</strong> A socket owner from <code>/proc</code> outranks a
+   <code>User-Agent</code> or <code>X-Photophore-Agent</code> header. A claim can explain intent
+   after the fact, not replace process evidence.</li>
+<li><strong>Separate request, lifecycle and origin.</strong> A request has metadata, a
+   lifecycle change has a cause, and an origin has a context. Link them with
+   ids and store an origin copy on the lifecycle event, so a missing request
+   event does not lose the trigger.</li>
+<li><strong>Metadata only.</strong> The sensor reads process and connection metadata,
+   runtime status and access logs. It never reads message bodies.</li>
+<li><strong>Small raw stream, bounded aggregates.</strong> Keep raw rows for control and
+   notable events. Fold routine traffic into hourly top-N rollups.</li>
+<li><strong>Absence is visible.</strong> When a check could not run, the event says
+   <code>not_checked</code> or <code>degraded</code>. A missing check never reads as clean.</li>
+<li><strong>One-way sensor.</strong> The sensor pushes signed batches to the hub. The hub
+   does not connect to the sensor or the runtime.</li>
+</ol>
+<h2 id="event-kinds-and-envelopes">Event kinds and envelopes<a class="headerlink" href="#event-kinds-and-envelopes" title="Permanent link">&para;</a></h2>
+<p>All events use the frozen nine-key envelope in <code>app/platform_store.py</code>:
+<code>v, sensor_id, event_id, ts, kind, severity, target, summary, data</code>. New
+fields live inside <code>data</code>. New kinds are additive; existing kinds do not
+change. Proposed working names below are frozen only when implemented.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Shape</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ai.request</code></td>
+<td>raw event</td>
+<td>One notable model API call, with origin and result metadata</td>
+</tr>
+<tr>
+<td><code>ai.model_event</code></td>
+<td>raw event</td>
+<td>One model lifecycle transition, with previous model and origin</td>
+</tr>
+<tr>
+<td><code>ai.request.rollup</code></td>
+<td>aggregated event</td>
+<td>Hourly top-N counts for routine requests</td>
+</tr>
+<tr>
+<td><code>sensor.health</code></td>
+<td>existing kind</td>
+<td>Sensor health, adapter status, gaps and dropped counts</td>
+</tr>
+</tbody>
+</table>
+<p>The optional sensor kind is <code>ai-activity</code>. Its gate in <code>KINDS_BY_SENSOR</code>
+allows only <code>ai.request</code>, <code>ai.model_event</code>, <code>ai.request.rollup</code> and
+<code>sensor.health</code>. Another sensor kind cannot send these events. The sensor is
+first-party and optional, like the host sensor. It is installed only on a
+model host by an admin. The hub install contains no collection code for it,
+and it is not part of the endpoint or browser add-ons.</p>
+<p>Top-level <code>target</code> is <code>&lt;service.host&gt;:&lt;service.port&gt;</code> for a TCP service or
+<code>&lt;service.host&gt;:unix:&lt;name&gt;</code> for a Unix socket. <code>summary</code> is generated by
+the sensor and names the operation, model and origin class. Raw runtime
+lines never go in <code>summary</code>. Raw <code>ai.request</code> and <code>ai.model_event</code> events
+carry severity <code>info</code>; findings derived from them carry the finding
+severity.</p>
+<p>Suggested OCSF and OTel mapping for the later export ticket:</p>
+<ul>
+<li><code>ai.request</code>: OCSF API Activity (6003) with the <code>ai_operation</code> profile.
+  Span attributes use the pinned GenAI names for model, operation, token
+  counts and duration. Custom <code>photophore.origin.*</code> attributes carry the
+  confidence and origin key.</li>
+<li><code>ai.model_event</code>: OCSF API Activity (6003) or Detection Finding (2004)
+  when a rule fires. Custom attributes carry <code>photophore.model.*</code> and the
+  previous model.</li>
+<li>Origin fields stay inside OCSF <code>actor.process</code> and related fields. No
+  field carries prompt or response text.</li>
+</ul>
+<h3 id="common-origin-object">Common origin object<a class="headerlink" href="#common-origin-object" title="Permanent link">&para;</a></h3>
+<p><code>origin</code> appears on <code>ai.request</code> and <code>ai.model_event</code>. It is bounded and
+capped at 8 KiB after JSON encoding. Long optional fields are dropped first
+and recorded in <code>not_checked</code>.</p>
+<pre><code class="language-json">{
+  &quot;origin&quot;: {
+    &quot;schema&quot;: 1,
+    &quot;key&quot;: &quot;hmac-sha256:6f1c...&quot;,
+    &quot;kind&quot;: &quot;process&quot;,
+    &quot;method&quot;: &quot;socket_inode&quot;,
+    &quot;confidence&quot;: &quot;strong&quot;,
+    &quot;candidate_count&quot;: 1,
+    &quot;process&quot;: {
+      &quot;pid&quot;: 4242,
+      &quot;started_at&quot;: &quot;2026-12-16T10:04:25Z&quot;,
+      &quot;uid&quot;: 1000,
+      &quot;comm&quot;: &quot;python3&quot;,
+      &quot;exe&quot;: &quot;/usr/bin/python3&quot;,
+      &quot;exe_sha256&quot;: &quot;optional:sha256&quot;,
+      &quot;argv&quot;: [&quot;python3&quot;, &quot;-m&quot;, &quot;nightly_agent&quot;, &quot;--model&quot;, &quot;other-model&quot;],
+      &quot;cwd&quot;: &quot;/srv/work&quot;,
+      &quot;parent_chain&quot;: [
+        {&quot;pid&quot;: 4241, &quot;started_at&quot;: &quot;2026-12-16T10:04:24Z&quot;, &quot;comm&quot;: &quot;systemd&quot;, &quot;exe&quot;: &quot;/usr/lib/systemd/systemd&quot;}
+      ],
+      &quot;cgroup&quot;: &quot;/user.slice/user-1000.slice/user@1000.service/app.slice/nightly-agent.service&quot;,
+      &quot;systemd_unit&quot;: &quot;nightly-agent.service&quot;,
+      &quot;container&quot;: null
+    },
+    &quot;socket&quot;: {
+      &quot;protocol&quot;: &quot;tcp&quot;,
+      &quot;src_addr&quot;: &quot;127.0.0.1&quot;,
+      &quot;src_port&quot;: 39056,
+      &quot;dst_addr&quot;: &quot;127.0.0.1&quot;,
+      &quot;dst_port&quot;: 9799
+    },
+    &quot;remote&quot;: null,
+    &quot;claimed&quot;: {
+      &quot;agent&quot;: &quot;nightly-summarizer&quot;,
+      &quot;session&quot;: &quot;session-2f6a&quot;,
+      &quot;run&quot;: &quot;run-91c0&quot;,
+      &quot;parent_agent&quot;: &quot;&quot;,
+      &quot;schedule&quot;: &quot;hourly&quot;,
+      &quot;trace_id&quot;: &quot;4bf92f3577b34da6a3ce929d0e0e4736&quot;,
+      &quot;span_id&quot;: &quot;00f067aa0ba902b7&quot;,
+      &quot;user_agent&quot;: &quot;nightly-agent/1.4&quot;,
+      &quot;api_key_id&quot;: &quot;hmac-sha256:8ab1...&quot;
+    },
+    &quot;automation&quot;: {
+      &quot;class&quot;: &quot;scheduled&quot;,
+      &quot;scheduler&quot;: &quot;systemd-timer&quot;,
+      &quot;unit&quot;: &quot;nightly-agent.timer&quot;,
+      &quot;schedule_key&quot;: &quot;hourly&quot;
+    },
+    &quot;not_checked&quot;: []
+  }
+}
+</code></pre>
+<p>Field rules:</p>
+<ul>
+<li><code>kind</code>: <code>process</code>, <code>remote</code> or <code>unknown</code>.</li>
+<li><code>method</code>: <code>socket_inode</code>, <code>socket_window</code>, <code>unix_peer</code>, <code>runtime_field</code>,
+  <code>header_claim</code>, <code>schedule</code> or <code>none</code>.</li>
+<li><code>confidence</code>: <code>exact</code>, <code>strong</code>, <code>probable</code>, <code>inferred</code>, <code>conflict</code> or
+  <code>unattributed</code>.</li>
+<li><code>key</code>: HMAC-SHA256 with a sensor-local pseudonym key over a stable tuple:
+  <code>(host_id, service_id, exe_sha256 or exe path, systemd_unit or container
+  identity, claimed.agent, automation.unit or schedule_key)</code>. The key excludes
+  PID, source port, request id, trace id and session id, so routine sessions
+  do not create new origin keys. The pseudonym key stays in the sensor state
+  directory at mode 0600 and never leaves the host.</li>
+<li><code>process.started_at</code>: kernel process start time converted to UTC. PID plus
+  start time prevents PID reuse from linking two processes.</li>
+<li><code>process.argv</code>: passed through the existing redaction in
+  <code>photophore_host.procs.redact_argv</code>. Paths and arguments that look like
+  credentials are replaced before storage.</li>
+<li><code>process.parent_chain</code>: at most 8 ancestors, each with pid, start time,
+  comm and executable path. Missing ancestors are marked in <code>not_checked</code>.</li>
+<li><code>claimed</code>: self-reported fields from allowlisted request headers or runtime
+  fields. All values are bounded to 128 characters and stripped of control
+  characters. They are never used for authorization. Header claims without
+  a matching process or remote address are stored with <code>confidence</code> lowered
+  to <code>probable</code>, never <code>exact</code>.</li>
+<li><code>automation.class</code>: <code>interactive</code>, <code>scheduled</code>, <code>service</code>, <code>agent</code> or
+  <code>unknown</code>. A process with a controlling terminal and no scheduler context
+  is <code>interactive</code>. A systemd timer, cron entry, CI job or container job is
+  <code>scheduled</code>. A daemon unit is <code>service</code>. An agent claim without a scheduler
+  is <code>agent</code>. Anything else is <code>unknown</code>.</li>
+<li><code>not_checked</code>: list of named checks that did not run, for example
+  <code>container_netns</code>, <code>runtime_client_port</code>, <code>parent_chain_clipped</code> or
+  <code>proc_permission_denied</code>.</li>
+</ul>
+<h3 id="airequest"><code>ai.request</code><a class="headerlink" href="#airequest" title="Permanent link">&para;</a></h3>
+<p>One event for a notable call. It is emitted immediately for:</p>
+<ul>
+<li>a request that targets a model that is not loaded, or starts while another
+  model is loaded or queued;</li>
+<li>a request that causes a queue, load, unload, swap, eviction or failure;</li>
+<li>a control call (<code>load</code>, <code>unload</code>, <code>swap</code>, model management) from an API;</li>
+<li>an error response, model-not-found, or authentication failure;</li>
+<li>the first seen origin for a service, model or operation after a baseline
+  reset;</li>
+<li>a bounded sample of ordinary calls (default one per origin per model per
+  hour) for local evidence and testing.</li>
+</ul>
+<p>Routine calls that do not meet these rules go to <code>ai.request.rollup</code> only.
+The raw request event is sent when the call completes, except that a call
+that triggers a lifecycle change sends its <code>ai.model_event</code> at the state
+change with its own origin copy, so evidence is not delayed by a long
+stream. Both events share <code>correlation.id</code>.</p>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;photophore.ai.request/1&quot;,
+  &quot;service&quot;: {
+    &quot;id&quot;: &quot;llama-swap-1&quot;,
+    &quot;kind&quot;: &quot;llama-swap&quot;,
+    &quot;host&quot;: &quot;model-host&quot;,
+    &quot;port&quot;: 8080
+  },
+  &quot;endpoint&quot;: {
+    &quot;method&quot;: &quot;POST&quot;,
+    &quot;path&quot;: &quot;/v1/chat/completions&quot;,
+    &quot;operation&quot;: &quot;chat&quot;,
+    &quot;stream&quot;: true
+  },
+  &quot;model&quot;: {
+    &quot;requested&quot;: &quot;other-model&quot;,
+    &quot;resolved&quot;: &quot;&quot;,
+    &quot;previous&quot;: &quot;active-model&quot;,
+    &quot;digest&quot;: &quot;&quot;
+  },
+  &quot;result&quot;: {
+    &quot;status&quot;: 200,
+    &quot;error_class&quot;: &quot;&quot;,
+    &quot;duration_ms&quot;: 12345,
+    &quot;queue_wait_ms&quot;: 4200,
+    &quot;ttft_ms&quot;: 4310,
+    &quot;tokens_in&quot;: 1200,
+    &quot;tokens_out&quot;: 80
+  },
+  &quot;origin&quot;: {&quot;...&quot;: &quot;common origin object&quot;},
+  &quot;correlation&quot;: {
+    &quot;id&quot;: &quot;4f1c7d27-7e57-4cb2-9d64-9e0d4c7c3a10&quot;,
+    &quot;runtime_request_id&quot;: &quot;&quot;,
+    &quot;request_ref&quot;: &quot;conn:127.0.0.1:39056-&gt;127.0.0.1:8080&quot;,
+    &quot;session_id&quot;: &quot;session-2f6a&quot;,
+    &quot;call_id&quot;: &quot;&quot;,
+    &quot;caused_model_event&quot;: &quot;&quot;
+  },
+  &quot;evidence&quot;: {
+    &quot;adapter&quot;: &quot;llama-swap&quot;,
+    &quot;source&quot;: &quot;access_log+proc&quot;,
+    &quot;observed_at&quot;: &quot;2026-12-16T10:08:27Z&quot;,
+    &quot;runtime_ts&quot;: &quot;2026-12-16T10:08:27.021Z&quot;,
+    &quot;client_port_known&quot;: false
+  },
+  &quot;not_checked&quot;: [&quot;runtime_client_port&quot;]
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li><code>endpoint.path</code> is the path only. Query strings, fragments, headers and
+  cookies are never stored. Paths are normalised and capped at 256 bytes.</li>
+<li><code>operation</code> is one of <code>chat</code>, <code>completion</code>, <code>embedding</code>, <code>image</code>, <code>audio</code>,
+  <code>rerank</code>, <code>models</code>, <code>load</code>, <code>unload</code>, <code>swap</code>, <code>admin</code> or <code>other</code>.</li>
+<li><code>result</code> fields are optional when the runtime does not report them. Zero
+  means measured zero; an absent field means not reported. <code>not_checked</code>
+  carries the reason.</li>
+<li><code>correlation.id</code> is generated by the sensor. <code>runtime_request_id</code> is
+  filled only when the runtime reports a stable request id. <code>request_ref</code>
+  is a connection id or log key, not a secret.</li>
+<li><code>evidence.source</code> names one or more of <code>runtime_api</code>, <code>access_log</code>,
+  <code>lifecycle_log</code>, <code>proc</code> and <code>fixture</code>. <code>runtime_ts</code> keeps the runtime's own
+  timestamp when it differs from the sensor clock.</li>
+</ul>
+<h3 id="aimodel_event"><code>ai.model_event</code><a class="headerlink" href="#aimodel_event" title="Permanent link">&para;</a></h3>
+<p>One event per lifecycle transition:</p>
+<table>
+<thead>
+<tr>
+<th><code>op</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queued</code></td>
+<td>Runtime accepted a request that must wait for a model or the card</td>
+</tr>
+<tr>
+<td><code>load_started</code></td>
+<td>Runtime began a load; <code>previous</code> is set when another model was active</td>
+</tr>
+<tr>
+<td><code>loaded</code></td>
+<td>The model is ready to serve</td>
+</tr>
+<tr>
+<td><code>unload_started</code></td>
+<td>Runtime began to stop or drain a model</td>
+</tr>
+<tr>
+<td><code>unloaded</code></td>
+<td>A model is no longer resident</td>
+</tr>
+<tr>
+<td><code>swap_started</code></td>
+<td>Runtime reports an atomic model swap</td>
+</tr>
+<tr>
+<td><code>swap_complete</code></td>
+<td>The swap finished, with both models and elapsed time</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>A load, unload or swap failed</td>
+</tr>
+<tr>
+<td><code>evicted</code></td>
+<td>A model was removed for policy, memory, lease or drain</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;photophore.ai.model_event/1&quot;,
+  &quot;service&quot;: {
+    &quot;id&quot;: &quot;llama-swap-1&quot;,
+    &quot;kind&quot;: &quot;llama-swap&quot;,
+    &quot;host&quot;: &quot;model-host&quot;,
+    &quot;port&quot;: 8080
+  },
+  &quot;op&quot;: &quot;load_started&quot;,
+  &quot;model&quot;: {
+    &quot;id&quot;: &quot;other-model&quot;,
+    &quot;requested_as&quot;: &quot;other-model&quot;,
+    &quot;digest&quot;: &quot;&quot;
+  },
+  &quot;previous&quot;: {
+    &quot;model&quot;: &quot;active-model&quot;,
+    &quot;active_requests&quot;: 1,
+    &quot;origin_key&quot;: &quot;hmac-sha256:6f1c...&quot;,
+    &quot;correlation_id&quot;: &quot;d9f1...&quot;,
+    &quot;origin&quot;: {&quot;...&quot;: &quot;optional capped origin snapshot&quot;}
+  },
+  &quot;elapsed&quot;: {
+    &quot;queue_wait_ms&quot;: 4200,
+    &quot;load_ms&quot;: 38800,
+    &quot;total_ms&quot;: 43000
+  },
+  &quot;trigger&quot;: {
+    &quot;kind&quot;: &quot;request&quot;,
+    &quot;correlation_id&quot;: &quot;4f1c7d27-7e57-4cb2-9d64-9e0d4c7c3a10&quot;,
+    &quot;request_runtime_id&quot;: &quot;&quot;,
+    &quot;request_event_id&quot;: &quot;&quot;
+  },
+  &quot;origin&quot;: {&quot;...&quot;: &quot;common origin object&quot;},
+  &quot;evidence&quot;: {
+    &quot;adapter&quot;: &quot;llama-swap&quot;,
+    &quot;source&quot;: &quot;runtime_event&quot;,
+    &quot;observed_at&quot;: &quot;2026-12-16T10:08:27Z&quot;,
+    &quot;runtime_ts&quot;: &quot;2026-12-16T10:08:27.021Z&quot;
+  },
+  &quot;not_checked&quot;: []
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li><code>op</code> uses the runtime's reported state when available. The hub derives a
+  missing <code>swap_started</code> or <code>swap_complete</code> when a load starts or finishes
+  while another model was loaded. The derived transition is marked in
+  <code>evidence.source</code> as <code>derived</code>, never as reported.</li>
+<li><code>previous</code> preserves the displaced or active model and, when known, the
+  origin of its active request. The origin copy is capped and can be
+  truncated; <code>not_checked</code> says <code>previous_origin_truncated</code>.</li>
+<li><code>trigger.kind</code> is <code>request</code>, <code>schedule</code>, <code>admin</code>, <code>warmup</code>, <code>drain</code>,
+  <code>eviction</code> or <code>unknown</code>. It is <code>unknown</code> unless evidence supports it.</li>
+<li>A load with no matching request, control call, process or schedule emits
+  <code>trigger.kind: "unknown"</code> and <code>origin.confidence: "unattributed"</code>. The
+  finding text says which checks ran.</li>
+</ul>
+<h3 id="airequestrollup"><code>ai.request.rollup</code><a class="headerlink" href="#airequestrollup" title="Permanent link">&para;</a></h3>
+<p>Routine request counts go into hourly rollups. The shape follows the
+telemetry lane conventions (<code>schema</code>, <code>window</code>, <code>dim</code>, <code>count</code>, first and
+last seen, provenance), but it uses a new <code>ai_rollups</code> table. The existing
+<code>net_rollups</code> columns are network-specific and must not be overloaded.</p>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;photophore.ai.request.rollup/1&quot;,
+  &quot;window&quot;: {&quot;seconds&quot;: 3600, &quot;start&quot;: &quot;2026-12-16T10:00:00Z&quot;, &quot;end&quot;: &quot;2026-12-16T10:59:59Z&quot;},
+  &quot;dim&quot;: {
+    &quot;service_id&quot;: &quot;llama-swap-1&quot;,
+    &quot;origin_key&quot;: &quot;hmac-sha256:6f1c...&quot;,
+    &quot;operation&quot;: &quot;chat&quot;,
+    &quot;model&quot;: &quot;active-model&quot;,
+    &quot;status_class&quot;: &quot;2xx&quot;,
+    &quot;bucket&quot;: &quot;top&quot;
+  },
+  &quot;count&quot;: 120,
+  &quot;errors&quot;: 1,
+  &quot;duration_ms_sum&quot;: 840000,
+  &quot;duration_ms_max&quot;: 12000,
+  &quot;tokens_in&quot;: 140000,
+  &quot;tokens_out&quot;: 12000,
+  &quot;first_seen&quot;: &quot;2026-12-16T10:00:04Z&quot;,
+  &quot;last_seen&quot;: &quot;2026-12-16T10:58:52Z&quot;,
+  &quot;provenance&quot;: {&quot;source&quot;: &quot;ai-activity&quot;, &quot;method&quot;: &quot;rollup&quot;}
+}
+</code></pre>
+<ul>
+<li>Window: 3600 seconds by default, accepted range 60 to 86400 seconds,
+  matching the telemetry lane.</li>
+<li>Cardinality: top-N (default 20) origin keys per service, model and
+  operation per window, with the rest in one <code>other</code> bucket. The hub
+  enforces the cap again on ingest.</li>
+<li>The rollup carries no source port, PID, session id, trace id or endpoint
+  query. Those stay on raw events.</li>
+<li><code>ai.request.rollup</code> is accepted only from the <code>ai-activity</code> sensor.</li>
+</ul>
+<h2 id="collection-architecture">Collection architecture<a class="headerlink" href="#collection-architecture" title="Permanent link">&para;</a></h2>
+<p>The collection code runs in a new optional first-class sensor, working name
+<code>ai-activity</code>. It is separate from the host sensor for three reasons:</p>
+<ul>
+<li>The host sensor is a periodic snapshot with an interval of minutes and
+  least-privilege rules. Connection attribution needs a faster watch loop
+  and a runtime adapter.</li>
+<li>A model host may run the host sensor without granting runtime access, and
+  a hub may run neither. The sensor is installed only where model activity
+  is in scope.</li>
+<li>The sensor has its own outbox, health, rate limits and failure mode. A
+  runtime adapter failure does not break host exposure checks.</li>
+</ul>
+<p>The sensor is Linux first, Python standard library first, with a SQLite
+outbox and signed push through the SDK, like the other first-class sensors.
+It opens no listening socket. Its only network targets are the configured
+local runtime endpoints and the hub. It runs as root only when process
+metadata of other users, Docker metadata or a container network namespace
+needs it; unprivileged mode reports <code>proc_permission_denied</code> in
+<code>not_checked</code> and never silently drops a candidate.</p>
+<h3 id="1-process-and-socket-watcher">1. Process and socket watcher<a class="headerlink" href="#1-process-and-socket-watcher" title="Permanent link">&para;</a></h3>
+<p>A watch loop samples <code>/proc</code> every <code>poll_ms</code> (default 1000 ms, minimum
+250 ms):</p>
+<ol>
+<li>Read <code>/proc/net/tcp</code>, <code>/proc/net/tcp6</code> and <code>/proc/net/unix</code> for sockets
+   that connect to configured service endpoints or are owned by configured
+   service processes.</li>
+<li>Resolve each socket inode to a PID through <code>/proc/&lt;pid&gt;/fd</code>. Keep the
+   socket owner, peer inode and connection state in a bounded table.</li>
+<li>For each candidate process, read:</li>
+<li><code>/proc/&lt;pid&gt;/stat</code> for start time and comm;</li>
+<li><code>/proc/&lt;pid&gt;/exe</code> and <code>/proc/&lt;pid&gt;/cmdline</code> (redacted);</li>
+<li><code>/proc/&lt;pid&gt;/cwd</code> when permitted;</li>
+<li><code>/proc/&lt;pid&gt;/cgroup</code> and derive the systemd unit or scope and container
+     identity where present;</li>
+<li>the parent chain through <code>/proc/&lt;ppid&gt;/stat</code> and <code>/proc/&lt;ppid&gt;/cmdline</code>,
+     with loop and depth caps;</li>
+<li>Docker or Podman container labels from the runtime socket when the
+     cgroup identifies a container, as a fixed read-only metadata call.</li>
+<li>Keep an active connection row keyed by socket inode and a short recent
+   closed table (default 2048 entries, 300 seconds) for correlation with
+   runtime log lines that arrive after the connection closes.</li>
+<li>Build a local connection graph. A local process can have an inbound
+   server connection and an outbound client connection at the same time.
+   That lets the sensor walk a chain such as browser or agent -&gt; local
+   console -&gt; gateway -&gt; model engine, using shared PID, matching request
+   context or a short time window. A hop with no shared evidence is marked
+   <code>probable</code> or <code>conflict</code>, not merged silently.</li>
+</ol>
+<p>The watcher never reads <code>/proc/&lt;pid&gt;/environ</code> values, open file contents or
+memory. It reads metadata only. The existing <code>procs.redact_argv</code> rules apply
+to command lines.</p>
+<h3 id="2-runtime-adapters">2. Runtime adapters<a class="headerlink" href="#2-runtime-adapters" title="Permanent link">&para;</a></h3>
+<p>An adapter is a small read-only module for one model runtime or gateway.
+Each adapter declares:</p>
+<ul>
+<li><code>capabilities</code>: <code>lifecycle</code>, <code>requests</code>, <code>model</code>, <code>client_address</code>,
+  <code>client_port</code>, <code>request_id</code>, <code>tokens</code>, <code>queue_wait</code>;</li>
+<li>the local endpoints and optional log paths it reads;</li>
+<li>strict parsers for its own versioned formats, with line and field caps;</li>
+<li>a mapping from runtime fields to the common event fields.</li>
+</ul>
+<p>Configured adapters proposed for the first slice:</p>
+<table>
+<thead>
+<tr>
+<th>Adapter</th>
+<th>Lifecycle source</th>
+<th>Request source</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llama-swap</code></td>
+<td><code>/api/events</code> event stream and <code>/running</code></td>
+<td>Access log or configured log file, plus active socket map</td>
+<td>Read-only loopback; no body logging</td>
+</tr>
+<tr>
+<td><code>openai-compatible</code></td>
+<td>Process and listener watch, optional log</td>
+<td>Socket watch and optional access log</td>
+<td>Covers vLLM, llama.cpp server, LM Studio server and similar</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td><code>/api/ps</code> and process watch</td>
+<td>Access log if exposed</td>
+<td>Loaded-model poll, no tool calls</td>
+</tr>
+<tr>
+<td><code>comfyui</code></td>
+<td>Process and listener watch</td>
+<td>Socket watch and access log fields</td>
+<td>Image jobs are operations, not chat calls</td>
+</tr>
+<tr>
+<td><code>jsonl-lifecycle</code></td>
+<td>A local JSON-lines lifecycle file</td>
+<td>Access log fields where present</td>
+<td>Generic contract for local supervisors</td>
+</tr>
+</tbody>
+</table>
+<p>A gateway or console that makes a second local hop is covered by the
+connection graph and by optional header or request-id propagation from its
+own adapter. The first adapter uses recorded-shape fixtures and never loads a
+model, unloads a model or calls a generation endpoint. Runtime control
+calls are not made by the sensor.</p>
+<p>If an adapter is missing, unreachable, returns malformed data or loses its
+place, the sensor emits <code>sensor.health</code> with <code>degraded</code> and the reason. It
+does not mark the interval clean.</p>
+<h3 id="3-request-metadata-and-claims">3. Request metadata and claims<a class="headerlink" href="#3-request-metadata-and-claims" title="Permanent link">&para;</a></h3>
+<p>The request metadata comes from the runtime API, its access log, or the
+connection snapshot. The sensor accepts a small allowlist of optional
+metadata fields from a local request:</p>
+<ul>
+<li>W3C <code>traceparent</code> and <code>tracestate</code> (bounded values, stored as trace and
+  span ids);</li>
+<li><code>X-Photophore-Agent</code>, <code>X-Photophore-Session</code>, <code>X-Photophore-Run</code>,
+  <code>X-Photophore-Parent</code>, <code>X-Photophore-Schedule</code> (each at most 128 bytes);</li>
+<li><code>User-Agent</code> (at most 128 bytes, sanitised);</li>
+<li>a runtime API-key identifier hash when the runtime reports a key id or
+  name. The key value is never stored or sent.</li>
+</ul>
+<p>These are claims. A local process can write any header. The sensor stores
+them in <code>origin.claimed</code>, records the reason when a claim has no process or
+remote match, and never uses them for access control or as the sole basis
+for <code>exact</code> confidence. A future SDK middleware and OpenAI-compatible client
+wrapper can add these headers for agents that can cooperate. Agents that
+cannot send them still get process and schedule evidence.</p>
+<h3 id="4-scheduler-and-automation-context">4. Scheduler and automation context<a class="headerlink" href="#4-scheduler-and-automation-context" title="Permanent link">&para;</a></h3>
+<p>The sensor derives automation context from facts already on the host:</p>
+<ul>
+<li>systemd unit or scope from the cgroup path, and timer metadata when the
+  unit can be linked to a timer in a read-only way;</li>
+<li>parent chain names such as <code>cron</code>, <code>crond</code>, <code>atd</code>, <code>systemd-run</code>, a CI
+  runner or a container entrypoint;</li>
+<li>container name, image digest and labels from Docker or Podman metadata;</li>
+<li>optional claimed schedule header or run id.</li>
+</ul>
+<p>The context names a class, scheduler, unit and a coarse schedule key. It does
+not try to prove a person's intent. A timer that starts a service every hour
+has a stable origin key and schedule key, so 24 runs collapse into one
+baseline row while each lifecycle change remains a raw event.</p>
+<h3 id="5-time-and-ordering">5. Time and ordering<a class="headerlink" href="#5-time-and-ordering" title="Permanent link">&para;</a></h3>
+<p>The sensor writes event <code>ts</code> in UTC from its own clock and keeps the
+runtime timestamp in <code>evidence.runtime_ts</code>. The join window defaults to 2
+seconds and extends while a request is active (a queued request can stay
+open for minutes while a model loads). If the clocks differ by more than
+the configured skew limit, the event carries <code>clock_skew</code> in <code>not_checked</code>
+and the join uses monotonic observation times. The sensor emits
+<code>ai.model_event</code> at the state change with an origin copy, then emits the
+completed <code>ai.request</code> when the call ends. Shared <code>correlation.id</code> links
+them, so event arrival order does not matter.</p>
+<h2 id="attribution-confidence-rules">Attribution confidence rules<a class="headerlink" href="#attribution-confidence-rules" title="Permanent link">&para;</a></h2>
+<p>The origin has one confidence and keeps all candidates that matter.</p>
+<table>
+<thead>
+<tr>
+<th>Confidence</th>
+<th>When the sensor can claim it</th>
+<th>What is stored</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exact</code></td>
+<td>Runtime gives a source port or Unix peer that matches a live socket owner in <code>/proc</code>, or the runtime itself reports a verified process identity</td>
+<td>One process or remote address, method <code>socket_inode</code> or <code>unix_peer</code></td>
+</tr>
+<tr>
+<td><code>strong</code></td>
+<td>One live local socket owned by a process connects to the service during the request or load, source address matches the runtime record, and no other candidate fits</td>
+<td>Process, socket, parent chain and unit</td>
+</tr>
+<tr>
+<td><code>probable</code></td>
+<td>Two or more processes could explain the same source address and time window, or the connection closed before the runtime line was read</td>
+<td>Candidate list, up to 4, and the matching rule</td>
+</tr>
+<tr>
+<td><code>inferred</code></td>
+<td>No socket match, but a scheduler unit, container job or process chain is the only local source of the lifecycle change</td>
+<td>Scheduler and process chain, method <code>schedule</code></td>
+</tr>
+<tr>
+<td><code>conflict</code></td>
+<td>Runtime address or port disagrees with the process socket, or two sources point to different processes</td>
+<td>Both facts, candidate list and the conflict reason</td>
+</tr>
+<tr>
+<td><code>unattributed</code></td>
+<td>No request, socket, process or schedule explains the change within the grace window</td>
+<td>The checks that ran and <code>not_checked</code></td>
+</tr>
+</tbody>
+</table>
+<p>Additional rules:</p>
+<ul>
+<li>Never select one of several unrelated candidates just because it started
+  nearest the timestamp. Keep the list and lower the confidence.</li>
+<li>Local loopback connections may be short. A request that starts a model
+  load normally stays open for the load wait and stream, so the 1 second
+  sample catches it. A missed short call is <code>not_checked</code> with
+  <code>short_lived_connection</code>. Optional audit or eBPF depth can reduce this
+  gap later; it is not required for the first slice.</li>
+<li>Container processes in a separate network namespace are visible only if
+  the sensor can read that namespace's <code>/proc/&lt;pid&gt;/net/tcp</code>. If not, the
+  event says <code>container_netns</code> in <code>not_checked</code>. Docker published ports
+  describe the host side, not the container client.</li>
+<li>A reverse proxy, local gateway or console is a real local process. The
+  sensor records that hop and does not label the browser or remote agent as
+  the caller unless the upstream metadata or connection graph supports it.
+  A trusted-proxy configuration for <code>X-Forwarded-For</code> is opt-in and checks
+  the immediate source address first. It is not default behavior.</li>
+<li>A remote LAN, tailnet or loopback source with no local socket owner is
+  <code>kind: remote</code> with the source address. It can be matched to an asset from
+  the existing inventory later. It does not claim a user or process on
+  another host.</li>
+</ul>
+<h2 id="scale-for-large-and-autonomous-environments">Scale for large and autonomous environments<a class="headerlink" href="#scale-for-large-and-autonomous-environments" title="Permanent link">&para;</a></h2>
+<p>Large environments create many routine calls and many ephemeral identities.
+The design keeps raw rows proportional to lifecycle changes and exceptions,
+not total request rate.</p>
+<h3 id="local-sensor-budgets">Local sensor budgets<a class="headerlink" href="#local-sensor-budgets" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Default</th>
+<th>Behavior at the limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Poll interval</td>
+<td>1000 ms</td>
+<td>Configurable 250 to 5000 ms; slower costs short-call coverage</td>
+</tr>
+<tr>
+<td>Configured services</td>
+<td>32</td>
+<td>Extra services rejected at config load</td>
+</tr>
+<tr>
+<td>Active connections</td>
+<td>4096</td>
+<td>Oldest closed entries drop; health warning</td>
+</tr>
+<tr>
+<td>Recent closed connections</td>
+<td>2048 for 300 s</td>
+<td>Oldest drop first</td>
+</tr>
+<tr>
+<td>Process cache</td>
+<td>2048 entries</td>
+<td>Least recently used drop; live connections keep their owner</td>
+</tr>
+<tr>
+<td>Parent chain</td>
+<td>8 ancestors</td>
+<td>Stop and set <code>parent_chain_clipped</code></td>
+</tr>
+<tr>
+<td>Origin object</td>
+<td>8 KiB target</td>
+<td>Trim optional fields and list the trim</td>
+</tr>
+<tr>
+<td>Event data</td>
+<td>64 KiB platform cap</td>
+<td>Sensor refuses and reports a local error</td>
+</tr>
+<tr>
+<td>Raw event safety cap</td>
+<td>600 per minute</td>
+<td>Buffer burst; drop routine samples first, then rollup rows, then non-trigger requests; never drop lifecycle or control events before raising a health warning</td>
+</tr>
+<tr>
+<td>Local outbox</td>
+<td>20000 events</td>
+<td>Same drop order; oldest routine rows may drop before lifecycle events</td>
+</tr>
+</tbody>
+</table>
+<p>The sensor stores counters for dropped rows and last successful ingest in
+<code>sensor.health</code>. A gap in local cursor or log read is a health event, not a
+silent clean interval.</p>
+<h3 id="aggregation-and-retention">Aggregation and retention<a class="headerlink" href="#aggregation-and-retention" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Every model lifecycle change and every control or failure request is a
+  raw event.</li>
+<li>Routine requests go to <code>ai.request.rollup</code>: one-hour window, top 20 origin
+  keys per service, model and operation, plus one <code>other</code> bucket. The hub
+  applies the same cap.</li>
+<li>The raw sample rate for ordinary calls is one per origin key, model and
+  operation per hour by default.</li>
+<li>Raw <code>ai.request</code>, <code>ai.model_event</code> and <code>sensor.health</code> events follow the
+  existing event retention (180 days). <code>ai.request.rollup</code> rows keep 90 days,
+  matching the telemetry lane. The disk guard prunes rollups first.</li>
+<li>The hub keeps a small baseline projection keyed by site, sensor, service,
+  origin key, model, operation and schedule slot. It records first and last
+  seen and the learned classes. Suppressing one finding does not remove the
+  baseline unless an admin resets it.</li>
+</ul>
+<h3 id="scenario-fit">Scenario fit<a class="headerlink" href="#scenario-fit" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Many scheduled agents.</strong> A cron or timer job has a stable unit and
+  origin key. Its routine calls roll up. Each model load remains a raw event
+  and names the unit, timer or parent chain.</li>
+<li><strong>Many subagents inside one harness.</strong> If they share one process, the
+  origin is the harness process and the claimed session or run fields carry
+  the branch when the harness sends them. The hub does not invent subagent
+  identity from a connection alone.</li>
+<li><strong>Interactive user at a console.</strong> The user's terminal process, SSH session
+  or local console process is the origin. A browser session is a remote
+  source unless the console adapter forwards a trace or session claim.</li>
+<li><strong>Container workloads.</strong> The origin includes the container name, runtime,
+  image digest and labels. A container with an isolated network namespace
+  is marked <code>not_checked</code> until a namespace read or container-scoped sensor
+  is available.</li>
+<li><strong>Bursts and campaigns.</strong> Rollup counts and raw lifecycle rows group by
+  stable origin key. A burst of many short-lived processes with one agent
+  claim shares a key; a burst of new origins raises <code>origin-new</code> once per
+  key, not once per request.</li>
+<li><strong>Multiple hosts.</strong> Each model host pushes its own signed batches. A
+  remote client address can later join an asset or another sensor's host
+  row. The hub does not pull from hosts.</li>
+</ul>
+<h2 id="hub-views-and-findings">Hub views and findings<a class="headerlink" href="#hub-views-and-findings" title="Permanent link">&para;</a></h2>
+<h3 id="views-and-exports">Views and exports<a class="headerlink" href="#views-and-exports" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Events page: filter by <code>ai.request</code>, <code>ai.model_event</code> and
+  <code>ai.request.rollup</code>; show target, model, op, confidence and summary.</li>
+<li>New AI activity view (after the first ingest slice): one lane per model
+  service, model state blocks, request rows and origin badges. The side
+  panel shows the full evidence chain, including the displaced model's
+  origin, candidate list, <code>not_checked</code> and source links.</li>
+<li>Cases: any raw event can be added to a case and appears in the case
+  timeline with its evidence. Case export includes the metadata fields and
+  never prompts or outputs.</li>
+<li>API: existing event and case APIs read the raw kinds. A dedicated read
+  endpoint can add origin and model filters with cursor pagination.</li>
+<li>OCSF and OTel GenAI export follow the mappings above once the Phase 1
+  export ticket lands.</li>
+</ul>
+<h3 id="findings-and-learning-mode">Findings and learning mode<a class="headerlink" href="#findings-and-learning-mode" title="Permanent link">&para;</a></h3>
+<p>Findings derive from raw events. Default severities are proposals for the
+learning-mode review.</p>
+<table>
+<thead>
+<tr>
+<th>Finding code</th>
+<th>Kind</th>
+<th>Trigger</th>
+<th>Default severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>swap-during-active</code></td>
+<td><code>ai.model_event</code></td>
+<td>A load, queue or swap starts while another model has an active request or is inside its protected turn</td>
+<td>high when an active request exists, medium for a protected idle lease</td>
+</tr>
+<tr>
+<td><code>unattributed-load</code></td>
+<td><code>ai.model_event</code></td>
+<td>A load, unload or swap has no matching request, process or schedule within the join window</td>
+<td>medium</td>
+</tr>
+<tr>
+<td><code>origin-new</code></td>
+<td><code>ai.request</code> or <code>ai.model_event</code></td>
+<td>An origin key not in the baseline calls or changes a model</td>
+<td>low during learning, medium after</td>
+</tr>
+<tr>
+<td><code>schedule-drift</code></td>
+<td><code>ai.request</code> or <code>ai.model_event</code></td>
+<td>A scheduled origin changes unit, model, operation or schedule slot from its baseline</td>
+<td>medium</td>
+</tr>
+<tr>
+<td><code>origin-conflict</code></td>
+<td><code>ai.request</code> or <code>ai.model_event</code></td>
+<td>Runtime and socket evidence disagree or several candidates remain</td>
+<td>low, as a data-quality finding</td>
+</tr>
+</tbody>
+</table>
+<p>Rules:</p>
+<ul>
+<li>The finding title states what happened and the confidence. It never says
+  "compromised" or "malicious" from a model swap alone.</li>
+<li>Evidence links point to both the request that triggered the change and the
+  displaced model's request when known.</li>
+<li>Repeat events for the same key and window update <code>last_seen</code>; they do not
+  open a row per request.</li>
+<li>Learning mode records the baseline for model changes, origins and
+  schedules. The first production deviations open findings; suppressing one
+  code does not hide a different drift.</li>
+<li>A finding records what was tested, what was not tested and the sensor
+  version, per the repository rule.</li>
+</ul>
+<h2 id="privacy-consent-and-trust-boundaries">Privacy, consent and trust boundaries<a class="headerlink" href="#privacy-consent-and-trust-boundaries" title="Permanent link">&para;</a></h2>
+<p>This sensor is optional and installed only on a model host by an admin. The
+hub install does not run it. The existing compliance rule stays: an
+organization can run the hub with endpoint and browser usage collection
+absent. Before this sensor ships, update the core collection list and DPIA
+text in <code>docs/VISION.md</code> and <code>docs/PLATFORM.md</code> to name the optional model
+host sensor. If legal review classifies local client process metadata as
+endpoint monitoring, move its kinds behind add-on enrolment in
+<code>KINDS_BY_SENSOR</code> and keep the event schema unchanged.</p>
+<p>Never collected:</p>
+<ul>
+<li>prompts, messages, completions, tool arguments or tool results;</li>
+<li>request or response bodies, embeddings or uploaded files;</li>
+<li>API keys, authorization headers, cookies or environment values;</li>
+<li>file contents, model weights or chat templates;</li>
+<li>packet capture, TLS contents, SNI or proxied plaintext;</li>
+<li>browser history, desktop window titles, keystrokes or clipboard.</li>
+</ul>
+<p>Collected metadata is bounded and sanitised before storage. Paths and
+process arguments follow the existing host sensor policy. The sensor holds
+only its own hub key and local runtime credentials when a runtime needs a
+read-only key; credentials stay in the sensor config, never in SQLite,
+events or logs.</p>
+<p>Trust limits:</p>
+<ul>
+<li>A local process with the same user can set any self-reported header. A
+  root process can hide a socket, edit logs or kill the sensor. Photophore
+  records kernel and runtime facts and shows conflicts; it does not claim
+  tamper-proof endpoint attestation.</li>
+<li>Signed HMAC batches protect transit and hub ingest, not a compromised
+  host. A separate collector or eBPF path in an advanced tier can raise the
+  bar later.</li>
+<li>A runtime log line is untrusted text. Parsers are bounded, fixed and have
+  no shell or eval. Summary text is generated by the sensor; raw runtime
+  text never goes into <code>summary</code>.</li>
+<li>Self-reported agent, session and schedule claims are evidence hints. The
+  interface marks them as claims and does not use them for authorization.</li>
+</ul>
+<h2 id="failure-modes">Failure modes<a class="headerlink" href="#failure-modes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Event behavior</th>
+<th>Operator view</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Short-lived connection missed between polls</td>
+<td>No owner; <code>not_checked: short_lived_connection</code></td>
+<td>Origin confidence lowered; optional audit/eBPF path later</td>
+</tr>
+<tr>
+<td>Two local clients at the same time</td>
+<td>Both candidates kept, confidence <code>probable</code></td>
+<td>Candidate list, no arbitrary pick</td>
+</tr>
+<tr>
+<td>Runtime hides client port or model</td>
+<td>Field empty; <code>not_checked</code> names it</td>
+<td>Strong or probable from socket where possible</td>
+</tr>
+<tr>
+<td>Remote caller on LAN or tailnet</td>
+<td><code>kind: remote</code> with address</td>
+<td>Asset lookup later; no process claim</td>
+</tr>
+<tr>
+<td>Local console or proxy in the path</td>
+<td>Each local hop recorded; graph links shared PID or trace</td>
+<td>Chain view marks unlinked upstream hops</td>
+</tr>
+<tr>
+<td>Container network namespace unreadable</td>
+<td><code>not_checked: container_netns</code></td>
+<td>Health and event flag</td>
+</tr>
+<tr>
+<td>Process exits before metadata read</td>
+<td>Missing process fields; <code>not_checked</code></td>
+<td>Candidate kept if socket was seen</td>
+</tr>
+<tr>
+<td>PID reused</td>
+<td>Start time mismatch refuses the link</td>
+<td>No false origin</td>
+</tr>
+<tr>
+<td>Clock skew</td>
+<td><code>clock_skew</code> in <code>not_checked</code>; monotonic join</td>
+<td>Times shown with source clock</td>
+</tr>
+<tr>
+<td>Adapter unreachable or malformed</td>
+<td><code>sensor.health</code> degraded; line or cursor gap recorded</td>
+<td>Gap visible, no clean claim</td>
+</tr>
+<tr>
+<td>Hub down</td>
+<td>Outbox buffers; drops routine first; lifecycle kept</td>
+<td>Sensor health shows queue and drops</td>
+</tr>
+<tr>
+<td>Local root edits logs or headers</td>
+<td>Facts can conflict; claims marked self-reported</td>
+<td>Evidence shows both, not proof of attestation</td>
+</tr>
+<tr>
+<td>Model load with no request</td>
+<td><code>origin.kind: unknown</code>, <code>confidence: unattributed</code></td>
+<td><code>unattributed-load</code> finding with checks run</td>
+</tr>
+</tbody>
+</table>
+<h2 id="implementation-tickets-and-exit-tests">Implementation tickets and exit tests<a class="headerlink" href="#implementation-tickets-and-exit-tests" title="Permanent link">&para;</a></h2>
+<p>The scope guard freezes product code until the Phase 0 gates close. Ticket
+1 can start during the soak as a fixture and schema draft.</p>
+<ol>
+<li><strong>Schema draft and fixtures.</strong> Add a seeded timeline, origin examples,
+   queued/swap states and negative cases under <code>tests/fixtures/phase1/</code>.
+   Exit: a schema test rejects a missing origin confidence, rejects prompt or
+   body fields, and accepts both raw kinds and the rollup.</li>
+<li><strong>Optional sensor skeleton and proc watcher.</strong> Create <code>sensors/ai-activity/</code>
+   with config, SQLite outbox, signed push, health, fake <code>/proc</code> root in
+   tests, socket-owner map and argv redaction. Exit: a seeded long-lived
+   connection resolves to one PID and start time; a reused PID does not
+   match; an unreadable socket becomes <code>not_checked</code>; no argument secret
+   reaches an event.</li>
+<li><strong>Event kind and sensor gate.</strong> Add the three kinds to
+   <code>app/platform_store.py</code>, the SDK contract and docs; add sensor kind
+   <code>ai-activity</code> with only its allowed kinds. Exit: another sensor kind is
+   refused; the hub stores a valid request and model event; a bad size or
+   unknown sensor kind is rejected.</li>
+<li><strong>Runtime adapters.</strong> Add the <code>llama-swap</code> adapter first, then the generic
+   OpenAI-compatible adapter and <code>ollama</code> polling. Exit: recorded fixtures
+   produce queue, load, swap or unload events and request rows; a missing
+   log or unreachable endpoint produces degraded health, never a clean
+   interval.</li>
+<li><strong>Correlation and local hop chain.</strong> Match requests, lifecycle events and
+   active connections; build the local process and connection graph. Exit: a
+   seeded request for an idle model while another model is active produces a
+   <code>queued</code> or <code>load_started</code> event linked to the request, the displaced
+   model origin and a confidence; two candidates produce <code>probable</code> with both
+   listed; no match produces <code>unattributed</code>.</li>
+<li><strong>Hub storage, rollups and scale.</strong> Add a forward-only migration for the
+   AI rollup and baseline tables and the needed indexes. Apply top-N in the
+   sensor and hub. Exit: a synthetic 10000-origin test stays inside the row
+   and disk budget; routine calls appear only in rollups; raw lifecycle and
+   control rows survive a full outbox; retention prunes rollups before raw
+   lifecycle events.</li>
+<li><strong>Findings and learning mode.</strong> Add the finding codes, baseline capture
+   and dedupe. Exit: each seeded case opens one finding with the expected
+   severity and evidence links; a repeat does not duplicate it; suppressing
+   one code leaves the other codes open; learning mode records without
+   paging.</li>
+<li><strong>UI and case evidence.</strong> Add the AI activity view and event filters; link
+   raw events into cases and case exports. Exit: the seeded timeline shows
+   the request, load, displaced model and origin confidence; a case export
+   contains no prompt or body field.</li>
+<li><strong>Context propagation and export.</strong> Document the optional headers and SDK
+   middleware; add OCSF and OTel GenAI mapping tests against a pinned
+   convention file. Exit: a header claim with no process match stays
+   self-reported; exported spans carry mapped model and token fields and no
+   content.</li>
+<li><strong>Advanced depth, later.</strong> Optional audit or eBPF connection capture,
+    container namespace reads and a container-scoped sensor. Exit tests must
+    show a short call that the 1 second watcher missed, with the same
+    confidence rules.</li>
+</ol>
+<h2 id="decisions-needed">Decisions needed<a class="headerlink" href="#decisions-needed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Package.</strong> Ship <code>ai-activity</code> as a separate optional first-class sensor
+   on model hosts. (Recommended over extending the host sensor.)</li>
+<li><strong>Names.</strong> Confirm <code>ai.request</code>, <code>ai.model_event</code>, <code>ai.request.rollup</code> and
+   sensor kind <code>ai-activity</code> before the kinds are frozen.</li>
+<li><strong>First adapters.</strong> Start with <code>llama-swap</code> and the generic
+   OpenAI-compatible socket watcher. (Recommended; then Ollama, vLLM,
+   llama.cpp and ComfyUI as dedicated adapters.)</li>
+<li><strong>Local metadata.</strong> Keep redacted argv, cwd, executable path, cgroup,
+   unit and container labels for local evidence, with a config option to
+   hash paths. (Recommended for a security product; the hub stays local.)</li>
+<li><strong>Compliance text.</strong> Approve the update to the core collection list and
+   the data-protection note before the sensor ships. If local client process
+   metadata is treated as endpoint monitoring, require add-on enrolment.</li>
+<li><strong>Finding defaults.</strong> Confirm the default severities and that
+   <code>swap-during-active</code> is the main high-signal finding for this use case.</li>
+</ol>
+<h2 id="what-this-does-not-solve">What this does not solve<a class="headerlink" href="#what-this-does-not-solve" title="Permanent link">&para;</a></h2>
+<ul>
+<li>It does not identify a human user behind a remote address or a claimed
+  agent label.</li>
+<li>It does not prove that a model load was malicious. It shows who or what
+  asked, what else was active, and how strong the evidence is.</li>
+<li>It does not stop a swap, queue or load. Blocking or reservation policy is
+  a later feature in the advanced tier.</li>
+<li>It does not replace model artifact integrity, template hashing or
+  provenance. Those remain in <a href="../ai-integrity/">AI integrity</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../ai-integrity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: AI integrity">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                AI integrity
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../endpoint-ai-activity/" class="md-footer__link md-footer__link--next" aria-label="Next: Endpoint AI activity">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Endpoint AI activity
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Phrourios Security. Free and open source, Apache-2.0.
+    </div>
+  
+  <div class="ph-footer-links">
+    <a href="https://photophore.dev/">photophore.dev</a>
+    <a href="https://photophore.dev/">Source and install</a>
+  </div>
+  
+    <div class="ph-footer-made">
+      Built with
+      <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+        Material for MkDocs
+      </a>
+    </div>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.path", "navigation.top", "navigation.tracking", "navigation.footer", "navigation.instant", "toc.follow", "content.code.copy", "search.highlight", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/table-wrap.js"></script>
+      
+    
+  </body>
+</html>

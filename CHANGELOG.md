@@ -64,6 +64,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Phase 1 preparation note `research/2026-12-16-phase1-prep.md` and the Phase
   0 closeout records in `docs/PRODUCTION-READINESS.md` and
   `docs/ROADMAP.md`.
+- Design note `docs/design/local-ai-activity.md` for the origin of local
+  model API calls, loads and swaps: event kinds, attribution confidence,
+  scale limits, privacy boundaries and implementation tickets. Design
+  only; no event kind or sensor is registered.
 - Generic webhook alert channels support any receiver format: `url` or
   `url_file`, `format` `json` (default), `text`, or a JSON `template` body
   with `{{text}}`, `{{title}}`, `{{severity}}`, `{{target}}` and `{{kind}}`,
