@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#0a0f11">
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="/static/js/pwa.js" defer></script>
+<script src="/static/js/console.js" defer></script>
 </head>
 {% set signed_in = auth is defined and auth and auth.session %}
 <body class="{{ 'is-app' if signed_in else 'is-auth' }}">
@@ -91,12 +92,12 @@
       <circle cx="21" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
       <circle cx="21" cy="8" r="1.5" fill="currentColor"></circle>
     </svg>
-    <span class="brand-name">Photophore</span>
+    <span class="brand-name">PHOTOPHORE</span>
   </a>
 
   <nav class="sidebar-nav" aria-label="Main">
     <div class="navgroup">
-      <p class="navlabel">Console</p>
+      <p class="navlabel">Triage</p>
       <a href="/dashboard"{% if path == '/dashboard' %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-overview"></use></svg>
         <span>Overview</span>
@@ -104,25 +105,32 @@
       {% if auth.is_admin %}
       <a href="/live"{% if path.startswith('/live') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-live"></use></svg>
-        <span>Live</span>
+        <span>Live stream{% if path.startswith('/live') %} <span class="live-dot" aria-hidden="true"></span>{% endif %}</span>
       </a>
+      {% set nav_alerts = alerts_summary(auth.conn) %}
+      <a href="/alerts"{% if path.startswith('/alerts') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-alerts"></use></svg>
+        <span>Alerts</span>{% if nav_alerts.unread %}<span class="nav-badge{% if nav_alerts.high %} is-high{% elif nav_alerts.actionable %} is-warn{% endif %}">{{ nav_alerts.unread }}</span>{% endif %}
+      </a>
+      {% set nav_high = open_high_findings(auth.conn) %}
       <a href="/findings"{% if path.startswith('/findings') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
-        <span>Findings</span>
+        <span>Findings</span>{% if nav_high %}<span class="nav-badge is-high">{{ nav_high }} high</span>{% endif %}
       </a>
       <a href="/cases"{% if path.startswith('/cases') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-cases"></use></svg>
         <span>Cases</span>
       </a>
-      {% set nav_unread = unread_alerts(auth.conn) %}
-      <a href="/alerts"{% if path.startswith('/alerts') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-alerts"></use></svg>
-        <span>Alerts</span>{% if nav_unread %}<span class="nav-badge">{{ nav_unread }}</span>{% endif %}
-      </a>
       <a href="/events"{% if path.startswith('/events') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-events"></use></svg>
         <span>Events</span>
       </a>
+      {% endif %}
+    </div>
+
+    {% if auth.is_admin %}
+    <div class="navgroup">
+      <p class="navlabel">Topology</p>
       <a href="/fleet"{% if path.startswith('/fleet') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-fleet"></use></svg>
         <span>Fleet</span>
@@ -131,13 +139,57 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#i-sensors"></use></svg>
         <span>Sensors</span>
       </a>
+      <a href="/integrations"{% if path.startswith('/integrations') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-integrations"></use></svg>
+        <span>Connectors</span>
+      </a>
+    </div>
+
+    <div class="navgroup">
+      <p class="navlabel">Evidence graph</p>
+      {% for x in suite(auth.conn) %}
+      <a href="{{ x.url }}"{% if x.external %} target="_blank" rel="noopener"{% elif path.startswith('/integrations') %} class="active-soft"{% endif %} title="Last run: {{ x.status }}">
+        <span class="ext-dot ext-{{ x.state }}" aria-hidden="true"></span>
+        <span>{% if x.key == 'repograph' %}Repograph{% else %}{{ x.title }}{% endif %}</span>{% if x.external %}<span class="nav-out" aria-hidden="true">↗</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="navgroup">
+      <p class="navlabel">Privacy suite</p>
+      <a href="/scorecard"{% if path.startswith('/scorecard') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-scorecard"></use></svg>
+        <span>Scorecard</span>
+      </a>
+      <a href="/sanitize"{% if path.startswith('/sanitize') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-sanitize"></use></svg>
+        <span>Sanitizer</span>
+      </a>
+      <a href="/drop"{% if path.startswith('/drop') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-drop"></use></svg>
+        <span>Encrypted drops</span>
+      </a>
+      <a href="/optout"{% if path.startswith('/optout') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-optout"></use></svg>
+        <span>Opt-outs</span>
+      </a>
+      <a href="/watch"{% if path.startswith('/watch') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-watch"></use></svg>
+        <span>Breach watch</span>
+      </a>
+      <a href="/ledger"{% if path.startswith('/ledger') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-ledger"></use></svg>
+        <span>Egress ledger</span>
+      </a>
+    </div>
+
+    {% if auth.is_admin %}
+    <div class="navgroup navgroup-system">
+      <p class="navlabel">System</p>
       <a href="/scan-ledger"{% if path.startswith('/scan-ledger') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-scan"></use></svg>
         <span>Scan ledger</span>
-      </a>
-      <a href="/integrations"{% if path.startswith('/integrations') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-integrations"></use></svg>
-        <span>Integrations</span>
       </a>
       <a href="/audit"{% if path.startswith('/audit') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
@@ -145,50 +197,10 @@
       </a>
       <a href="/security"{% if path.startswith('/security') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
-        <span>Security</span>
+        <span>Access &amp; TLS</span>
       </a>
-      {% endif %}
-    </div>
-
-    {% if auth.is_admin %}
-    <div class="navgroup">
-      <p class="navlabel">Extensions</p>
-      {% for x in suite(auth.conn) %}
-      <a href="{{ x.url }}"{% if x.external %} target="_blank" rel="noopener"{% elif path.startswith('/integrations') %} class="active-soft"{% endif %} title="Last run: {{ x.status }}">
-        <span class="lure lure-{{ x.state }}" aria-hidden="true"></span>
-        <span>{{ x.title }}</span>{% if x.external %}<svg class="nav-out" aria-hidden="true"><use href="#i-out"></use></svg>{% endif %}
-      </a>
-      {% endfor %}
     </div>
     {% endif %}
-
-    <div class="navgroup">
-      <p class="navlabel">Privacy</p>
-      <a href="/scorecard"{% if path.startswith('/scorecard') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-scorecard"></use></svg>
-        <span>Scorecard</span>
-      </a>
-      <a href="/sanitize"{% if path.startswith('/sanitize') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-sanitize"></use></svg>
-        <span>Sanitize</span>
-      </a>
-      <a href="/drop"{% if path.startswith('/drop') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-drop"></use></svg>
-        <span>Drop</span>
-      </a>
-      <a href="/optout"{% if path.startswith('/optout') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-optout"></use></svg>
-        <span>Opt-out</span>
-      </a>
-      <a href="/watch"{% if path.startswith('/watch') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-watch"></use></svg>
-        <span>Watch</span>
-      </a>
-      <a href="/ledger"{% if path.startswith('/ledger') %} class="active" aria-current="page"{% endif %}>
-        <svg class="nav-icon" aria-hidden="true"><use href="#i-ledger"></use></svg>
-        <span>Ledger</span>
-      </a>
-    </div>
   </nav>
 
   <div class="sidebar-foot">
@@ -209,10 +221,6 @@
 
 <div class="workspace">
 {% if auth.is_admin %}
-{% set ls = learning_state(auth.conn) %}
-{% if ls and ls.mode == 'learning' %}
-{% include "_learning_banner.html" %}
-{% endif %}
 {% set rs = rules_are_stale(auth.conn) %}
 {% if rs %}
 {% include "_rules_banner.html" %}
@@ -228,7 +236,7 @@
       <circle cx="21" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
       <circle cx="21" cy="8" r="1.5" fill="currentColor"></circle>
     </svg>
-    <span class="brand-name">Photophore</span>
+    <span class="brand-name">PHOTOPHORE</span>
   </a>
   <div class="auth-panel">
 {% endif %}

@@ -4,9 +4,13 @@
 {% if overview and overview.sensors %}
   {% set up_count = overview.sensors | selectattr("up") | list | length %}
   {% set sensor_count = overview.sensors | length %}
+  {% set fleet_sensors = overview.sensors | rejectattr("kind", "equalto", "integration") | list %}
+  {% set fleet_count = fleet_sensors | length %}
 {% else %}
   {% set up_count = 0 %}
   {% set sensor_count = 0 %}
+  {% set fleet_sensors = [] %}
+  {% set fleet_count = 0 %}
 {% endif %}
 
 <div class="pagehead">
@@ -14,35 +18,41 @@
     <h1>Overview</h1>
     <p class="sub">What is exposed, what changed, and who touched the decoys. Times are UTC.</p>
   </div>
-  {% if overview and sensor_count %}
-  <div class="pagehead-status{% if up_count < sensor_count %} is-warn{% endif %}">
-    <span class="lure {{ 'lure-stale' if up_count < sensor_count else 'lure-up' }}" aria-hidden="true"></span>
-    <span>{{ up_count }} of {{ sensor_count }} reporting</span>
-  </div>
-  {% endif %}
 </div>
 
 {% if auth.is_admin and overview %}
+{% set sev_labels = [("high", "high"), ("medium", "med"), ("low", "low"), ("info", "info")] %}
+{% set ns = namespace(parts=[]) %}
+{% for key, label in sev_labels %}
+  {% if finding_sev[key] %}{% set ns.parts = ns.parts + [finding_sev[key] ~ " " ~ label] %}{% endif %}
+{% endfor %}
 <div class="readout" aria-label="Overview totals">
-  <a class="readout-cell" href="/findings">
+  <a class="readout-cell" href="/findings?state=open">
     <span class="readout-label">Open findings</span>
-    <span class="readout-figure{% if finding_sev.high or finding_sev.medium %} is-high{% endif %}">{{ findings | length }}</span>
-    <span class="readout-note">{% if finding_sev.high or finding_sev.medium %}{{ finding_sev.high }} high, {{ finding_sev.medium }} medium{% else %}Nothing needs attention{% endif %}</span>
+    <span class="readout-figure{% if finding_sev.high %} is-high{% elif finding_sev.medium %} is-medium{% endif %}">{{ finding_total }}</span>
+    {% if finding_total %}
+    <span class="sevbar" role="img" aria-label="Open findings: {{ ns.parts | join(', ') }}">
+      {% for key, label in sev_labels %}{% if finding_sev[key] %}<span class="sevbar-seg seg-{{ key }}" style="flex: {{ finding_sev[key] }}"></span>{% endif %}{% endfor %}
+    </span>
+    {% else %}
+    <span class="sevbar is-empty" aria-hidden="true"></span>
+    {% endif %}
+    <span class="readout-note">{% if finding_total %}{{ ns.parts | join(' · ') }}{% else %}Nothing needs attention{% endif %}</span>
   </a>
   <a class="readout-cell" href="/events?kind=ai.exposure">
     <span class="readout-label">AI services</span>
-    <span class="readout-figure">{{ overview.ai.services }}</span>
-    <span class="readout-note">{% if overview.ai.no_auth %}{{ overview.ai.no_auth }} answer without auth{% else %}All answer with auth or stay local{% endif %}</span>
+    <span class="readout-figure{% if overview.ai.no_auth %} is-high{% endif %}">{{ overview.ai.services }}</span>
+    <span class="readout-note{% if overview.ai.no_auth %} is-alert{% endif %}">{% if overview.ai.no_auth %}{{ overview.ai.no_auth }} unauthenticated{% else %}All answer with auth or stay local{% endif %}</span>
   </a>
   <a class="readout-cell" href="/events?kind=pot.hit">
     <span class="readout-label">Decoy hits, 24 h</span>
-    <span class="readout-figure{% if overview.deception.hits24 %} is-live{% endif %}">{{ overview.deception.hits24 }}</span>
+    <span class="readout-figure{% if overview.deception.hits24 %} is-lure{% endif %}">{{ overview.deception.hits24 }}</span>
     <span class="readout-note">{{ overview.deception.hits7d }} in 7 days</span>
   </a>
   <a class="readout-cell" href="/sensors">
     <span class="readout-label">Sensors</span>
     <span class="readout-figure">{{ up_count }}<span class="readout-of">/{{ sensor_count }}</span></span>
-    <span class="readout-note">{% if sensor_count and up_count == sensor_count %}All reporting{% else %}Check the Sensors page{% endif %}</span>
+    <span class="readout-note">{% if sensor_count and up_count == sensor_count %}All active · {{ overview.network.diffs24 }} scan change{{ '' if overview.network.diffs24 == 1 else 's' }} in 24 h{% elif sensor_count %}{{ sensor_count - up_count }} need attention{% else %}No sensors registered{% endif %}</span>
   </a>
 </div>
 
@@ -53,30 +63,31 @@
 </div>
 <div class="truths">
   <a class="truth" href="/scan-ledger">
-    <span class="truth-head"><span class="lure {{ 'lure-up' if truths.observed.hosts else 'lure-never' }}" aria-hidden="true"></span>Observed<span class="truth-source">sensors</span></span>
+    <span class="truth-head"><span class="lure {{ 'lure-up' if truths.observed.hosts else 'lure-never' }}" aria-hidden="true"></span>Observed<span class="truth-source">SOURCE: SENSORS</span></span>
     <span class="truth-figure">{{ truths.observed.ports }} <span class="readout-of">open ports</span></span>
     <span class="truth-note">on {{ truths.observed.hosts }} host{{ '' if truths.observed.hosts == 1 else 's' }} in the latest scans</span>
   </a>
-  <a class="truth" href="/integrations#repograph">
-    {% set d = truths.declared %}
-    <span class="truth-head"><span class="lure {{ 'lure-up' if d and d.status == 'ok' else ('lure-error' if d and d.status == 'error' else 'lure-never') }}" aria-hidden="true"></span>Declared<span class="truth-source">PhrourRepograph</span></span>
+  {% set d = truths.declared %}
+  {% set unmapped = d and d.status == 'ok' and d.bindings == 0 %}
+  <a class="truth{% if unmapped %} is-unmapped{% endif %}" href="/integrations#repograph">
+    <span class="truth-head"><span class="lure {{ 'lure-stale' if unmapped else ('lure-up' if d and d.status == 'ok' else ('lure-error' if d and d.status == 'error' else 'lure-never')) }}" aria-hidden="true"></span>Declared<span class="truth-source">SOURCE: REPOGRAPH</span></span>
     {% if d and d.status == 'ok' %}
-    <span class="truth-figure">{{ d.bindings }} <span class="readout-of">bindings</span></span>
-    <span class="truth-note">{% if d.undeclared is not none %}{{ d.undeclared }} open port{{ '' if d.undeclared == 1 else 's' }} no file declares{% else %}{{ d.inventories }} inventor{{ 'y' if d.inventories == 1 else 'ies' }}, no host bindings{% endif %}</span>
+    <span class="truth-figure{% if unmapped %} is-unmapped{% endif %}">{{ d.bindings }} <span class="readout-of">{% if unmapped %}mapped {% endif %}bindings</span></span>
+    <span class="truth-note">{% if unmapped %}{{ d.inventories }} inventor{{ 'y' if d.inventories == 1 else 'ies' }} · unlinked to hosts{% elif d.undeclared is not none %}{{ d.undeclared }} open port{{ '' if d.undeclared == 1 else 's' }} no file declares{% else %}{{ d.inventories }} inventor{{ 'y' if d.inventories == 1 else 'ies' }}, no host bindings{% endif %}</span>
     {% else %}
     <span class="truth-figure">Not run</span>
     <span class="truth-note">{% if d %}Last run: {{ d.status }}{% else %}Connect a store or a code node{% endif %}</span>
     {% endif %}
   </a>
+  {% set r = truths.reachable %}
   <a class="truth truth-reach" href="/findings">
-    {% set r = truths.reachable %}
-    <span class="truth-head"><span class="lure {{ 'lure-up' if r and r.status == 'ok' else ('lure-error' if r and r.status == 'error' else 'lure-never') }}" aria-hidden="true"></span>Reachable<span class="truth-source">ExploitGraph</span></span>
+    <span class="truth-head"><span class="lure {{ 'lure-up' if r and r.status == 'ok' else ('lure-error' if r and r.status == 'error' else 'lure-never') }}" aria-hidden="true"></span>Reachable<span class="truth-source">SOURCE: EXPLOITGRAPH</span></span>
     {% if r and r.status == 'ok' %}
     <span class="truth-figure{% if r.reachable %} is-high{% endif %}">{{ r.reachable }} <span class="readout-of">advisories</span></span>
     <span class="truth-note">{{ r.installed }} more installed with no open port</span>
     {% else %}
     <span class="truth-figure">Not run</span>
-    <span class="truth-note">{% if r and r.reason %}{{ r.reason }}{% elif r %}Last run: {{ r.status }}{% else %}Set an OSV file on Integrations{% endif %}</span>
+    <span class="truth-note">{% if r and r.reason %}{{ r.reason }}{% elif r %}Last run: {{ r.status }}{% else %}Set an OSV file on Connectors{% endif %}</span>
     {% endif %}
   </a>
 </div>
@@ -84,18 +95,19 @@
 
 <div class="section-head">
   <h2>Fleet</h2>
-  <a class="quiet-link" href="/fleet">Open fleet</a>
+  <a class="link-action" href="/fleet">View fleet ({{ fleet_count }}) →</a>
 </div>
-{% if overview.sensors %}
+{% if fleet_sensors %}
 <div class="sensor-chain">
-  {% for s in overview.sensors if s.kind != 'integration' %}
+  {% for s in fleet_sensors %}
+  {% set scheduled = s.kind in ('scanner', 'integration') or s.interval_s >= 3600 %}
   <a class="sensor-cell" href="/fleet">
     <span class="sensor-top">
       <span class="sensor-name">{{ s.name }}</span>
-      <span class="sensor-state{% if s.up %} is-up{% elif s.last_seen %} is-stale{% else %} is-never{% endif %}">{% if s.up %}up{% elif s.last_seen %}stale{% else %}never{% endif %}</span>
+      <span class="sensor-state{% if s.up %} is-up{% elif s.last_seen %} is-stale{% else %} is-never{% endif %}{% if scheduled %} is-scheduled{% endif %}">{% if s.last_seen is none %}never{% elif scheduled %}<span class="sched-glyph" aria-hidden="true">⏱&#xFE0E;</span> {{ s.last_seen | age_compact }}{% elif s.up %}online{% else %}stale{% endif %}</span>
     </span>
-    <span class="sensor-kind">{{ s.kind }}</span>
-    <span class="sensor-time">{% if s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}" title="{{ s.last_seen_iso }}">{{ s.last_seen | age }}</time>{% else %}never seen{% endif %}</span>
+    <span class="sensor-kind role-pill">{{ s.kind }}</span>
+    <span class="sensor-time">{% if scheduled %}{% if s.interval_s >= 86400 %}daily{% elif s.interval_s >= 3600 %}every {{ (s.interval_s / 3600) | round | int }} h{% else %}every {{ (s.interval_s / 60) | round | int }} min{% endif %}{% elif s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}" title="{{ s.last_seen_iso }}">{{ s.last_seen | age_compact }}</time>{% else %}never seen{% endif %}</span>
   </a>
   {% endfor %}
 </div>
@@ -106,20 +118,25 @@
 
 {% if findings %}
 <div class="section-head">
-  <h2>Latest findings</h2>
-  {% if finding_sev.high %}<a class="quiet-link" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high</a>{% endif %}
-  <a class="quiet-link" href="/findings">All findings</a>
+  <span class="section-head-left">
+    <h2>Latest findings</h2>
+    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">· {{ finding_sev.high }} high</a>{% endif %}
+  </span>
+  <a class="link-action" href="/findings">All findings →</a>
 </div>
 <div class="queue">
   {% for f in findings[:5] %}
   <div class="queue-row">
-    <span class="queue-sev sev-{{ f.severity }}">{{ f.severity }}</span>
-    <span class="queue-target">{{ f.target }}</span>
-    <span class="queue-main">
-      <span class="queue-title">{{ f.title }}</span>
-      <span class="queue-kind">{{ f.kind }}</span>
+    <span class="badge queue-sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    <span class="queue-target" title="{{ f.target }}">
+      <span class="queue-target-name">{{ (f.target_label or f.target) | short_path }}</span>
+      {% if f.target_code %}<span class="queue-target-code">{{ f.target_code }}</span>{% endif %}
     </span>
-    <time class="queue-time" datetime="{{ f.last_seen }}">{{ f.last_seen | age }}</time>
+    <span class="queue-main">
+      <span class="queue-title">{{ f.title | strip_target(f.target) }}</span>
+      <span class="tag-chip mono">{{ f.kind }}</span>
+    </span>
+    <time class="queue-time" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>
   </div>
   {% endfor %}
 </div>
@@ -136,23 +153,23 @@
     {% if latest_audit %}<p>{{ latest_audit.score }}/100, last audit {{ latest_audit.ts | age }}</p>{% endif %}
   </a>
   <a class="card module" href="/sanitize">
-    <h2>Sanitize</h2>
+    <h2>Sanitizer</h2>
     <p>Strip metadata and redact. Files never upload.</p>
   </a>
   <a class="card module" href="/drop">
-    <h2>Drop</h2>
+    <h2>Encrypted drops</h2>
     <p>Encrypted file links. {{ counts.drops }} on this instance.</p>
   </a>
   <a class="card module" href="/optout">
-    <h2>Opt-out</h2>
+    <h2>Opt-outs</h2>
     <p>People-search brokers. {{ counts.optouts_todo }} requests to do.</p>
   </a>
   <a class="card module" href="/watch">
-    <h2>Watch</h2>
+    <h2>Breach watch</h2>
     <p>Is your exposure growing? {{ counts.watch_targets }} targets.</p>
   </a>
   <a class="card module" href="/ledger">
-    <h2>Ledger</h2>
+    <h2>Egress ledger</h2>
     <p>Every outbound call. {{ counts.ledger_rows }} recorded.</p>
   </a>
 </div>

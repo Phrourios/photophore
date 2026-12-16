@@ -46,31 +46,46 @@
     }
   }
 
-  function humanAge(seen) {
+  function shortAge(seen) {
     const delta = Math.max(0, Date.now() / 1000 - seen);
-    if (delta < 60) return Math.floor(delta) + " s ago";
-    if (delta < 3600) return Math.floor(delta / 60) + " min ago";
-    if (delta < 86400) return Math.floor(delta / 3600) + " h ago";
-    return Math.floor(delta / 86400) + " d ago";
+    if (delta < 60) return "now";
+    if (delta < 3600) return Math.floor(delta / 60) + "m";
+    if (delta < 86400) return Math.floor(delta / 3600) + "h";
+    return Math.floor(delta / 86400) + "d";
   }
 
   function isoOf(seen) {
     return new Date(seen * 1000).toISOString().slice(0, 19).replace("T", " ") + " UTC";
   }
 
+  function cleanTs(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toISOString().slice(0, 19).replace("T", " ");
+  }
+
+  function isUp(seen, span) {
+    return seen > 0 && (Date.now() / 1000 - seen) <= 2 * span;
+  }
+
   function refreshPulse() {
     document.querySelectorAll("[data-sensor]").forEach((el) => {
+      const matrix = document.querySelector('[data-matrix-sensor="' + el.dataset.sensor + '"]');
+      if (matrix) matrix.dataset.lastSeen = el.dataset.lastSeen || "";
       const raw = el.dataset.lastSeen;
+      const ageEl = el.querySelector("[data-pulse-age]");
       if (!raw) {
         el.classList.remove("is-up", "is-stale");
         el.classList.add("is-never");
         const lure = el.querySelector(".lure");
         if (lure) lure.classList.remove("lure-up", "lure-stale");
+        if (ageEl) ageEl.textContent = "never";
         return;
       }
       const seen = Number(raw);
       const span = Number(el.dataset.interval || 900);
-      const up = seen > 0 && (Date.now() / 1000 - seen) <= 2 * span;
+      const up = isUp(seen, span);
       el.classList.toggle("is-up", up);
       el.classList.toggle("is-stale", !up);
       el.classList.remove("is-never");
@@ -79,9 +94,48 @@
         lure.classList.toggle("lure-up", up);
         lure.classList.toggle("lure-stale", !up);
       }
-      const ageEl = el.querySelector("[data-pulse-age]");
-      if (ageEl) ageEl.textContent = isoOf(seen) + " (" + humanAge(seen) + ")";
+      if (ageEl) ageEl.textContent = shortAge(seen);
     });
+    let total = 0;
+    let upCount = 0;
+    document.querySelectorAll("[data-matrix-sensor]").forEach((row) => {
+      total += 1;
+      const raw = row.dataset.lastSeen;
+      const age = row.querySelector("[data-matrix-age]");
+      const stateEl = row.querySelector("[data-matrix-state]");
+      const seen = raw ? Number(raw) : null;
+      const span = Number(row.dataset.interval || 900);
+      const up = seen != null && isUp(seen, span);
+      row.dataset.up = up ? "1" : "0";
+      if (up) upCount += 1;
+      if (age) age.textContent = seen == null ? "never" : isoOf(seen);
+      if (stateEl) {
+        stateEl.classList.toggle("is-up", up);
+        stateEl.classList.toggle("is-stale", seen != null && !up);
+        stateEl.classList.toggle("is-never", seen == null);
+        const scheduled = row.dataset.scheduled === "1";
+        if (seen == null) stateEl.textContent = "never";
+        else if (up) stateEl.textContent = scheduled ? "scheduled" : "online";
+        else stateEl.textContent = "stale";
+      }
+    });
+    if (!total) {
+      const chips = Array.from(document.querySelectorAll("[data-sensor]"));
+      total = chips.length;
+      upCount = chips.filter((el) => el.classList.contains("is-up")).length;
+    }
+    const summary = document.querySelector("[data-pulse-strip] [data-pulse-toggle]");
+    if (!summary) return;
+    const allUp = total > 0 && upCount === total;
+    summary.classList.toggle("is-up", allUp);
+    summary.classList.toggle("is-stale", total > 0 && !allUp);
+    const lure = summary.querySelector(".lure");
+    if (lure) {
+      lure.classList.toggle("lure-up", allUp);
+      lure.classList.toggle("lure-stale", total > 0 && !allUp);
+    }
+    const count = summary.querySelector("[data-pulse-count]");
+    if (count) count.textContent = total ? upCount + "/" + total + " nominal" : "No sensors";
   }
 
   function updatePulse(payload) {
@@ -90,6 +144,9 @@
     if (!Number.isFinite(seen) || seen <= 0) return;
     document.querySelectorAll("[data-sensor]").forEach((el) => {
       if (el.dataset.sensor === payload.sensor) el.dataset.lastSeen = String(seen);
+    });
+    document.querySelectorAll("[data-matrix-sensor]").forEach((row) => {
+      if (row.dataset.matrixSensor === payload.sensor) row.dataset.lastSeen = String(seen);
     });
     refreshPulse();
   }
@@ -119,7 +176,9 @@
     li.className = "feed-row";
     li.dataset.outboxId = String(row.id);
     li.dataset.topic = row.topic || "";
-    li.appendChild(span("mono feed-ts", row.ts || ""));
+    const ts = span("mono feed-ts", cleanTs(row.ts || ""));
+    ts.title = row.ts || "";
+    li.appendChild(ts);
     li.appendChild(span("badge feed-topic", row.topic || ""));
     const sev = row.payload && row.payload.severity;
     if (sev) li.appendChild(span("badge sev-" + sev, sev));

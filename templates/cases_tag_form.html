@@ -1,5 +1,5 @@
 <details class="tag-form">
-  <summary>Tag to case</summary>
+  <summary class="ghost-btn" title="Tag to case">{{ tag_summary if tag_summary is defined else "Tag to case" }}</summary>
   <form method="post" action="/cases/tag" class="inline">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="entity_id" value="{{ tag_entity }}">

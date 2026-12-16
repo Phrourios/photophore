@@ -37,6 +37,19 @@ def unread_count(conn) -> int:
     return int(row[0]) if row else 0
 
 
+def inbox_summary(conn) -> dict:
+    """Unread total, actionable unread (not learning-only), and actionable high."""
+    row = conn.execute(
+        "SELECT COUNT(*), "
+        "COALESCE(SUM(CASE WHEN delivery != 'learning' THEN 1 ELSE 0 END), 0), "
+        "COALESCE(SUM(CASE WHEN delivery != 'learning' AND severity='high' THEN 1 ELSE 0 END), 0) "
+        "FROM alerts WHERE state='new'"
+    ).fetchone()
+    if row is None:
+        return {"unread": 0, "actionable": 0, "high": 0}
+    return {"unread": int(row[0]), "actionable": int(row[1]), "high": int(row[2])}
+
+
 def _insert_alert(conn, *, finding_id, severity: str, kind: str, target: str,
                   title: str, delivery: str) -> int | None:
     ts = now_iso()
@@ -104,12 +117,32 @@ def record_alert(conn, *, kind: str, severity: str, target: str, title: str,
                          target=target, title=title, delivery=delivery)
 
 
-def list_alerts(conn, limit: int = 200, state: str = "") -> list[dict]:
+def list_alerts(conn, limit: int = 200, state: str = "", severity: str = "",
+                delivery: str = "", q: str = "") -> list[dict]:
     sql = "SELECT * FROM alerts"
+    where: list[str] = []
     args: list = []
     if state in ("new", "read"):
-        sql += " WHERE state=?"
+        where.append("state=?")
         args.append(state)
+    if severity in ("medium", "high"):
+        where.append("severity=?")
+        args.append(severity)
+    if delivery == "learning":
+        where.append("delivery=?")
+        args.append("learning")
+    elif delivery == "live":
+        where.append("delivery != ?")
+        args.append("learning")
+    needle = str(q or "").strip().lower()[:200]
+    if needle:
+        escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        where.append("(LOWER(target) LIKE ? ESCAPE '\\' OR LOWER(title) LIKE ? ESCAPE '\\' "
+                     "OR LOWER(kind) LIKE ? ESCAPE '\\')")
+        pattern = f"%{escaped}%"
+        args.extend([pattern, pattern, pattern])
+    if where:
+        sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY id DESC LIMIT ?"
     args.append(max(1, min(int(limit), 500)))
     return [dict(r) for r in conn.execute(sql, args).fetchall()]
