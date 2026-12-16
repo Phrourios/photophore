@@ -2218,7 +2218,8 @@ are needed.</p>
 <code>https</code> or from <code>http://localhost</code> or <code>http://127.0.0.1</code>.</p>
 <ul>
 <li>Tailscale Serve gives <code>https</code>, so install works on the tailnet hostname.</li>
-<li>An SSH tunnel to <code>http://127.0.0.1:8420</code> is a secure context too.</li>
+<li>An SSH tunnel to <code>https://127.0.0.1:8420</code> (installer, with the local CA
+  trusted) or <code>http://127.0.0.1:8420</code> (Docker image) is a secure context too.</li>
 <li>A plain <code>http://</code> address on the LAN is not, and the browser will not
   register the worker there. The page still works; only the offline fallback
   and the install prompt are absent.</li>

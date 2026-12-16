@@ -2609,6 +2609,11 @@ rm /tmp/photophore-drill.db
 </code></pre>
 <p>Record the date and the row count. A backup that has never been restored is
 an untested backup. <code>tests/test_backup_enc.py</code> runs the same steps in CI.</p>
+<p>Local encrypted drill, 2026-12-16: <code>scripts/backup.py --keygen</code>, encrypted
+backup and <code>scripts/restore.py</code> restored 2 audit rows with integrity <code>ok</code>,
+schema version 6 and KEM X25519+ML-KEM-768. The release-level test covers
+0.2.0 and 0.3.0 databases. A drill inside the LXC appliance is still to be
+recorded.</p>
 <h2 id="open-questions">Open questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Rollup cardinality on a real home network: how many domains per device per

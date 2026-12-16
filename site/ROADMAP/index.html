@@ -516,6 +516,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#maturity-stage-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maturity stage, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#product-direction-and-phase-order-2026-12-15" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2259,6 +2270,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#maturity-stage-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maturity stage, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#product-direction-and-phase-order-2026-12-15" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2420,13 +2442,88 @@
 
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">&para;</a></h1>
-<p>Status: 2026-12-15. Release 0.2.0, the first production hardening, shipped
+<p>Status: 2026-12-16. Release 0.2.0, the first production hardening, shipped
 2026-12-12. Release 0.3.0 shipped 2026-12-14 (tag <code>v0.3.0</code>, commit
 <code>ca517c4</code>): fleet step 1, the standalone stack, <code>scripts/migrate.py</code> and
 ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes) is on <code>master</code>
 and unreleased; steps 3 to 6 of the fleet plan are not built. Dates are
 targets for a small team, not promises. The detailed phase plan and exit criteria are in
 <a href="../BLUEPRINT/">BLUEPRINT.md</a>.</p>
+<h2 id="maturity-stage-2026-12-16">Maturity stage, 2026-12-16<a class="headerlink" href="#maturity-stage-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>Dated note. The operator set this stage on 2026-12-16: Photophore moves
+from adding surfaces to maturing the product, closing the Phase 0 gates
+and making the status pages match the code. This adds to the plan and
+does not rewrite past dates.</p>
+<p><strong>State on 2026-12-16.</strong> Release candidate <code>v0.4.0rc1</code> is tagged
+(2026-12-15) for the 7-day soak, and <code>master</code> is ahead of it. The public
+release remains <code>v0.3.0</code>. TOTP, recovery codes and scoped API tokens are
+merged in <code>v0.4.0rc1</code> (<code>app/migrations/0006_admin_auth.sql</code>,
+<code>tests/test_admin_auth.py</code>). At the start of the day the suite collected
+1,492 tests and the open Phase 0 gates were TLS default for remote
+sensors, signed releases, upgrade and restore evidence from 0.2.x,
+hermetic CI, the 7-day soak and the external review. The closeout below
+records what changed.</p>
+<p><strong>Order of work for this stage.</strong></p>
+<ol>
+<li>Gate board truth and docs honesty: record merged work, remove stale
+   status, and tie every count to a dated command. Done for 2026-12-16 in
+   <code>docs/PRODUCTION-READINESS.md</code>, <code>docs/index.md</code> and this roadmap.</li>
+<li>TLS default for remote ingest. Installers generate and enable the local
+   CA and certificate with <code>scripts/photophore_ca.py</code>, sensors use
+   <code>https://</code> with <code>ca_file</code>, and a test checks that plain HTTP to a
+   non-loopback hub is refused.</li>
+<li>Upgrade and restore evidence from 0.2.x, 0.3.0 and rc1, plus a recorded
+   appliance restore drill.</li>
+<li>Signed releases: sign the image digest with cosign, sign the tag and
+   checksums, then verify the downloaded artifacts.</li>
+<li>Hermetic CI: the suite passes with no network beyond loopback and no
+   writable home directory.</li>
+<li>The 7-day soak of rc1 finishes and publishes measured RAM, disk, alert
+   rate and false-positive numbers.</li>
+<li>An independent external security review is booked after a clean soak.</li>
+</ol>
+<p><strong>Closeout, 2026-12-16.</strong> Items 1 to 5 are done on the engineering path:</p>
+<ul>
+<li>TLS default: both installers generate the local CA and hub certificate
+  through <code>scripts/photophore_ca.py</code>, write the TLS environment and
+  <code>PHOTOPHORE_HTTPS=1</code>, and start TLS 1.3. The ingest app, sensors and SDK
+  refuse plain HTTP to a non-loopback address unless explicitly opted out.
+  Tests are in <code>tests/test_tls.py</code>, <code>tests/test_sdk.py</code>,
+  <code>tests/test_appliance_units.py</code> and <code>tests/test_packaging.py</code>.</li>
+<li>Upgrade and restore: <code>tests/fixtures/schema-v0.2.0.sql</code> and the 0.2.0 and
+  0.3.0 tag tests are in <code>tests/test_schema_migrations.py</code>, with a release
+  backup, restore and upgrade test for both. The local encrypted restore
+  drill restored 2 audit rows with integrity <code>ok</code> and schema version 6.</li>
+<li>Signed releases: <code>scripts/publish-image.sh</code> signs the pushed image digest
+  with cosign by default, and <code>scripts/release-sign.sh</code> signs and verifies
+  the image digest, <code>SHA256SUMS</code> and the annotated tag. Tests are in
+  <code>tests/test_release_signing.py</code>. Published 0.2.0 and 0.3.0 images stay
+  unsigned; signing runs at the v0.4.0 release after the soak.</li>
+<li>Hermetic CI: <code>ci.yml</code> runs the suite in a user, mount and network
+  namespace with loopback only, a read-only <code>HOME</code> and no pytest cache. A
+  full local run under the same terms on 2026-12-16: 1509 passed, 4
+  skipped, 0 failed, exit 0.</li>
+<li>The suite collects 1,513 tests on 2026-12-16; the gate table and evidence
+  are in <a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>.</li>
+</ul>
+<p>Remaining Phase 0 work: the 7-day soak of <code>v0.4.0rc1</code> (in flight), the
+independent external security review booked after a clean soak, signing
+the public v0.4.0 image and tag at release, and an LXC appliance restore
+drill record. Phase 1 preparation starts with
+<a href="https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md">research/2026-12-16-phase1-prep.md</a>.</p>
+<p><strong>Scope guard.</strong> No new product surface lands before the gates close. The
+endpoint agent, the browser extension, passkeys and OIDC, the add-on
+catalog and third-party publishing, new sensors or connectors, and broad
+SOC breadth (connector packs, LLM triage copilots, large detector
+libraries) wait until after Phase 0. Items already placed in later phases
+stay in the roadmap; they are frozen now.</p>
+<p><strong>Wedge kept.</strong> The research-backed separation stays local AI and MCP
+exposure truth, decoys and canaries, signed one-way sensors, the egress
+ledger and metadata-only evidence, deterministic-first verdicts, and the
+41 MB hub. Work that chases a broad AI SOC without adding that layer does
+not enter this stage.</p>
+<p><strong>Session today.</strong> The plan and verified data for 2026-12-16 are in
+<a href="https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md">research/2026-12-16-maturity-session.md</a>.</p>
 <h2 id="product-direction-and-phase-order-2026-12-15">Product direction and phase order, 2026-12-15<a class="headerlink" href="#product-direction-and-phase-order-2026-12-15" title="Permanent link">&para;</a></h2>
 <p>The operator answered ten direction questions and added three rules on
 2026-12-15. Each line below is a decision dated 2026-12-15. The review
@@ -2488,9 +2585,9 @@ sequence in "Scope and sequence, 2026-12-12" below):</p>
   <code>research/2026-12-15-repo-review-flow.md</code>.</li>
 <li>Endpoint agents for macOS, Windows and Linux: one Go codebase, small
   static signed binaries. The hub and sensors stay Python.</li>
-<li>Code signing: Azure code signing for the organization is in progress;
-  Apple Developer Program enrolment (D-U-N-S) is to be prepared. Windows
-  and macOS agents ship signed only.</li>
+<li>Code signing: Microsoft is validating our organization identity for
+  Azure Artifact Signing (2026-12-16); Apple Developer Program enrolment
+  (D-U-N-S) is next. Windows and macOS agents ship signed only.</li>
 <li>The hub keeps its internal event schema and exports OCSF and
   OpenTelemetry GenAI. Add-ons use the same names where they fit.</li>
 <li>One site per instance through 2027 H1, no MSP multi-tenant mode. 1.0

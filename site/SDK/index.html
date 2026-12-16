@@ -2248,7 +2248,8 @@ signs batches exactly like the built-in sensors and keeps a small outbox so a
 hub restart loses nothing.</p>
 <pre><code class="language-python">from photophore_sdk import Client
 
-client = Client(&quot;http://192.168.1.10:8421&quot;, &quot;arr-guard&quot;, &quot;/etc/photophore/arr.key&quot;)
+client = Client(&quot;https://192.168.1.10:8421&quot;, &quot;arr-guard&quot;, &quot;/etc/photophore/arr.key&quot;,
+                ca_file=&quot;/etc/photophore/hub-ca.pem&quot;)
 client.finding(
     target=&quot;http://192.168.1.30:8989&quot;,
     code=&quot;ui-no-auth&quot;,
@@ -2259,11 +2260,15 @@ client.finding(
 client.send()
 </code></pre>
 <p>The command line form is useful from a cron job:</p>
-<pre><code class="language-sh">python3 -m photophore_sdk send --hub http://192.168.1.10:8421 \
+<pre><code class="language-sh">python3 -m photophore_sdk send --hub https://192.168.1.10:8421 \
+  --ca-file /etc/photophore/hub-ca.pem \
   --sensor arr-guard --key-file /etc/photophore/arr.key \
   finding --target http://192.168.1.30:8989 --code ui-no-auth \
   --title &quot;Sonarr serves its dashboard without a login&quot; --fix &quot;Turn on authentication.&quot;
 </code></pre>
+<p><code>http://</code> works only for a loopback hub. For a LAN hub, use <code>https://</code> with
+<code>ca_file</code>, or pass <code>allow_plaintext=True</code> / <code>--allow-plaintext</code> as an
+explicit opt-out.</p>
 <p>An example plugin, <code>sdk/examples/arr/arr_guard.py</code>, checks Sonarr and Radarr
 URLs and reports a dashboard that answers without a login. It sends no API
 keys and only performs GET requests.</p>

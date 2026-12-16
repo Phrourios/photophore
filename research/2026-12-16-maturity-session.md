@@ -151,3 +151,12 @@ required 7-day soak and the external review.
 Still open: the 7-day soak of `v0.4.0rc1`, the external security review,
 release-time signing of the public v0.4.0 image and tag, and the LXC
 appliance restore drill record.
+
+Code-signing check, 2026-12-16: a read-only Microsoft Azure Resource
+Manager query showed the Artifact Signing account is provisioned
+(`provisioningState` Succeeded) and has no certificate profiles. The
+operator confirmed the identity validation is still in progress in the
+Microsoft Azure portal. The README, docs index, roadmap, production
+readiness and photophore.dev status now state that Microsoft is validating
+our organization identity for Azure Artifact Signing and that Windows and
+macOS agents will ship signed only.

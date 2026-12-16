@@ -955,6 +955,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pages and routes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#api-routes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API routes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2228,6 +2245,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Pages and routes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#api-routes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API routes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2379,6 +2413,31 @@ change writes one row to <code>audit_log</code>: <code>case.created</code>, <cod
 <li><code>POST /cases/tag</code> is the tag form on the findings, events and alerts pages.
   It adds the entity to an existing case or opens a new case first.</li>
 </ul>
+<h3 id="api-routes">API routes<a class="headerlink" href="#api-routes" title="Permanent link">&para;</a></h3>
+<p>The <code>/api/v1</code> routes use a bearer token with <code>read:cases</code> or <code>write:cases</code>
+(see docs/SECURITY.md). Their inputs use the same limits and state machine
+as the pages.</p>
+<ul>
+<li><code>GET /api/v1/cases</code> and <code>GET /api/v1/cases/{id}</code> list cases and read one
+  case with its notes and linked items. <code>GET /api/v1/cases?entity=finding:&lt;id&gt;</code>
+  lists the cases that link that entity, so an agent can find an open case
+  before opening another.</li>
+<li><code>POST /api/v1/cases</code> takes <code>title</code>, optional <code>finding_id</code> (tagged as an
+  item) and optional <code>note</code>. With <code>finding_id</code> the note belongs to the item;
+  without it the note is added as a case note.</li>
+<li><code>POST /api/v1/cases/{id}/state</code> takes <code>state</code> and an optional <code>note</code>.</li>
+<li><code>POST /api/v1/cases/{id}/notes</code> takes <code>text</code>.</li>
+<li><code>POST /api/v1/cases/{id}/items</code> takes <code>kind</code> (<code>finding</code> or <code>event</code>),
+  <code>ref_id</code> (the row id) and optional <code>note</code>.</li>
+<li>Unknown cases answer 404, bad input answers 400, and a token without the
+  scope answers 403. Each change writes the same <code>case.*</code> audit row as the
+  page route.</li>
+</ul>
+<p>An item stores the entity id, <code>finding:&lt;id&gt;</code> or <code>event:&lt;id&gt;</code>. Rebuilding
+findings keeps the row id of every finding whose key still derives, and
+moves its case items and alerts to the new row, so a rebuild does not break
+a case link. A finding whose key no longer derives leaves its item visible
+as a missing entity.</p>
 <h2 id="timeline-and-exports">Timeline and exports<a class="headerlink" href="#timeline-and-exports" title="Permanent link">&para;</a></h2>
 <p><code>app/cases.timeline</code> builds one list from the case items and their related
 events: finding and alert evidence events, events for an asset address or

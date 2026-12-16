@@ -1744,6 +1744,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#gate-correction-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate correction, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-0-closeout-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 closeout, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2252,6 +2274,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#gate-correction-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gate correction, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-0-closeout-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 closeout, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2276,7 +2320,7 @@
 
 
 <h1 id="production-readiness">Production readiness<a class="headerlink" href="#production-readiness" title="Permanent link">&para;</a></h1>
-<p>Status: Phase 0, 2026-12-15. An internal production-path review of this
+<p>Status: Phase 0 closeout, 2026-12-16. An internal production-path review of this
 repository set the gates below. This page records each gate and its status.
 A gate is done only when the repository proves it with a test, a command
 output or a published measurement. Nothing on this page is a promise.</p>
@@ -2293,26 +2337,26 @@ output or a published measurement. Nothing on this page is a promise.</p>
 <tr>
 <td>Hermetic tests</td>
 <td>A test that reads the host's files or network fails on a clean machine and hides real breaks</td>
-<td>Partly done</td>
-<td>The scanner no longer reads the host's <code>/usr/share/nmap/nmap-services</code>: a checked-in table in <code>tests/fixtures/nmap-services</code> replaced it on 2026-12-12, and <code>tests/test_scanner_native.py</code> passes with <code>/usr/share/nmap</code> empty. The <code>security.yml</code> workflow added 2026-12-12 runs pip-audit on the lock, ruff bandit rules on <code>app/</code> and <code>sensors/</code>, and gitleaks over the full history. The <code>lint</code> job in <code>ci.yml</code> runs ruff and mypy. A CI run with no network beyond loopback and no writable home directory is not proven yet.</td>
+<td>Done (2026-12-16)</td>
+<td>The <code>ci.yml</code> test job runs in an unprivileged user, mount and network namespace with only loopback up, a read-only bind mount for <code>HOME</code>, and no pytest cache (<code>-p no:cacheprovider</code>). The scanner uses <code>tests/fixtures/nmap-services</code>. <code>security.yml</code> runs pip-audit, ruff bandit rules and gitleaks; the <code>lint</code> job runs ruff and mypy. Full local run under the same terms on 2026-12-16: 1509 passed, 4 skipped, 0 failed, exit 0.</td>
 </tr>
 <tr>
 <td>Schema migrations</td>
 <td>A pack upgrade must not lose evidence</td>
-<td>Done (2026-12-15, PR #50)</td>
-<td>Numbered, forward-only files in <code>app/migrations/</code>, run by <code>app/schema.py</code>; <code>PRAGMA user_version</code> holds the last applied number. <code>tests/test_schema_migrations.py</code> upgrades a 0.3.0 database with a row in every table and checks that every row survives. An upgrade test from 0.2.x is open.</td>
+<td>Done (2026-12-16)</td>
+<td>Numbered, forward-only files in <code>app/migrations/</code>, run by <code>app/schema.py</code>; <code>PRAGMA user_version</code> holds the last applied number. <code>tests/test_schema_migrations.py</code> upgrades 0.2.0 and 0.3.0 databases with a row in every table (<code>tests/fixtures/schema-v0.2.0.sql</code>, <code>schema-v0.3.0.sql</code>) and checks that every row survives. Optional tests run the 0.2.0 and 0.3.0 code from the tags to make the database.</td>
 </tr>
 <tr>
 <td>TOTP, TLS and sensor key protection</td>
 <td>The hub holds the site map and every sensor key</td>
-<td>In flight</td>
-<td>TLS is native since 0.2.0 (<code>app/tls.py</code>, <code>scripts/photophore_ca.py</code>) and sensor keys are wrapped under a KEK since 0.2.0 (<code>app/keystore.py</code>). Cert expiry and missing CA raise a <code>hub.tls</code> finding since 2026-12-15 (<code>app/certcheck.py</code>, <code>tests/test_certcheck.py</code>). TOTP is on branch <code>feat/admin-auth</code> (not merged). TLS as the default remote-ingest path is open: installers still default to plain HTTP, and the docs now say plain HTTP is same-host only (<code>docs/DEPLOY.md</code>). There is no OIDC.</td>
+<td>Done (2026-12-16)</td>
+<td>TLS is native since 0.2.0 (<code>app/tls.py</code>, <code>scripts/photophore_ca.py</code>) and sensor keys are wrapped under a KEK since 0.2.0 (<code>app/keystore.py</code>). Cert expiry and missing CA raise a <code>hub.tls</code> finding (<code>app/certcheck.py</code>, <code>tests/test_certcheck.py</code>). TOTP, recovery codes, <code>auth.require_2fa</code> and scoped API tokens are merged in <code>v0.4.0rc1</code> (<code>app/migrations/0006_admin_auth.sql</code>, <code>app/mfa.py</code>, <code>app/totp.py</code>, <code>app/api_tokens.py</code>, <code>tests/test_admin_auth.py</code>). Both installers generate a local CA and certificate, write <code>PHOTOPHORE_TLS_CERT</code>, <code>PHOTOPHORE_TLS_KEY</code> and <code>PHOTOPHORE_HTTPS=1</code>, and start the hub and ingest with TLS 1.3. <code>scripts/run_ingest.py</code> refuses plain HTTP on a non-loopback bind unless <code>PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1</code> is set. Sensors and the SDK refuse <code>http://</code> to a non-loopback hub (<code>tests/test_tls.py</code>, <code>tests/test_sdk.py</code>). A scratch TLS hub and ingest passed login with the <code>__Host-</code> secure cookie, 20 pages, signed event push and case creation on 2026-12-16. There is no OIDC.</td>
 </tr>
 <tr>
 <td>Backup and restore test</td>
 <td>A backup that cannot be restored loses the evidence</td>
-<td>Done (2026-12-15)</td>
-<td><code>tests/test_backup.py</code> and <code>tests/test_backup_enc.py</code> run in <code>ci.yml</code>; <code>scripts/restore.py</code> checks integrity before it renames the result. A restore drill on the appliance is still to be recorded.</td>
+<td>Done (2026-12-15; release test and local drill 2026-12-16)</td>
+<td><code>tests/test_backup.py</code> and <code>tests/test_backup_enc.py</code> run in <code>ci.yml</code>; <code>scripts/restore.py</code> checks integrity before it renames the result. <code>tests/test_schema_migrations.py::test_release_backup_restore_and_upgrade_keeps_every_row</code> backs up and restores 0.2.0 and 0.3.0 databases through the CLI scripts and migrates them. Local encrypted drill 2026-12-16: 2 audit rows before and after restore, integrity <code>ok</code>, schema version 6, KEM X25519+ML-KEM-768. An LXC appliance drill is still to be recorded.</td>
 </tr>
 <tr>
 <td>Seven-day soak</td>
@@ -2323,14 +2367,20 @@ output or a published measurement. Nothing on this page is a promise.</p>
 <tr>
 <td>Signed releases</td>
 <td>An unsigned image or binary can be replaced before install</td>
-<td>Open</td>
-<td><code>scripts/publish-image.sh</code> publishes the image without cosign (<code>deploy/docker/README.md</code> says not signed yet). <code>docs/RELEASE.md</code> lists cosign as a manual step. Decision 2026-12-15: Azure code signing in progress, Apple enrolment to prepare; Windows and macOS agents ship signed only.</td>
+<td>Partly done (2026-12-16)</td>
+<td><code>scripts/publish-image.sh</code> reads the pushed buildx digest metadata and signs it with cosign by default (<code>--no-sign</code> only for a test build). <code>scripts/release-sign.sh</code> signs the image digest, <code>SHA256SUMS</code> and the annotated git tag, and verifies downloaded artifacts. <code>tests/test_release_signing.py</code> covers sign, verify, artifact tamper failure and the publish-image signing path with fake tools. Published 0.2.0 and 0.3.0 images remain unsigned; signing runs on the next public release after the soak. Windows and macOS agent signing is tracked in the row below.</td>
+</tr>
+<tr>
+<td>Windows and macOS code signing</td>
+<td>Unsigned agent binaries cannot be trusted to install</td>
+<td>In progress (2026-12-16)</td>
+<td>Microsoft is validating our organization identity for Azure Artifact Signing in the portal. The Artifact Signing account exists and has no certificate profiles yet. Apple Developer Program enrolment is next. Windows and macOS agents ship signed only.</td>
 </tr>
 <tr>
 <td>Upgrade and restore test from every release</td>
 <td>An upgrade from the shipped release must keep every row</td>
-<td>Partly done</td>
-<td>0.3.0 upgrade is covered in <code>tests/test_schema_migrations.py</code>. A 0.2.x fixture and test are open. Restore has unit tests, not a release-level test.</td>
+<td>Done (2026-12-16)</td>
+<td><code>tests/test_schema_migrations.py</code> covers fixtures from 0.2.0 and 0.3.0, tag-built databases from both releases, and a backup/restore/upgrade pass through <code>scripts/backup.py</code> and <code>scripts/restore.py</code> for both. The 0.4.0rc1 schema is the latest migration set; the local restore drill is recorded above.</td>
 </tr>
 <tr>
 <td>Ruff and mypy</td>
@@ -2372,7 +2422,8 @@ output or a published measurement. Nothing on this page is a promise.</p>
 <li><strong>TOTP, TLS and keys.</strong> TOTP enrolment for admin accounts, TLS on the hub
   listener by default with a <code>Secure</code> session cookie, and sensor keys
   encrypted at rest. Release 0.2.0 delivered the native TLS listener and
-  the encrypted-at-rest keys; TOTP and a default-on TLS listener are open.
+  the encrypted-at-rest keys; TOTP shipped in <code>v0.4.0rc1</code>; both installers
+  enable TLS 1.3 with <code>PHOTOPHORE_HTTPS=1</code> by default on 2026-12-16.
   Sensor keys stay HMAC-SHA256 wrapped under the KEK; no Ed25519
   replacement is planned (see the dated note in ROADMAP.md).</li>
 <li><strong>Seven-day soak.</strong> Seven days on one small box with seeded exposures,
@@ -2452,6 +2503,55 @@ is done, TOTP is in flight on <code>feat/admin-auth</code>, the soak is in fligh
 the soak hub, and signed releases, the 0.2.x upgrade test, the hermetic CI
 run and the external review stay open. The release path, freeze and
 release gate are recorded under "Decisions, 2026-12-15" above.</p>
+<h2 id="gate-correction-2026-12-16">Gate correction, 2026-12-16<a class="headerlink" href="#gate-correction-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>Dated note. Supersedes the TOTP lines above:</p>
+<ul>
+<li>TOTP, recovery codes, the <code>auth.require_2fa</code> setting and scoped API
+  tokens are merged in <code>v0.4.0rc1</code> (2026-12-15, commit <code>7044c97</code>).
+  Evidence: <code>app/migrations/0006_admin_auth.sql</code>, <code>app/totp.py</code>,
+  <code>app/mfa.py</code>, <code>app/api_tokens.py</code>, <code>tests/test_admin_auth.py</code>
+  (passes 2026-12-16).</li>
+<li><code>v0.4.0rc1</code> is tagged (2026-12-15) for the 7-day soak; <code>master</code> is 29
+  commits ahead. The public release remains <code>v0.3.0</code>.</li>
+<li>The suite collects 1,513 tests (2026-12-16). <code>docs/index.md</code>,
+  <code>docs/DEPLOYMENT-MODELS.md</code>, <code>README.md</code>, <code>docs/HARDWARE.md</code>,
+  <code>docs/WHY.md</code>, <code>docs/PLATFORM.md</code>, <code>web/</code> and <code>tests/test_docs_claims.py</code>
+  were corrected on the same date. Status drift remains a gate task, not
+  a code feature.</li>
+</ul>
+<h2 id="phase-0-closeout-2026-12-16">Phase 0 closeout, 2026-12-16<a class="headerlink" href="#phase-0-closeout-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>Dated note. This closes the engineering gates above except the required
+7-day soak and the external review.</p>
+<ul>
+<li>Hermetic tests: <code>ci.yml</code> runs the suite in an unprivileged user, mount
+  and network namespace with loopback only, a read-only <code>HOME</code> bind mount
+  and no pytest cache. Full local run under those terms on 2026-12-16:
+  1509 passed, 4 skipped, 0 failed, exit 0 (138.45 s).</li>
+<li>Schema and upgrades: fixtures and tests cover 0.2.0 and 0.3.0, plus
+  tag-built databases. Release backup, restore and upgrade pass for both
+  through the CLI scripts.</li>
+<li>TLS, TOTP and keys: installers generate the local CA and certificate and
+  enable TLS 1.3 with <code>PHOTOPHORE_HTTPS=1</code>; remote plain HTTP bind is
+  refused by the ingest app, sensors and SDK unless explicitly opted out.
+  A scratch TLS hub and ingest passed login, 20 pages, signed push and a
+  case create on 2026-12-16.</li>
+<li>Backup and restore: release-level test added; local encrypted drill
+  restored 2 audit rows with integrity <code>ok</code> and schema version 6.</li>
+<li>Signed releases: <code>publish-image.sh</code> signs the digest by default;
+  <code>release-sign.sh</code> signs and verifies checksums, tag and image digest.
+  Tests pass. The actual v0.4.0 image and tag signing happen at release,
+  after the soak.</li>
+<li>Product use check: scratch hub and ingest with the installer TLS layout,
+  secure session cookie, page sweep, signed ingest, finding actions and
+  case note/state actions passed on 2026-12-16.</li>
+<li>Still open: the 7-day soak of <code>v0.4.0rc1</code> (in flight), the independent
+  external security review booked after a clean soak, the release-time
+  signing step, the Microsoft Azure Artifact Signing identity validation
+  and Apple Developer Program enrolment for signed Windows and macOS
+  agents, and a recorded restore drill in the LXC appliance.</li>
+<li>Phase 1 preparation is in
+  <a href="https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md">research/2026-12-16-phase1-prep.md</a>.</li>
+</ul>
 
 
 

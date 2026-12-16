@@ -297,7 +297,7 @@
     },
     {
       "state": "In progress",
-      "body": "Learning mode: a 14-day learning period before production alerts."
+      "body": "Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only. Learning mode: a 14-day learning period before production alerts."
     },
     {
       "state": "Planned",

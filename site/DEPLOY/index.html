@@ -2541,19 +2541,24 @@ passwords need at least 15 characters.</p>
 <p>Plain HTTP is for the same host only (a sensor on the hub box talking to
 loopback). Any sensor on another host must use TLS: a sensor refuses
 <code>http://</code> to a non-loopback hub unless the config also sets
-<code>sensor.allow_plaintext = true</code>, and logs a warning when it does. The
-decision on 2026-12-15 makes TLS the default for remote ingest; that
-default is a Phase 0 gate and the installers do not set it yet (see
-<a href="../PRODUCTION-READINESS/">PRODUCTION-READINESS.md</a>). Set TLS by hand now.</p>
-<p>To stop sensor batches crossing the LAN in cleartext, give both server
-processes a certificate from a local CA:</p>
+<code>sensor.allow_plaintext = true</code>, and logs a warning when it does. Both
+<code>scripts/install.sh</code> and <code>scripts/install-appliance.sh</code> run
+<code>scripts/photophore_ca.py</code> on the first install, issue a local certificate
+and write <code>PHOTOPHORE_TLS_CERT</code>, <code>PHOTOPHORE_TLS_KEY</code> and
+<code>PHOTOPHORE_HTTPS=1</code> into the env file. Both listeners then serve TLS 1.3
+only. The ingest app also refuses a non-loopback bind without TLS unless
+<code>PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1</code> is set as an explicit opt-out.</p>
+<p>Manual installations, or a certificate for a new name, use the local CA:</p>
 <pre><code class="language-sh">.venv/bin/python scripts/photophore_ca.py init
 .venv/bin/python scripts/photophore_ca.py issue --name hub \
     --dns photophore.local --ip 192.168.1.10
 </code></pre>
 <p>The second command prints the four file paths. Add the <code>--dns</code> and <code>--ip</code>
-values that sensors use to reach the box. Certificates last 397 days at most;
-reissue before then with <code>issue --name hub ... --force</code>.</p>
+values that sensors and clients use to reach the box. The appliance
+installer issues <code>--ip &lt;ingest-bind&gt; --ip 127.0.0.1 --dns localhost</code> plus
+the host name. Certificates last 397 days at most; reissue before then
+with <code>issue --name hub ... --force</code>. The CA file is <code>ca.crt.pem</code> beside
+the certificate; give that file to every sensor as <code>sensor.ca_file</code>.</p>
 <p>Start both processes with the certificate and key. Both variables must be
 set together, or the process refuses to start:</p>
 <pre><code class="language-sh">export PHOTOPHORE_TLS_CERT=$PWD/data/tls/hub.crt.pem
@@ -2594,14 +2599,16 @@ only when you have a sensor. It shares <code>data/photophore.db</code> with the 
   box, or one private LAN address for sensors on other hosts. <code>0.0.0.0</code>,
   <code>::</code> and public addresses are refused at start.</li>
 <li><code>PHOTOPHORE_INGEST_PORT</code>: default <code>8421</code>.</li>
-<li><code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code>: TLS 1.3 for remote
-  sensors, see the section above. Without them the ingest port serves plain
-  HTTP, which is for sensors on the same host only.</li>
+<li><code>PHOTOPHORE_TLS_CERT</code> and <code>PHOTOPHORE_TLS_KEY</code>: TLS 1.3 for the hub
+  and remote sensors, see the section above. The installers set them.
+  Without them the ingest port serves plain HTTP on loopback only; a
+  non-loopback bind without TLS is refused unless
+  <code>PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1</code> is set as an explicit opt-out.</li>
 <li>Register each sensor on the Sensors page (admin). The page shows the
   sensor's key once; put it in the sensor's config.</li>
 <li>Prometheus: make a token on the Sensors page, then scrape
-  <code>http://&lt;bind&gt;:8421/metrics</code> with <code>authorization: credentials: &lt;token&gt;</code>
-  (type Bearer).</li>
+  <code>https://&lt;bind&gt;:8421/metrics</code> with <code>authorization: credentials: &lt;token&gt;</code>
+  (type Bearer) and <code>tls_config.ca_file</code> pointing at the hub CA file.</li>
 </ul>
 <p>User unit, <code>~/.config/systemd/user/photophore-ingest.service</code>:</p>
 <pre><code class="language-ini">[Unit]
@@ -2653,7 +2660,12 @@ git pull
 .venv/bin/pip install --require-hashes -r requirements.lock.txt
 .venv/bin/python -m pytest tests/ -q
 systemctl --user start photophore
+.venv/bin/python scripts/rebuild_findings.py   # only if the release changed the derivation rules
 </code></pre>
+<p>The appliance installer (<code>scripts/install-appliance.sh</code>) runs the rebuild
+itself after an upgrade. A manual hub keeps the old findings paused until
+<code>scripts/rebuild_findings.py</code> runs, or an admin presses "Rebuild findings
+now" on the Findings page (every admin page shows the paused banner).</p>
 <h2 id="install-with-an-ai-agent-secondary">Install with an AI agent (secondary)<a class="headerlink" href="#install-with-an-ai-agent-secondary" title="Permanent link">&para;</a></h2>
 <p>The manual path above is the recommended path. An AI agent can run the
 clone, the virtual environment and the pinned dependency install. It must
