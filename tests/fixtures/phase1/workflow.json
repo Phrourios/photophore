@@ -1,0 +1,100 @@
+{
+  "fixture": "phase1-workflow",
+  "note": "Synthetic seed data only. No real host names, users, prompts, arguments or results.",
+  "workflow": {
+    "id": "workflow-fixture-0001",
+    "steps": [
+      "model_selection",
+      "agent.session",
+      "agent.mcp_server",
+      "agent.tool_call",
+      "authorization",
+      "network"
+    ],
+    "model_selection": {
+      "agent_id": "agent-fixture-0001",
+      "session_id": "session-fixture-0001",
+      "model_id": "fixture/model-a",
+      "model_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "selection_source": "local_service_api",
+      "selected_at": "2026-12-16T10:00:00Z"
+    }
+  },
+  "events": [
+    {
+      "v": 1,
+      "sensor_id": "host-fixture-01",
+      "event_id": "22222222-2222-4222-8222-222222222222",
+      "ts": "2026-12-16T10:00:01Z",
+      "kind": "agent.session",
+      "severity": "info",
+      "target": "workstation-fixture-01",
+      "summary": "agent session started",
+      "data": {
+        "agent_id": "agent-fixture-0001",
+        "parent_agent_id": "",
+        "session_id": "session-fixture-0001",
+        "app_name": "fixture-agent",
+        "app_version": "0.0.1",
+        "os_user_id_hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "started_at": "2026-12-16T10:00:01Z",
+        "ended_at": "2026-12-16T10:00:09Z",
+        "model_id": "fixture/model-a",
+        "model_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mcp_server_list_hash": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "v": 1,
+      "sensor_id": "host-fixture-01",
+      "event_id": "44444444-4444-4444-8444-444444444444",
+      "ts": "2026-12-16T10:00:02Z",
+      "kind": "agent.mcp_server",
+      "severity": "info",
+      "target": "workstation-fixture-01",
+      "summary": "mcp server registered",
+      "data": {
+        "server_name": "mcp-fixture-server",
+        "transport": "stdio",
+        "definition_hash": "sha256:1212121212121212121212121212121212121212121212121212121212121212",
+        "tools_list_hash": "sha256:3434343434343434343434343434343434343434343434343434343434343434",
+        "approved": true,
+        "changed_field_count": 0
+      }
+    },
+    {
+      "v": 1,
+      "sensor_id": "mcp-proxy-fixture-01",
+      "event_id": "33333333-3333-4333-8333-333333333333",
+      "ts": "2026-12-16T10:00:03Z",
+      "kind": "agent.tool_call",
+      "severity": "info",
+      "target": "workstation-fixture-01",
+      "summary": "agent tool call allowed",
+      "data": {
+        "agent_id": "agent-fixture-0001",
+        "parent_agent_id": "",
+        "session_id": "session-fixture-0001",
+        "call_id": "call-fixture-0001",
+        "tool_server": "mcp-fixture-server",
+        "tool_name": "fixture.read_metadata",
+        "schema_hash": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "authorization_result": "allowed",
+        "execution_result": "ok",
+        "duration_ms": 42,
+        "model_id": "fixture/model-a",
+        "process_identity": {
+          "pid": 4242,
+          "binary_path_hash": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "uid_hash": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "network_identity": {
+          "domain": "api.fixture.example.test",
+          "port": 443,
+          "protocol": "tcp",
+          "bytes": 512
+        }
+      }
+    }
+  ]
+}

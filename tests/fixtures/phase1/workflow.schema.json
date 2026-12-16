@@ -1,0 +1,116 @@
+{
+  "schema": "photophore.phase1.workflow",
+  "version": "0.1-draft",
+  "note": "Draft schema for the Phase 1 seeded workflow fixture. No event kind here is registered in app/platform_store.py.",
+  "envelope_keys": [
+    "v",
+    "sensor_id",
+    "event_id",
+    "ts",
+    "kind",
+    "severity",
+    "target",
+    "summary",
+    "data"
+  ],
+  "chain": [
+    "agent.session",
+    "agent.mcp_server",
+    "agent.tool_call"
+  ],
+  "workflow_steps": [
+    "model_selection",
+    "agent.session",
+    "agent.mcp_server",
+    "agent.tool_call",
+    "authorization",
+    "network"
+  ],
+  "selection_required": [
+    "agent_id",
+    "session_id",
+    "model_id",
+    "model_digest",
+    "selection_source",
+    "selected_at"
+  ],
+  "forbidden_fields": [
+    "prompt",
+    "prompts",
+    "output",
+    "outputs",
+    "completion",
+    "completions",
+    "arguments",
+    "tool_arguments",
+    "args",
+    "result",
+    "tool_result",
+    "tool_results",
+    "content",
+    "file_content",
+    "file_contents",
+    "instruction_text",
+    "template",
+    "credential",
+    "credentials",
+    "token",
+    "password",
+    "secret"
+  ],
+  "kinds": {
+    "agent.session": {
+      "required": [
+        "agent_id",
+        "parent_agent_id",
+        "session_id",
+        "app_name",
+        "app_version",
+        "os_user_id_hash",
+        "started_at",
+        "ended_at",
+        "model_id",
+        "model_digest",
+        "mcp_server_list_hash"
+      ]
+    },
+    "agent.tool_call": {
+      "required": [
+        "agent_id",
+        "parent_agent_id",
+        "session_id",
+        "call_id",
+        "tool_server",
+        "tool_name",
+        "schema_hash",
+        "authorization_result",
+        "execution_result",
+        "duration_ms",
+        "model_id",
+        "process_identity",
+        "network_identity"
+      ],
+      "enums": {
+        "authorization_result": ["allowed", "denied", "unknown"],
+        "execution_result": ["ok", "error", "timeout"]
+      },
+      "nested_required": {
+        "process_identity": ["pid", "binary_path_hash", "uid_hash"],
+        "network_identity": ["domain", "port", "protocol", "bytes"]
+      }
+    },
+    "agent.mcp_server": {
+      "required": [
+        "server_name",
+        "transport",
+        "definition_hash",
+        "tools_list_hash",
+        "approved",
+        "changed_field_count"
+      ],
+      "enums": {
+        "transport": ["stdio", "http"]
+      }
+    }
+  }
+}

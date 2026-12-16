@@ -2142,6 +2142,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#operator-decisions-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operator decisions, 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2784,6 +2795,17 @@
     <span class="md-ellipsis">
       
         What this does not solve
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operator-decisions-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operator decisions, 2026-12-16
       
     </span>
   </a>
@@ -3911,6 +3933,29 @@ events or logs.</p>
 <li>It does not replace model artifact integrity, template hashing or
   provenance. Those remain in <a href="../ai-integrity/">AI integrity</a>.</li>
 </ul>
+<h2 id="operator-decisions-2026-12-16">Operator decisions, 2026-12-16<a class="headerlink" href="#operator-decisions-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>The operator answered the six decisions above on 2026-12-16. These
+confirm the recommendations.</p>
+<ol>
+<li><strong>Package.</strong> Ship a separate optional first-class <code>ai-activity</code> sensor on
+   model hosts.</li>
+<li><strong>Names.</strong> Confirm <code>ai.request</code>, <code>ai.model_event</code>, <code>ai.request.rollup</code>
+   and sensor kind <code>ai-activity</code>.</li>
+<li><strong>First adapters.</strong> Start with <code>llama-swap</code> and the generic
+   OpenAI-compatible socket watcher. Ollama, vLLM, llama.cpp and ComfyUI
+   follow.</li>
+<li><strong>Local metadata.</strong> Keep redacted argv, cwd, executable path, cgroup,
+   systemd unit and container labels, with the config option to hash paths.
+   The hub stays local.</li>
+<li><strong>Compliance.</strong> Update the core collection list and data-protection note
+   before the sensor ships. If legal review treats local client process
+   metadata as endpoint monitoring, require add-on enrolment.</li>
+<li><strong>Finding defaults.</strong> Confirm the design's default severities and
+   <code>swap-during-active</code> as the main high-signal finding.</li>
+</ol>
+<p>The ticket 1 schema draft and fixtures are in
+<code>tests/fixtures/phase1/local-ai-activity/</code>. Tickets 2 to 10 stay frozen
+until the Phase 0 gates close.</p>
 
 
 

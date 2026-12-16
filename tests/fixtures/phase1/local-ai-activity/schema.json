@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://photophore.example.test/schema/phase1/local-ai-activity.json",
+  "title": "Local AI activity event data (draft)",
+  "description": "Draft schema for the data object of ai.request, ai.model_event and ai.request.rollup events from the optional ai-activity sensor. Envelope keys (v, sensor_id, event_id, ts, kind, severity, target, summary, data) are checked separately.",
+  "$comment": "x-forbiddenKeys are content-bearing keys that must never appear anywhere in an event data object.",
+  "x-forbiddenKeys": [
+    "prompt", "prompts", "message", "messages", "body", "request_body", "response_body",
+    "completion", "completions", "content", "arguments", "tool_arguments", "tool_result",
+    "tool_results", "response", "embedding", "embeddings"
+  ],
+  "$defs": {
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "date_ms": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z$"},
+    "nonneg_int": {"type": "integer", "minimum": 0},
+    "service": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "host", "port"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "kind": {"type": "string", "minLength": 1, "maxLength": 64},
+        "host": {"type": "string", "minLength": 1, "maxLength": 253},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+      }
+    },
+    "parent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pid", "started_at", "comm", "exe"],
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1},
+        "started_at": {"$ref": "#/$defs/date"},
+        "comm": {"type": "string", "minLength": 1, "maxLength": 64},
+        "exe": {"type": "string", "minLength": 1, "maxLength": 512}
+      }
+    },
+    "process": {
+      "type": "object", "additionalProperties": false,
+      "required": ["pid", "started_at", "uid", "comm", "exe", "argv", "cwd", "parent_chain", "cgroup", "systemd_unit", "container"],
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1},
+        "started_at": {"$ref": "#/$defs/date"},
+        "uid": {"type": "integer", "minimum": 0},
+        "comm": {"type": "string", "minLength": 1, "maxLength": 64},
+        "exe": {"type": "string", "minLength": 1, "maxLength": 512},
+        "exe_sha256": {"anyOf": [{"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}, {"type": "null"}]},
+        "argv": {"type": "array", "maxItems": 64, "items": {"type": "string", "maxLength": 512}},
+        "cwd": {"type": "string", "maxLength": 512},
+        "parent_chain": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/parent"}},
+        "cgroup": {"type": "string", "maxLength": 512},
+        "systemd_unit": {"type": "string", "maxLength": 128},
+        "container": {"anyOf": [
+          {"type": "object", "additionalProperties": false,
+           "required": ["name", "runtime", "image_digest"],
+           "properties": {
+             "name": {"type": "string", "maxLength": 128},
+             "runtime": {"type": "string", "maxLength": 32},
+             "image_digest": {"type": "string", "maxLength": 128}
+           }},
+          {"type": "null"}
+        ]}
+      }
+    },
+    "socket": {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "src_addr", "src_port", "dst_addr", "dst_port"],
+      "properties": {
+        "protocol": {"type": "string", "enum": ["tcp", "unix"]},
+        "src_addr": {"type": "string", "maxLength": 64},
+        "src_port": {"type": "integer", "minimum": 0, "maximum": 65535},
+        "dst_addr": {"type": "string", "maxLength": 64},
+        "dst_port": {"type": "integer", "minimum": 0, "maximum": 65535}
+      }
+    },
+    "remote": {
+      "type": "object", "additionalProperties": false,
+      "required": ["addr", "port"],
+      "properties": {
+        "addr": {"type": "string", "minLength": 1, "maxLength": 64},
+        "port": {"type": "integer", "minimum": 0, "maximum": 65535}
+      }
+    },
+    "claimed": {
+      "type": "object", "additionalProperties": false,
+      "required": ["agent", "session", "run", "parent_agent", "schedule", "trace_id", "span_id", "user_agent", "api_key_id"],
+      "properties": {
+        "agent": {"type": "string", "maxLength": 128},
+        "session": {"type": "string", "maxLength": 128},
+        "run": {"type": "string", "maxLength": 128},
+        "parent_agent": {"type": "string", "maxLength": 128},
+        "schedule": {"type": "string", "maxLength": 128},
+        "trace_id": {"type": "string", "pattern": "^([0-9a-f]{32})?$"},
+        "span_id": {"type": "string", "pattern": "^([0-9a-f]{16})?$"},
+        "user_agent": {"type": "string", "maxLength": 128},
+        "api_key_id": {"type": "string", "maxLength": 128}
+      }
+    },
+    "automation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["class", "scheduler", "unit", "schedule_key"],
+      "properties": {
+        "class": {"type": "string", "enum": ["interactive", "scheduled", "service", "agent", "unknown"]},
+        "scheduler": {"type": "string", "maxLength": 64},
+        "unit": {"type": "string", "maxLength": 128},
+        "schedule_key": {"type": "string", "maxLength": 128}
+      }
+    },
+    "origin": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "key", "kind", "method", "confidence", "candidate_count", "process", "socket", "remote", "claimed", "automation", "not_checked"],
+      "properties": {
+        "schema": {"const": 1},
+        "key": {"anyOf": [{"type": "string", "pattern": "^hmac-sha256:[0-9a-f]{16,64}$"}, {"type": "null"}]},
+        "kind": {"type": "string", "enum": ["process", "remote", "unknown"]},
+        "method": {"type": "string", "enum": ["socket_inode", "socket_window", "unix_peer", "runtime_field", "header_claim", "schedule", "none"]},
+        "confidence": {"type": "string", "enum": ["exact", "strong", "probable", "inferred", "conflict", "unattributed"]},
+        "candidate_count": {"type": "integer", "minimum": 0, "maximum": 16},
+        "process": {"anyOf": [{"$ref": "#/$defs/process"}, {"type": "null"}]},
+        "socket": {"anyOf": [{"$ref": "#/$defs/socket"}, {"type": "null"}]},
+        "remote": {"anyOf": [{"$ref": "#/$defs/remote"}, {"type": "null"}]},
+        "claimed": {"anyOf": [{"$ref": "#/$defs/claimed"}, {"type": "null"}]},
+        "automation": {"anyOf": [{"$ref": "#/$defs/automation"}, {"type": "null"}]},
+        "not_checked": {"type": "array", "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 64}}
+      }
+    },
+    "correlation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "runtime_request_id", "request_ref", "session_id", "call_id", "caused_model_event"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$"},
+        "runtime_request_id": {"type": "string", "maxLength": 128},
+        "request_ref": {"type": "string", "maxLength": 256},
+        "session_id": {"type": "string", "maxLength": 128},
+        "call_id": {"type": "string", "maxLength": 128},
+        "caused_model_event": {"type": "string", "maxLength": 128}
+      }
+    },
+    "operation": {"type": "string", "enum": ["chat", "completion", "embedding", "image", "audio", "rerank", "models", "load", "unload", "swap", "admin", "other"]},
+    "request_data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "service", "endpoint", "model", "result", "origin", "correlation", "evidence", "not_checked"],
+      "properties": {
+        "schema": {"const": "photophore.ai.request/1"},
+        "service": {"$ref": "#/$defs/service"},
+        "endpoint": {
+          "type": "object", "additionalProperties": false,
+          "required": ["method", "path", "operation", "stream"],
+          "properties": {
+            "method": {"type": "string", "enum": ["GET", "POST", "PUT", "DELETE", "PATCH"]},
+            "path": {"type": "string", "pattern": "^/[^?#\\s]{0,255}$"},
+            "operation": {"$ref": "#/$defs/operation"},
+            "stream": {"type": "boolean"}
+          }
+        },
+        "model": {
+          "type": "object", "additionalProperties": false,
+          "required": ["requested", "resolved", "previous", "digest"],
+          "properties": {
+            "requested": {"type": "string", "maxLength": 128},
+            "resolved": {"type": "string", "maxLength": 128},
+            "previous": {"type": "string", "maxLength": 128},
+            "digest": {"type": "string", "maxLength": 128}
+          }
+        },
+        "result": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "status": {"type": "integer", "minimum": 0, "maximum": 599},
+            "error_class": {"type": "string", "maxLength": 64},
+            "duration_ms": {"$ref": "#/$defs/nonneg_int"},
+            "queue_wait_ms": {"$ref": "#/$defs/nonneg_int"},
+            "ttft_ms": {"$ref": "#/$defs/nonneg_int"},
+            "tokens_in": {"$ref": "#/$defs/nonneg_int"},
+            "tokens_out": {"$ref": "#/$defs/nonneg_int"}
+          }
+        },
+        "origin": {"$ref": "#/$defs/origin"},
+        "correlation": {"$ref": "#/$defs/correlation"},
+        "evidence": {
+          "type": "object", "additionalProperties": false,
+          "required": ["adapter", "source", "observed_at", "runtime_ts", "client_port_known"],
+          "properties": {
+            "adapter": {"type": "string", "minLength": 1, "maxLength": 64},
+            "source": {"type": "string", "minLength": 1, "maxLength": 128},
+            "observed_at": {"$ref": "#/$defs/date"},
+            "runtime_ts": {"anyOf": [{"$ref": "#/$defs/date_ms"}, {"type": "string", "maxLength": 0}]},
+            "client_port_known": {"type": "boolean"}
+          }
+        },
+        "not_checked": {"type": "array", "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 64}}
+      }
+    },
+    "model_event_data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "service", "op", "model", "previous", "elapsed", "trigger", "origin", "evidence", "not_checked"],
+      "properties": {
+        "schema": {"const": "photophore.ai.model_event/1"},
+        "service": {"$ref": "#/$defs/service"},
+        "op": {"type": "string", "enum": ["queued", "load_started", "loaded", "unload_started", "unloaded", "swap_started", "swap_complete", "failed", "evicted"]},
+        "model": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "requested_as", "digest"],
+          "properties": {
+            "id": {"type": "string", "maxLength": 128},
+            "requested_as": {"type": "string", "maxLength": 128},
+            "digest": {"type": "string", "maxLength": 128}
+          }
+        },
+        "previous": {"anyOf": [
+          {"type": "object", "additionalProperties": false,
+           "required": ["model", "active_requests", "origin_key", "correlation_id", "origin"],
+           "properties": {
+             "model": {"type": "string", "maxLength": 128},
+             "active_requests": {"$ref": "#/$defs/nonneg_int"},
+             "origin_key": {"type": "string", "maxLength": 128},
+             "correlation_id": {"type": "string", "maxLength": 128},
+             "origin": {"anyOf": [{"$ref": "#/$defs/origin"}, {"type": "null"}]}
+           }},
+          {"type": "null"}
+        ]},
+        "elapsed": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "queue_wait_ms": {"$ref": "#/$defs/nonneg_int"},
+            "load_ms": {"$ref": "#/$defs/nonneg_int"},
+            "total_ms": {"$ref": "#/$defs/nonneg_int"}
+          }
+        },
+        "trigger": {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "correlation_id", "request_runtime_id", "request_event_id"],
+          "properties": {
+            "kind": {"type": "string", "enum": ["request", "schedule", "admin", "warmup", "drain", "eviction", "unknown"]},
+            "correlation_id": {"type": "string", "maxLength": 128},
+            "request_runtime_id": {"type": "string", "maxLength": 128},
+            "request_event_id": {"type": "string", "maxLength": 128}
+          }
+        },
+        "origin": {"$ref": "#/$defs/origin"},
+        "evidence": {
+          "type": "object", "additionalProperties": false,
+          "required": ["adapter", "source", "observed_at", "runtime_ts"],
+          "properties": {
+            "adapter": {"type": "string", "minLength": 1, "maxLength": 64},
+            "source": {"type": "string", "minLength": 1, "maxLength": 128},
+            "observed_at": {"$ref": "#/$defs/date"},
+            "runtime_ts": {"anyOf": [{"$ref": "#/$defs/date_ms"}, {"type": "string", "maxLength": 0}]}
+          }
+        },
+        "not_checked": {"type": "array", "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 64}}
+      }
+    },
+    "rollup_data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "window", "dim", "count", "errors", "duration_ms_sum", "duration_ms_max", "tokens_in", "tokens_out", "first_seen", "last_seen", "provenance"],
+      "properties": {
+        "schema": {"const": "photophore.ai.request.rollup/1"},
+        "window": {
+          "type": "object", "additionalProperties": false,
+          "required": ["seconds", "start", "end"],
+          "properties": {
+            "seconds": {"type": "integer", "minimum": 60, "maximum": 86400},
+            "start": {"$ref": "#/$defs/date"},
+            "end": {"$ref": "#/$defs/date"}
+          }
+        },
+        "dim": {
+          "type": "object", "additionalProperties": false,
+          "required": ["service_id", "origin_key", "operation", "model", "status_class", "bucket"],
+          "properties": {
+            "service_id": {"type": "string", "minLength": 1, "maxLength": 128},
+            "origin_key": {"anyOf": [{"type": "string", "pattern": "^hmac-sha256:[0-9a-f]{16,64}$"}, {"const": "other"}]},
+            "operation": {"$ref": "#/$defs/operation"},
+            "model": {"type": "string", "maxLength": 128},
+            "status_class": {"type": "string", "pattern": "^[1-5]xx$"},
+            "bucket": {"type": "string", "enum": ["top", "other"]}
+          }
+        },
+        "count": {"$ref": "#/$defs/nonneg_int"},
+        "errors": {"$ref": "#/$defs/nonneg_int"},
+        "duration_ms_sum": {"$ref": "#/$defs/nonneg_int"},
+        "duration_ms_max": {"$ref": "#/$defs/nonneg_int"},
+        "tokens_in": {"$ref": "#/$defs/nonneg_int"},
+        "tokens_out": {"$ref": "#/$defs/nonneg_int"},
+        "first_seen": {"$ref": "#/$defs/date"},
+        "last_seen": {"$ref": "#/$defs/date"},
+        "provenance": {
+          "type": "object", "additionalProperties": false,
+          "required": ["source", "method"],
+          "properties": {
+            "source": {"const": "ai-activity"},
+            "method": {"const": "rollup"}
+          }
+        }
+      }
+    }
+  }
+}

@@ -68,6 +68,12 @@ follow [Semantic Versioning](https://semver.org/).
   model API calls, loads and swaps: event kinds, attribution confidence,
   scale limits, privacy boundaries and implementation tickets. Design
   only; no event kind or sensor is registered.
+- Phase 1 fixtures and schema drafts: `tests/fixtures/phase1/workflow.json`
+  and `workflow.schema.json` with `tests/test_phase1_workflow.py`;
+  `tests/fixtures/phase1/local-ai-activity/` with
+  `tests/test_phase1_local_ai_activity.py`. Operator decisions are recorded
+  in `docs/design/local-ai-activity.md` and
+  `research/2026-12-16-phase1-prep.md`. No event kind or app code changed.
 - Generic webhook alert channels support any receiver format: `url` or
   `url_file`, `format` `json` (default), `text`, or a JSON `template` body
   with `{{text}}`, `{{title}}`, `{{severity}}`, `{{target}}` and `{{kind}}`,
