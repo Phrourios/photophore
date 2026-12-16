@@ -23,7 +23,7 @@ from urllib.parse import quote, urlencode
 
 from .. import config
 from .channels import Channel, ChannelConfigError, Notice, parse_url
-from .render import MAX_TEXT, MAX_TITLE, ascii_header, clean, slack_escape, teams_escape
+from .render import MAX_TEXT, MAX_TITLE, ascii_header, clean, render_template, slack_escape, teams_escape
 from .secretfile import SecretFileError, read_secret_file
 
 
@@ -87,10 +87,6 @@ def build_http(channel: Channel, notice: Notice) -> Outbound:
         url = opts["url"]
         host, path = config.webhook_parts(url)
         name = (host or "").lower()
-        if "discord" in name:
-            return Outbound("POST", host, path, _json_headers(),
-                            _json({"content": notice.text, "allowed_mentions": {"parse": []}}),
-                            ledger_url=f"https://{host}/...", purpose="alert webhook")
         if name == "ntfy.sh" or name.startswith("ntfy."):
             headers = _base_headers({
                 "Content-Type": "text/plain; charset=utf-8",
@@ -104,15 +100,13 @@ def build_http(channel: Channel, notice: Notice) -> Outbound:
         return Outbound("POST", host, path, _json_headers(), body,
                         ledger_url=f"https://{host}/...", purpose="alert webhook")
 
-    if ctype in ("discord", "slack", "msteams"):
+    if ctype in ("slack", "msteams"):
         url = _secret(opts["url_file"], f"channel {channel.name}: url_file")
         parts = config.webhook_parts(url)
         if not parts:
             raise ChannelConfigError(f"channel {channel.name}: url_file is not an https webhook URL")
         host, path = parts
-        if ctype == "discord":
-            body = _json({"content": notice.text, "allowed_mentions": {"parse": []}})
-        elif ctype == "slack":
+        if ctype == "slack":
             body = _json({"text": slack_escape(notice.text)})
         else:
             card = {
@@ -206,21 +200,33 @@ def build_http(channel: Channel, notice: Notice) -> Outbound:
                         ledger_url=f"{scheme}://{host}/...", purpose="alert signal")
 
     if ctype == "webhook":
-        parsed = parse_url(opts["url"])
-        if parsed is None:
-            raise ChannelConfigError(f"channel {channel.name}: url is invalid")
-        scheme, host, base = parsed
-        secret = _secret(opts["secret_file"], f"channel {channel.name}: secret_file")
-        body = _json({"text": notice.text, "title": notice.title,
-                      "severity": notice.severity, "target": notice.target})
-        timestamp = str(int(time.time()))
-        mac = hmac.new(secret.encode("utf-8"), f"{timestamp}.".encode("ascii") + body,
-                       "sha256").hexdigest()
-        headers = _json_headers()
-        headers["X-Photophore-Signature"] = f"t={timestamp},v1={mac}"
-        path = base or "/"
-        return Outbound("POST", host, path, headers, body, scheme=scheme,
-                        ledger_url=f"{scheme}://{host}/...", purpose="alert webhook")
+        url = _secret(opts["url_file"], f"channel {channel.name}: url_file") if opts.get("url_file") else opts["url"]
+        parts = config.webhook_parts(url)
+        if not parts:
+            raise ChannelConfigError(f"channel {channel.name}: webhook URL is not https without userinfo")
+        host, path = parts
+        fmt = opts.get("format", "json")
+        if fmt == "text":
+            headers = _base_headers({"Content-Type": "text/plain; charset=utf-8"})
+            body = notice.text.encode("utf-8")
+        elif fmt == "template":
+            headers = _json_headers()
+            body = render_template(opts["body"], {
+                "text": notice.text, "title": notice.title, "severity": notice.severity,
+                "target": notice.target, "kind": notice.kind,
+            })
+        else:
+            headers = _json_headers()
+            body = _json({"text": notice.text, "title": notice.title,
+                          "severity": notice.severity, "target": notice.target})
+        if opts.get("secret_file"):
+            secret = _secret(opts["secret_file"], f"channel {channel.name}: secret_file")
+            timestamp = str(int(time.time()))
+            mac = hmac.new(secret.encode("utf-8"), f"{timestamp}.".encode("ascii") + body,
+                           "sha256").hexdigest()
+            headers["X-Photophore-Signature"] = f"t={timestamp},v1={mac}"
+        return Outbound("POST", host, path, headers, body, scheme="https",
+                        ledger_url=f"https://{host}/...", purpose="alert webhook")
 
     raise ChannelConfigError(f"channel {channel.name}: type {ctype} is not an HTTP channel")
 

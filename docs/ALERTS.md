@@ -13,8 +13,9 @@ and can send a test message.
 - Secrets never live in the TOML. Each secret is a separate file named by a
   `*_file` key. The hub reads it with the sensor secret-file checks: mode
   0600 or stricter, regular file, no symlink, UTF-8 text, size cap.
-- The TOML parser refuses unknown keys, so an inline `token` or `url` for a
-  webhook fails at load.
+- The TOML parser refuses unknown keys. A webhook accepts `url` inline or
+  `url_file`; put any webhook URL that holds a token in `url_file`. Other
+  channel types keep tokens in `*_file` files and never inline.
 - Every channel host joins the egress allowlist from the channel file only.
   The UI cannot add a host. Each send is ledgered through `app/egress.py`
   with a url that holds no token and no path.
@@ -30,10 +31,11 @@ and can send a test message.
   a password or a signed URL never reaches `delivery_note`, the ledger or a
   log line.
 - Finding titles and targets can carry attacker text. Every channel gets
-  plain text with control characters removed and a 500-character cap.
-  Discord disables mentions (`allowed_mentions: {"parse": []}`), Slack
+  plain text with control characters removed and a 500-character cap. Slack
   escapes `&`, `<` and `>`, Teams escapes HTML and markdown, Telegram sends
-  no `parse_mode`, and Matrix sends a plain `m.text` body.
+  no `parse_mode`, Matrix sends a plain `m.text` body, and ntfy and email
+  send plain text. Webhook bodies are JSON or text; template placeholders
+  are JSON-escaped inside their string values.
 
 ## Channel file
 
@@ -42,9 +44,9 @@ Point `PHOTOPHORE_ALERT_CHANNELS` at it and restart the services.
 
 ```toml
 [[channels]]
-name = "ops-discord"
-type = "discord"
-url_file = "/etc/photophore/secrets/discord.url"
+name = "ops-webhook"
+type = "webhook"
+url_file = "/etc/photophore/secrets/webhook.url"
 min_severity = "medium"   # info, low, medium, high or critical (default medium)
 kinds = []                # empty or omitted sends every kind
 rate_limit = 10           # messages per rate_window (default 10)
@@ -57,22 +59,70 @@ with `min_severity = "high"` skips medium alerts. A channel with
 
 The legacy `PHOTOPHORE_ALERT_WEBHOOK` variable still works as one channel
 named `webhook` with the default filters and rate limit. A channel in the
-TOML cannot use the name `webhook`.
+TOML cannot use the name `webhook`. An ntfy host in the legacy variable gets
+plain text with a title header; any other host gets generic JSON.
 
 ## Channel types
 
-### Discord webhook
+### Generic webhook
 
-Create a webhook in the Discord channel settings, copy the webhook URL, and
-write it to a file with mode 0600. The URL holds the token, so it stays in
-the file.
+Set the receiver URL with `url` or with `url_file`. Use `url_file` when the
+URL holds a token or other secret. The hub sends http POST over https to any
+modern webhook receiver. Choose a body format with `format`:
+
+- `json` is the default. The body is a JSON object with `text`, `title`,
+  `severity` and `target`. `Content-Type` is `application/json`.
+- `text` sends the plain sanitized alert text. `Content-Type` is
+  `text/plain; charset=utf-8`.
+- `template` sends a JSON body you define with `body`. It must be valid
+  JSON after placeholders are filled.
 
 ```toml
 [[channels]]
-name = "ops-discord"
-type = "discord"
-url_file = "/etc/photophore/secrets/discord.url"
+name = "ops-webhook"
+type = "webhook"
+url_file = "/etc/photophore/secrets/webhook.url"
+format = "template"
+body = '{"content": "[{{severity}}] {{title}} | {{target}}", "kind": "{{kind}}"}'
+secret_file = "/etc/photophore/secrets/webhook.secret"
 ```
+
+A template placeholder is `{{text}}`, `{{title}}`, `{{severity}}`,
+`{{target}}` or `{{kind}}`. Placeholders go inside JSON string values. The
+hub fills each value with JSON escaping, so a quote or backslash cannot
+break the body. Config load rejects unknown placeholders and a body that is
+not valid JSON after dummy values are filled. Without `secret_file`, the
+request is unsigned.
+
+With `secret_file`, the hub adds the header
+`X-Photophore-Signature: t=<unix>,v1=<hex>`. The signature is
+HMAC-SHA256 over the ASCII bytes of `<t>.<body>` with the secret. The
+signature covers the exact bytes sent for any format.
+
+How a receiver verifies a request:
+
+```python
+import hashlib
+import hmac
+import time
+
+REPLAY_WINDOW_S = 300
+
+def verify(secret: bytes, header: str, body: bytes, now: float | None = None) -> bool:
+    parts = dict(item.split("=", 1) for item in header.split(",") if "=" in item)
+    timestamp, signature = parts.get("t", ""), parts.get("v1", "")
+    if not timestamp.isdigit() or not signature:
+        return False
+    now = time.time() if now is None else now
+    if abs(now - int(timestamp)) > REPLAY_WINDOW_S:
+        return False
+    expected = hmac.new(secret, f"{timestamp}.".encode("ascii") + body,
+                        hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature, expected)
+```
+
+Reject a timestamp older or newer than 300 seconds, then compare with
+`hmac.compare_digest`.
 
 ### Slack incoming webhook
 
@@ -191,46 +241,6 @@ number = "+15550000"
 recipients = ["+15550001", "+15550002"]
 ```
 
-### Generic webhook with HMAC-SHA256
-
-Set the receiver URL and a shared secret in a mode 0600 file. The hub sends
-JSON with `text`, `title`, `severity` and `target`, and the header
-`X-Photophore-Signature: t=<unix>,v1=<hex>`. The signature is
-HMAC-SHA256 over the ASCII bytes of `<t>.<body>` with the secret.
-
-```toml
-[[channels]]
-name = "ops-webhook"
-type = "webhook"
-url = "https://hooks.example.test/photophore"
-secret_file = "/etc/photophore/secrets/webhook.secret"
-```
-
-How a receiver verifies a request:
-
-```python
-import hashlib
-import hmac
-import time
-
-REPLAY_WINDOW_S = 300
-
-def verify(secret: bytes, header: str, body: bytes, now: float | None = None) -> bool:
-    parts = dict(item.split("=", 1) for item in header.split(",") if "=" in item)
-    timestamp, signature = parts.get("t", ""), parts.get("v1", "")
-    if not timestamp.isdigit() or not signature:
-        return False
-    now = time.time() if now is None else now
-    if abs(now - int(timestamp)) > REPLAY_WINDOW_S:
-        return False
-    expected = hmac.new(secret, f"{timestamp}.".encode("ascii") + body,
-                        hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature, expected)
-```
-
-Reject a timestamp older or newer than 300 seconds, then compare with
-`hmac.compare_digest`.
-
 ### Email over SMTP
 
 Use port 465 for implicit TLS or port 587 for STARTTLS. Other ports are
@@ -269,7 +279,7 @@ The `alerts` row keeps the combined delivery state for the inbox: `pending`
 ```sh
 python scripts/run_alerts.py            # drain queued alerts (timer)
 python scripts/run_alerts.py --list     # channels with secrets masked
-python scripts/run_alerts.py --test ops-discord
+python scripts/run_alerts.py --test ops-webhook
 ```
 
 `--list` prints each channel name, type, filters, masked target and last
@@ -282,8 +292,8 @@ status and a "Send test" button that needs a CSRF token.
 Every secret file must be owned by the hub user and mode 0600 (or stricter):
 
 ```sh
-install -m 0600 /dev/null /etc/photophore/secrets/discord.url
-printf '%s\n' 'https://discord.com/api/webhooks/ID/TOKEN' > /etc/photophore/secrets/discord.url
+install -m 0600 /dev/null /etc/photophore/secrets/webhook.url
+printf '%s\n' 'https://hooks.example.test/photophore/TOKEN' > /etc/photophore/secrets/webhook.url
 chmod 0640 /etc/photophore/alerts.toml
 ```
 

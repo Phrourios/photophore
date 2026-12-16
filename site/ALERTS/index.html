@@ -976,10 +976,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#discord-webhook" class="md-nav__link">
+  <a href="#generic-webhook" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Discord webhook
+        Generic webhook
       
     </span>
   </a>
@@ -1068,17 +1068,6 @@
     <span class="md-ellipsis">
       
         Signal through signal-cli REST API
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#generic-webhook-with-hmac-sha256" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generic webhook with HMAC-SHA256
       
     </span>
   </a>
@@ -2348,10 +2337,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#discord-webhook" class="md-nav__link">
+  <a href="#generic-webhook" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Discord webhook
+        Generic webhook
       
     </span>
   </a>
@@ -2447,17 +2436,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#generic-webhook-with-hmac-sha256" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Generic webhook with HMAC-SHA256
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#email-over-smtp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2542,8 +2520,9 @@ and can send a test message.</p>
 <li>Secrets never live in the TOML. Each secret is a separate file named by a
   <code>*_file</code> key. The hub reads it with the sensor secret-file checks: mode
   0600 or stricter, regular file, no symlink, UTF-8 text, size cap.</li>
-<li>The TOML parser refuses unknown keys, so an inline <code>token</code> or <code>url</code> for a
-  webhook fails at load.</li>
+<li>The TOML parser refuses unknown keys. A webhook accepts <code>url</code> inline or
+  <code>url_file</code>; put any webhook URL that holds a token in <code>url_file</code>. Other
+  channel types keep tokens in <code>*_file</code> files and never inline.</li>
 <li>Every channel host joins the egress allowlist from the channel file only.
   The UI cannot add a host. Each send is ledgered through <code>app/egress.py</code>
   with a url that holds no token and no path.</li>
@@ -2559,18 +2538,19 @@ and can send a test message.</p>
   a password or a signed URL never reaches <code>delivery_note</code>, the ledger or a
   log line.</li>
 <li>Finding titles and targets can carry attacker text. Every channel gets
-  plain text with control characters removed and a 500-character cap.
-  Discord disables mentions (<code>allowed_mentions: {"parse": []}</code>), Slack
+  plain text with control characters removed and a 500-character cap. Slack
   escapes <code>&amp;</code>, <code>&lt;</code> and <code>&gt;</code>, Teams escapes HTML and markdown, Telegram sends
-  no <code>parse_mode</code>, and Matrix sends a plain <code>m.text</code> body.</li>
+  no <code>parse_mode</code>, Matrix sends a plain <code>m.text</code> body, and ntfy and email
+  send plain text. Webhook bodies are JSON or text; template placeholders
+  are JSON-escaped inside their string values.</li>
 </ul>
 <h2 id="channel-file">Channel file<a class="headerlink" href="#channel-file" title="Permanent link">&para;</a></h2>
 <p>Default path in the appliance: <code>/etc/photophore/alerts.toml</code>, mode 0640.
 Point <code>PHOTOPHORE_ALERT_CHANNELS</code> at it and restart the services.</p>
 <pre><code class="language-toml">[[channels]]
-name = &quot;ops-discord&quot;
-type = &quot;discord&quot;
-url_file = &quot;/etc/photophore/secrets/discord.url&quot;
+name = &quot;ops-webhook&quot;
+type = &quot;webhook&quot;
+url_file = &quot;/etc/photophore/secrets/webhook.url&quot;
 min_severity = &quot;medium&quot;   # info, low, medium, high or critical (default medium)
 kinds = []                # empty or omitted sends every kind
 rate_limit = 10           # messages per rate_window (default 10)
@@ -2581,17 +2561,60 @@ with <code>min_severity = "high"</code> skips medium alerts. A channel with
 <code>kinds = ["ai.exposure"]</code> sends only that event kind.</p>
 <p>The legacy <code>PHOTOPHORE_ALERT_WEBHOOK</code> variable still works as one channel
 named <code>webhook</code> with the default filters and rate limit. A channel in the
-TOML cannot use the name <code>webhook</code>.</p>
+TOML cannot use the name <code>webhook</code>. An ntfy host in the legacy variable gets
+plain text with a title header; any other host gets generic JSON.</p>
 <h2 id="channel-types">Channel types<a class="headerlink" href="#channel-types" title="Permanent link">&para;</a></h2>
-<h3 id="discord-webhook">Discord webhook<a class="headerlink" href="#discord-webhook" title="Permanent link">&para;</a></h3>
-<p>Create a webhook in the Discord channel settings, copy the webhook URL, and
-write it to a file with mode 0600. The URL holds the token, so it stays in
-the file.</p>
+<h3 id="generic-webhook">Generic webhook<a class="headerlink" href="#generic-webhook" title="Permanent link">&para;</a></h3>
+<p>Set the receiver URL with <code>url</code> or with <code>url_file</code>. Use <code>url_file</code> when the
+URL holds a token or other secret. The hub sends http POST over https to any
+modern webhook receiver. Choose a body format with <code>format</code>:</p>
+<ul>
+<li><code>json</code> is the default. The body is a JSON object with <code>text</code>, <code>title</code>,
+  <code>severity</code> and <code>target</code>. <code>Content-Type</code> is <code>application/json</code>.</li>
+<li><code>text</code> sends the plain sanitized alert text. <code>Content-Type</code> is
+  <code>text/plain; charset=utf-8</code>.</li>
+<li><code>template</code> sends a JSON body you define with <code>body</code>. It must be valid
+  JSON after placeholders are filled.</li>
+</ul>
 <pre><code class="language-toml">[[channels]]
-name = &quot;ops-discord&quot;
-type = &quot;discord&quot;
-url_file = &quot;/etc/photophore/secrets/discord.url&quot;
+name = &quot;ops-webhook&quot;
+type = &quot;webhook&quot;
+url_file = &quot;/etc/photophore/secrets/webhook.url&quot;
+format = &quot;template&quot;
+body = '{&quot;content&quot;: &quot;[{{severity}}] {{title}} | {{target}}&quot;, &quot;kind&quot;: &quot;{{kind}}&quot;}'
+secret_file = &quot;/etc/photophore/secrets/webhook.secret&quot;
 </code></pre>
+<p>A template placeholder is <code>{{text}}</code>, <code>{{title}}</code>, <code>{{severity}}</code>,
+<code>{{target}}</code> or <code>{{kind}}</code>. Placeholders go inside JSON string values. The
+hub fills each value with JSON escaping, so a quote or backslash cannot
+break the body. Config load rejects unknown placeholders and a body that is
+not valid JSON after dummy values are filled. Without <code>secret_file</code>, the
+request is unsigned.</p>
+<p>With <code>secret_file</code>, the hub adds the header
+<code>X-Photophore-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code>. The signature is
+HMAC-SHA256 over the ASCII bytes of <code>&lt;t&gt;.&lt;body&gt;</code> with the secret. The
+signature covers the exact bytes sent for any format.</p>
+<p>How a receiver verifies a request:</p>
+<pre><code class="language-python">import hashlib
+import hmac
+import time
+
+REPLAY_WINDOW_S = 300
+
+def verify(secret: bytes, header: str, body: bytes, now: float | None = None) -&gt; bool:
+    parts = dict(item.split(&quot;=&quot;, 1) for item in header.split(&quot;,&quot;) if &quot;=&quot; in item)
+    timestamp, signature = parts.get(&quot;t&quot;, &quot;&quot;), parts.get(&quot;v1&quot;, &quot;&quot;)
+    if not timestamp.isdigit() or not signature:
+        return False
+    now = time.time() if now is None else now
+    if abs(now - int(timestamp)) &gt; REPLAY_WINDOW_S:
+        return False
+    expected = hmac.new(secret, f&quot;{timestamp}.&quot;.encode(&quot;ascii&quot;) + body,
+                        hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature, expected)
+</code></pre>
+<p>Reject a timestamp older or newer than 300 seconds, then compare with
+<code>hmac.compare_digest</code>.</p>
 <h3 id="slack-incoming-webhook">Slack incoming webhook<a class="headerlink" href="#slack-incoming-webhook" title="Permanent link">&para;</a></h3>
 <p>Create an app with an incoming webhook in the Slack API console, pick the
 channel, and save the webhook URL to a mode 0600 file.</p>
@@ -2675,38 +2698,6 @@ api_url = &quot;http://127.0.0.1:8080&quot;
 number = &quot;+15550000&quot;
 recipients = [&quot;+15550001&quot;, &quot;+15550002&quot;]
 </code></pre>
-<h3 id="generic-webhook-with-hmac-sha256">Generic webhook with HMAC-SHA256<a class="headerlink" href="#generic-webhook-with-hmac-sha256" title="Permanent link">&para;</a></h3>
-<p>Set the receiver URL and a shared secret in a mode 0600 file. The hub sends
-JSON with <code>text</code>, <code>title</code>, <code>severity</code> and <code>target</code>, and the header
-<code>X-Photophore-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code>. The signature is
-HMAC-SHA256 over the ASCII bytes of <code>&lt;t&gt;.&lt;body&gt;</code> with the secret.</p>
-<pre><code class="language-toml">[[channels]]
-name = &quot;ops-webhook&quot;
-type = &quot;webhook&quot;
-url = &quot;https://hooks.example.test/photophore&quot;
-secret_file = &quot;/etc/photophore/secrets/webhook.secret&quot;
-</code></pre>
-<p>How a receiver verifies a request:</p>
-<pre><code class="language-python">import hashlib
-import hmac
-import time
-
-REPLAY_WINDOW_S = 300
-
-def verify(secret: bytes, header: str, body: bytes, now: float | None = None) -&gt; bool:
-    parts = dict(item.split(&quot;=&quot;, 1) for item in header.split(&quot;,&quot;) if &quot;=&quot; in item)
-    timestamp, signature = parts.get(&quot;t&quot;, &quot;&quot;), parts.get(&quot;v1&quot;, &quot;&quot;)
-    if not timestamp.isdigit() or not signature:
-        return False
-    now = time.time() if now is None else now
-    if abs(now - int(timestamp)) &gt; REPLAY_WINDOW_S:
-        return False
-    expected = hmac.new(secret, f&quot;{timestamp}.&quot;.encode(&quot;ascii&quot;) + body,
-                        hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature, expected)
-</code></pre>
-<p>Reject a timestamp older or newer than 300 seconds, then compare with
-<code>hmac.compare_digest</code>.</p>
 <h3 id="email-over-smtp">Email over SMTP<a class="headerlink" href="#email-over-smtp" title="Permanent link">&para;</a></h3>
 <p>Use port 465 for implicit TLS or port 587 for STARTTLS. Other ports are
 refused at config load. The certificate is always verified. When <code>username</code>
@@ -2735,7 +2726,7 @@ When the window ends, the hub sends one digest message for the held alerts:
 <h2 id="cli-and-admin-page">CLI and admin page<a class="headerlink" href="#cli-and-admin-page" title="Permanent link">&para;</a></h2>
 <pre><code class="language-sh">python scripts/run_alerts.py            # drain queued alerts (timer)
 python scripts/run_alerts.py --list     # channels with secrets masked
-python scripts/run_alerts.py --test ops-discord
+python scripts/run_alerts.py --test ops-webhook
 </code></pre>
 <p><code>--list</code> prints each channel name, type, filters, masked target and last
 send state. <code>--test</code> sends one test message through that channel and records
@@ -2743,8 +2734,8 @@ the result. The Alerts page shows the same channel list with last send
 status and a "Send test" button that needs a CSRF token.</p>
 <h2 id="secrets-in-files">Secrets in files<a class="headerlink" href="#secrets-in-files" title="Permanent link">&para;</a></h2>
 <p>Every secret file must be owned by the hub user and mode 0600 (or stricter):</p>
-<pre><code class="language-sh">install -m 0600 /dev/null /etc/photophore/secrets/discord.url
-printf '%s\n' 'https://discord.com/api/webhooks/ID/TOKEN' &gt; /etc/photophore/secrets/discord.url
+<pre><code class="language-sh">install -m 0600 /dev/null /etc/photophore/secrets/webhook.url
+printf '%s\n' 'https://hooks.example.test/photophore/TOKEN' &gt; /etc/photophore/secrets/webhook.url
 chmod 0640 /etc/photophore/alerts.toml
 </code></pre>
 <p>Do not paste a real secret into the TOML, the chat, a commit or an issue.

@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from .. import config
+from .render import template_error
 from .secretfile import SecretFileError, read_secret_file
 
 SEVERITIES = ("info", "low", "medium", "high", "critical")
@@ -37,7 +38,6 @@ _HOST_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
 
 # type -> {field: required}. Secret values are always *_file fields.
 TYPE_FIELDS: dict[str, dict[str, bool]] = {
-    "discord": {"url_file": True},
     "slack": {"url_file": True},
     "msteams": {"url_file": True},
     "telegram": {"token_file": True, "chat_id": True},
@@ -46,10 +46,12 @@ TYPE_FIELDS: dict[str, dict[str, bool]] = {
     "pushover": {"user_key_file": True, "app_token_file": True},
     "matrix": {"homeserver": True, "access_token_file": True, "room_id": True},
     "signal": {"api_url": True, "recipients": True, "number": False},
-    "webhook": {"url": True, "secret_file": True},
+    "webhook": {"url": False, "url_file": False, "secret_file": False,
+                "format": False, "body": False},
     "email": {"host": True, "port": True, "from": True, "to": True,
               "username": False, "password_file": False},
 }
+WEBHOOK_FORMATS = ("json", "text", "template")
 COMMON_FIELDS = ("name", "type", "min_severity", "kinds", "rate_limit", "rate_window")
 
 
@@ -245,7 +247,7 @@ def _build_channel(raw: dict) -> Channel:
     hosts: list[str] = []
     target = ""
 
-    if ctype in ("discord", "slack", "msteams"):
+    if ctype in ("slack", "msteams"):
         path = _secret_path(raw, "url_file", name)
         _, host = _read_url_secret(path, f"channel {name}: url_file")
         options["url_file"] = path
@@ -298,11 +300,49 @@ def _build_channel(raw: dict) -> Channel:
         hosts.append(host)
         target = f"{scheme}://{host}/v2/send"
     elif ctype == "webhook":
-        _, (scheme, host, base) = _parse_base_url(raw, "url", name)
-        options["url"] = f"{scheme}://{host}{base}"
-        options["secret_file"] = _secret_path(raw, "secret_file", name)
+        has_url = "url" in raw
+        has_url_file = "url_file" in raw
+        if has_url == has_url_file:
+            raise ChannelConfigError(f"channel {name}: webhook needs exactly one of url or url_file")
+        if has_url:
+            url = _require_str(raw, "url", name)
+            parts = config.webhook_parts(url)
+            if not parts:
+                raise ChannelConfigError(
+                    f"channel {name}: url must be an https URL without userinfo")
+            options["url"] = url
+            host = parts[0]
+        else:
+            path = _secret_path(raw, "url_file", name)
+            url = read_secret_file(path, f"channel {name}: url_file", MAX_SECRET_BYTES).strip()
+            parts = config.webhook_parts(url)
+            if not parts:
+                raise ChannelConfigError(
+                    f"channel {name}: url_file is not an https webhook URL without userinfo")
+            options["url_file"] = path
+            host = parts[0]
+        if "secret_file" in raw:
+            options["secret_file"] = _secret_path(raw, "secret_file", name)
+        fmt = raw.get("format", "json")
+        if not isinstance(fmt, str) or fmt not in WEBHOOK_FORMATS:
+            raise ChannelConfigError(
+                f"channel {name}: format must be one of {', '.join(WEBHOOK_FORMATS)}")
+        if fmt == "template":
+            body = raw.get("body")
+            if not isinstance(body, str) or not body.strip():
+                raise ChannelConfigError(f"channel {name}: format template needs body")
+            if any(ord(c) < 32 and c not in "\n\r\t" for c in body):
+                raise ChannelConfigError(f"channel {name}: body has a control character")
+            body = body.strip()
+            err = template_error(body)
+            if err:
+                raise ChannelConfigError(f"channel {name}: body {err}")
+            options["body"] = body
+        elif "body" in raw:
+            raise ChannelConfigError(f"channel {name}: body needs format template")
+        options["format"] = fmt
         hosts.append(host)
-        target = f"{scheme}://{host}/..."
+        target = f"https://{host}/..."
     elif ctype == "email":
         host = _require_str(raw, "host", name)
         if not _HOST_RE.match(host):

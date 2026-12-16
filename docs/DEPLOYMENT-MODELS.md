@@ -64,7 +64,7 @@ Add the tools that turn findings into context and action:
 - **ExploitGraph** matches observed versions against advisories.
 - **PhrourRepograph code nodes** push declared inventory from each
   developer machine, so the hub reports port drift per team.
-- **Alert channels** copy alerts to Discord, Slack, Teams, Telegram, ntfy,
+- **Alert channels** copy alerts to Slack, Teams, Telegram, ntfy,
   Gotify, Pushover, Matrix, signal-cli, a generic webhook or SMTP email.
   See [Alert channels](ALERTS.md) and [Fleet](FLEET.md).
 

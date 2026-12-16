@@ -2669,9 +2669,11 @@ in <code>/etc/photophore/photophore.env</code> and restart the hub and ingest se
   is added to the egress allow list, and every send writes a ledger row. The
   webhook path, which usually holds the token, is kept out of the ledger. An
   invalid value is disabled, not queued.</li>
-<li>Discord webhooks get <code>{"content": ...}</code>. An <code>ntfy</code> host gets plain text
-  with a title. Any other host gets a JSON body with <code>text</code>, <code>severity</code>,
-  <code>title</code> and <code>target</code>.</li>
+<li>An <code>ntfy</code> host gets plain text with a title. Any other host gets a
+  generic JSON body with <code>text</code>, <code>severity</code>, <code>title</code> and <code>target</code>. For
+  generic webhooks with text bodies, templates, optional HMAC signatures
+  and extra channels, use <code>PHOTOPHORE_ALERT_CHANNELS</code> as described in
+  <a href="../ALERTS/">Alert channels</a>.</li>
 <li>The appliance installer enables <code>photophore-alerts.timer</code>, which drains
   queued copies every two minutes. With Docker, run the same drain from a
   host timer: <code>docker compose run --rm hub python scripts/run_alerts.py</code>.</li>
