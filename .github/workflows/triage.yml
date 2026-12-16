@@ -1,0 +1,72 @@
+name: triage
+
+on:
+  issues:
+    types: [opened, reopened, labeled, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Maintain the needs-triage label
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const number = issue.number;
+            const labels = issue.labels.map((label) =>
+              typeof label === "string" ? label : label.name
+            );
+            const triageLabels = ["needs-info", "needs-repro", "confirmed", "blocked"];
+
+            const removeNeedsTriage = async () => {
+              if (!labels.includes("needs-triage")) {
+                return;
+              }
+              try {
+                await github.rest.issues.removeLabel({
+                  owner,
+                  repo,
+                  issue_number: number,
+                  name: "needs-triage",
+                });
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+            };
+
+            if (context.payload.action === "closed") {
+              await removeNeedsTriage();
+              return;
+            }
+
+            if (context.payload.action === "labeled") {
+              if (triageLabels.includes(context.payload.label.name)) {
+                await removeNeedsTriage();
+              }
+              return;
+            }
+
+            if (!labels.includes("needs-triage")) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: number,
+                labels: ["needs-triage"],
+              });
+            }

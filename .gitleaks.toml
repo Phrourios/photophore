@@ -1,0 +1,18 @@
+# Gitleaks configuration for Photophore.
+#
+# The default rules are kept. The only allowlist entry covers the synthetic
+# .env fixture in tests/test_scanner_web.py before commit 037d9e1a changed it
+# to build the value at run time. The entry names the commit, path and rule,
+# so a real secret in the same file still fails the scan.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Synthetic test fixture before the value was built at run time"
+  condition = "AND"
+  commits = ["037d9e1a6f31a317a2bcc88a7d6b26f5b3b4406d"]
+  paths = ['''^tests/test_scanner_web\.py$''']

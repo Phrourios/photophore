@@ -1,4 +1,14 @@
-# Security reports go through SECURITY.md. GitHub shows a "Report a
-# vulnerability" link on the new issue page once private vulnerability
-# reporting is on for the repository.
+# Security reports go through SECURITY.md. Private vulnerability reporting is
+# enabled on the GitHub repository. The links below cover the other routes
+# that do not belong in a public issue.
 blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Phrourios/photophore/security/policy
+    about: Report security problems privately. Do not open a public issue.
+  - name: Read the documentation
+    url: https://docs.photophore.dev/
+    about: Quickstart, deployment, sensors, integrations and reference.
+  - name: Support guide
+    url: https://github.com/Phrourios/photophore/blob/master/SUPPORT.md
+    about: What to include in an issue and where to ask.

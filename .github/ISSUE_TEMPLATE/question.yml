@@ -1,0 +1,33 @@
+name: Usage question
+description: Ask how to configure, run or integrate Photophore.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read docs/INDEX.md and SUPPORT.md first. Do not include keys, tokens,
+        private addresses or security problems. Follow SECURITY.md for a
+        vulnerability.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The Photophore version or commit you run.
+      placeholder: 0.3.0 or a commit sha
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and where are you blocked?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Commands, docs pages and configuration, with secrets removed.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, install method, sensors and integrations in use.

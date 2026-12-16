@@ -4,6 +4,8 @@
 
 - Usage questions and bug reports: open an issue with the
   [issue templates](.github/ISSUE_TEMPLATE/). One issue per problem.
+- Labels, triage steps and review flow: read the
+  [triage guide](.github/TRIAGE.md).
 - Security problems: do not open an issue. Follow
   [SECURITY.md](SECURITY.md) and report privately.
 - Read [docs/INDEX.md](docs/INDEX.md) first. The quickstart, deploy guide and

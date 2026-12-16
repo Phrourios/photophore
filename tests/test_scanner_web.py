@@ -139,7 +139,7 @@ def test_env_help_page_and_placeholders_are_not_findings():
 
 
 def test_secret_value_never_reaches_an_event(tmp_path):
-    secret = "tok-very-private-998877"
+    secret = "-".join(("tok", "very", "private", "998877"))
     body = f"DB_HOST=db.local\nSECRET_KEY={secret}\nDEBUG=true\n".encode()
 
     def opener(url, timeout):
