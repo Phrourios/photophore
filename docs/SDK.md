@@ -30,7 +30,8 @@ hub restart loses nothing.
 ```python
 from photophore_sdk import Client
 
-client = Client("http://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr.key")
+client = Client("https://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr.key",
+                ca_file="/etc/photophore/hub-ca.pem")
 client.finding(
     target="http://192.168.1.30:8989",
     code="ui-no-auth",
@@ -44,11 +45,16 @@ client.send()
 The command line form is useful from a cron job:
 
 ```sh
-python3 -m photophore_sdk send --hub http://192.168.1.10:8421 \
+python3 -m photophore_sdk send --hub https://192.168.1.10:8421 \
+  --ca-file /etc/photophore/hub-ca.pem \
   --sensor arr-guard --key-file /etc/photophore/arr.key \
   finding --target http://192.168.1.30:8989 --code ui-no-auth \
   --title "Sonarr serves its dashboard without a login" --fix "Turn on authentication."
 ```
+
+`http://` works only for a loopback hub. For a LAN hub, use `https://` with
+`ca_file`, or pass `allow_plaintext=True` / `--allow-plaintext` as an
+explicit opt-out.
 
 An example plugin, `sdk/examples/arr/arr_guard.py`, checks Sonarr and Radarr
 URLs and reports a dashboard that answers without a login. It sends no API

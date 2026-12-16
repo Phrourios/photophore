@@ -8,6 +8,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `scripts/install.sh` now starts the hub through `scripts/run_hub.py`, so
+  the TLS and HTTPS environment values are used. The SDK, Wazuh bridge and
+  Prometheus bridge pass the sensor `allow_plaintext` setting to the SDK
+  client. `tests/test_tls.py` no longer defines the SDK copy test twice.
 - The security workflow's gitleaks job passes again. `.gitleaks.toml`
   ignores the synthetic `.env` fixture in one old commit, and the test now
   builds the value at run time.
@@ -38,6 +42,28 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- TLS default for both installers. `scripts/install.sh` and
+  `scripts/install-appliance.sh` generate a local CA and hub certificate
+  with `scripts/photophore_ca.py`, write `PHOTOPHORE_TLS_CERT`,
+  `PHOTOPHORE_TLS_KEY` and `PHOTOPHORE_HTTPS=1`, and start TLS 1.3. The
+  ingest app refuses a plain HTTP non-loopback bind unless
+  `PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set. Sensors and the SDK refuse
+  plain HTTP to a non-loopback hub; the SDK CLI takes `--ca-file` and
+  `--allow-plaintext`.
+- Hermetic CI. The test job runs in a user, mount and network namespace
+  with loopback only, a read-only HOME bind mount and no pytest cache.
+  `tests/test_integrations.py` honours `PHOTOPHORE_TEST_EXPLOITGRAPH_SRC`.
+- Upgrade and restore evidence from 0.2.0 and 0.3.0: a 0.2.0 schema fixture,
+  tag-built database tests and an encrypted backup, restore and upgrade test
+  in `tests/test_schema_migrations.py`.
+- Signed release tooling. `scripts/publish-image.sh` signs the pushed image
+  digest with cosign by default (set `PHOTOPHORE_COSIGN_KEY` or use keyless;
+  `--no-sign` for test builds). `scripts/release-sign.sh` signs and verifies
+  the image digest, `SHA256SUMS` and an annotated git tag. Tests are in
+  `tests/test_release_signing.py`.
+- Phase 1 preparation note `research/2026-12-16-phase1-prep.md` and the Phase
+  0 closeout records in `docs/PRODUCTION-READINESS.md` and
+  `docs/ROADMAP.md`.
 - Generic webhook alert channels support any receiver format: `url` or
   `url_file`, `format` `json` (default), `text`, or a JSON `template` body
   with `{{text}}`, `{{title}}`, `{{severity}}`, `{{target}}` and `{{kind}}`,

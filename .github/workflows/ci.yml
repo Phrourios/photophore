@@ -54,8 +54,29 @@ jobs:
             exit 1
           fi
 
-      - name: Run tests
-        run: python -m pytest -q -rs
+      # Allow unprivileged user namespaces on Ubuntu 24.04 runners; the
+      # hermetic test step runs in its own user, mount and network namespace.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      # The suite must pass with no network beyond loopback and no writable
+      # home directory. The namespace has only loopback (brought up below),
+      # and the HOME directory is a read-only bind mount.
+      - name: Run tests hermetically
+        run: |
+          ro_home="$(mktemp -d)"
+          chmod 555 "$ro_home"
+          unshare --map-root-user --mount --net --propagation private \
+            bash -euo pipefail -c '
+              mount --make-rprivate /
+              mount --bind "$1" "$1"
+              mount -o remount,ro,bind "$1"
+              ip link set lo up
+              export HOME="$1"
+              export PYTHONDONTWRITEBYTECODE=1
+              python -m pytest -q -rs -p no:cacheprovider
+            ' _ "$ro_home"
+          rm -rf "$ro_home"
 
   # ruff (default rules E4, E7, E9, F plus the S rules, see ruff.toml) on
   # app/, sensors/ and sdk/, and mypy on the modules listed in

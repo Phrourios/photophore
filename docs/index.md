@@ -39,10 +39,12 @@ remote fonts, no hosted control plane.
   nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API
   tokens. The public release remains v0.3.0.
 - **Running:** a 7-day soak test of v0.4.0rc1 that started 2026-12-15.
-- **Maturity stage (2026-12-16):** feature freeze until the Phase 0 gates
-  close. Open gates: TLS default for remote ingest, signed releases, 0.2.x
-  upgrade and restore evidence, hermetic CI, the soak and the external
-  review. The order and scope guard are in
+- **Maturity stage (2026-12-16):** Phase 0 engineering gates are closed:
+  TLS default for installers and remote ingest, 0.2.x and 0.3.0 upgrade
+  and restore tests, hermetic CI, and signed-release tooling. Remaining:
+  the 7-day soak, the external security review, release-time signing and
+  an LXC restore drill record. See
+  [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) and the gate order in
   [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16).
 - **Planned after the gates:** optional local encryption (design note
   `research/2026-12-15-local-encryption.md` in the repository), passkeys,

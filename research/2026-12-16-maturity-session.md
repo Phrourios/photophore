@@ -102,3 +102,52 @@ The full test suite was not run in this session. The soak hub was not
 touched. AiSOC facts come from the repository README and docs pages read
 on 2026-12-16; no AiSOC deployment was run. Test count was collected with
 `--collect-only`; that counts collected tests, not passing tests.
+
+## Addendum: Phase 0 closeout, 2026-12-16
+
+Later on 2026-12-16 the Phase 0 engineering gates were closed except the
+required 7-day soak and the external review.
+
+- TLS default: `scripts/install.sh` and `scripts/install-appliance.sh`
+  generate the local CA and hub certificate with `scripts/photophore_ca.py`,
+  write `PHOTOPHORE_TLS_CERT`, `PHOTOPHORE_TLS_KEY` and
+  `PHOTOPHORE_HTTPS=1`, and run the hub through `scripts/run_hub.py`.
+  `scripts/run_ingest.py` refuses a plain HTTP non-loopback bind unless
+  `PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set. Sensors and the SDK refuse
+  plain HTTP to a non-loopback hub. The SDK and the Wazuh and Prometheus
+  bridges pass `allow_plaintext` through when explicitly configured.
+- Upgrade and restore: `tests/fixtures/schema-v0.2.0.sql` was added from
+  tag `v0.2.0`; `tests/test_schema_migrations.py` covers 0.2.0 and 0.3.0
+  fixtures, tag-built databases from both releases, and an encrypted
+  backup, restore and upgrade pass for both.
+- Signed releases: `scripts/publish-image.sh` reads the pushed buildx digest
+  metadata and signs it with cosign by default. `scripts/release-sign.sh`
+  signs and verifies the image digest, `SHA256SUMS` and the annotated tag.
+  `tests/test_release_signing.py` covers sign, verify, tamper refusal and
+  the publish-image signing path.
+- Hermetic CI: `.github/workflows/ci.yml` runs the suite in a user, mount
+  and network namespace with loopback only, a read-only HOME bind mount
+  and no pytest cache. `tests/test_integrations.py` now honours
+  `PHOTOPHORE_TEST_EXPLOITGRAPH_SRC`. Full hermetic local run on
+  2026-12-16: 1509 passed, 4 skipped, 0 failed, exit 0 (138.45 s). The
+  skips were the ExploitGraph source tests (2), shellcheck missing, and
+  the root permission test.
+- Local restore drill: encrypted backup and restore of a scratch database
+  restored 2 audit rows, integrity `ok`, schema version 6, KEM
+  X25519+ML-KEM-768. An LXC appliance drill is still to be recorded.
+- Product use check: a scratch hub and ingest with the installer TLS layout
+  passed login with the secure cookie, 20 pages, a signed event push, a
+  finding state cycle and case create, note and state actions on
+  2026-12-16. Plain HTTP to the TLS ports failed to connect.
+- Docs and roadmap: updated in `docs/ROADMAP.md`,
+  `docs/PRODUCTION-READINESS.md`, `docs/index.md`,
+  `docs/DEPLOYMENT-MODELS.md`, `docs/VISION.md`, `docs/DEPLOY.md`,
+  `docs/QUICKSTART.md`, `docs/RELEASE.md`, `docs/STORAGE.md`,
+  `docs/SDK.md`, `docs/PWA.md`, `docs/ONION.md`, `docs/TELEMETRY.md`,
+  `docs/DEPLOYMENT.md`, `README.md`, `CHANGELOG.md`, `deploy/`,
+  `research/README.md`, and the web status data.
+- Prep for Phase 1 is in `research/2026-12-16-phase1-prep.md`.
+
+Still open: the 7-day soak of `v0.4.0rc1`, the external security review,
+release-time signing of the public v0.4.0 image and tag, and the LXC
+appliance restore drill record.

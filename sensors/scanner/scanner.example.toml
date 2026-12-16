@@ -1,8 +1,9 @@
 # Photophore scanner config. Copy to /etc/photophore-scanner/scanner.toml.
 
 # Home quickstart (15 minutes): see docs/QUICKSTART.md.
-# One box: the hub and the ingest app both bind 127.0.0.1, so the scanner
-# on that box uses hub_url = "http://127.0.0.1:8421".
+# With the installer, use https://127.0.0.1:8421 and ca_file pointing at
+# <data dir>/tls/ca.crt.pem. Docker Compose serves loopback HTTP, so that path
+# uses hub_url = "http://127.0.0.1:8421" without ca_file.
 # Set include to your own home network, for example 192.168.1.0/24, and
 # put anything you must not touch in deny. For a first run, lower
 # top_ports (100 is enough) so the run finishes quickly.

@@ -27,17 +27,22 @@ plugin finding.
 ```python
 from photophore_sdk import Client
 
-client = Client("http://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr-guard.key")
+client = Client("https://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr-guard.key",
+                ca_file="/etc/photophore/hub-ca.pem")
 client.finding("http://192.168.1.20:8989", "ui-no-auth", "Sonarr UI has no sign-in", "Turn on authentication.")
 client.clear("http://192.168.1.20:8989", "ui-no-auth")
 client.health()
 client.send()
 ```
 
+A LAN hub URL uses `https://` with `ca_file`. Plain `http://` works only for a
+loopback hub unless `allow_plaintext=True` or `--allow-plaintext` is set as
+an explicit opt-out.
+
 `send()` keeps a small outbox file next to the key file. A hub outage loses
 nothing: events wait and go out on the next run. The CLI queues one event and
-pushes the outbox: `python3 -m photophore_sdk send --hub URL --sensor NAME
---key-file PATH finding --target T --code C --title X --fix Y`.
+pushes the outbox: `python3 -m photophore_sdk send --hub URL --ca-file PATH
+--sensor NAME --key-file PATH finding --target T --code C --title X --fix Y`.
 
 ## Manifest
 

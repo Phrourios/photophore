@@ -17,6 +17,7 @@ was measured.
 | 2026-12-14 | `2026-12-14-fleet-architecture.md` | Hub and node roles, node enrollment over the ingest gate, migration, the basic and advanced SOC views |
 | 2026-12-15 | `2026-12-15-hub-and-competitors.md` | Competitor matrix, standards, stack map, passive attack-surface assists, Strix optional feature and phased recommendations for Photophore as the local hub |
 | 2026-12-16 | `2026-12-16-maturity-session.md` | Maturity stage: verified state, scope guard, roadmap corrections and the 2026-12-16 work session |
+| 2026-12-16 | `2026-12-16-phase1-prep.md` | Phase 1 preparation: what exists, missing AI asset and execution inventory, smallest-first backlog and operator questions |
 
 Read the product plan first. The other notes hold the evidence and the
 trade-offs behind it.

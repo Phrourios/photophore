@@ -44,7 +44,16 @@ def make_client(tmp_path, kind="ext", name="arr-guard", source="192.168.1.77"):
     key = store.register_sensor(dbmod.get_conn(), name, kind, "", [source], 900)
     key_file = tmp_path / f"{name}.key"
     key_file.write_text(key)
-    return Client("http://hub", name, key_file, outbox_file=tmp_path / f"{name}.jsonl")
+    return Client("http://127.0.0.1:8421", name, key_file,
+                  outbox_file=tmp_path / f"{name}.jsonl")
+
+
+def test_client_refuses_plaintext_to_a_lan_hub(tmp_path):
+    with pytest.raises(ValueError, match="http to a non-loopback"):
+        Client("http://192.168.1.10:8421", "arr-guard", tmp_path / "k")
+    client = Client("http://192.168.1.10:8421", "arr-guard", tmp_path / "k",
+                    allow_plaintext=True)
+    assert client.hub_url == "http://192.168.1.10:8421"
 
 
 def connect():

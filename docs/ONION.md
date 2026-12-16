@@ -20,9 +20,12 @@ If the operator decides yes:
 
 3. `systemctl restart tor` and read the hostname:
    `cat /var/lib/tor/photophore/hostname`.
-4. The app binds loopback already; no app change needed. The `Secure` cookie
-   flag stays off because the app itself speaks plain HTTP behind both
-   tailscale serve and tor.
+4. The app binds loopback already; no app change needed. The installer
+   now serves TLS 1.3 on the hub. A HiddenServicePort forwards raw TCP, so
+   a client must trust the local CA and the certificate must name the
+   `.onion` host. Reissue it with `photophore_ca.py issue --name hub
+   --dns <onion-host> --force`, or use the Docker image with plain HTTP
+   behind Tor and leave `PHOTOPHORE_HTTPS` unset.
 
 ## Notes
 

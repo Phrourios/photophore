@@ -4,6 +4,11 @@ This page covers the published Docker image and the Docker Compose path. The
 image is `docker.io/ttindall/photophore`. It holds the hub and the ingest
 app. Sensors are separate.
 
+Dated note 2026-12-16: new pushes through `scripts/publish-image.sh` are
+signed with cosign by default, and `scripts/release-sign.sh` signs and
+verifies the checksums and annotated tag. The published 0.2.0 and 0.3.0
+images listed below remain unsigned until the next release.
+
 Status 2026-12-13 04:27 UTC: published. The image is public at
 `docker.io/ttindall/photophore:0.2.0` and `:latest`. The multi-arch index
 digest is
@@ -178,7 +183,7 @@ Measured on 2026-12-12 on Linux x86_64, Docker Engine 29.9.2:
 | Hub starts, `/login` returns 200 | Tested |
 | Ingest process starts and listens | Tested |
 | Runs as uid 10001, no `.git`, no `tests/` | Tested |
-| Published `docker.io/ttindall/photophore` image | Public; versioned and `latest` tags; SBOM and provenance attached; not cosign-signed yet |
+| Published `docker.io/ttindall/photophore` image | Public; versioned and `latest` tags; SBOM and provenance attached; 0.2.0 and 0.3.0 are not cosign-signed. New pushes through `scripts/publish-image.sh` are signed by default |
 | Multi-arch `linux/amd64` and `linux/arm64` build | Not tested in this slice |
 | Backup and restore drill | Not run |
 | Upgrade and rollback from a previous tag | Not run |
@@ -208,8 +213,12 @@ sudo docker login
 DOCKER="sudo -n docker" scripts/publish-image.sh --sbom --provenance
 ```
 
-Use the same privilege for `docker login` and the script, because the script
-reads that user's Docker client config to confirm the login. The script
-refuses to run without a Docker Hub login, takes no token on the command line
-and prints none. `--dry-run` prints the buildx command and stops without a
-build or a push. Build on a workstation, not on the hub host.
+The script reads the pushed buildx metadata, records the image digest and
+signs it with cosign. Set `PHOTOPHORE_COSIGN_KEY` to a cosign private key
+file for key-based signing, or leave it unset for keyless signing. Pass
+`--no-sign` only for a local test build. Use the same privilege for
+`docker login` and the script, because the script reads that user's Docker
+client config to confirm the login. The script refuses to run without a
+Docker Hub login, takes no token on the command line and prints none.
+`--dry-run` prints the buildx and signing commands and stops without a
+build, push or signature. Build on a workstation, not on the hub host.

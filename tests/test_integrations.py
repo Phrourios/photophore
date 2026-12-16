@@ -1,6 +1,7 @@
 """Integrations: Repograph (read-only store, observed inventory) and ExploitGraph (inputs, run, matches)."""
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -17,7 +18,10 @@ from app.integrations import repograph as rg
 from tests.conftest import csrf_of
 from tests.helpers import make_user
 
-EG_SRC = Path.home() / "Work" / "phrourios" / "security" / "ExploitGraph"
+EG_SRC = Path(os.environ.get(
+    "PHOTOPHORE_TEST_EXPLOITGRAPH_SRC",
+    str(Path.home() / "Work" / "phrourios" / "security" / "ExploitGraph"),
+))
 
 
 def scan(conn, hosts: dict, sensor="scanner-1"):

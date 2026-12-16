@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: 2026-12-15. Release 0.2.0, the first production hardening, shipped
+Status: 2026-12-16. Release 0.2.0, the first production hardening, shipped
 2026-12-12. Release 0.3.0 shipped 2026-12-14 (tag `v0.3.0`, commit
 `ca517c4`): fleet step 1, the standalone stack, `scripts/migrate.py` and
 ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes) is on `master`
@@ -16,13 +16,14 @@ and making the status pages match the code. This adds to the plan and
 does not rewrite past dates.
 
 **State on 2026-12-16.** Release candidate `v0.4.0rc1` is tagged
-(2026-12-15) for the 7-day soak, and `master` is 29 commits ahead. The
-public release remains `v0.3.0`. TOTP, recovery codes and scoped API
-tokens are merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`,
-`tests/test_admin_auth.py`). The suite collects 1,492 tests. Phase 0 gates
-still open: TLS default for remote sensors, signed releases, upgrade and
-restore evidence from 0.2.x, hermetic CI, the 7-day soak, and the external
-review.
+(2026-12-15) for the 7-day soak, and `master` is ahead of it. The public
+release remains `v0.3.0`. TOTP, recovery codes and scoped API tokens are
+merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`,
+`tests/test_admin_auth.py`). At the start of the day the suite collected
+1,492 tests and the open Phase 0 gates were TLS default for remote
+sensors, signed releases, upgrade and restore evidence from 0.2.x,
+hermetic CI, the 7-day soak and the external review. The closeout below
+records what changed.
 
 **Order of work for this stage.**
 
@@ -42,6 +43,36 @@ review.
 6. The 7-day soak of rc1 finishes and publishes measured RAM, disk, alert
    rate and false-positive numbers.
 7. An independent external security review is booked after a clean soak.
+
+**Closeout, 2026-12-16.** Items 1 to 5 are done on the engineering path:
+
+- TLS default: both installers generate the local CA and hub certificate
+  through `scripts/photophore_ca.py`, write the TLS environment and
+  `PHOTOPHORE_HTTPS=1`, and start TLS 1.3. The ingest app, sensors and SDK
+  refuse plain HTTP to a non-loopback address unless explicitly opted out.
+  Tests are in `tests/test_tls.py`, `tests/test_sdk.py`,
+  `tests/test_appliance_units.py` and `tests/test_packaging.py`.
+- Upgrade and restore: `tests/fixtures/schema-v0.2.0.sql` and the 0.2.0 and
+  0.3.0 tag tests are in `tests/test_schema_migrations.py`, with a release
+  backup, restore and upgrade test for both. The local encrypted restore
+  drill restored 2 audit rows with integrity `ok` and schema version 6.
+- Signed releases: `scripts/publish-image.sh` signs the pushed image digest
+  with cosign by default, and `scripts/release-sign.sh` signs and verifies
+  the image digest, `SHA256SUMS` and the annotated tag. Tests are in
+  `tests/test_release_signing.py`. Published 0.2.0 and 0.3.0 images stay
+  unsigned; signing runs at the v0.4.0 release after the soak.
+- Hermetic CI: `ci.yml` runs the suite in a user, mount and network
+  namespace with loopback only, a read-only `HOME` and no pytest cache. A
+  full local run under the same terms on 2026-12-16: 1509 passed, 4
+  skipped, 0 failed, exit 0.
+- The suite collects 1,513 tests on 2026-12-16; the gate table and evidence
+  are in [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
+
+Remaining Phase 0 work: the 7-day soak of `v0.4.0rc1` (in flight), the
+independent external security review booked after a clean soak, signing
+the public v0.4.0 image and tag at release, and an LXC appliance restore
+drill record. Phase 1 preparation starts with
+[research/2026-12-16-phase1-prep.md](../research/2026-12-16-phase1-prep.md).
 
 **Scope guard.** No new product surface lands before the gates close. The
 endpoint agent, the browser extension, passkeys and OIDC, the add-on
