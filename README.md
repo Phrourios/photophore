@@ -108,7 +108,7 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and uses 41 MB for the hub.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1466 tests (2026-12-15). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1492 tests (2026-12-16). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 
@@ -175,7 +175,7 @@ Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## Project status
 
-Photophore is pre-1.0. Release `0.3.0` is tagged (2026-12-14): fleet step 1 (node identity, join tokens and the Fleet page), the standalone stack in `deploy/standalone/`, `scripts/migrate.py export|import` and ExploitGraph 0.3.0 in the image. Fleet step 2 (code nodes, [docs/FLEET.md](docs/FLEET.md)) is on `master` and unreleased. The hub, ingest app, scanner, decoy, host sensor, findings, alerts, privacy modules, the Prometheus and Wazuh bridges, the read-only MCP server and SARIF export are built. The analyst, the TrueNAS app and the Synology package are planned. The Proxmox helper is a local test pair; it is not in the community-scripts catalog. APIs and the schema may change before 1.0.
+Photophore is pre-1.0. Release `0.3.0` is tagged (2026-12-14): fleet step 1 (node identity, join tokens and the Fleet page), the standalone stack in `deploy/standalone/`, `scripts/migrate.py export|import` and ExploitGraph 0.3.0 in the image. Release candidate `0.4.0rc1` is tagged (2026-12-15) for the 7-day soak and includes Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. The public release remains `0.3.0` until the soak passes. The hub, ingest app, scanner, decoy, host sensor, findings, alerts, privacy modules, the Prometheus and Wazuh bridges, the read-only MCP server and SARIF export are built. The analyst, the TrueNAS app and the Synology package are planned. The Proxmox helper is a local test pair; it is not in the community-scripts catalog. Feature freeze holds until the Phase 0 gates close ([docs/ROADMAP.md](docs/ROADMAP.md#maturity-stage-2026-12-16)). APIs and the schema may change before 1.0.
 
 ## License
 

@@ -18,6 +18,7 @@ was measured.
 | 2026-12-15 | `2026-12-15-hub-and-competitors.md` | Competitor matrix, standards, stack map, passive attack-surface assists, Strix optional feature and phased recommendations for Photophore as the local hub |
 | 2026-12-15 | `2026-12-15-ai-hulud-agent-config-poisoning.md` | AI Hulud campaign, content-aware agent config checks in the host sensor, and code-node and check-pack follow-ups |
 | 2026-12-15 | `2026-12-15-threat-intel-sync.md` | Malicious package and research feed lane, matching, triage, sync trigger and feed health |
+| 2026-12-16 | `2026-12-16-maturity-session.md` | Maturity stage: verified state, scope guard, roadmap corrections and the 2026-12-16 work session |
 
 Read the product plan first. The other notes hold the evidence and the
 trade-offs behind it.
