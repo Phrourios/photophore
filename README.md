@@ -166,7 +166,7 @@ The hub runs at `127.0.0.1:8420` with `scripts/run.sh`. Set `PHOTOPHORE_DATA` to
 Photophore runs on home networks and holds private data. Every change is reviewed, tested and explained.
 
 - Read [docs/DESIGN.md](docs/DESIGN.md) and [docs/PLATFORM.md](docs/PLATFORM.md) before a change that touches an invariant or a sensor rule.
-- Open an issue for anything larger than a bug fix.
+- Open an issue for anything larger than a bug fix. Labels and triage steps are in [.github/TRIAGE.md](.github/TRIAGE.md).
 - Add a test that proves each new behavior.
 - Keep each pull request to one logical change.
 - No AI attribution in commits, pull requests, issues or tags.

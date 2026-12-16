@@ -1,23 +1,26 @@
 name: Bug report
 description: Something in Photophore does not work as the docs say.
-labels: [bug]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Security problems do not go here. Follow SECURITY.md instead.
-        Remove addresses, names, keys and tokens from logs before you paste them.
+        Remove addresses, names, keys, tokens and private data from logs before you paste them.
   - type: dropdown
     id: component
     attributes:
       label: Component
       options:
-        - Hub (UI, accounts, ledgers)
-        - Privacy module (Scorecard, Sanitize, Drop, Optout, Watch)
+        - Hub UI or API
+        - Privacy modules (Scorecard, Sanitize, Drop, Optout, Watch, Learning)
         - Ingest app
-        - Scanner sensor
+        - Scanner or web exposure checks
+        - Host, honeypot, Prometheus or Wazuh sensor
+        - Fleet or code node
+        - Integrations (PhrourRepograph, ExploitGraph, hypervisors)
         - Container files (Containerfile, compose.yaml)
-        - Docs
+        - Docs or website
         - Other
     validations:
       required: true
@@ -25,15 +28,27 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: 0.1.0 or a commit sha
+      placeholder: 0.3.0 or a commit sha
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install method
+      options:
+        - venv
+        - container (Podman or Docker)
+        - appliance
+        - host sensor only
+        - other
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Environment
-      description: OS, Python version, and how you run it (venv, Podman, Docker, systemd).
-      placeholder: Debian 13, Python 3.13, podman compose
+      description: OS, Python version, Node version and how the service runs.
+      placeholder: Debian 13, Python 3.13, systemd
   - type: textarea
     id: steps
     attributes:
@@ -55,5 +70,23 @@ body:
       label: What happened
       description: Include error output. Remove private data first.
       render: text
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or output
+      description: Optional. Remove keys, tokens, private addresses and user data first.
+      render: text
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - Blocks the hub or a sensor
+        - Wrong result or detection
+        - Data loss or exposure risk
+        - UI or documentation only
+        - Minor inconvenience
     validations:
       required: true

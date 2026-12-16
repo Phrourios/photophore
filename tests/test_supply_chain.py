@@ -87,7 +87,7 @@ def test_containerfile_installs_with_require_hashes():
 
 
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
-SHA_USE = re.compile(r"uses:\s*([\w.-]+/[\w.-]+)@([0-9a-f]{40})")
+SHA_USE = re.compile(r"uses:\s*([\w.-]+/[\w.-]+(?:/[\w.-]+)*)@([0-9a-f]{40})\b")
 
 
 def test_workflow_actions_are_pinned_by_full_sha():

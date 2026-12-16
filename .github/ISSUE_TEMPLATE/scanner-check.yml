@@ -1,0 +1,67 @@
+name: Scanner check report
+description: Report a scanner check false positive, false negative or unexpected probe.
+labels: ["scanner-check", "area: scanner"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not go here. Follow SECURITY.md instead.
+        Use example addresses or redact hosts, keys and tokens before you paste output.
+        Scanner checks must stay read-only GET paths. Report any probe that writes, loads or deletes.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Report type
+      options:
+        - False positive
+        - False negative
+        - Unexpected probe or crash
+        - Documentation mismatch
+    validations:
+      required: true
+  - type: input
+    id: check
+    attributes:
+      label: Check id or name
+      description: The check id, data pack name or rule path.
+      placeholder: web.secret-exposed or env-file
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Scanner release, sensor version or commit sha.
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Scanner install
+      options:
+        - venv
+        - container (Podman or Docker)
+        - appliance
+        - host sensor only
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What the scanner recorded
+      description: The event fields, path, response class and severity. Remove private data first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      validations:
+        required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and privacy impact
+      description: Does the check stay inside its scope file, use a read-only GET path and avoid storing credentials?

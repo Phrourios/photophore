@@ -14,7 +14,7 @@ The latest minor release gets fixes. Updated 2026-12-15: 0.3.0 shipped on
 |---|---|
 | `0.3.x` | Yes |
 | `0.2.x` | Security fixes only, until 2027-03-31 (proposed date, pending operator confirmation) |
-| `main` | Yes |
+| `master` | Yes |
 | `0.1.x` and older | No |
 
 ## Report a vulnerability

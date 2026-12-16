@@ -1,0 +1,147 @@
+[
+  {
+    "name": "accessibility",
+    "color": "f143ab",
+    "description": "Barrier affecting people with disabilities"
+  },
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something isn't working"
+  },
+  {
+    "name": "documentation",
+    "color": "0075ca",
+    "description": "Improvements or additions to documentation"
+  },
+  {
+    "name": "duplicate",
+    "color": "cfd3d7",
+    "description": "This issue or pull request already exists"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "New feature or request"
+  },
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "Good for newcomers"
+  },
+  {
+    "name": "help wanted",
+    "color": "008672",
+    "description": "Extra attention is needed"
+  },
+  {
+    "name": "invalid",
+    "color": "e4e669",
+    "description": "This doesn't seem right"
+  },
+  {
+    "name": "question",
+    "color": "d876e3",
+    "description": "Further information is requested"
+  },
+  {
+    "name": "wontfix",
+    "color": "ffffff",
+    "description": "This will not be worked on"
+  },
+  {
+    "name": "needs-triage",
+    "color": "fbca04",
+    "description": "New issue waiting for a maintainer to classify"
+  },
+  {
+    "name": "needs-info",
+    "color": "d4c5f9",
+    "description": "Waiting for more detail from the reporter"
+  },
+  {
+    "name": "needs-repro",
+    "color": "d4c5f9",
+    "description": "Waiting for a minimal reproduction"
+  },
+  {
+    "name": "confirmed",
+    "color": "0e8a16",
+    "description": "Maintainer reproduced or accepted the issue"
+  },
+  {
+    "name": "blocked",
+    "color": "000000",
+    "description": "Blocked by an external dependency or a decision"
+  },
+  {
+    "name": "scanner-check",
+    "color": "1d76db",
+    "description": "Scanner false positive, false negative or probe issue"
+  },
+  {
+    "name": "dependencies",
+    "color": "0366d6",
+    "description": "Dependency or GitHub Actions update"
+  },
+  {
+    "name": "area: hub",
+    "color": "1f6feb",
+    "description": "Hub app, privacy modules, ingest, API and data model"
+  },
+  {
+    "name": "area: web",
+    "color": "1f6feb",
+    "description": "Web UI templates, static assets and project websites"
+  },
+  {
+    "name": "area: scanner",
+    "color": "1f6feb",
+    "description": "Native scanner, web exposure checks and scanner data packs"
+  },
+  {
+    "name": "area: sensors",
+    "color": "1f6feb",
+    "description": "Host, honeypot, Prometheus, Wazuh and telemetry sensors"
+  },
+  {
+    "name": "area: integrations",
+    "color": "1f6feb",
+    "description": "PhrourRepograph, ExploitGraph, hypervisors and connectors"
+  },
+  {
+    "name": "area: fleet",
+    "color": "1f6feb",
+    "description": "Fleet nodes, code nodes, join tokens and artifacts"
+  },
+  {
+    "name": "area: sdk",
+    "color": "1f6feb",
+    "description": "Python SDK, event contract and connector manifest"
+  },
+  {
+    "name": "area: ci",
+    "color": "1f6feb",
+    "description": "GitHub Actions, lint, tests and repository automation"
+  },
+  {
+    "name": "area: container",
+    "color": "1f6feb",
+    "description": "Containerfile, compose.yaml, deploy and install scripts"
+  },
+  {
+    "name": "priority: high",
+    "color": "b60205",
+    "description": "Blocks use, a release or a security fix"
+  },
+  {
+    "name": "priority: medium",
+    "color": "fbca04",
+    "description": "Should land in the current release cycle"
+  },
+  {
+    "name": "priority: low",
+    "color": "cfd3d7",
+    "description": "Minor issue or backlog item"
+  }
+]

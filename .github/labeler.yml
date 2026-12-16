@@ -1,0 +1,87 @@
+"area: hub":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "app/**"
+          - "scripts/**"
+
+"area: web":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "templates/**"
+          - "static/**"
+          - "web/**"
+          - "tests/js/**"
+
+"area: scanner":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "sensors/scanner/**"
+          - "tests/test_scanner*"
+          - "tests/test_web_*.py"
+
+"area: sensors":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "sensors/host/**"
+          - "sensors/honeypot/**"
+          - "sensors/prometheus/**"
+          - "sensors/unifi/**"
+          - "sensors/wazuh/**"
+
+"area: integrations":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "app/integrations/**"
+          - "app/hypervisors/**"
+          - "docs/integrations/**"
+          - "tests/test_integrations*"
+          - "tests/test_hypervisors*"
+          - "tests/test_repograph*"
+
+"area: fleet":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "app/fleet.py"
+          - "deploy/code-node/**"
+          - "docs/FLEET.md"
+          - "tests/test_fleet*"
+          - "tests/test_node_sync*"
+
+"area: sdk":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "sdk/**"
+          - "docs/SDK.md"
+          - "tests/test_integration_manifest.py"
+
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "ruff.toml"
+          - "pyproject.toml"
+
+"area: container":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "Containerfile"
+          - "compose.yaml"
+          - ".dockerignore"
+          - "deploy/**"
+          - "scripts/install*.sh"
+
+"documentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+          - "mkdocs.yml"
+          - "overrides/**"
+          - "tests/test_docs_*.py"
+
+"dependencies":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "requirements*.txt"
+          - "pytest-input.txt"
+          - ".github/dependabot.yml"

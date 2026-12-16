@@ -8,6 +8,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The security workflow's gitleaks job passes again. `.gitleaks.toml`
+  ignores the synthetic `.env` fixture in one old commit, and the test now
+  builds the value at run time.
 - A rules-version change no longer stops findings silently. Every admin
   page shows a "Findings paused" banner with the rebuild action, derive
   opens one `hub.findings` self-check finding while stale, and the
@@ -35,6 +38,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Repository automation and triage: issue forms for bugs, features, scanner
+  check reports, documentation and usage questions; a `needs-triage`
+  workflow; a path labeler; labels kept in `.github/labels.json`; CodeQL for
+  Python and JavaScript/TypeScript; dependency review; OpenSSF Scorecard;
+  and weekly Dependabot updates for GitHub Actions. The process is in
+  `.github/TRIAGE.md`.
 - `GET /api/v1/findings` takes `limit`, `offset`, `state` and `severity`, and
   reports `total`, `returned` and `truncated`; `GET /api/v1/events` takes
   `since`, `limit` and `offset`. Unknown filters answer 400 instead of being

@@ -5,6 +5,7 @@ reviewed, tested and explained.
 
 ## Before you start
 
+- Read [.github/TRIAGE.md](.github/TRIAGE.md) for labels, issue triage and review flow.
 - Read [docs/DESIGN.md](docs/DESIGN.md) (privacy modules and invariants)
   and [docs/PLATFORM.md](docs/PLATFORM.md) (hub, ingest app, sensors).
 - A change that breaks an invariant or a sensor rule needs a design note in
@@ -70,9 +71,10 @@ Docs, comments, commit messages and UI text follow the same rules:
 
 ## Pull requests
 
-1. Fork, then branch from `main`.
+1. Fork, then branch from `master`.
 2. Keep each pull request to one logical change.
 3. Run `pytest -q` before you push. CI runs it on Python 3.12 and 3.13.
+   Run `ruff check app sensors sdk` and `mypy` when you touch those paths.
 4. Say what changed, why, and how you tested it. The pull request template
    lists the checks.
 5. Add a line to the Unreleased section of [CHANGELOG.md](CHANGELOG.md)
