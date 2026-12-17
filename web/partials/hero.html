@@ -21,6 +21,7 @@
         </div>
         {{/each}}
       </div>
+      <p class="platform-note"><strong>Linux only.</strong> {{platform_note}}</p>
       <div class="hero-actions">
         <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
         <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
@@ -39,9 +40,14 @@
   </div>
   <div class="wrap">
     <div class="payload-inspector" data-inspector>
-      <div class="inspector-head" aria-live="polite">
+      <div class="inspector-head">
         <span data-inspector-title>hub heartbeat · initialize · tools/list</span>
-        <span data-inspector-state class="live">read-only sensor heartbeat</span>
+        <div class="sensor-switch" role="group" aria-label="Event preview source">
+          <button type="button" class="sensor-button" data-sensor-button="scanner" aria-pressed="true">Scanner</button>
+          <button type="button" class="sensor-button" data-sensor-button="host" aria-pressed="false">Host sensor</button>
+          <button type="button" class="sensor-button" data-sensor-button="decoy" aria-pressed="false">Decoy</button>
+        </div>
+        <span data-inspector-state class="live" aria-live="polite">read-only sensor heartbeat</span>
       </div>
       <div class="inspector-grid">
         <div class="console-pane">

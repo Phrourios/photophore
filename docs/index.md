@@ -38,7 +38,7 @@ remote fonts, no hosted control plane.
   profiles, alert channels, web exposure checks, Strix import, fleet code
   nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API
   tokens. The public release remains v0.3.0.
-- **Running:** a 7-day soak test of v0.4.0rc1 that started 2026-12-15.
+- **Running:** a 7-day soak test of v0.4.0rc1 that started 2026-12-16.
 - **Maturity stage (2026-12-16):** Phase 0 engineering gates are closed:
   TLS default for installers and remote ingest, 0.2.x and 0.3.0 upgrade
   and restore tests, hermetic CI, and signed-release tooling. Remaining:

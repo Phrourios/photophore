@@ -63,6 +63,7 @@
   const sensorPanels = Array.from(document.querySelectorAll("[data-panel]"));
   const payloads = Array.from(document.querySelectorAll("[data-payload]"));
   const payloadNotes = Array.from(document.querySelectorAll("[data-payload-note]"));
+  const sensorButtons = Array.from(document.querySelectorAll("[data-sensor-button]"));
   const inspectorTitle = document.querySelector("[data-inspector-title]");
   const inspectorState = document.querySelector("[data-inspector-state]");
   const payloadLabel = document.querySelector("[data-payload-label]");
@@ -119,6 +120,10 @@
       line.classList.toggle("is-anomaly", on);
       line.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    sensorButtons.forEach((button) => {
+      const on = button.getAttribute("data-sensor-button") === name;
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     sensorPanels.forEach((panel) => {
       panel.hidden = panel.getAttribute("data-panel") !== name;
     });
@@ -139,13 +144,25 @@
     if (pulse) firePulse(name);
   };
 
+  sensorButtons.forEach((button) => {
+    const name = button.getAttribute("data-sensor-button");
+    button.addEventListener("click", () => selectSensor(name, true));
+  });
+
+  // Delegate SVG clicks to the containing sensor row so decorative paths and
+  // labels cannot swallow a click in any browser.
+  if (heroVisual) {
+    heroVisual.addEventListener("click", (event) => {
+      const target = event.target;
+      const line = target && typeof target.closest === "function" ? target.closest(".sensor-line") : null;
+      if (line) selectSensor(line.getAttribute("data-sensor"), true);
+    });
+  }
   sensorLines.forEach((line) => {
-    const name = line.getAttribute("data-sensor");
-    line.addEventListener("click", () => selectSensor(name, true));
     line.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        selectSensor(name, true);
+        selectSensor(line.getAttribute("data-sensor"), true);
       }
     });
   });

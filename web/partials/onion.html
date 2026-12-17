@@ -1,0 +1,35 @@
+<section id="onion" class="section" aria-labelledby="onion-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="onion-title">Why not Security Onion?</h2>
+      <p class="lead">{{onion.lead}}</p>
+    </div>
+    <div class="matrix-block">
+      <table class="ledger-table onion-table">
+        <caption class="sr-only">Security Onion 3.5 and Photophore compared</caption>
+        <colgroup>
+          <col style="width: 19%">
+          <col style="width: 40.5%">
+          <col style="width: 40.5%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Area</th>
+            <th scope="col">Security Onion 3.5</th>
+            <th scope="col">Photophore</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each onion.rows}}
+          <tr>
+            <th scope="row">{{area}}</th>
+            <td class="meta onion-side">{{onion}}</td>
+            <td>{{photophore}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    <p class="limit">{{onion.note}} <a href="https://docs.photophore.dev/WHY/">Read the full comparison</a>.</p>
+  </div>
+</section>
