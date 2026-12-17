@@ -156,7 +156,7 @@
     "MSPs"
   ],
   "sizing": {
-    "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-15 on a Debian 13 LXC with 2 cores and a 1 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
+    "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-16 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
     "rows": [
       {
         "name": "Standalone",
@@ -172,7 +172,7 @@
         "ram": "2 GB (estimate)",
         "disk": "16 GB",
         "retention": "180 days, 2 GB cap (planned)",
-        "note": "Soak box used 2 cores and 1 GB with 3 sensors"
+        "note": "Soak box used 2 cores and 2 GB with 3 sensors"
       },
       {
         "name": "Hub, 10 to 50 sources",
@@ -290,7 +290,7 @@
     },
     {
       "state": "Running",
-      "body": "A 7-day soak test of v0.4.0rc1 that started 2026-12-15."
+      "body": "A 7-day soak test of v0.4.0rc1 that started 2026-12-16."
     },
     {
       "state": "In review",

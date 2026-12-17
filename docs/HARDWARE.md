@@ -5,10 +5,10 @@ novelty, not raw traffic. Sizing follows the number of sources that send
 to the hub: sensors, code nodes and integrations. Storage retention comes
 from [Storage design](STORAGE.md).
 
-## Measured anchors (2026-12-15)
+## Measured anchors (2026-12-17)
 
-- Soak hub: Debian 13 LXC with 2 cores and a 1 GB limit, 3 sensors. The
-  7-day soak of 0.4.0rc1 started 2026-12-15; its numbers go here when it
+- Soak hub: Debian 13 LXC with 2 cores and a 2 GB limit, 3 sensors. The
+  7-day soak of 0.4.0rc1 started 2026-12-16; its numbers go here when it
   passes. Day-1 numbers are not published.
 - Scanner sensor and honeypot sensor: each run in its own 1-core,
   256 MB LXC. The scanner unit sets `MemoryMax=256M` and `CPUQuota=50%`.

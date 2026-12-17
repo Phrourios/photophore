@@ -31,6 +31,11 @@ def test_landing_marks_rc_only_features():
     assert status["In review"]["badge"] == "0.4 rc"
     assert "scoped API tokens" in status["In review"]["body"]
     assert "scoped API tokens" not in status["Planned"]["body"]
+    assert "started 2026-12-16" in status["Running"]["body"]
+    assert "2 GB limit" in data["sizing"]["anchor"]
+    hardware = (ROOT / "docs" / "HARDWARE.md").read_text(encoding="utf-8")
+    assert "2 GB limit" in hardware
+    assert "started 2026-12-16" in hardware
 
 
 def test_landing_install_paths_match_quickstart():
