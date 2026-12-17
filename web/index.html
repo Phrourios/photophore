@@ -40,12 +40,13 @@
       <span class="wordmark">Photophore</span>
     </a>
     <nav class="nav" aria-label="Primary">
+      <a href="#screens">Screenshots</a>
       <a href="#sees">What it sees</a>
       <a href="#swarm">Agents</a>
       <a href="#integrations">Integrations</a>
       <a href="#proof">Proof</a>
       <a href="https://docs.photophore.dev">Docs</a>
-      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.4.0rc1</span></a>
+      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.3.0</span></a>
     </nav>
   </div>
 </header>
@@ -55,64 +56,78 @@
   <ol class="rail-list">
 
     <li>
-      <a href="#sees" data-section="sees">
+      <a href="#screens" data-section="screens">
         <span class="rail-num">01</span>
+        <span class="rail-label">The hub</span>
+      </a>
+    </li>
+
+    <li>
+      <a href="#sees" data-section="sees">
+        <span class="rail-num">02</span>
         <span class="rail-label">What it sees</span>
       </a>
     </li>
 
     <li>
       <a href="#swarm" data-section="swarm">
-        <span class="rail-num">02</span>
+        <span class="rail-num">03</span>
         <span class="rail-label">Agents</span>
       </a>
     </li>
 
     <li>
       <a href="#deployment" data-section="deployment">
-        <span class="rail-num">03</span>
+        <span class="rail-num">04</span>
         <span class="rail-label">Deployment</span>
       </a>
     </li>
 
     <li>
       <a href="#sizing" data-section="sizing">
-        <span class="rail-num">04</span>
+        <span class="rail-num">05</span>
         <span class="rail-label">Hardware</span>
       </a>
     </li>
 
     <li>
       <a href="#integrations" data-section="integrations">
-        <span class="rail-num">05</span>
+        <span class="rail-num">06</span>
         <span class="rail-label">Integrations</span>
       </a>
     </li>
 
     <li>
       <a href="#proof" data-section="proof">
-        <span class="rail-num">06</span>
+        <span class="rail-num">07</span>
         <span class="rail-label">Proof</span>
       </a>
     </li>
 
     <li>
+      <a href="#onion" data-section="onion">
+        <span class="rail-num">08</span>
+        <span class="rail-label">Security Onion</span>
+      </a>
+    </li>
+
+    <li>
       <a href="#install" data-section="install">
-        <span class="rail-num">07</span>
+        <span class="rail-num">09</span>
         <span class="rail-label">Install</span>
       </a>
     </li>
 
     <li>
       <a href="#status" data-section="status">
-        <span class="rail-num">08</span>
+        <span class="rail-num">10</span>
         <span class="rail-label">Status</span>
       </a>
     </li>
 
     <li>
       <a href="#docs" data-section="docs">
-        <span class="rail-num">09</span>
+        <span class="rail-num">11</span>
         <span class="rail-label">Docs</span>
       </a>
     </li>
@@ -125,64 +140,78 @@
   <ol>
 
     <li>
-      <a href="#sees" data-section="sees">
+      <a href="#screens" data-section="screens">
         <span class="index-num">01</span>
+        <span>The hub</span>
+      </a>
+    </li>
+
+    <li>
+      <a href="#sees" data-section="sees">
+        <span class="index-num">02</span>
         <span>What it sees</span>
       </a>
     </li>
 
     <li>
       <a href="#swarm" data-section="swarm">
-        <span class="index-num">02</span>
+        <span class="index-num">03</span>
         <span>Agents</span>
       </a>
     </li>
 
     <li>
       <a href="#deployment" data-section="deployment">
-        <span class="index-num">03</span>
+        <span class="index-num">04</span>
         <span>Deployment</span>
       </a>
     </li>
 
     <li>
       <a href="#sizing" data-section="sizing">
-        <span class="index-num">04</span>
+        <span class="index-num">05</span>
         <span>Hardware</span>
       </a>
     </li>
 
     <li>
       <a href="#integrations" data-section="integrations">
-        <span class="index-num">05</span>
+        <span class="index-num">06</span>
         <span>Integrations</span>
       </a>
     </li>
 
     <li>
       <a href="#proof" data-section="proof">
-        <span class="index-num">06</span>
+        <span class="index-num">07</span>
         <span>Proof</span>
       </a>
     </li>
 
     <li>
+      <a href="#onion" data-section="onion">
+        <span class="index-num">08</span>
+        <span>Security Onion</span>
+      </a>
+    </li>
+
+    <li>
       <a href="#install" data-section="install">
-        <span class="index-num">07</span>
+        <span class="index-num">09</span>
         <span>Install</span>
       </a>
     </li>
 
     <li>
       <a href="#status" data-section="status">
-        <span class="index-num">08</span>
+        <span class="index-num">10</span>
         <span>Status</span>
       </a>
     </li>
 
     <li>
       <a href="#docs" data-section="docs">
-        <span class="index-num">09</span>
+        <span class="index-num">11</span>
         <span>Docs</span>
       </a>
     </li>
@@ -222,18 +251,21 @@
             <code id="cmd-compose">docker compose -f deploy/docker/compose.published.yaml up -d</code>
             <button class="copy" type="button" data-copy="#cmd-compose">Copy</button>
           </div>
-          <p class="tab-note">From the source checkout. Pulls the published multi-arch image and starts the hub and ingest on loopback.</p>
+          <p class="tab-note">From the source checkout. Pulls the published 0.3.0 image (amd64 and arm64) and starts the hub and ingest on loopback.</p>
         </div>
 
         <div class="tab-panel" id="panel-debian" role="tabpanel" aria-labelledby="tab-debian" data-tab-panel="debian" hidden>
           <div class="command">
-            <code id="cmd-debian">./scripts/install.sh --port 8420</code>
+            <code id="cmd-debian">./scripts/install.sh --port 8420
+~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
+./scripts/install.sh --port 8420</code>
             <button class="copy" type="button" data-copy="#cmd-debian">Copy</button>
           </div>
-          <p class="tab-note">Run from the source checkout. The installer never uses sudo and never downloads; the first run stops to print the pinned pip step.</p>
+          <p class="tab-note">Run all three lines from the source checkout. The first run creates the venv and stops to print the pinned pip step; the third finishes. The installer never uses sudo and never downloads.</p>
         </div>
 
       </div>
+      <p class="platform-note"><strong>Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
       <div class="hero-actions">
         <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
         <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
@@ -264,7 +296,8 @@
     <text class="hub-label" data-hub-label x="360" y="360" text-anchor="middle">initialize · tools/list</text>
   </g>
 
-  <g class="sensor-line" data-sensor="scanner" tabindex="0" role="button" aria-pressed="false" aria-label="Scanner sensor: show unauthenticated MCP finding on port 8080">
+  <g class="sensor-line is-selected" data-sensor="scanner" tabindex="0" role="button" aria-pressed="true" aria-label="Scanner sensor: show unauthenticated MCP finding on port 8080">
+    <rect class="sensor-hit-box" x="16" y="52" width="320" height="76"></rect>
     <path class="sensor-hit" d="M 88 96 C 180 96, 238 148, 314 194"></path>
     <path class="sensor-path" d="M 88 96 C 180 96, 238 148, 314 194"></path>
     <circle class="sensor-dot" cx="88" cy="96" r="5"></circle>
@@ -275,6 +308,7 @@
   </g>
 
   <g class="sensor-line" data-sensor="host" tabindex="0" role="button" aria-pressed="false" aria-label="Host sensor: show file-integrity drift on AGENTS.md and CLAUDE.md">
+    <rect class="sensor-hit-box" x="16" y="166" width="320" height="76"></rect>
     <path class="sensor-hit" d="M 88 210 C 170 210, 224 210, 314 210"></path>
     <path class="sensor-path" d="M 88 210 C 170 210, 224 210, 314 210"></path>
     <circle class="sensor-dot" cx="88" cy="210" r="5"></circle>
@@ -285,6 +319,7 @@
   </g>
 
   <g class="sensor-line" data-sensor="decoy" tabindex="0" role="button" aria-pressed="false" aria-label="Decoy: show a rogue agent session hitting a canary MCP tool">
+    <rect class="sensor-hit-box" x="16" y="280" width="320" height="76"></rect>
     <path class="sensor-hit" d="M 88 324 C 180 324, 238 272, 314 226"></path>
     <path class="sensor-path" d="M 88 324 C 180 324, 238 272, 314 226"></path>
     <circle class="sensor-dot" cx="88" cy="324" r="5"></circle>
@@ -302,6 +337,8 @@
 
       <li>Apache-2.0</li>
 
+      <li>Linux Only</li>
+
       <li>Zero Telemetry</li>
 
       <li>Loopback-Bound</li>
@@ -312,9 +349,14 @@
   </div>
   <div class="wrap">
     <div class="payload-inspector" data-inspector>
-      <div class="inspector-head" aria-live="polite">
+      <div class="inspector-head">
         <span data-inspector-title>hub heartbeat · initialize · tools/list</span>
-        <span data-inspector-state class="live">read-only sensor heartbeat</span>
+        <div class="sensor-switch" role="group" aria-label="Event preview source">
+          <button type="button" class="sensor-button" data-sensor-button="scanner" aria-pressed="true">Scanner</button>
+          <button type="button" class="sensor-button" data-sensor-button="host" aria-pressed="false">Host sensor</button>
+          <button type="button" class="sensor-button" data-sensor-button="decoy" aria-pressed="false">Decoy</button>
+        </div>
+        <span data-inspector-state class="live" aria-live="polite">read-only sensor heartbeat</span>
       </div>
       <div class="inspector-grid">
         <div class="console-pane">
@@ -470,6 +512,29 @@
           <p class="payload-note" data-payload-note="decoy" hidden>The honeypot groups one source address into a 30-minute session and records the source <code>ports</code> it used. A <code>pot.hit</code> is high severity for a decoy key or an MCP tool call.</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+    <section id="screens" class="section screens" aria-labelledby="screens-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="screens-title">The hub, running</h2>
+      <p class="lead">Screenshots from a local demo hub running 0.4.0rc1, seeded by <code>scripts/smoke.py</code> with synthetic services. No lab data; the interface is the real hub.</p>
+    </div>
+    <div class="screens-grid">
+      <figure class="screenshot screenshot-wide">
+        <img src="/assets/screenshots/findings.webp" width="1440" height="950" alt="Photophore Findings page listing exposed local AI services found by the smoke script, with severity, target, fix and evidence links." loading="eager" decoding="async">
+        <figcaption><span class="screenshot-kicker">Findings</span>Loopback AI services found with authentication off, each with its fix and evidence.</figcaption>
+      </figure>
+      <figure class="screenshot">
+        <img src="/assets/screenshots/learning-review.webp" width="1440" height="1060" alt="Photophore Learning page in advanced view showing baseline counts and a review table with accept, keep and fix-later actions." loading="lazy" decoding="async">
+        <figcaption><span class="screenshot-kicker">Learning review</span>Baseline counts and a decision for each finding before production.<span class="rc-tag">0.4 rc</span></figcaption>
+      </figure>
+      <figure class="screenshot">
+        <img src="/assets/screenshots/case.webp" width="1440" height="1000" alt="Photophore Case detail page showing linked findings, notes, timeline and indicators." loading="lazy" decoding="async">
+        <figcaption><span class="screenshot-kicker">Case</span>Linked findings, notes and one timeline.<span class="rc-tag">0.4 rc</span></figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -650,13 +715,13 @@
           <tr>
             <th scope="row">Intermediate</th>
             <td class="meta">Small team with coding and security staff</td>
-            <td>ExploitGraph, Repograph code nodes and alert channels.</td>
+            <td>ExploitGraph, plus Repograph code nodes and alert channels <span class="rc-tag">0.4 rc</span>.</td>
           </tr>
 
           <tr>
             <th scope="row">Advanced (SOC)</th>
             <td class="meta">Internal SOC</td>
-            <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes, cases, MCP profiles, Strix import. Advanced view.</td>
+            <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes. Cases, MCP profiles and Strix import are <span class="rc-tag">0.4 rc</span>. Advanced view.</td>
           </tr>
 
         </tbody>
@@ -935,7 +1000,7 @@
         <p class="label">seeded exposures found</p>
       </div>
       <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1541</a></p>
+        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1548</a></p>
         <p class="label">tests in the suite</p>
       </div>
     </div>
@@ -961,9 +1026,75 @@
 
     <div class="proof-body">
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1541 tests</strong> (2026-12-16). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>1548 tests</strong> (2026-12-17). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> Every claim on this page links to the code or test that backs it.</p>
     </div>
+  </div>
+</section>
+
+    <section id="onion" class="section" aria-labelledby="onion-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="onion-title">Why not Security Onion?</h2>
+      <p class="lead">Security Onion is the better tool when you need full packet capture, signature detection or a formal analyst workflow. It needs 4 cores, 24 GB RAM, 200 GB disk and a mirror port. Photophore sits below that floor and runs alongside it.</p>
+    </div>
+    <div class="matrix-block">
+      <table class="ledger-table onion-table">
+        <caption class="sr-only">Security Onion 3.5 and Photophore compared</caption>
+        <colgroup>
+          <col style="width: 19%">
+          <col style="width: 40.5%">
+          <col style="width: 40.5%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Area</th>
+            <th scope="col">Security Onion 3.5</th>
+            <th scope="col">Photophore</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr>
+            <th scope="row">Full packet capture</th>
+            <td class="meta onion-side">Yes, with Suricata PCAP in 3.0</td>
+            <td>No. Packets are an optional Suricata pack, planned.</td>
+          </tr>
+
+          <tr>
+            <th scope="row">Signature detection</th>
+            <td class="meta onion-side">Suricata with mature rule feeds and a rule manager</td>
+            <td>Not a signature engine. Exposure checks and later Sigma rules.</td>
+          </tr>
+
+          <tr>
+            <th scope="row">Analyst workflow</th>
+            <td class="meta onion-side">Alerts, Hunt, Cases, PCAP pivot, CyberChef, ATT&CK</td>
+            <td>Findings with evidence links; cases and timeline in 0.4 rc.</td>
+          </tr>
+
+          <tr>
+            <th scope="row">Protocol metadata</th>
+            <td class="meta onion-side">Zeek, with file extraction and Strelka analysis</td>
+            <td>Flow and DNS metadata planned; no file extraction.</td>
+          </tr>
+
+          <tr>
+            <th scope="row">Scale</th>
+            <td class="meta onion-side">Small enterprise, sensors and a manager</td>
+            <td>Home and small team.</td>
+          </tr>
+
+          <tr>
+            <th scope="row">Support</th>
+            <td class="meta onion-side">Vendor behind the product</td>
+            <td>Community, Apache-2.0.</td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+    <p class="limit">If packet capture, signature detection or a formal analyst workflow is central to your work, choose Security Onion. Running both is a good answer: Security Onion watches packets, Photophore watches the local AI layer and decoys. <a href="https://docs.photophore.dev/WHY/">Read the full comparison</a>.</p>
   </div>
 </section>
 
@@ -973,14 +1104,15 @@
       <h2 id="install-title">Install on hardware you own</h2>
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
+    <p class="platform-note"><strong>Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
     <p class="status"><strong>v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
     <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
 
       <li class="option-card">
-        <h3>Podman or Docker Compose</h3>
-        <p>Hub and ingest with host networking, health checks and a data volume. Works with podman compose or docker compose.</p>
-        <pre class="option-command">podman compose up -d</pre>
+        <h3>Docker Compose (published image)</h3>
+        <p>From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.3.0 image for amd64 or arm64, with health checks and a data volume.</p>
+        <pre class="option-command">docker compose -f deploy/docker/compose.published.yaml up -d</pre>
         <a class="option-link" href=""></a>
       </li>
 
@@ -993,7 +1125,7 @@
 
       <li class="option-card">
         <h3>Debian and Raspberry Pi 5</h3>
-        <p>A user install with scripts/install.sh, or the appliance path in the install plan.</p>
+        <p>A user install with scripts/install.sh, or the appliance path in the install plan. The quickstart shows all three installer lines.</p>
         <pre class="option-command"></pre>
         <a class="option-link" href="https://docs.photophore.dev/DEPLOYMENT/">Read the install paths</a>
       </li>
@@ -1012,28 +1144,28 @@
     <dl class="status-board">
 
       <div class="status-row">
-        <dt>Released</dt>
+        <dt>Released<span class="rc-tag"></span></dt>
         <dd>v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image.</dd>
       </div>
 
       <div class="status-row">
-        <dt>Running</dt>
-        <dd>A 7-day soak test that started 2026-12-15.</dd>
+        <dt>Running<span class="rc-tag"></span></dt>
+        <dd>A 7-day soak test of v0.4.0rc1 that started 2026-12-15.</dd>
       </div>
 
       <div class="status-row">
-        <dt>In review</dt>
-        <dd>Phase A (live feed, cases, MCP profiles, 11 alert channels), web exposure checks, local Strix import, fleet code nodes. None of these is released yet.</dd>
+        <dt>In review<span class="rc-tag">0.4 rc</span></dt>
+        <dd>Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. None is in the public 0.3.0 release yet.</dd>
       </div>
 
       <div class="status-row">
-        <dt>In progress</dt>
-        <dd>Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only. Learning mode: a 14-day learning period before production alerts.</dd>
+        <dt>In progress<span class="rc-tag"></span></dt>
+        <dd>Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only.</dd>
       </div>
 
       <div class="status-row">
-        <dt>Planned</dt>
-        <dd>Optional local encryption, passkeys and scoped API tokens.</dd>
+        <dt>Planned<span class="rc-tag"></span></dt>
+        <dd>Optional local encryption and passkeys.</dd>
       </div>
 
     </dl>

@@ -123,6 +123,11 @@
   outline: none;
 }
 
+.sensor-line .sensor-hit-box {
+  fill: transparent;
+  pointer-events: all;
+}
+
 .sensor-line .sensor-hit {
   fill: none;
   stroke: transparent;
@@ -135,11 +140,13 @@
   stroke: var(--border-strong);
   stroke-width: 1.5;
   transition: stroke 160ms ease;
+  pointer-events: none;
 }
 
 .sensor-line .sensor-dot {
   fill: var(--faint);
   transition: fill 160ms ease;
+  pointer-events: none;
 }
 
 .sensor-line .sensor-label {
@@ -148,6 +155,7 @@
   font-size: 12px;
   font-weight: 500;
   letter-spacing: -0.02em;
+  pointer-events: none;
 }
 
 .sensor-line:hover .sensor-path,
@@ -1014,5 +1022,130 @@
   .hub-pulse.is-firing {
     animation: none;
     opacity: 0.7;
+  }
+}
+
+/* Platform note, release-candidate labels, screenshots and comparison */
+
+.platform-note {
+  max-width: 42rem;
+  margin-top: var(--space-3);
+  color: var(--slate);
+  font-size: var(--text-small);
+}
+
+.platform-note strong {
+  color: var(--ice);
+}
+
+.rc-tag {
+  display: inline-block;
+  margin-left: 0.4em;
+  padding: 0.06em 0.42em;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 3px;
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.rc-tag:empty {
+  display: none;
+}
+
+.sensor-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sensor-button {
+  padding: 0.25rem 0.55rem;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-top-color: var(--specular);
+  border-radius: var(--radius);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.sensor-button:hover {
+  color: var(--ice);
+}
+
+.sensor-button[aria-pressed="true"] {
+  background: var(--panel-2);
+  color: var(--amber);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.screens-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--gap-cols);
+}
+
+.screenshot {
+  margin: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top-color: var(--specular);
+  border-radius: var(--radius);
+}
+
+.screenshot-wide {
+  grid-column: 1 / -1;
+}
+
+.screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg);
+}
+
+.screenshot figcaption {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.screenshot-kicker {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--ice);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .screens-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screenshot-wide {
+    grid-column: auto;
+  }
+
+  .onion-table td.onion-side::before {
+    content: "Security Onion: ";
+    color: var(--slate);
+  }
+
+  .onion-table td:not(.onion-side)::before {
+    content: "Photophore: ";
+    color: var(--slate);
   }
 }

@@ -8,11 +8,12 @@
   "year": 2026,
   "contact": "contact@phrourios.com",
   "product_line": "Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.",
+  "platform_note": "Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.",
   "metrics": {
     "hub_memory": "41 MB",
     "soak_memory": "soak running",
     "seeded": "6 of 6",
-    "tests": "1541",
+    "tests": "1548",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -35,7 +36,7 @@
         "id": "compose",
         "label": "Compose",
         "command": "docker compose -f deploy/docker/compose.published.yaml up -d",
-        "note": "From the source checkout. Pulls the published multi-arch image and starts the hub and ingest on loopback.",
+        "note": "From the source checkout. Pulls the published 0.3.0 image (amd64 and arm64) and starts the hub and ingest on loopback.",
         "selected": "false",
         "tabindex": "-1",
         "hidden": " hidden"
@@ -43,8 +44,8 @@
       {
         "id": "debian",
         "label": "Debian and Pi 5",
-        "command": "./scripts/install.sh --port 8420",
-        "note": "Run from the source checkout. The installer never uses sudo and never downloads; the first run stops to print the pinned pip step.",
+        "command": "./scripts/install.sh --port 8420\n~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt\n./scripts/install.sh --port 8420",
+        "note": "Run all three lines from the source checkout. The first run creates the venv and stops to print the pinned pip step; the third finishes. The installer never uses sudo and never downloads.",
         "selected": "false",
         "tabindex": "-1",
         "hidden": " hidden"
@@ -136,12 +137,12 @@
     {
       "tier": "Intermediate",
       "who": "Small team with coding and security staff",
-      "adds": "ExploitGraph, Repograph code nodes and alert channels."
+      "adds": "ExploitGraph, plus Repograph code nodes and alert channels <span class=\"rc-tag\">0.4 rc</span>."
     },
     {
       "tier": "Advanced (SOC)",
       "who": "Internal SOC",
-      "adds": "Scanner and honeypot sensors (optional, for experienced users), fleet nodes, cases, MCP profiles, Strix import. Advanced view."
+      "adds": "Scanner and honeypot sensors (optional, for experienced users), fleet nodes. Cases, MCP profiles and Strix import are <span class=\"rc-tag\">0.4 rc</span>. Advanced view."
     }
   ],
   "tier_note": "The scanner and honeypot stay in the repository and are optional. Do not install the scanner where you cannot scope probes with a deny list. Do not install the honeypot on a shared, guest or production network.",
@@ -255,7 +256,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1541",
+      "value": "1548",
       "label": "tests in the suite"
     }
   ],
@@ -264,9 +265,9 @@
     "status": "v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.",
     "options": [
       {
-        "name": "Podman or Docker Compose",
-        "body": "Hub and ingest with host networking, health checks and a data volume. Works with podman compose or docker compose.",
-        "command": "podman compose up -d"
+        "name": "Docker Compose (published image)",
+        "body": "From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.3.0 image for amd64 or arm64, with health checks and a data volume.",
+        "command": "docker compose -f deploy/docker/compose.published.yaml up -d"
       },
       {
         "name": "Manual",
@@ -276,7 +277,7 @@
       },
       {
         "name": "Debian and Raspberry Pi 5",
-        "body": "A user install with scripts/install.sh, or the appliance path in the install plan.",
+        "body": "A user install with scripts/install.sh, or the appliance path in the install plan. The quickstart shows all three installer lines.",
         "link": "https://docs.photophore.dev/DEPLOYMENT/",
         "link_text": "Read the install paths"
       }
@@ -289,19 +290,20 @@
     },
     {
       "state": "Running",
-      "body": "A 7-day soak test that started 2026-12-15."
+      "body": "A 7-day soak test of v0.4.0rc1 that started 2026-12-15."
     },
     {
       "state": "In review",
-      "body": "Phase A (live feed, cases, MCP profiles, 11 alert channels), web exposure checks, local Strix import, fleet code nodes. None of these is released yet."
+      "badge": "0.4 rc",
+      "body": "Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. None is in the public 0.3.0 release yet."
     },
     {
       "state": "In progress",
-      "body": "Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only. Learning mode: a 14-day learning period before production alerts."
+      "body": "Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only."
     },
     {
       "state": "Planned",
-      "body": "Optional local encryption, passkeys and scoped API tokens."
+      "body": "Optional local encryption and passkeys."
     }
   ],
   "docs": [
@@ -340,57 +342,104 @@
     "text": "Free and open source, Apache-2.0. No telemetry.",
     "short": "Free and open source, Apache-2.0"
   },
+  "onion": {
+    "lead": "Security Onion is the better tool when you need full packet capture, signature detection or a formal analyst workflow. It needs 4 cores, 24 GB RAM, 200 GB disk and a mirror port. Photophore sits below that floor and runs alongside it.",
+    "rows": [
+      {
+        "area": "Full packet capture",
+        "onion": "Yes, with Suricata PCAP in 3.0",
+        "photophore": "No. Packets are an optional Suricata pack, planned."
+      },
+      {
+        "area": "Signature detection",
+        "onion": "Suricata with mature rule feeds and a rule manager",
+        "photophore": "Not a signature engine. Exposure checks and later Sigma rules."
+      },
+      {
+        "area": "Analyst workflow",
+        "onion": "Alerts, Hunt, Cases, PCAP pivot, CyberChef, ATT&CK",
+        "photophore": "Findings with evidence links; cases and timeline in 0.4 rc."
+      },
+      {
+        "area": "Protocol metadata",
+        "onion": "Zeek, with file extraction and Strelka analysis",
+        "photophore": "Flow and DNS metadata planned; no file extraction."
+      },
+      {
+        "area": "Scale",
+        "onion": "Small enterprise, sensors and a manager",
+        "photophore": "Home and small team."
+      },
+      {
+        "area": "Support",
+        "onion": "Vendor behind the product",
+        "photophore": "Community, Apache-2.0."
+      }
+    ],
+    "note": "If packet capture, signature detection or a formal analyst workflow is central to your work, choose Security Onion. Running both is a good answer: Security Onion watches packets, Photophore watches the local AI layer and decoys."
+  },
   "sections": [
     {
       "num": "01",
+      "id": "screens",
+      "label": "The hub"
+    },
+    {
+      "num": "02",
       "id": "sees",
       "label": "What it sees"
     },
     {
-      "num": "02",
+      "num": "03",
       "id": "swarm",
       "label": "Agents"
     },
     {
-      "num": "03",
+      "num": "04",
       "id": "deployment",
       "label": "Deployment"
     },
     {
-      "num": "04",
+      "num": "05",
       "id": "sizing",
       "label": "Hardware"
     },
     {
-      "num": "05",
+      "num": "06",
       "id": "integrations",
       "label": "Integrations"
     },
     {
-      "num": "06",
+      "num": "07",
       "id": "proof",
       "label": "Proof"
     },
     {
-      "num": "07",
+      "num": "08",
+      "id": "onion",
+      "label": "Security Onion"
+    },
+    {
+      "num": "09",
       "id": "install",
       "label": "Install"
     },
     {
-      "num": "08",
+      "num": "10",
       "id": "status",
       "label": "Status"
     },
     {
-      "num": "09",
+      "num": "11",
       "id": "docs",
       "label": "Docs"
     }
   ],
-  "version": "v0.4.0rc1",
+  "version": "v0.3.0",
   "repo": "https://github.com/Phrourios/photophore",
   "spec_strip": [
     "Apache-2.0",
+    "Linux Only",
     "Zero Telemetry",
     "Loopback-Bound",
     "SQLite"
