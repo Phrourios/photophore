@@ -67,7 +67,7 @@ def test_appliance_installer_generates_and_enables_tls():
 
 
 def test_user_timers_do_not_miss_their_first_run_after_boot():
-    # Dogfood 2026-12-17: after omarchy rebooted, the user manager started at
+    # Dogfood 2026-12-17: after a host rebooted, the user manager started at
     # 10:59 MST, more than 2 minutes after boot. OnBootSec was already past,
     # OnUnitActiveSec had no previous active time, and Persistent= does not
     # apply to monotonic timers, so the code node timer never fired.

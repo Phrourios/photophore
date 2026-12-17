@@ -22,12 +22,12 @@ def test_utc_stamps_and_compact_ages():
 
 
 def test_paths_and_alert_titles():
-    path = "/home/tcrypt/.config/opencode/skills/skills-gate/SKILL.md"
+    path = "/home/alice/.config/opencode/skills/skills-gate/SKILL.md"
     assert ui.short_path(path) == "~/.config/opencode/…/skills-gate/SKILL.md"
     assert ui.short_path("192.168.1.10:9090") == "192.168.1.10:9090"
     url = "https://photophore.example.test/a/very/long/path/admin/settings"
     assert ui.short_path(url) == "https://photophore.example.test/…/admin/settings"
-    assert ui.home_user(path) == "tcrypt"
+    assert ui.home_user(path) == "alice"
     assert ui.home_user("/etc/photophore/photophore.env") == ""
     assert ui.strip_target(
         f"Agent instruction or config file changed: {path}", path
@@ -45,21 +45,21 @@ def test_finding_targets_uses_evidence_and_asset_address():
     conn.row_factory = sqlite3.Row
     conn.execute("CREATE TABLE assets (id INTEGER PRIMARY KEY, address TEXT)")
     conn.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, data TEXT)")
-    conn.execute("INSERT INTO assets (id, address) VALUES (41, '10.0.0.106')")
+    conn.execute("INSERT INTO assets (id, address) VALUES (41, '192.168.1.106')")
     conn.execute(
         "INSERT INTO events (id, data) VALUES (?, ?)",
-        (10, json.dumps({"node": "ttindallv3", "guest": "searxng"})),
+        (10, json.dumps({"node": "node-a", "guest": "guest-a"})),
     )
     rows = ui.finding_targets(conn, [
-        {"target": "asset:41", "title": "Guest searxng NIC net0 on ttindallv3 has firewall=0",
+        {"target": "asset:41", "title": "Guest guest-a NIC net0 on node-a has firewall=0",
          "evidence": [10]},
-        {"target": "asset:41", "title": "Guest docker NIC net0 on tindall has firewall=0",
+        {"target": "asset:41", "title": "Guest docker NIC net0 on node-b has firewall=0",
          "evidence": []},
         {"target": "192.168.1.10:9090", "title": "llama exposed", "evidence": []},
     ])
-    assert rows[0]["target_label"] == "ttindallv3 / searxng"
+    assert rows[0]["target_label"] == "node-a / guest-a"
     assert rows[0]["target_code"] == "asset:41"
-    assert rows[1]["target_label"] == "tindall / docker"
+    assert rows[1]["target_label"] == "node-b / docker"
     assert rows[2]["target_label"] == "192.168.1.10:9090"
     assert rows[2]["target_code"] == ""
 
