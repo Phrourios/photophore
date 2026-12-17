@@ -12,8 +12,8 @@ follow [Semantic Versioning](https://semver.org/).
   `OnBootSec=` and no longer set `Persistent=`. A user timer activated more
   than 2 minutes after boot had missed its one boot deadline, had no previous
   active time for `OnUnitActiveSec=`, and `Persistent=` applies only to
-  calendar timers, so it never fired. Dogfood found the `omarchy` code node
-  stale for 21 hours after a reboot.
+  calendar timers, so it never fired. Dogfood found one code node stale
+  for 21 hours after a reboot.
 - `scripts/install.sh` now starts the hub through `scripts/run_hub.py`, so
   the TLS and HTTPS environment values are used. The SDK, Wazuh bridge and
   Prometheus bridge pass the sensor `allow_plaintext` setting to the SDK

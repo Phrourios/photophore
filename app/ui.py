@@ -170,7 +170,7 @@ def finding_targets(conn, rows) -> list:
 
     Hypervisor findings use asset:<id> as target while the title and evidence
     name the node and guest. Resolve those once for the page so the console
-    shows 'ttindallv3 / searxng' and keeps asset:41 as secondary text.
+    shows 'node-a / guest-a' and keeps asset:41 as secondary text.
     """
     items = list(rows)
     asset_ids: set[int] = set()
