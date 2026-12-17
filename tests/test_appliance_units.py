@@ -64,3 +64,18 @@ def test_appliance_installer_generates_and_enables_tls():
     assert "PHOTOPHORE_HTTPS=1" in script
     assert "https://127.0.0.1:$PORT/setup" in script
     assert "sensor.ca_file" in script
+
+
+def test_user_timers_do_not_miss_their_first_run_after_boot():
+    # Dogfood 2026-12-17: after omarchy rebooted, the user manager started at
+    # 10:59 MST, more than 2 minutes after boot. OnBootSec was already past,
+    # OnUnitActiveSec had no previous active time, and Persistent= does not
+    # apply to monotonic timers, so the code node timer never fired.
+    root = Path(__file__).resolve().parent.parent
+    for rel in ("deploy/code-node/photophore-code-node.timer",
+                "deploy/standalone/photophore-node-sync.timer"):
+        text = (root / rel).read_text()
+        assert "OnBootSec=" not in text, rel
+        assert "OnActiveSec=" in text, rel
+        assert "OnUnitActiveSec=15min" in text, rel
+        assert "Persistent=" not in text, rel
