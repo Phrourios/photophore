@@ -2,10 +2,9 @@
 Description=Run the Photophore code node sync every 15 minutes
 
 [Timer]
-OnBootSec=2min
+OnActiveSec=2min
 OnUnitActiveSec=15min
 RandomizedDelaySec=60
-Persistent=true
 
 [Install]
 WantedBy=timers.target
