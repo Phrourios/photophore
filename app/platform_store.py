@@ -619,6 +619,9 @@ def record_integration_run(conn, name: str, started: str, status: str, summary: 
         "(SELECT id FROM integration_runs WHERE name=? ORDER BY id DESC LIMIT 50)",
         (name, name),
     )
+    if status == "ok":
+        conn.execute("UPDATE sensors SET last_seen=? WHERE name=? AND revoked_at IS NULL",
+                     (time.time(), f"integ-{name}"))
     conn.commit()
 
 
