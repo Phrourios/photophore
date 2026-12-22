@@ -136,7 +136,7 @@ stay in the process. The adapter reads sites, devices and clients only.
 - 2026-12-12: The live UniFi Network API route reads sites, devices and
   clients. Flows, threats and health come from optional local JSON exports,
   because the stable local API surface for them was not verified against a
-  device this session. Inventing an endpoint would be worse than a documented
+  device. Inventing an endpoint would be worse than a documented
   gap.
 - 2026-12-12: The hub enforces top-N on ingest, in addition to the sensor,
   so a third-party or buggy `unifi` sensor cannot grow the table without

@@ -128,7 +128,7 @@ Known limit: Docker Desktop and bridge networking rewrite source addresses,
 so the ingest app cannot enforce per-sensor allow lists in that setup. Use
 host networking on Linux. On a Mac or Windows host, only the UI is supported.
 
-Registry decision, 2026-12-12: the operator chose Docker Hub under
+Registry decision, 2026-12-12: images are on Docker Hub under
 `docker.io/ttindall/photophore`. That replaces the GHCR option in D4 below.
 
 The current image is 0.3.0, published 2026-12-15 03:38 UTC:

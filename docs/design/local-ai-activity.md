@@ -882,8 +882,8 @@ until the Phase 0 gates close.
 ## Build note, 2026-12-21
 
 Tickets 2, 3, 5 and 7 are built, with the llama-swap part of ticket 4 and a
-first page from ticket 8. The operator asked for this work on 2026-12-21, on a
-branch that merges after the v0.4.0 tag.
+first page from ticket 8. They merged to `master` on 2026-12-21, after
+`v0.4.0rc1` was tagged.
 
 What the build changed in this design, and why:
 

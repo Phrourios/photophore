@@ -78,6 +78,7 @@ Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/
 |---|---|---|
 | **Exposure** | Scoped scans, AI fingerprints, auth state, model and MCP tool lists, version changes, host checks | Built |
 | **Deception** | Decoy LLM APIs, canaries, decoy keys, MCP tool-call logging, enforced egress rules | Built |
+| **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | On `master` |
 | **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log, SARIF export | Built |
 | **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people in the house | Built |
 | **Extensions** | Read-only Prometheus and Wazuh bridges; a read-only MCP server; file contracts for ExploitGraph and PhrourRepograph | Built |
@@ -175,7 +176,17 @@ Security problems go through [SECURITY.md](SECURITY.md), never a public issue.
 
 ## Project status
 
-Photophore is pre-1.0. Release `0.3.0` is tagged (2026-12-14): fleet step 1 (node identity, join tokens and the Fleet page), the standalone stack in `deploy/standalone/`, `scripts/migrate.py export|import` and ExploitGraph 0.3.0 in the image. Release candidate `0.4.0rc1` is tagged (2026-12-15) for the 7-day soak and includes Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. The public release remains `0.3.0` until the soak passes. The hub, ingest app, scanner, decoy, host sensor, findings, alerts, privacy modules, the Prometheus and Wazuh bridges, the read-only MCP server and SARIF export are built. The analyst, the TrueNAS app and the Synology package are planned. The Proxmox helper is a local test pair; it is not in the community-scripts catalog. The Phase 0 engineering gates are closed (TLS default, upgrade and restore tests, hermetic CI, signed-release tooling); the 7-day soak and external review remain before v1.0 ([docs/PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md), [docs/ROADMAP.md](docs/ROADMAP.md#maturity-stage-2026-12-16)). Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only. APIs and the schema may change before 1.0.
+Photophore is pre-1.0. APIs and the schema can change between minor releases, and the changelog lists each change.
+
+| | |
+|---|---|
+| **Latest release** | `0.3.0` (2026-12-14) |
+| **Release candidate** | `0.4.0rc1` (2026-12-15), in a 7-day soak |
+| **On `master`** | Everything in the [changelog](CHANGELOG.md) under Unreleased, including the AI activity sensor for llama-swap |
+| **Before 1.0** | An independent external security review |
+| **Planned** | Model integrity checks, more model runtimes, the analyst, a TrueNAS app and a Synology package |
+
+[Production readiness](docs/PRODUCTION-READINESS.md) lists every release gate with its evidence, including the ones that are open. The [roadmap](docs/ROADMAP.md) has the order of work.
 
 ## License
 

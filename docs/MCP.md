@@ -328,7 +328,7 @@ database and searches every tool's output for it.
 An agent host can reach the MCP server over SSH as a dedicated account
 instead of the hub user. This keeps the agent away from the hub's write
 access and lets an admin expose only a restricted profile. The pattern was
-built and checked on the dogfood hub on 2026-12-15; this is the generic
+built and checked on our own hub on 2026-12-15; this is the generic
 recipe.
 
 1. Create a Unix user with no password login, for example `photophore-mcp`.
