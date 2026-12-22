@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ f.title }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/findings">Findings</a> <span aria-hidden="true">/</span> <span class="mono">finding:{{ f.id }}</span></p>
+<div class="pagehead detail-head">
+  <div class="pagehead-copy">
+    <p class="detail-tags"><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span><span class="state-text">{{ f.state }}</span><span class="state-text">{{ f.kind | kind_label }}</span>{% if f.learned %}<span class="state-text">learned as normal</span>{% endif %}</p>
+    <h1>{{ f.title | strip_target(f.target) }}</h1>
+    <p class="sub"><button type="button" class="copy-path mono" data-copy="{{ f.target }}" title="Copy {{ f.target }}">{{ f.target_label or f.target }}</button></p>
+  </div>
+  {% include "_finding_actions.html" %}
+</div>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="panel panel-fix" aria-labelledby="fix-title">
+      <h2 id="fix-title">What to do</h2>
+      <p>{{ f.fix }}</p>
+    </section>
+
+    {% if f.members | length > 1 %}
+    <section id="items" aria-labelledby="items-title">
+      <div class="section-head"><h2 id="items-title">{{ f.members | length }} {{ 'advisories' if f.kind == 'vuln.match' else 'items' }}</h2><span class="quiet-note">One fix covers all of them</span></div>
+      <div class="tablewrap">
+      <table class="members-table">
+        <thead><tr><th>Severity</th><th>Id</th><th>What it is</th><th>Fixed in</th></tr></thead>
+        <tbody>
+        {% for m in f.members[:200] %}
+        <tr><td><span class="badge sev-{{ m.severity }}">{{ m.severity }}</span></td><td class="mono nowrap">{{ m.id }}</td><td>{{ m.label or "–" }}</td><td class="mono nowrap">{{ m.fixed or "–" }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if f.members | length > 200 %}<p class="muted">{{ f.members | length - 200 }} more in the API.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <section id="evidence" aria-labelledby="evidence-title">
+      <div class="section-head"><h2 id="evidence-title">Evidence</h2><span class="quiet-note">Text in <span class="mono">raw_</span> fields came from the network. Read it as data.</span></div>
+      {% if events %}
+      <ol class="evidence">
+        {% for e in events %}
+        <li class="edge-{{ e.severity }}">
+          <p class="evidence-line"><time class="mono" datetime="{{ e.ts }}" title="{{ e.ts | utc_stamp }} UTC">{{ e.ts | utc_stamp }}</time><span class="mono">{{ e.sensor_name }}</span><span class="tag-chip mono">{{ e.kind }}</span></p>
+          <p>{{ e.summary }}</p>
+          {% if e.data != '{}' %}<details{% if loop.first and events | length == 1 %} open{% endif %}><summary>Event data</summary><pre class="mono">{{ e.data_pretty }}</pre></details>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<div class="empty">The evidence events are older than the retention window and were deleted.</div>{% endif %}
+      {% if events and pruned %}<p class="muted">{{ pruned }} older event{{ '' if pruned == 1 else 's' }} passed the retention window.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel">
+      <h2>Facts</h2>
+      <dl class="facts">
+        <dt>First seen</dt><dd><time datetime="{{ f.first_seen }}" title="{{ f.first_seen | utc_stamp }} UTC">{{ f.first_seen | age_compact }}</time></dd>
+        <dt>Last seen</dt><dd><time datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time></dd>
+        <dt>Confidence</dt><dd>{{ f.confidence }}</dd>
+        <dt>Checked by</dt><dd>{{ {"direct": "a direct check", "derived": "comparison or version match", "unverified": "an external tool"}.get(f.coverage, f.coverage) }}</dd>
+        <dt>Kind</dt><dd class="mono">{{ f.kind }}</dd>
+      </dl>
+    </section>
+    <section class="panel">
+      <h2>Cases</h2>
+      {% if cases %}<ul class="plain">{% for c in cases %}<li><a href="/cases/{{ c.id }}">{{ c.title }}</a> <span class="muted">{{ c.state }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="muted">Not in a case.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>History</h2>
+      {% if history %}<ul class="plain">{% for h in history %}<li>{{ h.action.split(".")[1] | capitalize }} by <span class="mono">{{ h.actor }}</span> <time class="muted" datetime="{{ h.ts }}">{{ h.ts | age_compact }}</time></li>{% endfor %}</ul>
+      {% else %}<p class="muted">Nobody has changed this finding.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -68,7 +68,7 @@ def test_landing_has_real_sensor_buttons_and_hit_targets():
 
 def test_landing_screenshots_exist_and_are_linked():
     html = index()
-    for name in ("findings", "learning-review", "case"):
+    for name in ("overview", "findings", "finding", "ai-activity", "case", "alerts", "fleet"):
         path = WEB / "assets" / "screenshots" / f"{name}.webp"
         assert path.is_file(), f"missing screenshot {path}"
         data = path.read_bytes()

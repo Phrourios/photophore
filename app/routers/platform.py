@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import alerts as alerts_mod
 from .. import audit as audit_mod
-from .. import config
+from .. import config, console_views
 from .. import findings as findings_mod
 from .. import platform_store as store
 from .. import ui as ui_mod
@@ -20,6 +20,9 @@ from ..auth import Auth, check_csrf, client_ip
 from ..main import TEMPLATES
 
 router = APIRouter()
+# Every kind that can be in the event table, also the ones the hub and the
+# integrations write, so the page can filter for a hypervisor or advisory event.
+KINDS = tuple(sorted(store.EVENT_KINDS + store.INTEGRATION_EVENT_KINDS + store.HUB_EVENT_KINDS))
 
 
 def _admin(request: Request):
@@ -38,9 +41,11 @@ def _finding_key(conn, finding_pk: int) -> str:
 
 
 def _sensors_page(request, auth, status: int = 200, **extra):
+    up = {s["name"] for s in store.sensor_status(auth.conn) if s["up"]}
     ctx = {
         "auth": auth, "csrf": auth.csrf(),
-        "sensors": [dict(s, sources=json.loads(s["allowed_sources"])) for s in store.list_sensors(auth.conn)],
+        "sensors": [dict(s, sources=json.loads(s["allowed_sources"]), up=s["name"] in up)
+                    for s in store.list_sensors(auth.conn)],
         "kinds": store.SENSOR_KINDS,
         "metrics_enabled": store.metrics_enabled(auth.conn),
     }
@@ -130,34 +135,42 @@ def sensors_metrics_token(request: Request, csrf: str = Form("")):
 
 
 @router.get("/events", response_class=HTMLResponse)
-def events_page(request: Request, kind: str = "", severity: str = "", target: str = ""):
+def events_page(request: Request, kind: str = "", severity: str = "", target: str = "", page: int = 1):
     auth, deny = _admin(request)
     if deny:
         return deny
     want = target.strip()[:256]
+    kind = kind if kind in KINDS else ""
+    severity = severity if severity in store.SEVERITIES else ""
+    found, pages = console_views.events_page(auth.conn, kind, severity, want, page)
     rows = []
-    for r in store.list_events(auth.conn, kind, severity, limit=2000 if want else 500):
-        if want and r["target"] != want:
-            continue
+    for r in found:
         row = dict(r)
         row["data_pretty"] = json.dumps(json.loads(r["data"]), indent=2, sort_keys=True)
         rows.append(row)
     return TEMPLATES.TemplateResponse(request, "events.html", {
         "auth": auth, "csrf": auth.csrf(), "rows": rows,
-        "kinds": store.EVENT_KINDS, "severities": store.SEVERITIES,
-        "kind": kind if kind in store.EVENT_KINDS else "",
-        "severity": severity if severity in store.SEVERITIES else "",
-        "target": want,
+        "kinds": KINDS, "severities": store.SEVERITIES,
+        "kind": kind, "severity": severity, "target": want, "pages": pages,
     })
 
 
 def _findings_page(request, auth, status: int = 200, severity: str = "",
-                   state: str = findings_mod.STATE_OPEN, **extra):
+                   state: str = findings_mod.STATE_OPEN, kind: str = "", q: str = "", page: int = 1,
+                   **extra):
     sev = severity if severity in findings_mod.SEVERITIES else ""
     st = state if state in findings_mod.STATES else findings_mod.STATE_OPEN
+    kinds = console_views.finding_kinds(auth.conn, st)
+    kind = kind if kind in kinds else ""
+    query = q.strip()[:200]
+    found = findings_mod.list_findings(auth.conn, sev, st, kind=kind, q=query)
+    pages = console_views.pager(len(found), page)
+    counts = console_views.severity_counts(auth.conn, st)
     ctx = {
         "auth": auth, "csrf": auth.csrf(),
-        "items": ui_mod.finding_targets(auth.conn, findings_mod.list_findings(auth.conn, sev, st)),
+        "items": ui_mod.finding_targets(auth.conn, found[pages["offset"]:pages["offset"] + pages["size"]]),
+        "pages": pages, "kind": kind, "kinds": kinds, "q": query, "counts": counts,
+        "state_counts": console_views.state_counts(auth.conn), "capped": len(found) >= 500,
         "retention_days": store.retention_days(auth.conn),
         "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
         "severity": sev, "state": st,
@@ -243,14 +256,30 @@ def alerts_read_all(request: Request, csrf: str = Form("")):
 
 
 @router.get("/findings", response_class=HTMLResponse)
-def findings_page(request: Request, severity: str = "", state: str = findings_mod.STATE_OPEN):
+def findings_page(request: Request, severity: str = "", state: str = findings_mod.STATE_OPEN,
+                  kind: str = "", q: str = "", page: int = 1):
     auth, deny = _admin(request)
     if deny:
         return deny
     if not findings_mod.rules_stale(auth.conn):
         store.maybe_prune(auth.conn)
     findings_mod.derive(auth.conn)
-    return _findings_page(request, auth, severity=severity, state=state)
+    return _findings_page(request, auth, severity=severity, state=state, kind=kind, q=q, page=page)
+
+
+@router.get("/findings/{finding_pk}", response_class=HTMLResponse)
+def finding_page(request: Request, finding_pk: int):
+    auth, deny = _admin(request)
+    if deny:
+        return deny
+    findings_mod.derive(auth.conn)
+    detail = console_views.finding_detail(auth.conn, finding_pk)
+    if detail is None:
+        return Response(status_code=404)
+    ui_mod.finding_targets(auth.conn, [detail["finding"]])
+    return TEMPLATES.TemplateResponse(request, "finding_detail.html", {
+        "auth": auth, "csrf": auth.csrf(), "f": detail["finding"], **detail,
+    })
 
 
 @router.post("/findings/rebuild")

@@ -14,8 +14,8 @@
   <tbody>
   {% for r in rows %}
     <tr>
-      <td class="mono">{{ r.started_at }}</td>
-      <td class="mono">{{ r.ended_at }}</td>
+      <td class="mono nowrap">{{ r.started_at | utc_stamp }}</td>
+      <td class="mono nowrap">{{ r.ended_at | utc_stamp }}</td>
       <td class="mono">{{ r.sensor_name }}</td>
       <td class="mono">{{ r.target }}</td>
       <td class="mono">{{ r.ports }}</td>

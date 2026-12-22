@@ -32,7 +32,7 @@ def _describe(conn, entity_id: str) -> dict:
         return {"entity_id": entity_id, "label": "invalid", "href": None}
     if kind == "finding":
         return {"entity_id": entity_id, "label": f"{row['severity']} {row['title']}",
-                "href": "/findings"}
+                "href": f"/findings/{pk}"}
     if kind == "event":
         return {"entity_id": entity_id,
                 "label": f"{row['kind']} {row['severity']} {row['target']}: {row['summary']}",

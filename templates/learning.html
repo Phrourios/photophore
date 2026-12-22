@@ -29,7 +29,7 @@
   <p class="muted" style="margin-top:8px">Available after the learning period ends, or after you end it early in the settings below.</p>
   {% endif %}
   {% else %}
-  <p class="lede">Production since {{ state.production_started_at or state.started_at }}, accepted by {{ state.changed_by }}. Baseline: {{ counts.get('hosts', 0) }} hosts, {{ counts.get('services', 0) }} services, {{ counts.get('listeners', 0) }} listeners, {{ counts.get('processes', 0) }} processes and {{ counts.get('pairs', 0) }} pairs.</p>
+  <p class="lede">Production since {{ (state.production_started_at or state.started_at) | utc_stamp }} UTC, accepted by {{ state.changed_by }}. Baseline: {{ counts.get('hosts', 0) }} hosts, {{ counts.get('services', 0) }} services, {{ counts.get('listeners', 0) }} listeners, {{ counts.get('processes', 0) }} processes and {{ counts.get('pairs', 0) }} pairs.</p>
   {% endif %}
 </div>
 {% else %}

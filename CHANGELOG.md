@@ -22,6 +22,17 @@ planted exposures, one opened port and the two services.
 
 ### Added
 
+- A page for each finding: what to do, the items one fix covers, the evidence
+  events, linked cases and history.
+- Findings has search (title, address, fix, advisory id), a kind filter,
+  counts per severity and state, and pages of 50. Events has pages of 100.
+- Overview shows a 14-day chart of events by severity and the AI services
+  with their login state.
+- `scripts/demo.py` opens the console on a fictional network. It scans nothing
+  and deletes its data when it stops.
+- `scripts/build_screenshots.py` rebuilds the README, docs and website images
+  from that demo. The docs have a console gallery.
+
 - Findings can hold members. All advisories that match one package at one
   address are one finding, and so are guests with the same problem on one
   hypervisor bridge. The Findings page and the MCP tool `get_finding` list the
@@ -31,6 +42,15 @@ planted exposures, one opened port and the two services.
   raises an alert.
 
 ### Fixed
+
+- The Sanitizer page did nothing: its script had a syntax error. A test now
+  parses every console script.
+- The hub did not stop while a live stream page was open. It now waits 5
+  seconds at most.
+- The evidence link of a host finding could open an empty event list.
+- Case indicators listed event kinds such as `pot.hit` as domains, and
+  `0.0.0.0` and loopback as addresses.
+- Sensors showed the last report as a Unix number.
 
 - A vulnerability finding closes after the service is updated or removed. It
   used to stay open until a person resolved it.
@@ -52,6 +72,11 @@ planted exposures, one opened port and the two services.
   longer reported as removed.
 
 ### Changed
+
+- The console uses the two self-hosted fonts of the website. Findings, cases,
+  sensors and the live stream have a new layout for desktop and phone.
+- Change password is on Access & TLS for admins, and the list of hosts the hub
+  may call is on the Egress ledger. Both were on Overview.
 
 - The README, docs, site and artwork describe the product one way: "Security
   monitoring for self-hosted AI." The wording is in `docs/brand/BRAND.md`.

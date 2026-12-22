@@ -1,0 +1,13 @@
+<div class="row-actions">
+{% set moves = {"open": [("resolve", "Resolve"), ("suppress", "Suppress")], "suppressed": [("unsuppress", "Unsuppress")]}.get(f.state, [("reopen", "Reopen")]) %}
+{% for action, label in moves %}
+<form method="post" action="/findings/{{ action }}" class="inline">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="finding_pk" value="{{ f.id }}">
+  <button class="ghost-btn" type="submit">{{ label }}</button>
+</form>
+{% endfor %}
+{% set tag_entity = "finding:" ~ f.id %}
+{% set tag_summary = "Add to case" %}
+{% include "cases_tag_form.html" %}
+</div>

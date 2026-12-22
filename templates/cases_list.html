@@ -11,24 +11,16 @@
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-<div class="card">
-  <h2>New case</h2>
-  <form method="post" action="/cases" class="filters">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Title
-      <input type="text" name="title" maxlength="200" value="{{ title or '' }}" placeholder="Short case title" required>
-    </label>
-    <button type="submit">Open case</button>
-  </form>
-</div>
-
-<div class="card">
-  <div class="filters">
-    <a class="button small {% if not state %}primary{% endif %}" href="/cases">All</a>
-    {% for s in states %}
-    <a class="button small {% if state == s %}primary{% endif %}" href="/cases?state={{ s }}">{{ s }}</a>
-    {% endfor %}
+<div class="toolbar">
+  <div class="filter-group" role="group" aria-label="State">
+    <a class="pill{% if not state %} is-active{% endif %}" href="/cases">All</a>
+    {% for s in states %}<a class="pill{% if state == s %} is-active{% endif %}" href="/cases?state={{ s }}">{{ s | capitalize }}</a>{% endfor %}
   </div>
+  <form method="post" action="/cases" class="toolbar-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="title" maxlength="200" value="{{ title or '' }}" placeholder="New case title" aria-label="New case title" required>
+    <button class="small" type="submit">Open case</button>
+  </form>
 </div>
 
 {% if cases %}
@@ -40,11 +32,11 @@
     <tr>
       <td class="mono"><a href="/cases/{{ c.id }}">case:{{ c.id }}</a></td>
       <td><a href="/cases/{{ c.id }}">{{ c.title }}</a></td>
-      <td><span class="badge">{{ c.state }}</span></td>
+      <td><span class="state-text case-{{ c.state }}">{{ c.state }}</span></td>
       <td>{{ c.item_count }}</td>
       <td>{{ c.note_count }}</td>
       <td class="mono">{{ c.created_by }}</td>
-      <td class="mono nowrap">{{ c.updated_at }}<br><span class="muted">{{ c.updated_at | age }}</span></td>
+      <td class="nowrap"><time datetime="{{ c.updated_at }}" title="{{ c.updated_at | utc_stamp }} UTC">{{ c.updated_at | age_compact }}</time></td>
     </tr>
   {% endfor %}
   </tbody>

@@ -57,7 +57,7 @@ def test_hsts_only_on_https(client):
 
 
 def test_inline_script_uses_header_nonce(admin_client):
-    r = admin_client.get("/dashboard")
+    r = admin_client.get("/security")
     csp = r.headers["content-security-policy"]
     nonce = csp.split("'nonce-", 1)[1].split("'", 1)[0]
     assert nonce

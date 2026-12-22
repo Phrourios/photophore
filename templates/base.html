@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0a0f11">
+<link rel="preload" href="/static/fonts/SpaceGrotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="/static/js/pwa.js" defer></script>
 <script src="/static/js/console.js" defer></script>
@@ -137,7 +138,7 @@
 
     {% if auth.is_admin %}
     <div class="navgroup">
-      <p class="navlabel">Topology</p>
+      <p class="navlabel">Network</p>
       <a href="/fleet"{% if path.startswith('/fleet') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-fleet"></use></svg>
         <span>Fleet</span>
@@ -153,7 +154,7 @@
     </div>
 
     <div class="navgroup">
-      <p class="navlabel">Evidence graph</p>
+      <p class="navlabel">Code evidence</p>
       {% for x in suite(auth.conn) %}
       <a href="{{ x.url }}"{% if x.external %} target="_blank" rel="noopener"{% elif path.startswith('/integrations') %} class="active-soft"{% endif %} title="Last run: {{ x.status }}">
         <span class="ext-dot ext-{{ x.state }}" aria-hidden="true"></span>
@@ -163,8 +164,9 @@
     </div>
     {% endif %}
 
-    <div class="navgroup">
-      <p class="navlabel">Privacy suite</p>
+    {% set privacy_open = not auth.is_admin or path.startswith(('/scorecard', '/sanitize', '/drop', '/optout', '/watch', '/ledger')) %}
+    <details class="navgroup navfold"{% if privacy_open %} open{% endif %}>
+      <summary class="navlabel">Privacy tools</summary>
       <a href="/scorecard"{% if path.startswith('/scorecard') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-scorecard"></use></svg>
         <span>Scorecard</span>
@@ -189,7 +191,7 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#i-ledger"></use></svg>
         <span>Egress ledger</span>
       </a>
-    </div>
+    </details>
 
     {% if auth.is_admin %}
     <div class="navgroup navgroup-system">

@@ -25,7 +25,7 @@
   <tbody>
   {% for r in rows %}
     <tr>
-      <td class="mono">{{ r.ts }}</td>
+      <td class="mono nowrap"><time datetime="{{ r.ts }}">{{ r.ts | utc_stamp }}</time></td>
       <td class="mono">{{ r.actor }}</td>
       <td class="mono">{{ r.action }}</td>
       <td class="mono">{{ r.target }}</td>

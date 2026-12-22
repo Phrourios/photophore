@@ -8,7 +8,7 @@
             data-pulse-toggle aria-expanded="false" aria-controls="pulse-matrix"
             title="Sensor pulse. Click for the heartbeat matrix.">
       <span class="lure {{ 'lure-up' if sensor_count and up_count == sensor_count else ('lure-stale' if up_count < sensor_count else '') }}" aria-hidden="true"></span>
-      <span data-pulse-count>{% if sensor_count %}{{ up_count }}/{{ sensor_count }} nominal{% else %}No sensors{% endif %}</span>
+      <span data-pulse-count>{% if sensor_count %}{{ up_count }}/{{ sensor_count }} on time{% else %}No sensors{% endif %}</span>
     </button>
     <div class="pulse-chips" aria-label="Sensors">
       {% if sensors %}
@@ -22,7 +22,7 @@
          title="{{ s.kind }}{% if s.label %}: {{ s.label }}{% endif %}{% if s.last_seen_iso %} · last heartbeat {{ s.last_seen_iso | utc_stamp }} UTC{% endif %}">
         <span class="lure {{ 'lure-up' if s.up else ('lure-stale' if s.last_seen is not none else '') }}" aria-hidden="true"></span>
         <span class="pulse-name">{{ s.name }}</span>
-        <span class="pulse-age" data-pulse-age>{% if s.last_seen is none %}never{% else %}{{ s.last_seen | age_short }}{% endif %}</span>{% if scheduled %}<span class="pulse-sched" aria-label="scheduled">⏱&#xFE0E;</span>{% endif %}
+        <span class="pulse-age" data-pulse-age>{% if s.last_seen is none %}never{% else %}{{ s.last_seen | age_short }}{% endif %}</span>
       </a>
       {% else %}
       {% set ns.hidden = ns.hidden + 1 %}

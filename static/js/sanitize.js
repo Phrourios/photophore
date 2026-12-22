@@ -64,7 +64,7 @@ async function handleFiles(files) {
       row.innerHTML =
         "<strong>" + esc(file.name) + "</strong> " + fmtSize(file.size) + " &rarr; " + fmtSize(outBlob.size) +
         ' <span class="muted">' + esc(method) + '</span> ' +
-        '<a class="button" download="' + esc(base) + "-clean." + ext + '" href=\"" + url + "\">Download clean</a>";
+        '<a class="button" download="' + esc(base) + "-clean." + ext + '" href="' + esc(url) + '">Download clean</a>';
     } catch (e) {
       row.innerHTML = "<strong>" + esc(file.name) + "</strong> <span class=\"error\">failed: " + esc(e.message) + "</span>";
     }

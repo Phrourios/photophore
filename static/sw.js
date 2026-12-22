@@ -5,7 +5,7 @@
  * The one HTML file in the cache is the static offline notice, which holds no
  * data. Navigations go to the network first and fall back to that notice.
  */
-const CACHE = "photophore-static-v2";
+const CACHE = "photophore-static-v3";
 const OFFLINE = "/static/offline.html";
 const PRECACHE = [
   OFFLINE,

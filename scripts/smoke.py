@@ -242,7 +242,7 @@ def step_findings(ctx):
         response = client.get("/findings")
     assert response.status_code == 200, f"/findings answered {response.status_code}"
     body = response.text
-    assert "Evidence" in body and "Target" in body, "/findings did not render its table"
+    assert 'class="finding-list"' in body, "/findings did not render its list"
 
     expected = {f"127.0.0.1:{srv.server_address[1]}": name for name, srv in ctx["fake"].items()}
     rows = ctx["conn"].execute(

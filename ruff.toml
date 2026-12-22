@@ -16,6 +16,8 @@
 select = ["E4", "E7", "E9", "F", "S"]
 
 [lint.per-file-ignores]
+# S608: fixed column names; every value is bound as a parameter.
+"app/console_views.py" = ["S608"]
 # S105: the name of a settings key that holds a token hash, not a secret.
 # S608: the f-string builds a list of "?" placeholders; values are bound as parameters.
 "app/auth.py" = ["S105", "S608"]

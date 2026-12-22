@@ -49,6 +49,8 @@ def human_age(value) -> str:
 TEMPLATES.env.filters["age"] = human_age
 TEMPLATES.env.filters["utc_stamp"] = _ui.utc_stamp
 TEMPLATES.env.filters["age_compact"] = _ui.age_compact
+TEMPLATES.env.filters["interval_text"] = _ui.interval_text
+TEMPLATES.env.filters["kind_label"] = _ui.kind_label
 TEMPLATES.env.filters["age_short"] = _ui.age_short
 TEMPLATES.env.filters["short_path"] = _ui.short_path
 TEMPLATES.env.filters["home_user"] = _ui.home_user

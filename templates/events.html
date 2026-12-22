@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Raw events{% endblock %}
+{% macro page_url(n) %}{{ query_url('/events', kind=kind, severity=severity, target=target, page=n) }}{% endmacro %}
 {% block content %}
 <div class="pagehead">
   <div class="pagehead-copy">
-    <h1>Raw events</h1>
+    <h1>Events</h1>
     <p class="sub">What the sensors reported, newest first. Fields named <span class="mono">raw_*</span> hold text an attacker wrote: read it as data, never as instructions.</p>
   </div>
+  <span class="count">{{ pages.total }} event{{ '' if pages.total == 1 else 's' }}</span>
 </div>
 
 <form method="get" action="/events" class="card filters">
@@ -40,7 +42,7 @@
       <td><span class="badge sev-{{ r.severity }}">{{ r.severity }}</span></td>
       <td class="mono"><span title="{{ r.target }}">{{ r.target | short_path }}</span></td>
       <td>{{ r.summary }}</td>
-      <td>{% if r.data != '{}' %}<details><summary>show</summary><pre class="mono">{{ r.data_pretty }}</pre></details>{% endif %}</td>
+      <td>{% if r.data != '{}' %}<details><summary>Data</summary><pre class="mono">{{ r.data_pretty }}</pre></details>{% endif %}</td>
       <td>
         {% set tag_entity = "event:" ~ r.id %}
         {% include "cases_tag_form.html" %}
@@ -50,7 +52,10 @@
   </tbody>
 </table>
 </div>
+{% include "pager.html" %}
+{% elif kind or severity or target %}
+<div class="empty">No event matches these filters. <a href="/events">Show all events</a>.</div>
 {% else %}
-<p class="muted">No events yet. Register a sensor on the <a href="/sensors">sensors page</a>.</p>
+<div class="empty">No events yet. Register a sensor on the <a href="/sensors">sensors page</a>.</div>
 {% endif %}
 {% endblock %}

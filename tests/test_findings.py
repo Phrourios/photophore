@@ -128,10 +128,11 @@ def test_page_shows_finding_and_suppress_needs_csrf(admin_client):
         {"service": "llama-swap", "auth": "none", "finding": "no-auth"})
     page = admin_client.get("/findings").text
     assert "llama-swap answers without authentication" in page
-    assert "/events?target=192.168.1.10%3A9090" in page
     assert "Suppress" in page
 
     pk = conn.execute("SELECT id FROM findings").fetchone()[0]
+    assert f'href="/findings/{pk}"' in page
+    assert "scanner-1" in admin_client.get(f"/findings/{pk}").text  # the evidence event
     assert admin_client.post("/findings/suppress",
                              data={"csrf": "nope", "finding_pk": pk}).status_code == 403
     r = admin_client.post("/findings/suppress", data={"csrf": csrf_of(admin_client), "finding_pk": pk},

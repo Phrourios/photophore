@@ -1,60 +1,96 @@
 {% extends "base.html" %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-{% if overview and overview.sensors %}
-  {% set up_count = overview.sensors | selectattr("up") | list | length %}
-  {% set sensor_count = overview.sensors | length %}
-  {% set fleet_sensors = overview.sensors | rejectattr("kind", "equalto", "integration") | list %}
-  {% set fleet_count = fleet_sensors | length %}
-{% else %}
-  {% set up_count = 0 %}
-  {% set sensor_count = 0 %}
-  {% set fleet_sensors = [] %}
-  {% set fleet_count = 0 %}
-{% endif %}
-
+{% if auth.is_admin and overview %}
+{% set sensors_up = overview.sensors | selectattr("up") | list | length %}
+{% set sensor_count = overview.sensors | length %}
+{% set fleet_sensors = overview.sensors | rejectattr("kind", "equalto", "integration") | list %}
+{% set sev_labels = [("high", "high"), ("medium", "medium"), ("low", "low"), ("info", "info")] %}
 <div class="pagehead">
   <div class="pagehead-copy">
     <h1>Overview</h1>
-    <p class="sub">What is exposed, what changed, and who touched the decoys. Times are UTC.</p>
+    <p class="sub">{% if finding_sev.high %}{{ finding_sev.high }} high finding{{ '' if finding_sev.high == 1 else 's' }} need{{ 's' if finding_sev.high == 1 else '' }} a person.{% elif finding_total %}No high findings are open.{% elif sensor_count %}Nothing is open.{% else %}Register a sensor to start.{% endif %}
+      {% if sensor_count %}{{ sensors_up }} of {{ sensor_count }} sensors report on time.{% endif %}</p>
   </div>
 </div>
 
-{% if auth.is_admin and overview %}
-{% set sev_labels = [("high", "high"), ("medium", "med"), ("low", "low"), ("info", "info")] %}
-{% set ns = namespace(parts=[]) %}
-{% for key, label in sev_labels %}
-  {% if finding_sev[key] %}{% set ns.parts = ns.parts + [finding_sev[key] ~ " " ~ label] %}{% endif %}
-{% endfor %}
 <div class="readout" aria-label="Overview totals">
   <a class="readout-cell" href="/findings?state=open">
     <span class="readout-label">Open findings</span>
-    <span class="readout-figure{% if finding_sev.high %} is-high{% elif finding_sev.medium %} is-medium{% endif %}">{{ finding_total }}</span>
-    {% if finding_total %}
-    <span class="sevbar" role="img" aria-label="Open findings: {{ ns.parts | join(', ') }}">
+    <span class="readout-figure">{{ finding_total }}</span>
+    <span class="sevbar{% if not finding_total %} is-empty{% endif %}" aria-hidden="true">
       {% for key, label in sev_labels %}{% if finding_sev[key] %}<span class="sevbar-seg seg-{{ key }}" style="flex: {{ finding_sev[key] }}"></span>{% endif %}{% endfor %}
     </span>
-    {% else %}
-    <span class="sevbar is-empty" aria-hidden="true"></span>
-    {% endif %}
-    <span class="readout-note">{% if finding_total %}{{ ns.parts | join(' · ') }}{% else %}Nothing needs attention{% endif %}</span>
+    <span class="readout-note">{% for key, label in sev_labels if finding_sev[key] %}{{ finding_sev[key] }} {{ label }}{% if not loop.last %}, {% endif %}{% else %}Nothing needs attention{% endfor %}</span>
   </a>
   <a class="readout-cell" href="/events?kind=ai.exposure">
     <span class="readout-label">AI services</span>
-    <span class="readout-figure{% if overview.ai.no_auth %} is-high{% endif %}">{{ overview.ai.services }}</span>
-    <span class="readout-note{% if overview.ai.no_auth %} is-alert{% endif %}">{% if overview.ai.no_auth %}{{ overview.ai.no_auth }} unauthenticated{% else %}All answer with auth or stay local{% endif %}</span>
+    <span class="readout-figure">{{ overview.ai.services }}</span>
+    <span class="readout-note{% if overview.ai.no_auth %} is-alert{% endif %}">{% if overview.ai.no_auth %}{{ overview.ai.no_auth }} without a login{% elif overview.ai.services %}All ask for a login or were not checked{% else %}None found yet{% endif %}</span>
   </a>
   <a class="readout-cell" href="/events?kind=pot.hit">
-    <span class="readout-label">Decoy hits, 24 h</span>
+    <span class="readout-label">Decoy activity, 24 h</span>
     <span class="readout-figure{% if overview.deception.hits24 %} is-lure{% endif %}">{{ overview.deception.hits24 }}</span>
     <span class="readout-note">{{ overview.deception.hits7d }} in 7 days</span>
   </a>
-  <a class="readout-cell" href="/sensors">
-    <span class="readout-label">Sensors</span>
-    <span class="readout-figure">{{ up_count }}<span class="readout-of">/{{ sensor_count }}</span></span>
-    <span class="readout-note">{% if sensor_count and up_count == sensor_count %}All active · {{ overview.network.diffs24 }} scan change{{ '' if overview.network.diffs24 == 1 else 's' }} in 24 h{% elif sensor_count %}{{ sensor_count - up_count }} need attention{% else %}No sensors registered{% endif %}</span>
+  <a class="readout-cell" href="/scan-ledger">
+    <span class="readout-label">Hosts on the network</span>
+    <span class="readout-figure">{{ overview.network.hosts if overview.network.hosts is not none else "–" }}</span>
+    <span class="readout-note">{% if overview.network.ts %}Scanned {{ overview.network.ts | age_compact }}, {{ overview.network.diffs24 }} change{{ '' if overview.network.diffs24 == 1 else 's' }} in 24 h{% else %}No discovery run yet{% endif %}</span>
   </a>
 </div>
+
+<div class="overview-grid">
+  <section class="panel" aria-labelledby="trend-title">
+    <div class="panel-head">
+      <h2 id="trend-title">Security events, {{ trend.days }} days</h2>
+      <span class="legend">{% for level in ("high", "medium", "low") %}<span><i class="key-{{ level }}"></i>{{ level }} {{ trend.totals[level] }}</span>{% endfor %}</span>
+    </div>
+    {% if trend.total %}
+    <svg class="trend" viewBox="0 0 {{ trend.width }} 100" preserveAspectRatio="none" role="img"
+         aria-label="{{ trend.total }} events above information in {{ trend.days }} days. The busiest day had {{ trend.peak }}.">
+      {% for b in trend.bars %}<g><title>{{ b.day }}: {{ b.by.high }} high, {{ b.by.medium }} medium, {{ b.by.low }} low</title>
+        <rect class="trend-slot" x="{{ b.x }}" y="0" width="10" height="100"></rect>
+        {% for s in b.segments %}<rect class="bar-{{ s.level }}" x="{{ b.x + 2 }}" y="{{ s.y }}" width="6" height="{{ s.h }}"></rect>{% endfor %}</g>{% endfor %}
+    </svg>
+    <div class="trend-axis" aria-hidden="true"><span>{{ trend.bars[0].label }}</span><span>{{ trend.bars[trend.days // 2].label }}</span><span>today</span></div>
+    {% else %}<div class="empty">No events above information in {{ trend.days }} days.</div>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="ai-title">
+    <div class="panel-head"><h2 id="ai-title">AI services</h2><a class="link-action" href="/events?kind=ai.exposure">Evidence</a></div>
+    {% if overview.ai["items"] %}
+    <ul class="service-list">
+      {% for s in (overview.ai["items"] | selectattr("auth", "equalto", "none") | list + overview.ai["items"] | rejectattr("auth", "equalto", "none") | list)[:7] %}
+      <li><span class="service-name">{{ s.service }}</span><span class="mono service-at">{{ s.target }}</span>
+        <span class="state-text {{ 'is-bad' if s.auth == 'none' else ('is-good' if s.auth == 'required' else '') }}">{{ {"none": "no login", "required": "login required"}.get(s.auth, "login " ~ s.auth) }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if overview.ai["items"] | length > 7 %}<p class="muted">{{ overview.ai["items"] | length - 7 }} more.</p>{% endif %}
+    {% else %}<div class="empty">The scanner has not found an AI service yet.</div>{% endif %}
+  </section>
+</div>
+
+<div class="section-head">
+  <span class="section-head-left"><h2>Needs attention</h2>
+    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high</a>{% endif %}</span>
+  <a class="link-action" href="/findings">All findings</a>
+</div>
+{% if findings %}
+<div class="queue">
+  {% for f in findings[:6] %}
+  <a class="queue-row" href="/findings/{{ f.id }}">
+    <span class="badge queue-sev sev-{{ f.severity }}">{{ f.severity }}</span>
+    <span class="queue-main">
+      <span class="queue-title">{{ f.title | strip_target(f.target) }}</span>
+      <span class="queue-fix">{{ f.fix }}</span>
+    </span>
+    <span class="queue-target" title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}<span class="queue-kind">{{ f.kind | kind_label }}</span></span>
+    <time class="queue-time" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<div class="empty">No open findings.</div>{% endif %}
 
 {% if truths %}
 <div class="section-head">
@@ -94,54 +130,49 @@
 {% endif %}
 
 <div class="section-head">
-  <h2>Fleet</h2>
-  <a class="link-action" href="/fleet">View fleet ({{ fleet_count }}) →</a>
+  <h2>Sensors</h2>
+  <a class="link-action" href="/fleet">Fleet</a>
 </div>
 {% if fleet_sensors %}
 <div class="sensor-chain">
   {% for s in fleet_sensors %}
-  {% set scheduled = s.kind in ('scanner', 'integration') or s.interval_s >= 3600 %}
   <a class="sensor-cell" href="/fleet">
     <span class="sensor-top">
       <span class="sensor-name">{{ s.name }}</span>
-      <span class="sensor-state{% if s.up %} is-up{% elif s.last_seen %} is-stale{% else %} is-never{% endif %}{% if scheduled %} is-scheduled{% endif %}">{% if s.last_seen is none %}never{% elif scheduled %}<span class="sched-glyph" aria-hidden="true">⏱&#xFE0E;</span> {{ s.last_seen | age_compact }}{% elif s.up %}online{% else %}stale{% endif %}</span>
+      <span class="sensor-state {{ 'is-up' if s.up else ('is-never' if s.last_seen is none else 'is-stale') }}">{{ 'on time' if s.up else ('never' if s.last_seen is none else 'late') }}</span>
     </span>
-    <span class="sensor-kind role-pill">{{ s.kind }}</span>
-    <span class="sensor-time">{% if scheduled %}{% if s.interval_s >= 86400 %}daily{% elif s.interval_s >= 3600 %}every {{ (s.interval_s / 3600) | round | int }} h{% else %}every {{ (s.interval_s / 60) | round | int }} min{% endif %}{% elif s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}" title="{{ s.last_seen_iso }}">{{ s.last_seen | age_compact }}</time>{% else %}never seen{% endif %}</span>
+    <span class="sensor-kind">{{ s.label or s.kind }}</span>
+    <span class="sensor-time">{% if s.last_seen_iso %}<time datetime="{{ s.last_seen_iso }}" title="{{ s.last_seen_iso }}">{{ s.last_seen | age_compact }}</time>, {{ s.interval_s | interval_text }}{% else %}not seen yet{% endif %}</span>
   </a>
   {% endfor %}
 </div>
 {% else %}
 <div class="empty">No sensors registered yet. <a href="/sensors">Register one</a>.</div>
 {% endif %}
-{% endif %}
-
-{% if findings %}
-<div class="section-head">
-  <span class="section-head-left">
-    <h2>Latest findings</h2>
-    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">· {{ finding_sev.high }} high</a>{% endif %}
-  </span>
-  <a class="link-action" href="/findings">All findings →</a>
-</div>
-<div class="queue">
-  {% for f in findings[:5] %}
-  <div class="queue-row">
-    <span class="badge queue-sev sev-{{ f.severity }}">{{ f.severity }}</span>
-    <span class="queue-target" title="{{ f.target }}">
-      <span class="queue-target-name">{{ (f.target_label or f.target) | short_path }}</span>
-      {% if f.target_code %}<span class="queue-target-code">{{ f.target_code }}</span>{% endif %}
-    </span>
-    <span class="queue-main">
-      <span class="queue-title">{{ f.title | strip_target(f.target) }}</span>
-      <span class="tag-chip mono">{{ f.kind }}</span>
-    </span>
-    <time class="queue-time" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>
+{% if locked_users %}
+<div class="instance-grid">
+  {% if locked_users %}
+  <div class="card">
+    <h2>Locked sign-ins</h2>
+    <p class="muted">These accounts failed too many sign-ins in the last 15 minutes.</p>
+    <ul class="plain">
+      {% for u in locked_users %}
+      <li>
+        <code>{{ u.username }}</code> <span class="muted">{{ u.c }} failures</span>
+        <form method="post" action="/admin/unlock" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="username" value="{{ u.username }}">
+          <button type="submit">Unlock</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
   </div>
-  {% endfor %}
+  {% endif %}
 </div>
 {% endif %}
-
+{% else %}
+<div class="pagehead"><div class="pagehead-copy"><h1>Overview</h1><p class="sub">Your privacy tools on this hub.</p></div></div>
 <div class="section-head">
   <h2>Privacy modules</h2>
   <span class="quiet-note">Local only</span>
@@ -174,70 +205,7 @@
   </a>
 </div>
 
-<div class="section-head">
-  <h2>This instance</h2>
-</div>
-<div class="instance-grid">
-  <div class="card">
-    <h2>Network</h2>
-    {% if overview and overview.network.hosts is not none %}
-    <p>{{ overview.network.hosts }} hosts up in the latest discovery <span class="muted">{{ overview.network.ts | age }}</span></p>
-    {% else %}
-    <p class="muted">No discovery run yet.</p>
-    {% endif %}
-    {% if overview %}<p class="muted">{{ overview.network.diffs24 }} scan changes in 24 h{% if overview.network.diffs24_by_severity.high %} ({{ overview.network.diffs24_by_severity.high }} high){% endif %}</p>{% endif %}
-  </div>
-  <div class="card">
-    <h2>Change password</h2>
-    <div class="grid2">
-      <label>Current password <input type="password" id="pw-current" autocomplete="current-password"></label>
-      <label>New password <input type="password" id="pw-new" autocomplete="new-password"></label>
-    </div>
-    <button id="pw-save" type="button">Change password</button>
-    <span id="pw-status" class="muted"></span>
-  </div>
-  {% if auth.is_admin and locked_users %}
-  <div class="card">
-    <h2>Locked sign-ins</h2>
-    <p class="muted">These accounts failed too many sign-ins in the last 15 minutes.</p>
-    <ul class="plain">
-      {% for u in locked_users %}
-      <li>
-        <code>{{ u.username }}</code> <span class="muted">{{ u.c }} failures</span>
-        <form method="post" action="/admin/unlock" class="inline">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="hidden" name="username" value="{{ u.username }}">
-          <button type="submit">Unlock</button>
-        </form>
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-  <div class="card">
-    <h2>What leaves this instance</h2>
-    <p class="muted">The server only calls these hosts, and every call is logged:</p>
-    <ul class="plain">
-      {% for host, why in egress_hosts.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
-    </ul>
-    <p class="muted stack">Your browser calls one service, announced before it happens:</p>
-    <ul class="plain">
-      {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
-    </ul>
-  </div>
-</div>
-<script nonce="{{ request.state.csp_nonce }}">
-document.getElementById("pw-save").addEventListener("click", async () => {
-  const resp = await fetch("/api/account/password", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf }}" },
-    body: JSON.stringify({
-      current: document.getElementById("pw-current").value,
-      new: document.getElementById("pw-new").value,
-    }),
-  });
-  const data = await resp.json().catch(() => ({}));
-  document.getElementById("pw-status").textContent = resp.ok ? "changed" : data.error || "failed";
-});
-</script>
+
+{% include "_password.html" %}
+{% endif %}
 {% endblock %}

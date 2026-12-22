@@ -111,12 +111,12 @@ def test_overview_chrome_and_triage_groups(admin_client):
     add(conn, scanner, "sensor.health", "low", "scanner-1", "run finished", {})
     page = admin_client.get("/dashboard").text
     assert "PHOTOPHORE" in page
-    assert "Triage" in page and "Topology" in page and "Evidence graph" in page
-    assert "Privacy suite" in page and "System" in page
+    assert "Triage" in page and "Network" in page and "Code evidence" in page
+    assert "Privacy tools" in page and "System" in page
     assert "Live stream" in page and ">Events</span>" in page
     assert "Sanitizer" in page and "Encrypted drops" in page and "Opt-outs" in page
     assert "Breach watch" in page and "Egress ledger" in page and "Access &amp; TLS" in page
     assert "SOURCE: SENSORS" in page
-    assert "View fleet (1)" in page
+    assert 'href="/fleet"' in page and "scanner-1" in page
     assert "pulse-strip" in page and "data-pulse-toggle" in page
     assert "console.js" in page
