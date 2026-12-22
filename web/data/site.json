@@ -13,7 +13,7 @@
     "hub_memory": "41 MB",
     "soak_memory": "130 to 143 MB",
     "seeded": "6 of 6",
-    "tests": "1590",
+    "tests": "1592",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -252,7 +252,7 @@
       "label": "hub alone, idle, no sensors (2026-12-12)"
     },
     {
-      "value": "1590",
+      "value": "1592",
       "label": "tests in the suite"
     }
   ],

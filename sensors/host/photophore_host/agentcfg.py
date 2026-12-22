@@ -51,6 +51,10 @@ SKILL_DIR_GLOBS = (
 )
 
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "site-packages", "models"}
+# Deleted skills wait in `<skills>/.trash/<id>/`, too deep for an agent to load.
+# Files directly in `.trash` stay watched: `.trash/SKILL.md` has the place of a
+# normal skill. A `.trash` directory inside a skill is watched in full.
+TRASH_DIR = ".trash"
 MAX_FILE_BYTES = 256 * 1024
 STATE_FILE = "agent-files.json"
 
@@ -71,7 +75,8 @@ def _walk_skill_dir(directory: Path) -> list[Path]:
         return None
 
     for root, dirs, names in os.walk(directory, followlinks=False, onerror=_ignore):
-        dirs[:] = sorted(name for name in dirs if name not in SKIP_DIRS)
+        dirs[:] = [] if directory.name == TRASH_DIR else sorted(
+            name for name in dirs if name not in SKIP_DIRS)
         for name in sorted(names):
             files.append(Path(root) / name)
     return files
@@ -154,7 +159,7 @@ def scope(config) -> str:
     A baseline taken under another scope cannot tell a new file from a file
     that was always there and is now watched for the first time.
     """
-    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), MAX_FILE_BYTES,
+    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), TRASH_DIR, MAX_FILE_BYTES,
              list(getattr(config, "agent_homes", ("/home/*", "/root"))),
              int(getattr(config, "agent_watch_max", 1000))]
     return hashlib.sha256(json.dumps(rules).encode()).hexdigest()[:16]
