@@ -1,17 +1,15 @@
 # Photophore
 
-**Safe local operations.**
+**Security monitoring for self-hosted AI.**
 
 <img class="hero" src="brand/hero.svg" alt="Photophore: a dark field of sonar rings with one point of light">
 
-Photophore is the local hub for networks that run local AI. It finds
-exposed AI services, records who touches the decoys, and shows what changed
-since the last scan. It is lightweight security on every layer, with
-SIEM-grade functions for local AI: findings, events, cases, alerts, live
-feed, audit and evidence exports. It is never a pentest platform.
+Photophore finds AI services that answer without a login, records what
+changes on your network, and keeps the evidence on hardware you own.
 
-One hub per site, on hardware you control. Apache-2.0, no telemetry, no
-remote fonts, no hosted control plane.
+One hub per site: findings, cases, alerts, a live feed and an audit log.
+Apache-2.0, no telemetry, no remote fonts, no hosted control plane. It
+observes and alerts. It does not exploit targets.
 
 <div class="hero-links" markdown>
 [Quickstart](QUICKSTART.md){ .md-button .md-button--primary }
@@ -31,41 +29,24 @@ remote fonts, no hosted control plane.
 
 ## Status
 
-- **Released:** v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
-  `scripts/migrate.py` and ExploitGraph 0.3.0 in the image.
-- **Release candidate:** v0.4.0rc2 (2026-12-22). It includes the Phase A
-  features (live feed, cases, MCP profiles, alert channels, web exposure
-  checks, Strix import, fleet code nodes), learning mode, hypervisors, TOTP,
-  recovery codes, scoped API tokens and the AI activity sensor for llama-swap.
-  The public release remains v0.3.0.
-- **Soak:** v0.4.0rc1 passed a 7-day soak (2026-12-16 to 2026-12-22). v0.4.0rc2
-  has not been soaked. The alert-rate gate is open.
-- **Maturity stage (2026-12-16):** Phase 0 engineering gates are closed:
-  TLS default for installers and remote ingest, 0.2.x and 0.3.0 upgrade
-  and restore tests, hermetic CI, and signed-release tooling. Remaining:
-  the alert-rate gate, the external security review, release-time signing and
-  an LXC restore drill record. See
-  [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md) and the gate order in
-  [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16).
-- **Code-signing:** Microsoft is validating our organization identity for
-  Azure Artifact Signing (2026-12-16). Apple Developer Program enrolment is
-  next. Windows and macOS agents will ship signed only.
-- **Local AI origin (design, 2026-12-16):** a design note for tracking the
-  source of local model API calls, model loads and model swaps, with scale,
-  privacy and confidence rules. The llama-swap part is built. See
-  [Local AI activity origin](design/local-ai-activity.md).
-- **Planned after the gates:** optional local encryption, passkeys,
-  and later-phase roadmap work.
+Photophore is pre-1.0 and is not called production ready yet.
 
-Nothing is called production yet. See [Roadmap](ROADMAP.md) for phases,
-targets and the exit criteria, and
-[Production readiness](PRODUCTION-READINESS.md) for the gate evidence.
+| | |
+|---|---|
+| **Released** | `0.3.0` (2026-12-14). The published Docker image is this version |
+| **Release candidate** | `0.4.0rc2` (2026-12-22). It adds cases, alert channels, a live feed, learning mode, two-factor sign-in, scoped API tokens, hypervisor checks and the AI activity sensor for llama-swap |
+| **Tested** | `0.4.0rc1` passed a 7-day soak (2026-12-16 to 2026-12-22). `0.4.0rc2` has not been soaked |
+| **Open before 0.4.0** | The alert-rate gate: 1 or fewer alerts per day that are not never-normal, measured on a real network. The last replay gave 3.2, after 3 days of learning |
+| **Open before 1.0** | An independent external security review. None has been done yet |
+
+[Production readiness](PRODUCTION-READINESS.md) lists every gate with its
+evidence, including release signing and the restore drill. The
+[roadmap](ROADMAP.md) has the order of work.
 
 ## What it is for
 
-Home labs with local AI, local image and video generation teams, game
-studios, open-source maintainers, organizations that host applications,
-teams that handle sensitive data, and MSPs. Full list and limits in
+Home labs that run local AI, small teams that share self-hosted models, and
+teams that keep sensitive data on their own hardware. Limits are in
 [Deployment models](DEPLOYMENT-MODELS.md#who-it-is-for).
 
 ## Deployment in one line

@@ -154,11 +154,9 @@ Phase 1 preparation item 3 (model selection) includes this stream.
 
 Each line below is a decision dated 2026-12-15.
 
-**What Photophore is.** Photophore is SIEM-capable, built for local AI
-operations: the security layer for agents that work for people, on their
-behalf, on their own machines. It is not a general SIEM, and it is more
-than one. It serves SOC operators, security professionals and enthusiasts,
-homelabs, small organizations and later large ones. The product question
+**What Photophore is.** Security monitoring for self-hosted AI (wording
+updated 2026-12-22). It is not a general SIEM. It serves home labs and small
+teams first, and larger organizations later. The product question
 is: can Photophore establish what AI components were present, what was
 approved, what actually executed, which identity authorized it, and what
 happened afterward? Infrastructure, artifacts, identity, execution, impact.
@@ -166,8 +164,8 @@ Full statement in [VISION.md](VISION.md).
 
 **Tiers.** One product, three configurations: basic (everyday user, safe
 defaults, plain language), intermediate, and advanced (full integration,
-custom features, add-ons, a hardened posture up to military-grade
-practice: separation of duties, least privilege, signed evidence).
+custom features, add-ons, a hardened posture: separation of duties, least
+privilege, signed evidence).
 
 **Phase order** (adopted from the critical review; this replaces the
 sequence in "Scope and sequence, 2026-12-12" below):
@@ -243,8 +241,8 @@ sequence in "Scope and sequence, 2026-12-12" below):
   after an admin enrols an add-on.
 
 **Will not become.** No general EDR, no packet platform, no cloud service,
-no AI firewall that blocks every call. SIEM-grade detection and correlation
-for AI operations, fed by other tools. The old "Not doing" list below still
+no AI firewall that blocks every call. Photophore does detection and
+correlation for self-hosted AI, fed by other tools. The old "Not doing" list below still
 holds; it is the longer form of this line.
 
 **Scope kept.** Photophore stays the LAN hub that teams feed: code nodes

@@ -105,22 +105,21 @@ installed.
 
 ## Who it is for
 
-- Home labs with local AI
-- Local image and video generation teams
-- Game studios
-- Open-source maintainers
-- Organizations that host applications
-- Teams that handle sensitive data
-- MSPs (one hub per site today; multi-site is not designed yet)
+- Home labs that run local AI
+- Small teams that share self-hosted models, including image and video
+  generation
+- Teams that keep sensitive data on their own hardware
+
+One hub serves one site. There is no multi-site or multi-tenant mode, so a
+managed service provider needs one hub per client.
 
 ## Where Photophore sits
 
-Photophore is the local hub. Local AI operations feed it. It is
-lightweight security on every layer, with SIEM-grade functions for local
-AI: findings, events, cases, alerts, live feed, audit and evidence
-exports. It is never a pentest platform. Active exploitation belongs to a
-separate tool such as Strix, and Photophore only passes it scope, target
-lists, context and the imported results.
+Photophore is the hub on your network. Sensors, code nodes and local AI tools
+report to it, and it keeps findings, events, cases, alerts, a live feed, an
+audit log and evidence exports. It does not exploit targets. Active testing
+belongs to a separate tool such as Strix; Photophore passes it scope, target
+lists and context, and imports the results.
 
 ## Current phase
 

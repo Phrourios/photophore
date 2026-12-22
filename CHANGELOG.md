@@ -53,6 +53,8 @@ planted exposures, one opened port and the two services.
 
 ### Changed
 
+- The README, docs, site and artwork describe the product one way: "Security
+  monitoring for self-hosted AI." The wording is in `docs/brand/BRAND.md`.
 - Hypervisor posture is written when it changes and once a day, not on every
   sync. It was 76 percent of the events on a three-node lab.
 - Host sensor: `agent_watch_max` defaults to 1000 instead of 200. One

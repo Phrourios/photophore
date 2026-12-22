@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Photophore: safe local operations</title>
-  <meta name="description" content="Photophore is the local hub for networks that run local AI. It finds exposed AI services, hashes agent configuration, and records decoy touches on hardware you own.">
+  <title>Photophore: security monitoring for self-hosted AI</title>
+  <meta name="description" content="Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.">
   <link rel="canonical" href="https://photophore.dev/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <meta name="theme-color" content="#05080d">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Photophore: safe local operations">
-  <meta property="og:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
+  <meta property="og:title" content="Photophore: security monitoring for self-hosted AI">
+  <meta property="og:description" content="Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.">
   <meta property="og:url" content="https://photophore.dev/">
   <meta property="og:image" content="https://photophore.dev/assets/social-card.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Photophore: safe local operations">
-  <meta name="twitter:description" content="Local hub for networks that run local AI. Lightweight security on every layer, with SIEM-grade functions for local AI.">
+  <meta name="twitter:title" content="Photophore: security monitoring for self-hosted AI">
+  <meta name="twitter:description" content="Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.">
   <meta name="twitter:image" content="https://photophore.dev/assets/social-card.png">
   <link rel="preload" href="/fonts/SpaceGrotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/GeistMono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -224,8 +224,8 @@
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1 id="hero-title">See what your local network exposes, and what changed.</h1>
-      <p class="lede">It finds exposed AI services, records decoy touches, and shows what changed since the last scan.</p>
-      <p class="hero-line">Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.</p>
+      <p class="lede">Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.</p>
+      <p class="hero-line">Security monitoring for self-hosted AI. One hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.</p>
       <div class="install-tabs" data-tabs>
         <p class="command-caption">Install Photophore</p>
         <div class="tab-list" role="tablist" aria-label="Install paths">
@@ -732,19 +732,11 @@
       <h3 class="block-title">Who it is for</h3>
       <ul class="audience-list">
 
-        <li>Home labs with local AI</li>
+        <li>Home labs that run local AI</li>
 
-        <li>Local image and video generation teams</li>
+        <li>Small teams that share self-hosted models</li>
 
-        <li>Game studios</li>
-
-        <li>Open-source maintainers</li>
-
-        <li>Organizations that host applications</li>
-
-        <li>Teams that handle sensitive data</li>
-
-        <li>MSPs</li>
+        <li>Teams that keep sensitive data on their own hardware</li>
 
       </ul>
     </div>
@@ -983,51 +975,38 @@
     <section id="proof" class="section proof" aria-labelledby="proof-title">
   <div class="wrap">
     <div class="section-head">
-      <h2 id="proof-title">Measured, not promised</h2>
+      <h2 id="proof-title">Measured results</h2>
       <p class="lead">Numbers come from this repository and the runs recorded there. Every other number is marked as an estimate.</p>
     </div>
     <div class="stats">
+
       <div class="stat">
         <p class="value">7 days</p>
-        <p class="label">soak passed by 0.4.0rc1, 6 of 6 seeded exposures found every day</p>
+        <p class="label">soak passed by 0.4.0rc1: 6 of 6 seeded exposures found every day</p>
       </div>
+
+      <div class="stat">
+        <p class="value">130 to 143 MB</p>
+        <p class="label">hub and ingest in that soak, with 3 sensors</p>
+      </div>
+
       <div class="stat">
         <p class="value">41 MB</p>
-        <p class="label">hub idle memory, 512 MB LXC</p>
+        <p class="label">hub alone, idle, no sensors (2026-12-12)</p>
       </div>
+
       <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">6 of 6</a></p>
-        <p class="label">seeded exposures found</p>
-      </div>
-      <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1537</a></p>
+        <p class="value">1564</p>
         <p class="label">tests in the suite</p>
       </div>
-    </div>
 
-    <div class="memory-scale">
-      <h3>41 MB hub idle memory, to scale</h3>
-      <p>Measured in 0.3.0 on a 512 MB LXC with no sensors. The multi-GB row is an illustrative reference for common network monitoring stacks, not a measurement from this repository.</p>
-      <div class="scale-rows">
-        <div class="scale-row">
-          <p class="scale-label">Photophore hub <small>41 MB measured</small></p>
-          <div class="scale-track" role="img" aria-label="Photophore hub idle memory: 41 megabytes, about 1 percent of the 4 gigabyte reference bar">
-            <div class="scale-fill hub"></div>
-          </div>
-        </div>
-        <div class="scale-row">
-          <p class="scale-label">Typical network monitoring stack <small>multi-GB reference, 4 GB illustrative</small></p>
-          <div class="scale-track" role="img" aria-label="Illustrative 4 gigabyte reference bar for a typical multi-GB network monitoring stack">
-            <div class="scale-fill stack"></div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <div class="proof-body">
+      <p class="proof-note"><strong>What the soak does not prove.</strong> Its seeded network does not change, so it says nothing about alert volume on a real one. That gate is open: 3.2 alerts per day in the last replay (2026-12-21, after 3 days of learning), against a limit of 1. <a href="https://docs.photophore.dev/PRODUCTION-READINESS/">Every gate and its evidence</a>.</p>
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1537 tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
-      <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> Every claim on this page links to the code or test that backs it.</p>
+      <p class="proof-note">The full suite collects <strong>1564 tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> The code, the tests and the dated run records are in the public repository.</p>
     </div>
   </div>
 </section>
@@ -1139,13 +1118,13 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="status-title">Current phase</h2>
-      <p class="lead">Released work, work in review, work in progress and planned work are listed separately. Nothing is called production yet.</p>
+      <p class="lead">Released, in review, open and planned work are listed separately. Nothing is called production yet.</p>
     </div>
     <dl class="status-board">
 
       <div class="status-row">
         <dt>Released<span class="rc-tag"></span></dt>
-        <dd>v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image.</dd>
+        <dd>v0.3.0 (2026-12-14). The published Docker image is this version.</dd>
       </div>
 
       <div class="status-row">
@@ -1155,12 +1134,12 @@
 
       <div class="status-row">
         <dt>In review<span class="rc-tag">0.4 rc</span></dt>
-        <dd>Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet.</dd>
+        <dd>Live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import, fleet code nodes, learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet.</dd>
       </div>
 
       <div class="status-row">
-        <dt>In progress<span class="rc-tag"></span></dt>
-        <dd>Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only.</dd>
+        <dt>Open before 1.0<span class="rc-tag"></span></dt>
+        <dd>An independent external security review. None has been done yet.</dd>
       </div>
 
       <div class="status-row">
@@ -1222,7 +1201,7 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <span class="wordmark">Photophore</span>
-        <p>Safe local operations. Local hub for networks that run local AI.</p>
+        <p>Security monitoring for self-hosted AI. Findings and evidence stay on hardware you own.</p>
         <p class="footer-license">Free and open source, Apache-2.0. No telemetry.</p>
       </div>
       <nav class="footer-links" aria-label="Footer">

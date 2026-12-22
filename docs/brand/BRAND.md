@@ -1,7 +1,23 @@
 # Photophore brand
 
-Version 1, 2026-12-12. Positioning: Safe local operations.
+Version 1, 2026-12-12. Message set updated 2026-12-22.
 This note covers the vector assets in this folder and the rules for using them.
+
+## Message set
+
+Use these lines as written. Do not add a second tagline.
+
+| Use | Text |
+|---|---|
+| Category line | Security monitoring for self-hosted AI. |
+| One sentence | Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own. |
+| Site headline | See what your local network exposes, and what changed. |
+| Scope limit | It observes and alerts. It does not exploit targets. |
+
+Say what a feature does or give the measured number. Do not compare it to a
+product class ("SIEM-grade") or to a standard nobody has checked. A number
+carries its date and its version. State an open gate beside the result it
+limits.
 
 ## Files
 

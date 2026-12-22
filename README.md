@@ -5,7 +5,7 @@
 <h1 align="center">Photophore</h1>
 
 <p align="center">
-  <strong>Self-hosted defense for the networks that run local AI.</strong>
+  <strong>Security monitoring for self-hosted AI.</strong>
 </p>
 
 <p align="center">
@@ -33,13 +33,13 @@
   <a href="#development">Development</a>
 </p>
 
-Photophore is a self-hosted operations console for the networks that run local AI. It finds AI services that answer without authentication and records who touches the decoys. It shows what changed since the last scan. The hub runs on one small Linux box, binds loopback, stores data in SQLite, and keeps every outbound call in a ledger. Sensors hold their own key and push signed events one way.
+Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own. It is free and open source under Apache-2.0, with no telemetry. One hub needs a Linux box with 2 cores, 1 GB of RAM and 8 GB of disk. It observes and alerts. It does not block traffic, capture packets or exploit targets.
 
-| Hub idle memory | Seeded exposures found | Disk target | Telemetry |
+| Seeded exposures found | Hub and ingest memory | Hub alone, idle | Telemetry |
 |---|---|---|---|
-| **41 MB** | **6 of 6** | **4 GB** | **none** |
+| **6 of 6**, every day for 7 days | **130 to 143 MB** | **41 MB** | **none** |
 
-Measured on 2026-12-12 in a 1-core, 512 MB LXC. Disk is a target, not a measurement. See [docs/STORAGE.md](docs/STORAGE.md) for the storage model.
+The first two are from the 7-day soak of `0.4.0rc1` (2026-12-16 to 2026-12-22, 3 sensors, a light load). The idle figure is the hub process with no sensors, measured 2026-12-12. Sizing is in [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Quick start
 
@@ -80,7 +80,7 @@ Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/
 | **Deception** | Decoy LLM APIs, canaries, decoy keys, MCP tool-call logging, enforced egress rules | Built |
 | **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | 0.4 release candidate |
 | **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log, SARIF export | Built |
-| **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people in the house | Built |
+| **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people on the network | Built |
 | **Extensions** | Read-only Prometheus and Wazuh bridges; a read-only MCP server; file contracts for ExploitGraph and PhrourRepograph | Built |
 | **Analyst** | Local model digests over findings, advisory only | Planned |
 
@@ -106,10 +106,11 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 
 ## Proof
 
+- `0.4.0rc1` passed a 7-day soak on 2026-12-22: 6 of 6 seeded exposures found and 0 false high alerts on every day, 130 to 143 MB for hub and ingest. The seeded network does not change, so the soak says nothing about alert volume on a real one. That gate is open, and `0.4.0rc2` has not been soaked. See [production readiness](docs/PRODUCTION-READINESS.md).
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
-- A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and uses 41 MB for the hub. Dated note 2026-12-16: the installers now generate a local CA and start the hub and ingest with TLS 1.3; a scratch TLS hub and ingest passed login, 20 page checks and signed ingest.
+- A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and used 41 MB for the hub process, idle, with no sensors (2026-12-12). Since 2026-12-16 the installers generate a local CA and start the hub and ingest with TLS 1.3.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1537 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1564 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 

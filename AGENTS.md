@@ -7,15 +7,16 @@ rule wins.
 
 ## What this product is
 
-Photophore is the local operations platform of the Phrourios stack: the
-larger sibling of Security Onion for networks that cannot supply a mirror
-port, a server room or a cloud account. It finds exposed local AI services,
-records agent and MCP drift, runs deception, and gives one console for
-network, endpoint and evidence products.
+Security monitoring for self-hosted AI. Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.
 
-Photophore and MalCap are the two open-source flagships. Photophore is the
-hub. MalCap is the endpoint EDR/MDR product. They share contracts and
-evidence, never a mandatory cloud.
+It serves networks that have no mirror port, server room or cloud account. It
+finds exposed local AI services, records agent and MCP drift, runs decoys, and
+gives one console for network, endpoint and evidence products. It observes
+and alerts; it does not exploit targets. Use the message set in
+`docs/brand/BRAND.md` for every description of the product.
+
+Photophore is the hub. MalCap is a separate open-source project, the endpoint
+EDR/MDR product. They share contracts and evidence, never a mandatory cloud.
 
 ## Hard rules
 

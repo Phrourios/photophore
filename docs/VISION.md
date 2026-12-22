@@ -4,12 +4,13 @@ Status: 2026-12-15. This page states the product direction. Every numbered line 
 
 ## What Photophore is
 
-Photophore is SIEM-capable, built for local AI operations: the security
-layer for agents that work for people, on their behalf, on their own
-machines. It is not a general SIEM, and it is more than one. It serves SOC
-operators, security professionals and enthusiasts, homelabs, small
-organizations and later large ones. Organizations now have many AI fronts at
-once, and Photophore shows what each one exposes, runs and changes.
+Security monitoring for self-hosted AI. Photophore finds AI services that answer
+without a login, records what changes on your network, and keeps the evidence
+on hardware you own.
+
+It collects events, correlates them into findings and keeps cases, for the
+AI services and agents on one network. It is not a general SIEM. It serves
+home labs and small teams first, and larger organizations later.
 
 ## The product question
 
@@ -29,8 +30,7 @@ One product, three configurations, low end to high end:
 - Intermediate: the team or homelab that adds sensors, nodes and
   integrations.
 - Advanced: full integration, custom features, add-ons and a hardened
-  posture up to military-grade practice: separation of duties, least
-  privilege and signed evidence.
+  posture: separation of duties, least privilege and signed evidence.
 
 Photophore is the LAN hub that teams feed: code nodes with PhrourRepograph,
 the security team with ExploitGraph, the SOC with Strix. The full stack runs
@@ -143,9 +143,9 @@ page: [FEED-SAFETY.md](FEED-SAFETY.md).
 - No AI firewall that blocks every call.
 - No rushed multi-tenant MSP mode: one site per instance through 2027 H1.
 
-Photophore is SIEM-grade detection and correlation for AI operations, fed by
-other tools. It consumes established tools (Prometheus, Wazuh, Suricata,
-Sigma) and correlates their evidence. The longer list is under "Not doing" in
+Photophore does detection and correlation for self-hosted AI. It consumes
+established tools (Prometheus, Wazuh, Suricata, Sigma) and correlates their
+evidence. The longer list is under "Not doing" in
 [ROADMAP.md](ROADMAP.md).
 
 ## Release path and gates

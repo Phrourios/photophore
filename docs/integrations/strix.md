@@ -1,11 +1,10 @@
 # Photophore and Strix
 
 Strix (usestrix/strix) is an external autonomous pentest tool under
-Apache-2.0. Photophore assists and elevates other tools; Strix is optional
-and local only. Photophore does not ship, run or depend on Strix, and it is
-never a pentest platform. Active exploitation belongs to the operator's
-external tool. Photophore gives scope, target lists, context, ranking, cases
-and alerts.
+Apache-2.0. The integration is optional and local only. Photophore does not
+ship, run or depend on Strix, and it does not exploit targets itself. It gives
+Strix scope, target lists and context, and it ranks the imported results and
+adds them to cases and alerts.
 
 ## Setup
 

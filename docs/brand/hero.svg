@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="640" viewBox="0 0 1600 640" role="img" aria-labelledby="t d">
-  <title id="t">Photophore: Safe local operations</title>
+  <title id="t">Photophore: security monitoring for self-hosted AI</title>
   <desc id="d">A dark field of sonar rings with one bioluminescent point, and the Photophore wordmark.</desc>
   <defs>
     <radialGradient id="abyss" cx="72%" cy="50%" r="95%">
@@ -52,7 +52,7 @@
     <line x1="112" y1="196" x2="168" y2="196" stroke="#4fd6cf" stroke-width="2"/>
     <circle cx="182" cy="196" r="3.5" fill="#4fd6cf"/>
     <text x="110" y="292" font-size="60" font-weight="600" letter-spacing="13" fill="#e6ecec">PHOTOPHORE</text>
-    <text x="112" y="352" font-size="30" font-weight="400" letter-spacing="0.5" fill="#e6ecec">Safe local operations</text>
-    <text x="112" y="390" font-size="19" font-weight="400" letter-spacing="0.2" fill="#8b9a9d">Self-hosted defense for the networks that run local AI</text>
+    <text x="112" y="352" font-size="30" font-weight="400" letter-spacing="0.5" fill="#e6ecec">Security monitoring for self-hosted AI</text>
+    <text x="112" y="390" font-size="19" font-weight="400" letter-spacing="0.2" fill="#8b9a9d">See what your local network exposes, and what changed.</text>
   </g>
 </svg>

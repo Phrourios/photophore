@@ -798,83 +798,6 @@
   margin-top: var(--space-2);
 }
 
-/* Proof scale bar */
-
-.memory-scale {
-  margin-top: var(--space-7);
-  padding: var(--space-5);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-top-color: var(--specular);
-  border-radius: var(--radius);
-}
-
-.memory-scale h3 {
-  font-size: 1rem;
-}
-
-.memory-scale p {
-  max-width: var(--measure);
-  margin-top: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.scale-rows {
-  display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-5);
-}
-
-.scale-row {
-  display: grid;
-  grid-template-columns: minmax(9rem, 0.55fr) minmax(0, 1.45fr);
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.scale-label {
-  color: var(--ice);
-  font-size: var(--text-small);
-}
-
-.scale-label small {
-  display: block;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.scale-track {
-  height: 0.75rem;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.scale-fill {
-  height: 100%;
-  background: var(--ice);
-}
-
-.scale-fill.stack {
-  width: 100%;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--faint) 0,
-    var(--faint) 4px,
-    var(--panel-3) 4px,
-    var(--panel-3) 8px
-  );
-}
-
-.scale-fill.hub {
-  width: 1.025%;
-  min-width: 2px;
-}
-
 .stat .value a {
   color: var(--ice);
   text-decoration-thickness: 1px;
@@ -982,8 +905,7 @@
 }
 
 @media (max-width: 760px) {
-  .status-row,
-  .scale-row {
+  .status-row {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }

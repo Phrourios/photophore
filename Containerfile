@@ -15,7 +15,7 @@ ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 
 LABEL org.opencontainers.image.title="Photophore" \
-      org.opencontainers.image.description="Self-hosted exposure, deception and privacy platform for local AI networks." \
+      org.opencontainers.image.description="Security monitoring for self-hosted AI." \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \

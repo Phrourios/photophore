@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" width="1600" height="640" role="img" aria-labelledby="title desc">
-  <title id="title">Photophore: safe local operations</title>
+  <title id="title">Photophore: security monitoring for self-hosted AI</title>
   <desc id="desc">A dark ocean console. Signals from sensors travel into a central light. Rings pulse outward from the hub.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -33,8 +33,8 @@
     <rect x="110" y="236" width="54" height="2" fill="#4fd6cf"/>
     <circle cx="176" cy="237" r="3" fill="#4fd6cf"/>
     <text x="110" y="318" fill="#e6ecec" font-size="64" font-weight="600" letter-spacing="14">PHOTOPHORE</text>
-    <text x="110" y="368" fill="#e6ecec" font-size="27" font-weight="400">Safe local operations</text>
-    <text x="110" y="406" fill="#8aa2b1" font-size="18" font-weight="400">Self-hosted defense for the networks that run local AI</text>
+    <text x="110" y="368" fill="#e6ecec" font-size="27" font-weight="400">Security monitoring for self-hosted AI</text>
+    <text x="110" y="406" fill="#8aa2b1" font-size="18" font-weight="400">See what your local network exposes, and what changed.</text>
   </g>
 
   <!-- Right: signals find the light. One idea per beat, then loop. -->
@@ -91,5 +91,5 @@
     </g>
   </g>
 
-  <text x="110" y="560" fill="#5d7686" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14">41 MB idle hub &#183; 6 of 6 seeded exposures found &#183; no telemetry</text>
+  <text x="110" y="560" fill="#5d7686" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14">6 of 6 seeded exposures found &#183; 7-day soak passed by 0.4.0rc1 &#183; no telemetry</text>
 </svg>
