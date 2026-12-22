@@ -33,7 +33,9 @@ or later.
    `.mcp.json`, the Claude, Codex, Cursor, Gemini, OpenCode and OpenClaw
    configs, project instruction files under `projects/*` and `src/*`, and
    skill files. It never reads a file into an event. The first pass writes a
-   baseline; a later add, change or removal is a finding.
+   baseline; a later add, change or removal is a finding. A link is followed,
+   as an agent does, but not to a private file of another owner: that link is
+   a low finding.
 
 ## Events
 

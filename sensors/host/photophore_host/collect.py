@@ -95,6 +95,14 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
                      "fix": "Move the file out of the skill directory or reduce it below "
                             "the limit, then review the skill."},
                 ))
+            elif issue["kind"] == "link":
+                agent_findings.append(make_event(
+                    cfg.sensor_name, "host.exposure", "low", issue["path"],
+                    f"Agent file links to a private file of another owner: {issue['path']}",
+                    {"code": "agent-link-not-followed", "path": issue["path"],
+                     "fix": "Check where the link leads. The sensor does not read the file. "
+                            "Replace the link with a file, or remove it."},
+                ))
             elif issue["kind"] == "count":
                 agent_findings.append(make_event(
                     cfg.sensor_name, "host.exposure", "medium", issue["path"],
