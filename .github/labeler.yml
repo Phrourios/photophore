@@ -23,6 +23,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "sensors/host/**"
+          - "sensors/ai-activity/**"
           - "sensors/honeypot/**"
           - "sensors/prometheus/**"
           - "sensors/unifi/**"

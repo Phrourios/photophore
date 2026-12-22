@@ -878,3 +878,32 @@ confirm the recommendations.
 The ticket 1 schema draft and fixtures are in
 `tests/fixtures/phase1/local-ai-activity/`. Tickets 2 to 10 stay frozen
 until the Phase 0 gates close.
+
+## Build note, 2026-12-21
+
+Tickets 2, 3, 5 and 7 are built, with the llama-swap part of ticket 4 and a
+first page from ticket 8. The operator asked for this work on 2026-12-21, on a
+branch that merges after the v0.4.0 tag.
+
+What the build changed in this design, and why:
+
+- **Arguments are kept by allowlist.** The design kept redacted arguments. A
+  command line can hold the prompt (`ollama run m "..."`, `curl -d`), which
+  breaks the rule that prompts are never collected.
+- **A socket that only listens is not a candidate.** On a real model host, five
+  processes sat on the llama-swap event stream at all times, so every caller
+  was one of six. The kernel says when each socket last sent data
+  (`sock_diag`). That rules the listeners out without a guess.
+- **The sensor leaves out its own connection.** It is a client of the service
+  too.
+- **A displacement needs an unload.** Two models that run side by side are not
+  a swap. An unload with no waiting request is not blamed on the next caller.
+- **No `ai_rollups` table yet.** Rollups are events, capped at 20 callers per
+  model and operation per hour.
+- `candidates` joins the origin object. `status_class` can be `unknown`, and
+  token counts are optional, because this stream does not report them.
+- `schedule-drift` and `origin-conflict` are not built. A systemd timer behind
+  a service is `not_checked`.
+
+Open: the Ollama, vLLM and llama.cpp adapters, ticket 6 (separate retention)
+and tickets 9 and 10.

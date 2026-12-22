@@ -114,6 +114,7 @@
         "method": {"type": "string", "enum": ["socket_inode", "socket_window", "unix_peer", "runtime_field", "header_claim", "schedule", "none"]},
         "confidence": {"type": "string", "enum": ["exact", "strong", "probable", "inferred", "conflict", "unattributed"]},
         "candidate_count": {"type": "integer", "minimum": 0, "maximum": 16},
+        "candidates": {"type": "array", "maxItems": 4, "items": {"type": "object", "additionalProperties": false, "required": ["pid", "comm", "systemd_unit"], "properties": {"pid": {"type": "integer", "minimum": 1}, "comm": {"type": "string", "maxLength": 64}, "systemd_unit": {"type": "string", "maxLength": 128}}}},
         "process": {"anyOf": [{"$ref": "#/$defs/process"}, {"type": "null"}]},
         "socket": {"anyOf": [{"$ref": "#/$defs/socket"}, {"type": "null"}]},
         "remote": {"anyOf": [{"$ref": "#/$defs/remote"}, {"type": "null"}]},
@@ -126,7 +127,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["id", "runtime_request_id", "request_ref", "session_id", "call_id", "caused_model_event"],
       "properties": {
-        "id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$"},
+        "id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
         "runtime_request_id": {"type": "string", "maxLength": 128},
         "request_ref": {"type": "string", "maxLength": 256},
         "session_id": {"type": "string", "maxLength": 128},
@@ -251,7 +252,7 @@
     },
     "rollup_data": {
       "type": "object", "additionalProperties": false,
-      "required": ["schema", "window", "dim", "count", "errors", "duration_ms_sum", "duration_ms_max", "tokens_in", "tokens_out", "first_seen", "last_seen", "provenance"],
+      "required": ["schema", "window", "dim", "count", "errors", "duration_ms_sum", "duration_ms_max", "first_seen", "last_seen", "provenance"],
       "properties": {
         "schema": {"const": "photophore.ai.request.rollup/1"},
         "window": {
@@ -268,10 +269,10 @@
           "required": ["service_id", "origin_key", "operation", "model", "status_class", "bucket"],
           "properties": {
             "service_id": {"type": "string", "minLength": 1, "maxLength": 128},
-            "origin_key": {"anyOf": [{"type": "string", "pattern": "^hmac-sha256:[0-9a-f]{16,64}$"}, {"const": "other"}]},
+            "origin_key": {"anyOf": [{"type": "string", "pattern": "^hmac-sha256:[0-9a-f]{16,64}$"}, {"const": "other"}, {"const": "unattributed"}]},
             "operation": {"$ref": "#/$defs/operation"},
             "model": {"type": "string", "maxLength": 128},
-            "status_class": {"type": "string", "pattern": "^[1-5]xx$"},
+            "status_class": {"type": "string", "pattern": "^([1-5]xx|unknown)$"},
             "bucket": {"type": "string", "enum": ["top", "other"]}
           }
         },
@@ -283,6 +284,7 @@
         "tokens_out": {"$ref": "#/$defs/nonneg_int"},
         "first_seen": {"$ref": "#/$defs/date"},
         "last_seen": {"$ref": "#/$defs/date"},
+        "not_checked": {"type": "array", "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 64}},
         "provenance": {
           "type": "object", "additionalProperties": false,
           "required": ["source", "method"],

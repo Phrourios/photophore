@@ -14,6 +14,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `ai-activity`, an optional sensor for a model host. It says which process,
+  container or remote address called a local model, which load that caused, and
+  which model in use it displaced, each with a confidence and a list of what was
+  not checked. First runtime: llama-swap. New kinds `ai.request`,
+  `ai.model_event` and `ai.request.rollup`, findings `swap-during-active`,
+  `unattributed-load` and `origin-new`, and an AI activity page. It collects no
+  prompt, answer or tool argument, and the hub refuses an event that has one.
 - `scripts/preview_production.py` replays a hub's own events and says what
   production mode would have alerted on, per day and per class, against the
   release gate. It opens the database read-only and sends nothing.

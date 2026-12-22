@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}AI activity{% endblock %}
+{% macro caller(o) %}
+<span class="mono">{{ o.name }}</span>
+{% if o.confidence %}<span class="tag-chip" title="How sure the sensor is about this caller">{{ o.confidence }}</span>{% endif %}
+{% if o.candidates %}<br><span class="muted">could be: {{ o.candidates | join(", ") }}</span>{% endif %}
+{% if o.command or o.chain or o.agent or o.not_checked %}
+<details><summary>evidence</summary>
+  {% if o.command %}<p class="mono">{{ o.command }}</p>{% endif %}
+  {% if o.pid %}<p class="muted">pid {{ o.pid }}{% if o.class and o.class != "unknown" %}, {{ o.class }}{% endif %}</p>{% endif %}
+  {% if o.chain %}<p class="muted">started by: <span class="mono">{{ o.chain }}</span></p>{% endif %}
+  {% if o.agent %}<p class="muted">says it is: <span class="mono">{{ o.agent }}</span> (a claim, not checked)</p>{% endif %}
+  {% if o.not_checked %}<p class="muted">not checked: {{ o.not_checked | join(", ") }}</p>{% endif %}
+</details>
+{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>AI activity</h1>
+    <p class="sub">Who called your local models, and which model each load displaced. Metadata only: no prompt, answer or tool argument is collected.</p>
+  </div>
+</div>
+
+{% if not sensors %}
+<div class="card">
+  <h2>No activity sensor yet</h2>
+  <p>This page needs the optional <span class="mono">ai-activity</span> sensor on the machine that runs your models. Register one on the <a href="/sensors">Sensors page</a> with kind <span class="mono">ai-activity</span>, then follow <span class="mono">sensors/ai-activity/README.md</span>.</p>
+  <p class="muted">Without it, this page says nothing about what called your models. Empty does not mean quiet.</p>
+</div>
+{% else %}
+{% for s in sensors %}
+<p class="muted"><span class="mono">{{ s.name }}</span>:
+  {% for v in s.services %}<span class="badge {{ 'ok' if v.state == 'ok' else 'warn' }}">{{ v.id }} {{ v.state }}</span>
+  {% if v.gaps %}{{ v.gaps }} gap{{ '' if v.gaps == 1 else 's' }} since the sensor started{% endif %}
+  {% else %}no report yet{% endfor %}
+  {% if s.ts %}<time datetime="{{ s.ts }}" title="{{ s.ts }}">{{ s.ts | age_compact }}</time>{% endif %}</p>
+{% endfor %}
+
+<div class="section-head"><h2>Model changes</h2></div>
+{% if changes %}
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>When (UTC)</th><th>Model</th><th>Change</th><th>Called by</th><th>Displaced</th></tr></thead>
+  <tbody>
+  {% for c in changes %}
+    <tr>
+      <td class="mono nowrap" data-label="When"><time datetime="{{ c.ts }}" title="{{ c.ts }}">{{ c.ts | age_compact }}</time><br><span class="muted">{{ c.ts | utc_stamp }}</span></td>
+      <td class="mono" data-label="Model">{{ c.model }}</td>
+      <td data-label="Change"><span class="tag-chip">{{ c.op | replace("_", " ") }}</span>{% if c.ms is not none %} <span class="muted nowrap">{{ "%.1f" | format(c.ms / 1000) }} s</span>{% endif %}</td>
+      <td data-label="Called by">{% if c.by_request %}{{ caller(c.origin) }}{% elif c.op == "load_started" %}<strong>No caller found</strong>{% else %}<span class="muted">no request</span>{% endif %}</td>
+      <td data-label="Displaced">{% if c.previous %}<span class="mono">{{ c.previous.model }}</span>{% if c.previous.active %}<br><strong>in use</strong> by {{ caller(c.previous.origin) }}{% else %}<br><span class="muted">idle</span>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">No model was loaded or unloaded since the sensor started.</p>{% endif %}
+
+<div class="section-head"><h2>Callers, last {{ days }} days</h2></div>
+{% if callers %}
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Caller</th><th>Model</th><th>Requests</th><th>Used for</th><th>Service</th><th>Last (UTC)</th></tr></thead>
+  <tbody>
+  {% for r in callers %}
+    <tr>
+      <td data-label="Caller">{% if r.origin %}{{ caller(r.origin) }}{% else %}{{ r.name }}{% endif %}</td>
+      <td class="mono" data-label="Model">{{ r.model }}</td>
+      <td class="mono" data-label="Requests">{{ r.count }}</td>
+      <td data-label="Used for">{{ r.operations | join(", ") }}</td>
+      <td class="mono" data-label="Service">{{ r.target }}</td>
+      <td class="mono nowrap" data-label="Last"><time datetime="{{ r.last }}" title="{{ r.last }}">{{ r.last | age_compact }}</time></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Counts arrive once an hour. No full hour has been reported yet.</p>{% endif %}
+{% endif %}
+{% endblock %}

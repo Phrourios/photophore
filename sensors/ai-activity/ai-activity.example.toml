@@ -1,0 +1,23 @@
+# Photophore AI activity sensor. Copy to /etc/photophore-ai-activity/ai-activity.toml.
+# Install it on the machine that runs the models, never on the hub.
+
+[sensor]
+name = "models-1"                                    # as registered on the hub (kind ai-activity)
+hub_url = "https://192.168.1.10:8421"                # the ingest app, not the hub UI
+ca_file = "/etc/photophore-ai-activity/hub-ca.pem"
+key_file = "/etc/photophore-ai-activity/key"         # mode 600
+state_dir = "/var/lib/photophore-ai-activity"
+
+[activity]
+push_s = 15          # model changes are sent at once; the rest every 15 seconds
+health_s = 900
+top_n = 20           # callers per model and operation in an hourly count
+hash_paths = false   # true: send keyed hashes in place of paths, and no arguments
+# host_label = "model-host"   # default: this machine's host name
+
+[[service]]
+id = "llama-swap-1"
+kind = "llama-swap"
+address = "127.0.0.1"
+port = 8080
+# api_key_file = "/etc/photophore-ai-activity/llama-swap-key"   # when apiKeys is set

@@ -59,6 +59,7 @@ SET_PRODUCTION_START = "learning.production_started_at"
 FINDING_EVENT_KINDS = (
     "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
     "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls",
+    "ai.request", "ai.model_event",
 )
 
 # The one table of classes that always alert, in learning and production.
@@ -268,7 +269,7 @@ def learnable_class(kind: str, code: str = "", data: dict | None = None) -> str:
     name = str(kind or "")
     if name == "scan.diff":
         return "host" if code == "host-new" else "service"
-    if name in ("ai.exposure", "web.exposure"):
+    if name in ("ai.exposure", "web.exposure", "ai.request", "ai.model_event"):
         return "service"
     if name == "host.exposure":
         return "listener"

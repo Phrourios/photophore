@@ -57,6 +57,7 @@ and PLATFORM before you change code.
 |---|---|
 | [sensors/scanner.md](sensors/scanner.md) | Scoped nmap discovery, AI service checks and signed events. |
 | [sensors/host.md](sensors/host.md) | Local sockets, AI processes, Docker publishes and UFW rules. |
+| [sensors/ai-activity.md](sensors/ai-activity.md) | Who called a local model, and what the load displaced. |
 | [sensors/honeypot.md](sensors/honeypot.md) | Decoy LLM APIs, canaries and decoy keys. |
 | [sensors/prometheus.md](sensors/prometheus.md) | Prometheus target health and fixed checks as signed events. |
 | [sensors/wazuh.md](sensors/wazuh.md) | Wazuh alerts as findings, with dedupe and explicit clear. |

@@ -97,6 +97,7 @@ nav:
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
+      - AI activity: sensors/ai-activity.md
       - Honeypot: sensors/honeypot.md
       - Prometheus: sensors/prometheus.md
       - Wazuh: sensors/wazuh.md

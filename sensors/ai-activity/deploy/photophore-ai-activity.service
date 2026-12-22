@@ -1,0 +1,50 @@
+[Unit]
+Description=Photophore AI activity sensor (who called the local models)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# Root is deliberate: the owner of another user's socket is only readable in
+# /proc/<pid>/fd with ptrace access. See README.md.
+User=root
+Group=root
+WorkingDirectory=/opt/photophore-ai-activity
+ExecStart=/usr/bin/python3 -m photophore_ai_activity --config /etc/photophore-ai-activity/ai-activity.toml loop
+Restart=on-failure
+RestartSec=30
+Nice=10
+CPUQuota=25%
+MemoryMax=128M
+TasksMax=64
+# Two capabilities: ptrace access and DAC read, both for /proc/<pid>/fd.
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+AmbientCapabilities=
+NoNewPrivileges=yes
+# Read-only system, read-only home, private temp, one writable path.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+# AF_NETLINK: sock_diag, to see which client socket just sent data.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+# @system-service alone: the negative groups also block fchown, which SQLite
+# needs for its own state file, and the process died with SIGSYS on 2026-12-12.
+SystemCallFilter=@system-service
+UMask=0077
+ReadWritePaths=/var/lib/photophore-ai-activity
+
+[Install]
+WantedBy=multi-user.target

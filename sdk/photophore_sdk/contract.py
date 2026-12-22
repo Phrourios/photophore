@@ -47,6 +47,12 @@ FLEET_KINDS_BY_SENSOR = {"node": ("node.heartbeat", "sensor.health")}
 EXPOSURE_EVENTS = ("net.portforward",)
 PORTFORWARD_SCHEMA = "photophore.net.portforward/1"
 
+# AI activity lane (additive, 2026-12-21). An optional sensor on a model host
+# reports who called a local model and what a load displaced. The hub gate is
+# AI_ACTIVITY_EVENT_KINDS / KINDS_BY_SENSOR in app/platform_store.py.
+AI_ACTIVITY_EVENTS = ("ai.request", "ai.model_event", "ai.request.rollup")
+AI_ACTIVITY_KINDS_BY_SENSOR = {"ai-activity": AI_ACTIVITY_EVENTS + ("sensor.health",)}
+
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024
 MAX_BATCH = 500
