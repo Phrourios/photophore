@@ -104,9 +104,15 @@ def test_no_webhook_keeps_alerts_local(admin_client, monkeypatch):
     monkeypatch.setattr(config, "ALERT_WEBHOOK", "")
     _found(conn)
     findings.derive(conn)
+    queued = alerts.record_alert(
+        conn, kind="sensor.health", severity="high", target="host-1",
+        title="Sensor key failure", delivery="pending")
     result = alerts.deliver_pending(conn, 1, client_factory=_Client)
     assert result == {"pending": 0, "sent": 0, "failed": 0}
     assert conn.execute("SELECT COUNT(*) FROM ledger").fetchone()[0] == 0
+    assert conn.execute(
+        "SELECT delivery FROM alerts WHERE id=?", (queued,)
+    ).fetchone()[0] == "local"
 
 
 def test_alerts_page_marks_read(admin_client):
