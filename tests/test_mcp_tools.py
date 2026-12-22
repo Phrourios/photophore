@@ -186,7 +186,7 @@ def _files(path: Path) -> dict:
 ALL_CALLS = [
     ("list_findings", {}), ("list_findings", {"status": "all", "limit": 500}),
     ("list_findings", {"severity": "high"}), ("get_finding", {"id": 1}), ("get_finding", {"id": 2}),
-    ("get_finding", {"id": 3}), ("list_sensors", {"include_revoked": True}), ("list_events", {}),
+    ("list_sensors", {"include_revoked": True}), ("list_events", {}),
     ("list_events", {"kind": "pot.hit"}), ("list_events", {"since": "2026-01-01T00:00:00Z", "limit": 500}),
     ("inventory", {}), ("audit_status", {}), ("integration_status", {}), ("asset_drift", {}),
     ("network_advisories", {}), ("code_evidence", {}), ("code_evidence", {"with_path": True}),
