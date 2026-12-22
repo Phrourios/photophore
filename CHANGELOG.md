@@ -18,7 +18,7 @@ follow [Semantic Versioning](https://semver.org/).
   compared listener and process lines with the PID in them, so each restart was
   "new", and each rewrite of an agent file opened its own finding. A replay of
   four days of events from a real network raised 263 production alerts before
-  this change and 16 after it. See "What counts as the same listener, process
+  this change and 11 after it. See "What counts as the same listener, process
   or file" in `docs/LEARNING.md`.
 - Host findings belong to one host. Two hosts with the same exposure, such as
   a wildcard bind on port 9090, shared one finding, so the second host replaced
@@ -28,6 +28,8 @@ follow [Semantic Versioning](https://semver.org/).
   each completed check found, and the hub resolves what is gone. A check that
   did not run resolves nothing. Update the host sensor to get this; an older
   sensor keeps working and its findings stay open as before.
+- A known device that gets a new DHCP address is no longer a new host in
+  production mode. The MAC address is the identity when the scanner reads one.
 - An alert for several new listeners or processes now says how many there are.
 - The code node and standalone user timers use `OnActiveSec=` instead of
   `OnBootSec=` and no longer set `Persistent=`. A user timer activated more
