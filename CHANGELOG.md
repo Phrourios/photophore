@@ -12,6 +12,12 @@ follow [Semantic Versioning](https://semver.org/).
   itself; on other installs open Findings and run **Rebuild findings now**, or
   run `scripts/rebuild_findings.py`.
 
+### Added
+
+- `scripts/preview_production.py` replays a hub's own events and says what
+  production mode would have alerted on, per day and per class, against the
+  release gate. It opens the database read-only and sends nothing.
+
 ### Fixed
 
 - Production mode no longer alerts on ordinary use of a host. The baseline

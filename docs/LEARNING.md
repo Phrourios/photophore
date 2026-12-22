@@ -103,6 +103,22 @@ view, stored in a cookie like the Fleet page.
   production, records the actor, resets the event watermark and writes the
   audit row. The site stays in learning until this action runs.
 
+## Preview production
+
+Before you press **Start production**, ask the hub's own history how noisy
+production would be:
+
+```sh
+.venv/bin/python scripts/preview_production.py --db data/photophore.db
+```
+
+It learns from the first 70% of the event log, runs the rest as production and
+prints the alerts per day. `--learn-days 14` sets the split. The database is
+opened read-only, the work happens in a temporary copy, and nothing is sent.
+Exit code 0 means 1 or fewer alerts per day that are not never-normal, 1 means
+more, 2 means there was nothing to replay. The appliance runs it as the
+`photophore` user on a plain backup or on `/var/lib/photophore/photophore.db`.
+
 ## Production triggers
 
 In production the hub compares new events and findings against the accepted
