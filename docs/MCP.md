@@ -182,7 +182,7 @@ These are always listed.
 | Tool | Arguments | Returns |
 |---|---|---|
 | `list_findings` | `status` (`open` by default, `resolved`, `suppressed`, `all`), `severity` (`info`, `low`, `medium`, `high`), `limit` | Findings, highest severity first, with `total`, `returned` and `pending_events` (events not yet folded into findings) |
-| `get_finding` | `id` (required, integer) | One finding with its evidence events |
+| `get_finding` | `id` (required, integer) | One finding with its evidence events, and its members when it is a group |
 | `list_sensors` | `include_revoked` (boolean), `limit` | Sensors with `health` (`up`, `stale`, `never-seen`, `revoked`), `last_seen`, `accepted` and `rejected` batch counts and the last error. Never key material |
 | `list_events` | `kind` (an event kind), `since` (ISO 8601 UTC, such as `2026-12-12T00:00:00Z`), `limit` | Events, newest first, with `truncated` when more exist |
 | `inventory` | `limit` | Observed hosts and their open services from the latest scanner discovery run |

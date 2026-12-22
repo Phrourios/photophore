@@ -100,6 +100,7 @@ def _sync(conn, endpoint, client, summary, not_checked, now, max_age_days):
                 continue
             summary["snapshots"] += 1
             if summary["snapshots"] > MAX_SNAPSHOTS:
+                not_checked.append("datastore snapshots")
                 break
             btype = common.clean_text(snap.get("backup-type"), 32)
             bid = common.clean_text(snap.get("backup-id"), 120)
@@ -147,7 +148,7 @@ def _sync(conn, endpoint, client, summary, not_checked, now, max_age_days):
         f"{len(stores)} datastore(s), {len(latest)} backup group(s) read",
         {"kind": endpoint.kind, "datastores": stores, "guests": len(latest)}))
     common.save_json_setting(conn, common.cursor_key(endpoint), cursor)
-    result = common.record_events(conn, endpoint, events)
+    result = common.record_events(conn, endpoint, events, not_checked, now)
     summary["events"] = result.get("accepted", 0)
     summary["posture"] = sum(1 for e in events if e[0] == "hv.posture")
 

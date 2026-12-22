@@ -57,7 +57,7 @@ SET_PRODUCTION_START = "learning.production_started_at"
 # Event kinds that findings.derive folds into findings and alerts. The
 # learning tick skips their never-normal check to avoid a second alert.
 FINDING_EVENT_KINDS = (
-    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
+    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
     "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls",
     "ai.request", "ai.model_event",
 )

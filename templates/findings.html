@@ -51,7 +51,11 @@
       <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
       <td class="mono nowrap"><time datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC" data-copy="{{ f.last_seen }}" class="copyable">{{ f.last_seen | age_compact }}</time><br><span class="muted" data-copy="{{ f.last_seen }}">{{ f.last_seen | utc_stamp }}</span></td>
       <td class="mono"><span title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span>{% if f.target_code %}<br><span class="muted">{{ f.target_code }}</span>{% endif %}</td>
-      <td><span class="cell-title">{{ f.title | strip_target(f.target) }}</span><br><span class="tag-chip mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}</td>
+      <td><span class="cell-title">{{ f.title | strip_target(f.target) }}</span><br><span class="tag-chip mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}
+        {% if f.members | length > 1 %}<details class="members"><summary>{{ f.members | length }} items</summary>
+          <ul>{% for m in f.members[:50] %}<li><span class="mono">{{ m.id }}</span> <span class="muted">{{ m.severity }}{% if m.label %}, {{ m.label }}{% endif %}{% if m.fixed %}, fixed in {{ m.fixed }}{% endif %}</span></li>{% endfor %}</ul>
+          {% if f.members | length > 50 %}<p class="muted">{{ f.members | length - 50 }} more. Open the finding through the API or MCP for the full list.</p>{% endif %}
+        </details>{% endif %}</td>
       <td class="muted">{{ f.fix }}</td>
       <td class="nowrap"><a href="/events?target={{ f.target | urlencode }}">{{ f.evidence | length }} event{{ '' if f.evidence | length == 1 else 's' }}</a></td>
       <td>

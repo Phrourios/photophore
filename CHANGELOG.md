@@ -6,6 +6,59 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+The 7-day soak opened 224 findings, and 217 of them were two outdated services
+with one finding per advisory. The same events now give 9 findings: the six
+planted exposures, one opened port and the two services.
+
+### Upgrade notes
+
+- Finding rules move to version 6 and the schema to version 7. The appliance
+  installer rebuilds findings itself; on other installs open Findings and run
+  **Rebuild findings now**, or run `scripts/rebuild_findings.py`.
+- A suppression carries over to a grouped finding only when every one of its
+  members was suppressed. Otherwise the group is open.
+- The first ExploitGraph sync after the upgrade raises each current match once
+  more, with its fixed version. It adds no findings for hosts already listed.
+
+### Added
+
+- Findings can hold members. All advisories that match one package at one
+  address are one finding, and so are guests with the same problem on one
+  hypervisor bridge. The Findings page and the MCP tool `get_finding` list the
+  members.
+- A vulnerability finding names the version to update to, from the OSV record.
+- In production, a new high advisory on a finding that is already open and high
+  raises an alert.
+
+### Fixed
+
+- A vulnerability finding closes after the service is updated or removed. It
+  used to stay open until a person resolved it.
+- A hypervisor finding closes after the setting is fixed. It used to stay open.
+- ExploitGraph matches: when several hosts ran the same outdated version, only
+  the first one was reported. Each host now has its own finding.
+- ExploitGraph matches: the sync after a failed run raised every match again.
+- An OSV update that could not fetch one package dropped that package's
+  advisories from the feed. It now keeps the last ones.
+- A decoy from a registered honeypot sensor with one address is listed as
+  information, not as an exposed AI service. A sensor registered with a range
+  or with loopback no longer marks other services there as decoys.
+- Host sensor: an upgrade that watches more files no longer reports every
+  file it had not watched before as added. Moving a sensor from 0.2.0 to
+  0.4.0rc2 raised 197 such findings on one machine. Changes to files that were
+  already watched still report, and the inventory event carries the count of
+  files taken into the new baseline.
+- Host sensor: a file that leaves the watched set but is still on disk is no
+  longer reported as removed.
+
+### Changed
+
+- Hypervisor posture is written when it changes and once a day, not on every
+  sync. It was 76 percent of the events on a three-node lab.
+- Host sensor: `agent_watch_max` defaults to 1000 instead of 200. One
+  development machine had 564 files to watch, so the old cap left most of them
+  unwatched. A config file that sets the value keeps it.
+
 ## [0.4.0rc2] - 2026-12-22
 
 Second release candidate. The 7-day soak ran `0.4.0rc1` and passed on
