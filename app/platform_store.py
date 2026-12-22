@@ -126,7 +126,7 @@ KINDS_BY_SENSOR = {
 # posture, change and log events from Proxmox VE, PBS, libvirt and Incus.
 HV_EVENT_KINDS = ("hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
 # Kinds only an integration may write (never accepted from the ingest app).
-INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.validated", "asset.unlisted",
+INTEGRATION_EVENT_KINDS = ("integ.sync", "vuln.match", "vuln.clear", "vuln.validated", "asset.unlisted",
                            "asset.down") + HV_EVENT_KINDS
 # Kinds the hub writes for itself (never accepted from the ingest app).
 HUB_EVENT_KINDS = ("hub.tls",)

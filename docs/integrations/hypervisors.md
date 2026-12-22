@@ -256,6 +256,12 @@ Events go under keyless sensor rows named `integ-<kind>-<name>` (for example
 - `hv.inventory`: counts, networks and profiles.
 - `hv.version`: product (`pve-manager`, `proxmox-backup-server`, `libvirt`,
   `incus`) and version. ExploitGraph reads these as observed products.
+- Posture is written when it is new or changed, and once a day while it stays
+  true. A condition that a finished check no longer reports is written as
+  `hv.posture` with `clear: true`, and its finding closes. A check that could
+  not run (see `not_checked` in the run summary) closes nothing.
+- Guests with the same problem on one bridge are one finding with one member
+  per guest NIC, for `guest-on-management-bridge` and `nic-firewall-off`.
 - `hv.posture`: one event per posture problem, derived into a finding with a
   fix text.
 - `hv.change`: `guest-created`, `guest-removed`, `nic-changed`,

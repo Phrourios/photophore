@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-from . import alerts, learning, outbox
+from . import alerts, finding_groups, learning, outbox
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -228,7 +228,7 @@ def _emit(conn, row, action: str, state: str, ts: str) -> bool:
 
 
 def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True,
-            emit=True, exposure="", suppress_once=False) -> bool:
+            emit=True, exposure="", suppress_once=False, exact_severity=False) -> bool:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     wrote = False
@@ -265,8 +265,9 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
         ids.append(event_pk)
     ids = ids[-MAX_EVIDENCE:]
     # An open finding never loses severity to a later quieter event: five low
-    # hits do not undo one high hit.
-    if row["state"] == STATE_OPEN and RANK.get(severity, 0) < RANK.get(row["severity"], 0):
+    # hits do not undo one high hit. A group states its severity: the highest
+    # of its members now.
+    if not exact_severity and row["state"] == STATE_OPEN and RANK.get(severity, 0) < RANK.get(row["severity"], 0):
         severity = row["severity"]
     state = STATE_SUPPRESSED if row["state"] == STATE_SUPPRESSED and not reopen else STATE_OPEN
     last_seen = max(row["last_seen"], ts)
@@ -337,6 +338,100 @@ def _resolve_host_state(conn, sensor: str, exposures, event_pk, ts, emit=True) -
     return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
 
 
+# ---------------------------------------------------------------- grouped findings
+
+def _member_rows(conn, key: str) -> list[dict]:
+    out = []
+    for r in conn.execute("SELECT * FROM finding_members WHERE finding_key=? ORDER BY member", (key,)):
+        item = dict(r)
+        item["detail"] = _json_dict(r["detail"])
+        out.append(item)
+    return out
+
+
+def _json_dict(raw) -> dict:
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def group_key(group: finding_groups.Group) -> str:
+    return key_for(group.kind, group.target, group.code)
+
+
+def _fold_member(conn, touched: dict, group: finding_groups.Group, severity: str, event_pk: int,
+                 ts: str, clear: bool = False) -> None:
+    """Add, refresh or remove one member. The finding is written by _flush_groups."""
+    key = group_key(group)
+    entry = touched.setdefault(key, {"group": group, "new_high": 0, "new": False})
+    entry.update(group=group, event_pk=event_pk, ts=ts)
+    if clear:
+        conn.execute("DELETE FROM finding_members WHERE finding_key=? AND member=?", (key, group.member))
+        return
+    known = conn.execute("SELECT first_seen FROM finding_members WHERE finding_key=? AND member=?",
+                         (key, group.member)).fetchone()
+    if known is None:
+        entry["new"] = True
+        entry["new_high"] += severity == "high"
+    conn.execute(
+        "INSERT INTO finding_members (finding_key, member, severity, detail, event_id, first_seen, last_seen) "
+        "VALUES (?,?,?,?,?,?,?) ON CONFLICT(finding_key, member) DO UPDATE SET severity=excluded.severity, "
+        "detail=excluded.detail, event_id=excluded.event_id, last_seen=MAX(last_seen, excluded.last_seen)",
+        (key, group.member, severity, json.dumps(group.detail, sort_keys=True), event_pk, ts, ts))
+
+
+def _flush_groups(conn, touched: dict, decoys: set, notify: bool, emit: bool,
+                  kind: str = "") -> bool:
+    """Write one finding for each group whose members changed in this batch."""
+    wrote = False
+    for key in [k for k, e in touched.items() if not kind or e["group"].kind == kind]:
+        entry = touched.pop(key)
+        group, event_pk, ts = entry["group"], entry["event_pk"], entry["ts"]
+        row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+        members = _member_rows(conn, key)
+        if not members:
+            wrote = _resolve_rows(conn, [row] if row else [], event_pk, ts, emit=emit) or wrote
+            continue
+        decoy = group.kind == "vuln.match" and _is_decoy(decoys, group.target)
+        severity = "info" if decoy else max((m["severity"] for m in members), key=lambda s: RANK.get(s, 0))
+        base_code = str(group.detail.get("code") or group.code)
+        title, fix = finding_groups.describe(
+            group.kind, group.target, members, fix_for(group.kind, base_code), decoy=decoy)
+        exposure = "internet" if any(m["detail"].get("exposure") == "internet" for m in members) else ""
+        wrote = _upsert(conn, group.kind, group.target, group.code, severity, _clean(title), fix[:500],
+                        event_pk, ts, notify=notify, emit=emit, exposure=exposure,
+                        suppress_once=entry["new"], exact_severity=True) or wrote
+        now_row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
+        ids = sorted({m["event_id"] for m in members} | {event_pk})[-MAX_EVIDENCE:]
+        conn.execute("UPDATE findings SET evidence_event_ids=? WHERE key=?", (json.dumps(ids), key))
+        # The finding was already open and high, so neither a new finding nor a
+        # severity change tells the person about a new high advisory.
+        if notify and entry["new_high"] and not decoy and row is not None \
+                and row["state"] == STATE_OPEN and row["severity"] == "high" \
+                and learning.mode_of(conn) == learning.MODE_PRODUCTION:
+            count = entry["new_high"]
+            alerts.record_alert(conn, kind=group.kind, severity="high", target=group.target,
+                                title=_clean(f"{count} new high: {title}"), finding_id=int(now_row["id"]))
+    return wrote
+
+
+def members_of(conn, keys: list[str]) -> dict[str, list[dict]]:
+    """{finding key: members} for the page and the tools, highest severity first."""
+    out: dict[str, list[dict]] = {}
+    for r in conn.execute(
+        "SELECT * FROM finding_members WHERE finding_key IN (SELECT value FROM json_each(?)) "
+        "ORDER BY finding_key, member", (json.dumps(keys),)):
+        detail = _json_dict(r["detail"])
+        out.setdefault(r["finding_key"], []).append({
+            "id": r["member"], "severity": r["severity"], "label": detail.get("label") or "",
+            "first_seen": r["first_seen"], "fixed": detail.get("fixed") or ""})
+    for rows in out.values():
+        rows.sort(key=lambda m: -RANK.get(m["severity"], 0))
+    return out
+
+
 def _part(value, *names) -> dict:
     for name in names:
         value = value.get(name) if isinstance(value, dict) else None
@@ -403,7 +498,10 @@ def _decoy_hosts(conn) -> set:
                 net = ipaddress.ip_network(str(source), strict=False)
             except ValueError:
                 continue
-            hosts.add(net)
+            # One address only. A range, or loopback on a one-box install, also
+            # covers real services, and those must keep their severity.
+            if net.num_addresses == 1 and not net.is_loopback:
+                hosts.add(net)
     return hosts
 
 
@@ -450,11 +548,11 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 5  # 5: one finding per agent file, host findings per host, AI activity (2026-12-21)
+RULES_VERSION = 6  # 6: one finding per outdated service and per guest bridge, decoys as information (2026-12-22)
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
-    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
+    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
     "hv.posture", "ai.request", "ai.model_event",
 )
@@ -573,6 +671,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     learned = learning.state(conn)
     production_from = learned["production_started_at"] if learned["mode"] == learning.MODE_PRODUCTION else ""
     wrote_outbox = False
+    touched: dict = {}
     for row in rows:
         data = _data(row)
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
@@ -615,6 +714,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                 continue
             service = _clean(data.get("service"))
             title = row["summary"] or f"{service} needs attention"
+            if _is_decoy(decoys, target):
+                # Our own decoy answers without a login on purpose.
+                sev, title = "info", f"Our decoy: {title}"
             wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
                     fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
@@ -660,7 +762,13 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                     fix_for(kind, code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
-        if kind == "vuln.match":
+        if kind in ("vuln.match", "vuln.clear"):
+            group = finding_groups.group_of("vuln.match", row["sensor_name"], target, row["summary"], data)
+            if group is not None:
+                _fold_member(conn, touched, group, sev, pk, ts, clear=kind == "vuln.clear")
+                continue
+            if kind == "vuln.clear":
+                continue
             code = _clean(data.get("raw_vuln_id") or data.get("raw_name") or row["summary"])
             if not code:
                 continue
@@ -678,6 +786,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             continue
 
         if kind == "vuln.validated":
+            wrote_outbox = _flush_groups(conn, touched, decoys, notify, emit, "vuln.match") or wrote_outbox
             code = _clean(data.get("cve") or data.get("cwe") or data.get("finding_id") or row["summary"])
             if not code:
                 continue
@@ -707,6 +816,14 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "hv.posture":
             code = _clean(data.get("code"))
             if not code:
+                continue
+            group = finding_groups.group_of(kind, row["sensor_name"], target, row["summary"], data)
+            if group is not None:
+                _fold_member(conn, touched, group, sev, pk, ts, clear=bool(data.get("clear")))
+                continue
+            if data.get("clear"):
+                wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("hv.posture",),
+                                        emit=emit) or wrote_outbox
                 continue
             title = _clean(row["summary"]) or "Hypervisor posture"
             fix = _clean(data.get("fix")) or fix_for("hv.posture", code)
@@ -741,6 +858,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
                     fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
+    wrote_outbox = _flush_groups(conn, touched, decoys, notify, emit) or wrote_outbox
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
@@ -759,9 +877,18 @@ def _finding_for_events(conn, event_ids: list) -> int | None:
     """The finding the same event folds into under the current rules."""
     for event_id in reversed(event_ids):
         event = conn.execute(
-            "SELECT e.kind, e.target, e.data, s.name AS sensor_name FROM events e "
+            "SELECT e.kind, e.target, e.summary, e.data, s.name AS sensor_name FROM events e "
             "JOIN sensors s ON s.id=e.sensor_pk WHERE e.id=?", (event_id,)).fetchone()
-        if event is None or event["kind"] != "host.exposure":
+        if event is None:
+            continue
+        group = finding_groups.group_of(
+            event["kind"], event["sensor_name"], event["target"], event["summary"], _data(event))
+        if group is not None:
+            row = conn.execute("SELECT id FROM findings WHERE key=?", (group_key(group),)).fetchone()
+            if row is not None:
+                return int(row["id"])
+            continue
+        if event["kind"] != "host.exposure":
             continue
         code = stable_code("host.exposure", _clean(_data(event).get("code")))
         row = conn.execute(
@@ -792,6 +919,7 @@ def rebuild(conn) -> dict:
             (STATE_SUPPRESSED,),
         ).fetchall()
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
+        conn.execute("DELETE FROM finding_members")
         _set_watermark(conn, 0)
         _set_rules(conn)
         result = derive(conn, notify=False, force=True, emit=False)
@@ -826,11 +954,53 @@ def rebuild(conn) -> dict:
                 (f"finding:{new_id}", f"finding:{old['id']}"))
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old["id"]))
             conn.execute("DELETE FROM findings WHERE id=?", (old["id"],))
+        _carry_group_suppressions(conn)
+        for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
+            result[r["state"]] = r["n"]
         conn.commit()
         return result
     except Exception:
         conn.rollback()
         raise
+
+
+def _carry_group_suppressions(conn) -> None:
+    """Suppress a group when the admin had suppressed every one of its members.
+
+    Before rules 6 each member was a finding. When only some were suppressed,
+    the group stays open, because it holds something nobody accepted."""
+    groups: dict[str, dict] = {}
+    for old in conn.execute(
+        "SELECT id, key, evidence_event_ids FROM findings WHERE state=? AND kind IN ('vuln.match','hv.posture')",
+        (STATE_SUPPRESSED,),
+    ).fetchall():
+        for event_id in reversed(_evidence(old["evidence_event_ids"])):
+            event = conn.execute(
+                "SELECT e.kind, e.target, e.summary, e.data, s.name AS sensor_name FROM events e "
+                "JOIN sensors s ON s.id=e.sensor_pk WHERE e.id=?", (event_id,)).fetchone()
+            group = finding_groups.group_of(
+                event["kind"], event["sensor_name"], event["target"], event["summary"],
+                _data(event)) if event is not None else None
+            if group is None:
+                continue
+            key = group_key(group)
+            if key != old["key"]:
+                entry = groups.setdefault(key, {"members": set(), "old": []})
+                entry["members"].add(group.member)
+                entry["old"].append(int(old["id"]))
+            break
+    for key, entry in groups.items():
+        row = conn.execute("SELECT id FROM findings WHERE key=?", (key,)).fetchone()
+        members = {r[0] for r in conn.execute(
+            "SELECT member FROM finding_members WHERE finding_key=?", (key,))}
+        if row is None or not members or not members <= entry["members"]:
+            continue
+        conn.execute("UPDATE findings SET state=? WHERE id=?", (STATE_SUPPRESSED, row["id"]))
+        for old_id in entry["old"]:
+            conn.execute("UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
+                         (f"finding:{row['id']}", f"finding:{old_id}"))
+            conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (row["id"], old_id))
+            conn.execute("DELETE FROM findings WHERE id=?", (old_id,))
 
 
 def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dict]:
@@ -860,7 +1030,9 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
         " last_seen DESC")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
     marks = learning.learned_keys(conn)
+    members = members_of(conn, [r["key"] for r in rows])
     for row in rows:
+        row["members"] = members.get(row["key"], [])
         row["evidence"] = _evidence(row["evidence_event_ids"])
         row["learned"] = row["key"] in marks
         row.update(dimensions(str(row["kind"])))

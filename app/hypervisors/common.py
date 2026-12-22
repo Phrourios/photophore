@@ -7,6 +7,7 @@ app/platform_store.py under the keyless sensor row integ-<kind>-<name>.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
@@ -232,10 +233,107 @@ def posture(code: str, severity: str, target: str, title: str, data: dict | None
     return event("hv.posture", severity, target, title, body)
 
 
-def record_events(conn, endpoint: hvconfig.Endpoint, events: list) -> dict:
-    if not events:
-        return {"accepted": 0, "rejected": []}
-    return store.record_integration_events(conn, endpoint.label, events)
+# The posture codes a check could not decide when an adapter reports it in
+# not_checked. A label that is not listed blocks every code.
+NOT_CHECKED_CODES = {
+    "datacenter firewall": ("firewall-disabled",), "node firewall": ("firewall-disabled",),
+    "apt updates": ("pending-security-updates",), "node certificates": ("node-cert-expiring",),
+    "node version": (), "version": (), "guest agent addresses": (), "instance state": (),
+    "node network": ("nic-firewall-off", "guest-on-management-bridge"),
+    "guest config": ("nic-firewall-off", "guest-on-management-bridge"),
+    "users and tokens": ("token-no-expiry", "token-privsep-off", "user-no-tfa"),
+    "user TFA": ("user-no-tfa",), "datastore snapshots": ("backup-stale",),
+    "verify jobs": ("verify-failed",), "prune jobs": ("prune-failed",),
+    "garbage collection jobs": ("gc-failed",),
+}
+POSTURE_REFRESH_S = 24 * 3600
+_POSTURE_ID = ("code", "node", "vmid", "nic", "bridge", "instance")
+
+
+def posture_key(endpoint: hvconfig.Endpoint) -> str:
+    return f"hv.posture.{endpoint.label}"
+
+
+def _posture_identity(target: str, data: dict) -> str:
+    # A guest's asset id follows its address, so the guest id names it.
+    named = data.get("vmid") not in (None, "") or data.get("instance")
+    parts = [str(data.get(k) or "") for k in _POSTURE_ID] + ["" if named else target]
+    return "\x1f".join(parts)
+
+
+def _known_posture(conn, endpoint: hvconfig.Endpoint) -> dict:
+    """What earlier syncs reported and has not cleared. The first run after an
+    upgrade reads it from the events, so old findings can close too."""
+    raw = dbmod.setting(conn, posture_key(endpoint), None)
+    if raw:
+        return load_json_setting(conn, posture_key(endpoint), {})
+    known: dict = {}
+    for row in conn.execute(
+        "SELECT e.target, e.data FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        "WHERE e.kind='hv.posture' AND s.name=? ORDER BY e.id", (endpoint.sensor_name,)):
+        try:
+            data = json.loads(row["data"])
+        except (TypeError, ValueError):
+            continue
+        known[_posture_identity(row["target"], data)] = {
+            "h": "", "at": 0, "t": row["target"], "d": {k: data[k] for k in _POSTURE_ID if k in data}}
+    return known
+
+
+def _posture_changes(conn, endpoint: hvconfig.Endpoint, events: list, not_checked: list,
+                     now: float) -> tuple[list, dict]:
+    """(events to write, state to save): new or changed posture, one refresh a
+    day, and a clear for each condition a finished check no longer reports.
+
+    Every sync used to write its whole posture again. That was 76 percent of
+    the event log on a three-node lab, and nothing ever closed a finding."""
+    known = _known_posture(conn, endpoint)
+    blocked: set = set()
+    block_all = False
+    for label in not_checked:
+        codes = NOT_CHECKED_CODES.get(label)
+        block_all = block_all or codes is None
+        blocked.update(codes or ())
+    out, state = [], {}
+    for item in events:
+        kind, severity, target, summary, data = item
+        if kind != "hv.posture":
+            out.append(item)
+            continue
+        ident = _posture_identity(target, data)
+        digest = hashlib.sha256(json.dumps([severity, target, summary, data], sort_keys=True).encode()).hexdigest()[:16]
+        old = known.get(ident) or {}
+        at = old.get("at", 0)
+        if old.get("h") != digest or now - at >= POSTURE_REFRESH_S:
+            out.append(item)
+            at = now
+        state[ident] = {"h": digest, "at": at, "t": target,
+                        "d": {k: data[k] for k in _POSTURE_ID if k in data}}
+    for ident, old in known.items():
+        if ident in state:
+            continue
+        data = old.get("d") if isinstance(old.get("d"), dict) else {}
+        if block_all or data.get("code") in blocked:
+            state[ident] = old
+            continue
+        out.append(event("hv.posture", "info", str(old.get("t") or endpoint.label),
+                         f"Cleared: {data.get('code') or 'posture'}",
+                         {"source": "hypervisor", "clear": True, **data}))
+    return out, state
+
+
+def record_events(conn, endpoint: hvconfig.Endpoint, events: list, not_checked: list | None = None,
+                  now: float | None = None) -> dict:
+    """Write one complete sync. Call it only after every read succeeded."""
+    events, state = _posture_changes(conn, endpoint, events, not_checked or [],
+                                     time.time() if now is None else now)
+    result: dict = {"accepted": 0, "rejected": []}
+    for start in range(0, len(events), store.MAX_BATCH):
+        part = store.record_integration_events(conn, endpoint.label, events[start:start + store.MAX_BATCH])
+        result["accepted"] += part.get("accepted", 0)
+        result["rejected"] += part.get("rejected") or []
+    save_json_setting(conn, posture_key(endpoint), state, limit=4_000_000)
+    return result
 
 
 class Assets:

@@ -743,6 +743,13 @@ def tool_get_finding(conn, args: dict) -> dict:
     not_checked = list(FINDINGS_NOT_CHECKED)
     if missing:
         not_checked.append(f"evidence events {missing} are gone (retention pruned them)")
+    from . import findings as fmod
+    members = fmod.members_of(conn, [row["key"]]).get(row["key"], [])
+    if members:
+        finding["member_count"] = len(members)
+        finding["members"] = [{k: _safe(v) for k, v in m.items()} for m in members[:100]]
+        if len(members) > 100:
+            not_checked.append(f"{len(members) - 100} members are not listed here")
     return _result({"finding": finding, "evidence": events}, age=_age(row["last_seen"]),
                    not_checked=not_checked, tool="get_finding")
 
