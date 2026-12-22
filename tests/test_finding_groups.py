@@ -339,3 +339,15 @@ def test_every_not_checked_label_is_mapped():
         used |= set(re.findall(r'not_checked\.append\("([^"]+)"\)', path.read_text()))
     assert used and used <= set(common.NOT_CHECKED_CODES), used - set(common.NOT_CHECKED_CODES)
     assert hvconfig and alerts
+
+
+def test_the_page_and_the_tool_list_the_members_and_escape_them(admin_client):
+    from app import tools
+    conn = dbmod.get_conn()
+    match(conn, *[f"GO-{i}" for i in range(60)], raw_summary="<script>alert(1)</script>", fixed="0.13.0")
+    findings.derive(conn)
+    page = admin_client.get("/findings").text
+    assert "<script>alert(1)" not in page
+    assert "60 items" in page and "10 more" in page and "fixed in 0.13.0" in page
+    out = json.dumps(tools.TOOL_FUNCS["get_finding"](conn, {"id": rows(conn)[0]["id"]}))
+    assert '"member_count": 60' in out and "GO-59" in out
