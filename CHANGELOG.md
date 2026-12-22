@@ -14,6 +14,9 @@ follow [Semantic Versioning](https://semver.org/).
   active time for `OnUnitActiveSec=`, and `Persistent=` applies only to
   calendar timers, so it never fired. Dogfood found one code node stale
   for 21 hours after a reboot.
+- The alert drain marks pending alert rows as local when no channels are
+  configured, so rows queued with a removed or stale channel config do
+  not stay pending forever.
 - A successful integration run now updates its sensor row's `last_seen`,
   so an integration that produces no new events does not show stale in
   sensor health.

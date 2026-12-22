@@ -310,6 +310,14 @@ def deliver_pending(conn, user_id: int, client_factory=None, smtp_factory=None) 
     if errors:
         result["errors"] = errors
     if not channels:
+        if not errors:
+            # A row queued by another process or before channels were removed
+            # falls back to the local inbox instead of staying pending forever.
+            conn.execute(
+                "UPDATE alerts SET delivery='local', delivery_note=NULL, delivered_at=NULL "
+                "WHERE delivery='pending'"
+            )
+            conn.commit()
         return result
     by_name = {c.name: c for c in channels}
     rows = conn.execute(
