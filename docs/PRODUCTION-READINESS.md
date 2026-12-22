@@ -11,7 +11,8 @@ output or a published measurement. Nothing on this page is a promise.
 | Schema migrations | A pack upgrade must not lose evidence | Done (2026-12-16) | Numbered, forward-only files in `app/migrations/`, run by `app/schema.py`; `PRAGMA user_version` holds the last applied number. `tests/test_schema_migrations.py` upgrades 0.2.0 and 0.3.0 databases with a row in every table (`tests/fixtures/schema-v0.2.0.sql`, `schema-v0.3.0.sql`) and checks that every row survives. Optional tests run the 0.2.0 and 0.3.0 code from the tags to make the database. |
 | TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | Done (2026-12-16) | TLS is native since 0.2.0 (`app/tls.py`, `scripts/photophore_ca.py`) and sensor keys are wrapped under a KEK since 0.2.0 (`app/keystore.py`). Cert expiry and missing CA raise a `hub.tls` finding (`app/certcheck.py`, `tests/test_certcheck.py`). TOTP, recovery codes, `auth.require_2fa` and scoped API tokens are merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`, `app/mfa.py`, `app/totp.py`, `app/api_tokens.py`, `tests/test_admin_auth.py`). Both installers generate a local CA and certificate, write `PHOTOPHORE_TLS_CERT`, `PHOTOPHORE_TLS_KEY` and `PHOTOPHORE_HTTPS=1`, and start the hub and ingest with TLS 1.3. `scripts/run_ingest.py` refuses plain HTTP on a non-loopback bind unless `PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set. Sensors and the SDK refuse `http://` to a non-loopback hub (`tests/test_tls.py`, `tests/test_sdk.py`). A scratch TLS hub and ingest passed login with the `__Host-` secure cookie, 20 pages, signed event push and case creation on 2026-12-16. There is no OIDC. |
 | Backup and restore test | A backup that cannot be restored loses the evidence | Done (2026-12-15; release test and local drill 2026-12-16) | `tests/test_backup.py` and `tests/test_backup_enc.py` run in `ci.yml`; `scripts/restore.py` checks integrity before it renames the result. `tests/test_schema_migrations.py::test_release_backup_restore_and_upgrade_keeps_every_row` backs up and restores 0.2.0 and 0.3.0 databases through the CLI scripts and migrates them. Local encrypted drill 2026-12-16: 2 audit rows before and after restore, integrity `ok`, schema version 6, KEM X25519+ML-KEM-768. An LXC appliance drill is still to be recorded. |
-| Seven-day soak | A clean seven-day run is the v0.1 exit criterion | In flight | The soak hub runs day 1 of 7 on a frozen build (2026-12-15). No soak log or published number is in the repository yet. Release gate, decision 2026-12-15: after learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal, over the soak. |
+| Seven-day soak | A clean seven-day run is the v0.1 exit criterion | Done for 0.4.0rc1 (2026-12-22) | Passed 7 of 7 days. Numbers are in the 2026-12-22 note below. The soak ran `0.4.0rc1`, not a later build. |
+| Alert rate on a real network | People turn off a tool that alerts all day | Open | After learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal (decision 2026-12-15). `scripts/preview_production.py` on a real event log gave 3.2 per day on 2026-12-21, after 3 days of learning. The seeded soak cannot prove this gate. |
 | Signed releases | An unsigned image or binary can be replaced before install | Partly done (2026-12-16) | `scripts/publish-image.sh` reads the pushed buildx digest metadata and signs it with cosign by default (`--no-sign` only for a test build). `scripts/release-sign.sh` signs the image digest, `SHA256SUMS` and the annotated git tag, and verifies downloaded artifacts. `tests/test_release_signing.py` covers sign, verify, artifact tamper failure and the publish-image signing path with fake tools. Published 0.2.0 and 0.3.0 images remain unsigned; signing runs on the next public release after the soak. Windows and macOS agent signing is tracked in the row below. |
 | Windows and macOS code signing | Unsigned agent binaries cannot be trusted to install | In progress (2026-12-16) | Microsoft is validating our organization identity for Azure Artifact Signing in the portal. The Artifact Signing account exists and has no certificate profiles yet. Apple Developer Program enrolment is next. Windows and macOS agents ship signed only. |
 | Upgrade and restore test from every release | An upgrade from the shipped release must keep every row | Done (2026-12-16) | `tests/test_schema_migrations.py` covers fixtures from 0.2.0 and 0.3.0, tag-built databases from both releases, and a backup/restore/upgrade pass through `scripts/backup.py` and `scripts/restore.py` for both. The 0.4.0rc1 schema is the latest migration set; the local restore drill is recorded above. |
@@ -55,8 +56,7 @@ output or a published measurement. Nothing on this page is a promise.
 
 An empty or partial evidence column means the gate is open, even when the
 code looks finished. The next section to fill is the one a release needs
-first; today that is the soak, because the v0.1 exit criteria already name
-it.
+first; today that is the alert rate on a real network.
 
 ## Phase 0 progress, release 0.2.0, 2026-12-12
 
@@ -206,3 +206,28 @@ the log does not hold yet. Run the preview again on 2026-12-29 or later.
 From now on a release needs both: the seeded soak, which shows that nothing
 planted is missed, and a passed preview on a real log, which shows that people
 can live with the result.
+
+## Seven-day soak of 0.4.0rc1, 2026-12-16 to 2026-12-22
+
+Dated note. The soak passed. The hub ran in production mode on a Debian 13 LXC
+with 2 cores and a 2 GB limit, 3 sensors, 1 integration and 6 seeded exposures.
+`scripts/soak_day.py` wrote one record per day.
+
+| Day | Seeded found | False high | Alerts in 24 h | Events in 24 h | Hub and ingest memory | Database |
+|---|---|---|---|---|---|---|
+| 1 | 6 of 6 | 0 | 225 | 518 | 136.6 MB | 5.5 MB |
+| 2 | 6 of 6 | 0 | 0 | 294 | 136.2 MB | 6.1 MB |
+| 3 | 6 of 6 | 0 | 0 | 294 | 136.2 MB | 6.5 MB |
+| 4 | 6 of 6 | 0 | 0 | 294 | 133.1 MB | 6.9 MB |
+| 5 | 6 of 6 | 0 | 0 | 293 | 142.5 MB | 7.2 MB |
+| 6 | 6 of 6 | 0 | 0 | 295 | 130.4 MB | 7.5 MB |
+| 7 | 6 of 6 | 0 | 0 | 293 | 130.5 MB | 7.7 MB |
+
+- **Day 1:** 217 of the alerts are advisory matches from the first ExploitGraph
+  run on the seeded services, raised within 2 seconds.
+- **Day 5:** the memory figure includes 10.8 MB for the alert job, which ran
+  during the measurement.
+- **What it does not show:** nothing on the soak network changes, so 0 alerts
+  says nothing about daily use. Load was about 300 events per day.
+- **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` has changes to findings,
+  learning, the scanner and the host sensor, and has not been soaked.

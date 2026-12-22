@@ -68,8 +68,8 @@ records what changed.
 - The suite collects 1,513 tests on 2026-12-16; the gate table and evidence
   are in [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
-Remaining Phase 0 work: the 7-day soak of `v0.4.0rc1` (in flight), the
-independent external security review booked after a clean soak, signing
+Remaining Phase 0 work on 2026-12-22: the alert-rate gate (the 7-day soak of
+`v0.4.0rc1` passed on that date), the independent external security review booked after a clean soak, signing
 the public v0.4.0 image and tag at release, and an LXC appliance restore
 drill record.
 

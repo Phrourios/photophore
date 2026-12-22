@@ -5,16 +5,17 @@ novelty, not raw traffic. Sizing follows the number of sources that send
 to the hub: sensors, code nodes and integrations. Storage retention comes
 from [Storage design](STORAGE.md).
 
-## Measured anchors (2026-12-17)
+## Measured anchors (2026-12-22)
 
-- Soak hub: Debian 13 LXC with 2 cores and a 2 GB limit, 3 sensors. The
-  7-day soak of 0.4.0rc1 started 2026-12-16; its numbers go here when it
-  passes. Day-1 numbers are not published.
+- Soak hub: Debian 13 LXC with 2 cores and a 2 GB limit, 3 sensors
+  and 1 integration. The 7-day soak of 0.4.0rc1 started 2026-12-16 and passed
+  2026-12-22. Hub and ingest together used 130 to 143 MB. The database grew
+  from 5.5 to 7.7 MB at about 300 events per day. This is a light load.
 - Scanner sensor and honeypot sensor: each run in its own 1-core,
   256 MB LXC. The scanner unit sets `MemoryMax=256M` and `CPUQuota=50%`.
 - Appliance LXC validation (2026-12-12): 1 core, 512 MB, 4 GB disk. Hub
   used 41 MB, the whole container 89 MB, with no sensors.
-- Test suite: 1548 tests, collected 2026-12-17. The full run is recorded
+- Test suite: 1537 tests, collected 2026-12-22. The full run is recorded
   in the project checks.
 
 These are the only measured numbers on this page. Every other row is an
@@ -27,7 +28,7 @@ hub. **Estimate** is a planning figure that no load test has checked yet.
 
 | Deployment | CPU | RAM | Disk | Retention | Basis | Note |
 |---|---|---|---|---|---|---|
-| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap (planned) | Soak running; hub idle 41 MB measured in 0.3.0 | Home lab and first install |
+| Standalone (one device) | 2 cores | 1 GB | 8 GB | 180 days, 2 GB cap (planned) | Measured: 130 to 143 MB for hub and ingest in the 0.4.0rc1 soak | Home lab and first install |
 | Hub, 1 to 10 sources | 2 cores | 2 GB | 16 GB | 180 days, 2 GB cap (planned) | Estimate, from the measured row | Room for a few more sensors and code nodes |
 | Hub, 10 to 50 sources | 4 cores | 4 GB | 32 GB | 180 days; 90-day rollups | Estimate | Alert bursts and code node pushes. SQLite has one writer |
 | Hub, 50 to 250 sources | 8 cores | 8 GB | 64 GB | 180 days, 2 GB cap (planned) | Estimate | Watch the ingest rate and disk use |

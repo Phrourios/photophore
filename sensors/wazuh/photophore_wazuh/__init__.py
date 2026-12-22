@@ -1,2 +1,2 @@
 """Photophore Wazuh bridge: Wazuh alerts to signed ext findings."""
-__version__ = "0.4.0rc1"
+__version__ = "0.4.0rc2"

@@ -11,9 +11,9 @@
   "platform_note": "Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.",
   "metrics": {
     "hub_memory": "41 MB",
-    "soak_memory": "soak running",
+    "soak_memory": "130 to 143 MB",
     "seeded": "6 of 6",
-    "tests": "1548",
+    "tests": "1537",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -156,7 +156,7 @@
     "MSPs"
   ],
   "sizing": {
-    "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-16 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
+    "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-16 and passed 2026-12-22 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Hub and ingest used 130 to 143 MB. The database grew from 5.5 to 7.7 MB at about 300 events per day. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
     "rows": [
       {
         "name": "Standalone",
@@ -164,7 +164,7 @@
         "ram": "1 GB",
         "disk": "8 GB",
         "retention": "180 days, 2 GB cap (planned)",
-        "note": "Measured numbers publish after the 7-day soak; hub idle 41 MB in 0.3.0"
+        "note": "130 to 143 MB for hub and ingest in the 0.4.0rc1 soak"
       },
       {
         "name": "Hub, 1 to 10 sources",
@@ -245,7 +245,7 @@
   "proof": [
     {
       "value": "7 days",
-      "label": "soak of 0.4.0rc1 running, numbers after it passes"
+      "label": "soak passed by 0.4.0rc1, 6 of 6 seeded exposures found every day"
     },
     {
       "value": "41 MB",
@@ -256,7 +256,7 @@
       "label": "seeded exposures found"
     },
     {
-      "value": "1548",
+      "value": "1537",
       "label": "tests in the suite"
     }
   ],
@@ -289,13 +289,13 @@
       "body": "v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image."
     },
     {
-      "state": "Running",
-      "body": "A 7-day soak test of v0.4.0rc1 that started 2026-12-16."
+      "state": "Soak tested",
+      "body": "v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0rc2 (2026-12-22) has not been soaked. The final 0.4.0 waits for the alert-rate gate: 1 or fewer alerts per day on a real network. The last replay gave 3.2."
     },
     {
       "state": "In review",
       "badge": "0.4 rc",
-      "body": "Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. None is in the public 0.3.0 release yet."
+      "body": "Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet."
     },
     {
       "state": "In progress",

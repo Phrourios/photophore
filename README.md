@@ -78,7 +78,7 @@ Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/
 |---|---|---|
 | **Exposure** | Scoped scans, AI fingerprints, auth state, model and MCP tool lists, version changes, host checks | Built |
 | **Deception** | Decoy LLM APIs, canaries, decoy keys, MCP tool-call logging, enforced egress rules | Built |
-| **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | On `master` |
+| **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | 0.4 release candidate |
 | **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log, SARIF export | Built |
 | **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people in the house | Built |
 | **Extensions** | Read-only Prometheus and Wazuh bridges; a read-only MCP server; file contracts for ExploitGraph and PhrourRepograph | Built |
@@ -109,7 +109,7 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and uses 41 MB for the hub. Dated note 2026-12-16: the installers now generate a local CA and start the hub and ingest with TLS 1.3; a scratch TLS hub and ingest passed login, 20 page checks and signed ingest.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1548 tests (2026-12-17). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1537 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 
@@ -181,8 +181,8 @@ Photophore is pre-1.0. APIs and the schema can change between minor releases, an
 | | |
 |---|---|
 | **Latest release** | `0.3.0` (2026-12-14) |
-| **Release candidate** | `0.4.0rc1` (2026-12-15), in a 7-day soak |
-| **On `master`** | Everything in the [changelog](CHANGELOG.md) under Unreleased, including the AI activity sensor for llama-swap |
+| **Release candidate** | `0.4.0rc2` (2026-12-22). `0.4.0rc1` passed a 7-day soak; `0.4.0rc2` has not been soaked |
+| **Before 0.4.0** | The alert-rate gate: 1 or fewer alerts per day that are not never-normal, measured on a real network. It is at 3.2 |
 | **Before 1.0** | An independent external security review |
 | **Planned** | Model integrity checks, more model runtimes, the analyst, a TrueNAS app and a Synology package |
 

@@ -188,7 +188,7 @@ may be refused; it is not a promise.
 
 ## Current state, 2026-12-21
 
-- `master` holds everything after `v0.4.0rc1`: production-mode alert fixes,
+- `v0.4.0rc2` holds everything after `v0.4.0rc1`: production-mode alert fixes,
   host findings scoped to one host, `scripts/preview_production.py` and the
   `ai-activity` sensor. Finding rules are version 5.
 - A detection is done when it has run on a real event log, not when its
