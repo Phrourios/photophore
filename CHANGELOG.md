@@ -70,6 +70,9 @@ planted exposures, one opened port and the two services.
   files taken into the new baseline.
 - Host sensor: a file that leaves the watched set but is still on disk is no
   longer reported as removed.
+- Host sensor: a skill that is a link to a directory is watched again. Versions
+  0.3.0 to 0.4.0rc2 skipped it and did not say so. Many skill managers install
+  skills as links.
 - Host sensor: deleted skills in `<skills>/.trash/<id>/` are no longer watched.
   Files directly in `.trash` still are, because an agent can load a skill from
   there.

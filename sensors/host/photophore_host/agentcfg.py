@@ -82,6 +82,15 @@ def _walk_skill_dir(directory: Path) -> list[Path]:
     return files
 
 
+def _is_skill_dir(path: Path) -> bool:
+    """A real directory, or a link to a directory that holds a skill.
+
+    Skill managers install a skill as a link, and an agent follows it. The
+    SKILL.md test keeps a link to `/` or to a home from starting a long walk.
+    """
+    return path.is_dir() and (not path.is_symlink() or (path / "SKILL.md").is_file())
+
+
 def homes(config) -> list[Path]:
     found: list[Path] = []
     for pattern in getattr(config, "agent_homes", ("/home/*", "/root")):
@@ -114,7 +123,7 @@ def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[
                 candidates.extend(home.glob(pattern))
             skill_dirs = [
                 path for pattern in SKILL_DIR_GLOBS for path in home.glob(pattern)
-                if path.is_dir() and not path.is_symlink()
+                if _is_skill_dir(path)
             ]
         except OSError as exc:
             error = str(exc)[:120]
@@ -159,7 +168,7 @@ def scope(config) -> str:
     A baseline taken under another scope cannot tell a new file from a file
     that was always there and is now watched for the first time.
     """
-    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), TRASH_DIR, MAX_FILE_BYTES,
+    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), TRASH_DIR, "linked-skills", MAX_FILE_BYTES,
              list(getattr(config, "agent_homes", ("/home/*", "/root"))),
              int(getattr(config, "agent_watch_max", 1000))]
     return hashlib.sha256(json.dumps(rules).encode()).hexdigest()[:16]

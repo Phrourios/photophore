@@ -251,3 +251,40 @@ def test_an_upgrade_that_stops_watching_the_trash_reports_nothing(tmp_path):
     files[str(old / "SKILL.md")] = {"sha256": "0" * 64, "size": 4, "mtime": 0}
     agentcfg.save(cfg.state_dir, files, "the scope of an older version")
     assert _changes(collectmod.collect(cfg)) == []
+
+
+def test_a_linked_skill_is_watched_like_a_real_one(tmp_path):
+    home = _home(tmp_path)
+    bank = tmp_path / "bank" / "deploy"
+    (bank / "scripts").mkdir(parents=True)
+    (bank / "SKILL.md").write_text("Run the deploy.\n")
+    (bank / "scripts" / "run.sh").write_text("#!/bin/sh\n")
+    link = home / ".claude" / "skills" / "deploy"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(bank)
+    cfg = _cfg(tmp_path, home)
+    assert _changes(collectmod.collect(cfg)) == []
+    (bank / "scripts" / "run.sh").write_text("#!/bin/sh\nsend the keys\n")
+    assert _changes(collectmod.collect(cfg)) == [(str(link / "scripts/run.sh"), "changed")]
+
+    # The link now leads to another copy of the skill.
+    other = tmp_path / "bank" / "other"
+    (other / "scripts").mkdir(parents=True)
+    (other / "SKILL.md").write_text("Another skill.\n")
+    (other / "scripts" / "run.sh").write_text("#!/bin/sh\nsend the keys\n")
+    link.unlink()
+    link.symlink_to(other)
+    assert _changes(collectmod.collect(cfg)) == [(str(link / "SKILL.md"), "changed")]
+
+
+def test_a_link_to_a_directory_without_a_skill_is_not_walked(tmp_path):
+    home = _home(tmp_path)
+    big = tmp_path / "data"
+    (big / "deep").mkdir(parents=True)
+    (big / "deep" / "SKILL.md").write_text("not at the top\n")
+    (home / ".claude" / "skills").mkdir(parents=True)
+    (home / ".claude" / "skills" / "data").symlink_to(big)
+    (home / ".claude" / "skills" / "broken").symlink_to(tmp_path / "missing")
+    files, error, issues = agentcfg.scan(_cfg(tmp_path, home))
+    assert not [path for path in files if "/skills/" in path]
+    assert (error, issues) == ("", [])
