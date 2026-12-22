@@ -5,6 +5,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -274,7 +275,15 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     store.record_integration_run(conn, "exploitgraph", store.now_iso(), "ok", out)
     ev = kinds(conn, "integ-exploitgraph")
     assert ev == [("vuln.match", "high", "http://192.168.1.20:11434")]
-    assert eg.sync(conn, cfg, runner=with_map(runner))["events"] == 0  # same match is not raised twice
+    out2 = eg.sync(conn, cfg, runner=with_map(runner))
+    assert out2["events"] == 0  # same match is not raised twice
+    old = time.time() - 3 * 86400
+    conn.execute("UPDATE sensors SET last_seen=? WHERE name='integ-exploitgraph'", (old,))
+    conn.commit()
+    store.record_integration_run(conn, "exploitgraph", store.now_iso(), "ok", out2)
+    row = conn.execute("SELECT last_seen FROM sensors WHERE name='integ-exploitgraph'").fetchone()
+    assert row["last_seen"] > old + 2 * 86400
+    assert {s["name"]: s["up"] for s in store.sensor_status(conn)}["integ-exploitgraph"] is True
 
 
 def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
