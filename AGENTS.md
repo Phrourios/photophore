@@ -193,6 +193,8 @@ may be refused; it is not a promise.
   `ai-activity` sensor. Finding rules are version 5.
 - A detection is done when it has run on a real event log, not when its
   seeded case passes. Run `scripts/preview_production.py` before a release.
+- Working notes live in the private research repository, not here. A design
+  that a reader needs goes in `docs/design/`.
 - Public pages speak to a reader outside the project. Do not name internal
   hosts, tools or sessions, and do not write "today".
 
@@ -215,8 +217,7 @@ may be refused; it is not a promise.
   0.2.0.
 - The telemetry schema, rollup store, UniFi sensor and native scanner slice
   merged on 2026-12-12. OPNsense, dnswatch, the telemetry page and NAS
-  packaging are not shipped. The plan is
-  `research/2026-12-12-product-ecosystem-plan.md`.
+  packaging are not shipped.
 - Release 0.3.0 shipped on 2026-12-14 (tag `v0.3.0`, commit `ca517c4`);
   release 0.2.0 shipped on 2026-12-12 (tag `v0.2.0`). The Docker image is
   public as `docker.io/ttindall/photophore:0.3.0` and `:latest`, multi-arch

@@ -7,6 +7,8 @@ import re
 import struct
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 
@@ -105,6 +107,12 @@ def test_social_preview_metadata():
     assert 'name="twitter:card" content="summary_large_image"' in docs
 
 
+# site/ is build output and not in git. The CI docs job builds it, then runs
+# these.
+built = pytest.mark.skipif(not SITE.is_dir(), reason="site/ is not built; run scripts/build_docs.sh")
+
+
+@built
 def test_built_index_exists():
     index = SITE / "index.html"
     assert index.is_file(), "site/index.html is missing; run scripts/build_docs.sh"
@@ -112,6 +120,7 @@ def test_built_index_exists():
     assert "Photophore" in text
 
 
+@built
 def test_built_site_has_no_remote_fonts_or_analytics():
     html = list(SITE.rglob("*.html"))
     assert html, "site/ has no HTML"
@@ -121,6 +130,7 @@ def test_built_site_has_no_remote_fonts_or_analytics():
         assert not hit, f"{page.relative_to(ROOT)} references {hit.group(0)}"
 
 
+@built
 def test_built_site_has_no_remote_font_files():
     for pattern in ("*.woff", "*.woff2"):
         assert not list(SITE.rglob(pattern)), "site/ ships remote font files"

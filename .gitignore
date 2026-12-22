@@ -12,3 +12,6 @@ __pycache__/
 .agents/
 # Local trio sync settings for the standalone stack
 deploy/standalone/node-sync.env
+
+# Built documentation (scripts/build_docs.sh)
+/site/

@@ -4,8 +4,7 @@ Status 2026-12-14: fleet steps 1 (node identity) and 2 (code node) are
 built and tested. Code nodes and review nodes can join, wait for approval
 and send heartbeats. An approved code node pushes its declared inventory and
 reach documents, and the hub joins them with what the sensors see, per team.
-Review-node assessments are the next step. The design is
-`research/2026-12-14-fleet-architecture.md`.
+Review-node assessments are the next step.
 
 ## What a fleet is
 

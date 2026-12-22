@@ -65,8 +65,7 @@ gives more. All three give the most. No tool requires another.
 The entry point is `phrour-repograph review <url>`. It clones into a
 sandboxed temporary directory and never runs repository code: no install, no
 build scripts, no hooks. It calls ExploitGraph if installed and pushes to a
-hub if configured. The full flow and combination matrix are in
-`research/2026-12-15-repo-review-flow.md`.
+hub if configured.
 
 ## Endpoint AI activity and the compliance rule
 
@@ -170,8 +169,8 @@ Dated note 2026-12-16: the Phase 0 engineering gates are closed: TOTP, TLS
 default for installers and remote ingest, 0.2.x and 0.3.0 upgrade and
 restore tests, hermetic CI and signed-release tooling. Remaining are the
 7-day soak, the external review, release-time signing and an LXC restore
-drill. Phase 1 preparation is in
-[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+drill. The order of
+work after that is in [ROADMAP.md](ROADMAP.md).
 
 Code-signing status, 2026-12-16: Microsoft is validating our organization
 identity for Azure Artifact Signing. Apple Developer Program enrolment is

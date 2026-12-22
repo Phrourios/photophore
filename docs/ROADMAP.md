@@ -71,8 +71,7 @@ records what changed.
 Remaining Phase 0 work: the 7-day soak of `v0.4.0rc1` (in flight), the
 independent external security review booked after a clean soak, signing
 the public v0.4.0 image and tag at release, and an LXC appliance restore
-drill record. Phase 1 preparation starts with
-[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+drill record.
 
 **Scope guard.** No new product surface lands before the gates close. The
 endpoint agent, the browser extension, passkeys and OIDC, the add-on
@@ -86,9 +85,6 @@ exposure truth, decoys and canaries, signed one-way sensors, the egress
 ledger and metadata-only evidence, deterministic-first verdicts, and the
 41 MB hub. Work that chases a broad AI SOC without adding that layer does
 not enter this stage.
-
-**Working note.** The plan and verified data for 2026-12-16 are in
-[research/2026-12-16-maturity-session.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md).
 
 ## Next stage, 2026-12-21
 
@@ -152,14 +148,11 @@ The proposed shape:
 - findings `swap-during-active`, `unattributed-load`, `origin-new`,
   `schedule-drift` and `origin-conflict`, subject to learning mode.
 
-Phase 1 preparation item 3 (model selection) includes this stream. See
-[research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+Phase 1 preparation item 3 (model selection) includes this stream.
 
 ## Product direction and phase order, 2026-12-15
 
-The operator answered ten direction questions and added three rules on
-2026-12-15. Each line below is a decision dated 2026-12-15. The review
-that prompted them is mapped in `research/2026-12-15-critique-triage.md`.
+Each line below is a decision dated 2026-12-15.
 
 **What Photophore is.** Photophore is SIEM-capable, built for local AI
 operations: the security layer for agents that work for people, on their
@@ -215,8 +208,7 @@ sequence in "Scope and sequence, 2026-12-12" below):
 - Repo review entry point: `phrour-repograph review <url>`. It clones into
   a sandboxed temporary directory and never runs repo code (no install, no
   build scripts, no hooks). It calls ExploitGraph if installed and pushes
-  to a hub if configured. Design in
-  `research/2026-12-15-repo-review-flow.md`.
+  to a hub if configured.
 - Endpoint agents for macOS, Windows and Linux: one Go codebase, small
   static signed binaries. The hub and sensors stay Python.
 - Code signing: Microsoft is validating our organization identity for
@@ -430,8 +422,8 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
 ## Fleet: hub and nodes, 2026-12-14
 
 The fleet direction dates from 2026-12-14. This section adds to the
-plan; it does not change the dates above. The design is the research note
-`research/2026-12-14-fleet-architecture.md` (proposal, not built).
+plan; it does not change the dates above. What is built is
+in [FLEET.md](FLEET.md).
 
 Dated note 2026-12-14 (later the same day): steps 1 and 2 are built. Step 1
 (node identity: join tokens, approval, heartbeats, the Fleet page) shipped
