@@ -10,6 +10,7 @@ never deletes a row and it never changes a row the user suppressed.
 """
 import hashlib
 import json
+import re
 import sqlite3
 
 from . import alerts, learning, outbox
@@ -149,6 +150,21 @@ def key_for(kind: str, target: str, code: str) -> str:
     return hashlib.sha256(raw).hexdigest()[:32]
 
 
+# The host sensor puts the new content hash in the code, so a file that a tool
+# rewrites every hour opened one finding per rewrite. The hash stays in the
+# event; the finding is one row per file.
+_AGENT_FILE_CODE_RE = re.compile(r"^(agent-config-(?:changed|removed))-[0-9a-f]{0,64}$")
+
+
+def stable_code(kind: str, code: str) -> str:
+    """The code without its per-event part."""
+    if kind == "host.exposure":
+        match = _AGENT_FILE_CODE_RE.match(code)
+        if match:
+            return match.group(1)
+    return code
+
+
 def fix_for(kind: str, code: str, service: str = "") -> str:
     if kind == "ai.exposure" and service in SERVICE_FIXES:
         return SERVICE_FIXES[service]
@@ -191,7 +207,7 @@ def _emit(conn, row, action: str, state: str, ts: str) -> bool:
 
 
 def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify=True,
-            emit=True, exposure="") -> bool:
+            emit=True, exposure="", suppress_once=False) -> bool:
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     wrote = False
@@ -221,6 +237,9 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
             if row is None:
                 raise
     ids = _evidence(row["evidence_event_ids"])
+    # suppress_once: the admin accepted what was seen so far, not the next
+    # change. A rebuild replays old events, which must not reopen the row.
+    reopen = suppress_once and event_pk > max(ids, default=0)
     if event_pk not in ids:
         ids.append(event_pk)
     ids = ids[-MAX_EVIDENCE:]
@@ -228,7 +247,7 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     # hits do not undo one high hit.
     if row["state"] == STATE_OPEN and RANK.get(severity, 0) < RANK.get(row["severity"], 0):
         severity = row["severity"]
-    state = STATE_SUPPRESSED if row["state"] == STATE_SUPPRESSED else STATE_OPEN
+    state = STATE_SUPPRESSED if row["state"] == STATE_SUPPRESSED and not reopen else STATE_OPEN
     last_seen = max(row["last_seen"], ts)
     conn.execute(
         "UPDATE findings SET severity=?, title=?, fix=?, evidence_event_ids=?, state=?, "
@@ -237,7 +256,7 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     )
     learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
     if emit:
-        action = "reopened" if row["state"] == STATE_RESOLVED and state == STATE_OPEN else "updated"
+        action = "reopened" if row["state"] != STATE_OPEN and state == STATE_OPEN else "updated"
         updated = dict(row)
         updated.update(severity=severity, title=title)
         wrote = _emit(conn, updated, action, state, ts)
@@ -340,7 +359,7 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 4  # 4: hv.posture (2026-12-15)
+RULES_VERSION = 5  # 5: one finding per agent file (2026-12-21)
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
@@ -518,11 +537,13 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             continue
 
         if kind == "host.exposure":
-            code = _clean(data.get("code")) or "host-exposure"
+            raw_code = _clean(data.get("code"))
+            code = stable_code(kind, raw_code) or "host-exposure"
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
             wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,
-                    notify=notify, emit=emit, exposure=str(data.get("exposure") or "")) or wrote_outbox
+                    notify=notify, emit=emit, exposure=str(data.get("exposure") or ""),
+                    suppress_once=code != raw_code and bool(raw_code)) or wrote_outbox
             continue
 
         if kind == "vuln.match":
@@ -620,23 +641,38 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     return counts
 
 
+def _finding_for_events(conn, event_ids: list) -> int | None:
+    """The finding the same event folds into under the current rules."""
+    for event_id in reversed(event_ids):
+        event = conn.execute(
+            "SELECT kind, target, data FROM events WHERE id=?", (event_id,)).fetchone()
+        if event is None or event["kind"] != "host.exposure":
+            continue
+        code = stable_code("host.exposure", _clean(_data(event).get("code")))
+        row = conn.execute(
+            "SELECT id FROM findings WHERE key=?",
+            (key_for("host.exposure", event["target"], code),)).fetchone()
+        if row is not None:
+            return int(row["id"])
+    return None
+
+
 def rebuild(conn) -> dict:
     """Re-derive every finding under the current rules.
 
     Suppressed findings stay suppressed. Manual resolutions are not kept:
     a finding whose event is still in the log opens again. No alerts are
-    sent for the replay. A finding whose key derives again keeps the same row
-    id, and its case items and alerts follow it, so case links survive the
-    rebuild."""
+    sent for the replay. Case items and alerts follow a finding to its new row,
+    matched by key, or by a shared evidence event when a rule change gave the
+    finding a new key."""
     # One write transaction: the ingest app must not replay events between
     # the delete and the rebuild, or it would raise alerts for old findings.
     conn.execute("BEGIN IMMEDIATE")
     try:
-        old_ids = {
-            r["key"]: r["id"] for r in conn.execute(
-                "SELECT key, id FROM findings WHERE state != ?", (STATE_SUPPRESSED,)
-            )
-        }
+        old_rows = conn.execute(
+            "SELECT key, id, evidence_event_ids FROM findings WHERE state != ?",
+            (STATE_SUPPRESSED,),
+        ).fetchall()
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         _set_watermark(conn, 0)
         _set_rules(conn)
@@ -644,12 +680,16 @@ def rebuild(conn) -> dict:
         new_ids = {
             r["key"]: r["id"] for r in conn.execute("SELECT key, id FROM findings")
         }
-        for key, old_id in old_ids.items():
-            new_id = new_ids.get(key)
+        for old in old_rows:
+            old_id = old["id"]
+            new_id = new_ids.get(old["key"])
+            if new_id is None:
+                new_id = _finding_for_events(conn, _evidence(old["evidence_event_ids"]))
             if new_id is None or new_id == old_id:
                 continue
+            # Two old findings can merge into one: keep a single case item.
             conn.execute(
-                "UPDATE case_items SET entity_id=? WHERE entity_id=?",
+                "UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
                 (f"finding:{new_id}", f"finding:{old_id}"),
             )
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old_id))

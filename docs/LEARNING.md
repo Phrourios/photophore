@@ -122,6 +122,28 @@ it changes. When a trigger fires, the hub adds the new item to the baseline,
 so the next scan of the same host or port stays quiet. Trigger alerts use the
 existing alert channels, delivery state and per-channel rate limits.
 
+### What counts as the same listener, process or file
+
+- A listener is protocol, address, port and program. The PID is not part of
+  it, so a restart is not a new listener. On a loopback address, a port from
+  32768 to 60999 counts as "ephemeral": the program and the address are the
+  identity. A listener other hosts can reach always keeps its port.
+- A process is user, program and model file. Ports and slots in the arguments
+  are ignored. A new model file is a new process.
+- A host is its MAC address when the scanner reads one. A known device with a
+  new DHCP address is not a new host; a service it did not have before still
+  alerts.
+- An agent instruction or config file alerts when its content is new, at most
+  once per file per day. The same content under several names is one alert.
+  Content the hub has seen before does not alert.
+- A file that changed at least 5 times on at least 3 days during learning is
+  routine: its finding stays on the Findings page, but it does not alert.
+
+**Limits.** A device that copies a known MAC address counts as that device. An
+attacker who edits a routine file does not raise an alert, only
+a new sighting on its finding. Move a file that agents obey out of a
+sync job if it must alert on each change.
+
 ## Settings: extend, end early, re-learn
 
 The Learning settings card on `/learning` has these controls:
