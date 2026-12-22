@@ -34,8 +34,7 @@
     <text x="88" y="322" font-size="42" font-weight="600" fill="#e6ecec">See what your local</text>
     <text x="88" y="374" font-size="42" font-weight="600" fill="#e6ecec">network exposes.</text>
 
-    <text x="88" y="432" font-size="20" fill="#8b9a9d">Find exposed AI services, agent config drift and decoy</text>
-    <text x="88" y="460" font-size="20" fill="#8b9a9d">touches on hardware you own.</text>
+    <text x="88" y="440" font-size="24" fill="#8b9a9d">Security monitoring for self-hosted AI.</text>
 
     <line x1="88" y1="514" x2="612" y2="514" stroke="#0f3346" stroke-width="1.5"/>
     <text x="88" y="550" font-size="16" fill="#e6ecec">Self-hosted</text>

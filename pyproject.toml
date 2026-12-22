@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "photophore"
 version = "0.4.0rc2"
-description = "Self-hosted exposure, deception and privacy platform for local AI networks."
+description = "Security monitoring for self-hosted AI."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

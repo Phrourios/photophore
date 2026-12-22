@@ -1,8 +1,9 @@
 # Why not Security Onion?
 
-Security Onion is the best-known open security platform, and for the right
-user it is the better tool. This page says plainly where it wins, where it
-does not fit a home or a small team, and what Photophore does instead.
+Photophore is security monitoring for self-hosted AI. Security Onion is a
+packet and log monitoring platform, and for many networks it is the better
+tool. This page says where it wins, where it does not fit a home or a small
+team, and what Photophore does instead.
 
 ## The short answer
 
@@ -76,12 +77,13 @@ AI stack on a small network, and the people and agents using it.
   host firewall, and versions with known advisories. No packet capture.
 - **Deception built in.** A decoy LLM API records sessions, canaries trace
   leaks, decoy keys point back to the source, and MCP tool calls are logged.
-- **Privacy modules for the household.** Breach checks, document and photo
+- **Privacy modules.** Breach checks, document and photo
   sanitizing, encrypted drops, opt-out tracking and watch lists. These are
   not part of Security Onion.
 - **Local and light.** One hub process, SQLite, sensors on their own hosts.
-  The target is install under 15 minutes and idle RAM under 1 GB. Both are
-  targets, and the Pi 5 measurement is still to be run.
+  Hub and ingest used 130 to 143 MB in the 7-day soak of 0.4.0rc1, with 3
+  sensors. Install under 15 minutes is a target, and the Pi 5 measurement is
+  still to be run.
 - **A ledger, not a cloud.** Every outbound call is recorded. There is no
   telemetry and no vendor console.
 - **Integrations, not a bundle.** ExploitGraph turns observed versions into

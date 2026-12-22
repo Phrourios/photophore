@@ -1,13 +1,13 @@
 {
   "name": "Photophore",
   "wordmark": "PHOTOPHORE",
-  "positioning": "Safe local operations",
-  "description": "Local hub for networks that run local AI.",
+  "positioning": "Security monitoring for self-hosted AI",
+  "description": "Findings and evidence stay on hardware you own.",
   "canonical": "https://photophore.dev/",
   "docs_base": "https://docs.photophore.dev",
   "year": 2026,
   "contact": "contact@phrourios.com",
-  "product_line": "Photophore is the hub on your LAN. Sensors, code nodes and your local AI tools report to it, and it keeps the evidence on your own disk.",
+  "product_line": "Security monitoring for self-hosted AI. One free hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.",
   "platform_note": "Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.",
   "metrics": {
     "hub_memory": "41 MB",
@@ -19,7 +19,7 @@
   },
   "hero": {
     "headline": "See what your local network exposes, and what changed.",
-    "sentence": "It finds exposed AI services, records decoy touches, and shows what changed since the last scan.",
+    "sentence": "Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.",
     "install": "./scripts/install.sh",
     "install_note": "Run from the source checkout. The installer never uses sudo and never downloads.",
     "install_tabs": [
@@ -147,13 +147,9 @@
   ],
   "tier_note": "The scanner and honeypot stay in the repository and are optional. Do not install the scanner where you cannot scope probes with a deny list. Do not install the honeypot on a shared, guest or production network.",
   "audience": [
-    "Home labs with local AI",
-    "Local image and video generation teams",
-    "Game studios",
-    "Open-source maintainers",
-    "Organizations that host applications",
-    "Teams that handle sensitive data",
-    "MSPs"
+    "Home labs that run local AI",
+    "Small teams that share self-hosted models",
+    "Teams that keep sensitive data on their own hardware"
   ],
   "sizing": {
     "anchor": "The 7-day soak of 0.4.0rc1 started 2026-12-16 and passed 2026-12-22 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Hub and ingest used 130 to 143 MB. The database grew from 5.5 to 7.7 MB at about 300 events per day. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.",
@@ -245,15 +241,15 @@
   "proof": [
     {
       "value": "7 days",
-      "label": "soak passed by 0.4.0rc1, 6 of 6 seeded exposures found every day"
+      "label": "soak passed by 0.4.0rc1: 6 of 6 seeded exposures found every day"
+    },
+    {
+      "value": "130 to 143 MB",
+      "label": "hub and ingest in that soak, with 3 sensors"
     },
     {
       "value": "41 MB",
-      "label": "hub idle memory, 512 MB LXC"
-    },
-    {
-      "value": "6 of 6",
-      "label": "seeded exposures found"
+      "label": "hub alone, idle, no sensors (2026-12-12)"
     },
     {
       "value": "1537",
@@ -286,7 +282,7 @@
   "status": [
     {
       "state": "Released",
-      "body": "v0.3.0 (2026-12-14): fleet step 1, the standalone stack, scripts/migrate.py and ExploitGraph 0.3.0 in the image."
+      "body": "v0.3.0 (2026-12-14). The published Docker image is this version."
     },
     {
       "state": "Soak tested",
@@ -295,11 +291,11 @@
     {
       "state": "In review",
       "badge": "0.4 rc",
-      "body": "Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet."
+      "body": "Live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import, fleet code nodes, learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet."
     },
     {
-      "state": "In progress",
-      "body": "Code-signing: Microsoft is validating our organization identity for Azure Artifact Signing. Apple Developer Program enrolment is next. Windows and macOS agents will ship signed only."
+      "state": "Open before 1.0",
+      "body": "An independent external security review. None has been done yet."
     },
     {
       "state": "Planned",

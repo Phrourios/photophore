@@ -1,51 +1,23 @@
 <section id="proof" class="section proof" aria-labelledby="proof-title">
   <div class="wrap">
     <div class="section-head">
-      <h2 id="proof-title">Measured, not promised</h2>
+      <h2 id="proof-title">Measured results</h2>
       <p class="lead">Numbers come from this repository and the runs recorded there. Every other number is marked as an estimate.</p>
     </div>
     <div class="stats">
+      {{#each proof}}
       <div class="stat">
-        <p class="value">7 days</p>
-        <p class="label">soak passed by 0.4.0rc1, 6 of 6 seeded exposures found every day</p>
+        <p class="value">{{value}}</p>
+        <p class="label">{{label}}</p>
       </div>
-      <div class="stat">
-        <p class="value">{{metrics.hub_memory}}</p>
-        <p class="label">hub idle memory, 512 MB LXC</p>
-      </div>
-      <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">{{metrics.seeded}}</a></p>
-        <p class="label">seeded exposures found</p>
-      </div>
-      <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">{{metrics.tests}}</a></p>
-        <p class="label">tests in the suite</p>
-      </div>
-    </div>
-
-    <div class="memory-scale">
-      <h3>41 MB hub idle memory, to scale</h3>
-      <p>Measured in 0.3.0 on a 512 MB LXC with no sensors. The multi-GB row is an illustrative reference for common network monitoring stacks, not a measurement from this repository.</p>
-      <div class="scale-rows">
-        <div class="scale-row">
-          <p class="scale-label">Photophore hub <small>41 MB measured</small></p>
-          <div class="scale-track" role="img" aria-label="Photophore hub idle memory: 41 megabytes, about 1 percent of the 4 gigabyte reference bar">
-            <div class="scale-fill hub"></div>
-          </div>
-        </div>
-        <div class="scale-row">
-          <p class="scale-label">Typical network monitoring stack <small>multi-GB reference, 4 GB illustrative</small></p>
-          <div class="scale-track" role="img" aria-label="Illustrative 4 gigabyte reference bar for a typical multi-GB network monitoring stack">
-            <div class="scale-fill stack"></div>
-          </div>
-        </div>
-      </div>
+      {{/each}}
     </div>
 
     <div class="proof-body">
+      <p class="proof-note"><strong>What the soak does not prove.</strong> Its seeded network does not change, so it says nothing about alert volume on a real one. That gate is open: 3.2 alerts per day in the last replay (2026-12-21, after 3 days of learning), against a limit of 1. <a href="https://docs.photophore.dev/PRODUCTION-READINESS/">Every gate and its evidence</a>.</p>
       <p class="proof-note"><strong>The smoke test passes {{metrics.seeded}}.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
       <p class="proof-note">The full suite collects <strong>{{metrics.tests}} tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
-      <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> Every claim on this page links to the code or test that backs it.</p>
+      <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> The code, the tests and the dated run records are in the public repository.</p>
     </div>
   </div>
 </section>

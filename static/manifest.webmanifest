@@ -2,7 +2,7 @@
   "id": "/dashboard",
   "name": "Photophore",
   "short_name": "Photophore",
-  "description": "The SOC hub for a local network: what the sensors see, what the code declares and what an advisory can reach.",
+  "description": "Security monitoring for self-hosted AI.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
