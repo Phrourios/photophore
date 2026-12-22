@@ -348,6 +348,9 @@ def test_the_page_and_the_tool_list_the_members_and_escape_them(admin_client):
     findings.derive(conn)
     page = admin_client.get("/findings").text
     assert "<script>alert(1)" not in page
-    assert "60 items" in page and "10 more" in page and "fixed in 0.13.0" in page
+    assert "60 items" in page
+    detail = admin_client.get(f"/findings/{rows(conn)[0]['id']}").text
+    assert "<script>alert(1)" not in detail and "60 advisories" in detail
+    assert "GO-59" in detail and "0.13.0" in detail
     out = json.dumps(tools.TOOL_FUNCS["get_finding"](conn, {"id": rows(conn)[0]["id"]}))
     assert '"member_count": 60' in out and "GO-59" in out

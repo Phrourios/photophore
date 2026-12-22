@@ -72,7 +72,8 @@
 </div>
 
 <div class="section-head">
-  <h2>Needs attention</h2>
+  <span class="section-head-left"><h2>Needs attention</h2>
+    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high</a>{% endif %}</span>
   <a class="link-action" href="/findings">All findings</a>
 </div>
 {% if findings %}

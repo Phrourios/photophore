@@ -60,20 +60,20 @@ def test_overview_pillars(admin_client):
     add(conn, pot, "pot.hit", "high", "decoy:11434", "prompt to /api/generate",
         {"raw_prompt": "hello"})
     page = admin_client.get("/dashboard").text
-    assert "3 hosts up in the latest discovery" in page
-    assert "1 scan changes in 24 h" in page
+    assert "Hosts on the network" in page and 'readout-figure">3<' in page
+    assert "1 change in 24 h" in page
     assert "AI services" in page
-    assert "1 unauthenticated" in page
+    assert "1 without a login" in page
     # a compact no-auth finding without an auth key still counts as exposed
     add(conn, scanner, "ai.exposure", "high", "192.168.1.5:9090", "llama-swap answers without authentication",
         {"service": "llama-swap", "finding": "no-auth"})
     assert {s["target"]: s["auth"] for s in store.ai_services(conn)}["192.168.1.5:9090"] == "none"
-    assert "Decoy hits, 24 h" in page and "1 in 7 days" in page
+    assert "Decoy activity, 24 h" in page and "1 in 7 days" in page
 
 
 def test_overview_deception_zero_state(admin_client):
     page = admin_client.get("/dashboard").text
-    assert "Decoy hits, 24 h" in page
+    assert "Decoy activity, 24 h" in page
     assert "0 in 7 days" in page
 
 
@@ -105,7 +105,7 @@ def test_findings_skip_low_noise(admin_client):
     add(conn, scanner, "ai.exposure", "info", "192.168.1.8:11434", "ollama found",
         {"service": "ollama", "auth": "required"})
     assert findings_mod.list_findings(conn) == []
-    assert "No findings in this view." in admin_client.get("/findings").text
+    assert "No open findings." in admin_client.get("/findings").text
 
 
 def test_findings_page_cannot_be_reached_by_a_member(admin_client):
