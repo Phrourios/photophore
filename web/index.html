@@ -757,7 +757,7 @@
       <h2 id="sizing-title">Hardware and sizing</h2>
       <p class="lead">Size the hub by the number of sources that send to it. Storage keeps decisions and novelty, not raw traffic.</p>
     </div>
-    <p class="sizing-anchor">The 7-day soak of 0.4.0rc1 started 2026-12-16 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Its RAM, disk growth and alert numbers publish here when it passes. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.</p>
+    <p class="sizing-anchor">The 7-day soak of 0.4.0rc1 started 2026-12-16 and passed 2026-12-22 on a Debian 13 LXC with 2 cores and a 2 GB limit, with 3 sensors. Hub and ingest used 130 to 143 MB. The database grew from 5.5 to 7.7 MB at about 300 events per day. The scanner and honeypot sensors each run in a 1-core, 256 MB LXC.</p>
     <div class="matrix-block">
       <table class="ledger-table sizing-table">
         <caption class="sr-only">Hardware sizing by source count</caption>
@@ -787,7 +787,7 @@
             <td>1 GB</td>
             <td>8 GB</td>
             <td class="meta">180 days, 2 GB cap (planned)</td>
-            <td class="meta">Measured numbers publish after the 7-day soak; hub idle 41 MB in 0.3.0</td>
+            <td class="meta">130 to 143 MB for hub and ingest in the 0.4.0rc1 soak</td>
           </tr>
 
           <tr>
@@ -989,7 +989,7 @@
     <div class="stats">
       <div class="stat">
         <p class="value">7 days</p>
-        <p class="label">soak of 0.4.0rc1 running, numbers after it passes</p>
+        <p class="label">soak passed by 0.4.0rc1, 6 of 6 seeded exposures found every day</p>
       </div>
       <div class="stat">
         <p class="value">41 MB</p>
@@ -1000,7 +1000,7 @@
         <p class="label">seeded exposures found</p>
       </div>
       <div class="stat">
-        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1548</a></p>
+        <p class="value"><a href="https://github.com/Phrourios/photophore/tree/master/tests">1537</a></p>
         <p class="label">tests in the suite</p>
       </div>
     </div>
@@ -1026,7 +1026,7 @@
 
     <div class="proof-body">
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1548 tests</strong> (2026-12-17). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>1537 tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> Every claim on this page links to the code or test that backs it.</p>
     </div>
   </div>
@@ -1149,13 +1149,13 @@
       </div>
 
       <div class="status-row">
-        <dt>Running<span class="rc-tag"></span></dt>
-        <dd>A 7-day soak test of v0.4.0rc1 that started 2026-12-16.</dd>
+        <dt>Soak tested<span class="rc-tag"></span></dt>
+        <dd>v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0rc2 (2026-12-22) has not been soaked. The final 0.4.0 waits for the alert-rate gate: 1 or fewer alerts per day on a real network. The last replay gave 3.2.</dd>
       </div>
 
       <div class="status-row">
         <dt>In review<span class="rc-tag">0.4 rc</span></dt>
-        <dd>Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API tokens. None is in the public 0.3.0 release yet.</dd>
+        <dd>Phase A (live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import and fleet code nodes), learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet.</dd>
       </div>
 
       <div class="status-row">

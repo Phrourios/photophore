@@ -19,7 +19,7 @@ def test_landing_header_shows_the_released_version():
     assert data["version"] == "v0.3.0"
     html = index()
     assert '<span class="version-tag">v0.3.0</span>' in html
-    assert '<span class="version-tag">v0.4.0rc1</span>' not in html
+    assert '<span class="version-tag">v0.4.0rc' not in html
 
 
 def test_landing_marks_rc_only_features():
@@ -31,7 +31,7 @@ def test_landing_marks_rc_only_features():
     assert status["In review"]["badge"] == "0.4 rc"
     assert "scoped API tokens" in status["In review"]["body"]
     assert "scoped API tokens" not in status["Planned"]["body"]
-    assert "started 2026-12-16" in status["Running"]["body"]
+    assert "has not been soaked" in status["Soak tested"]["body"]
     assert "2 GB limit" in data["sizing"]["anchor"]
     hardware = (ROOT / "docs" / "HARDWARE.md").read_text(encoding="utf-8")
     assert "2 GB limit" in hardware

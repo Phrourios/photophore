@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0rc2] - 2026-12-22
+
+Second release candidate. The 7-day soak ran `0.4.0rc1` and passed on
+2026-12-22; it did not run this build. The final 0.4.0 waits for the alert-rate
+gate: a replay of a real network's events gives 3.2 alerts per day that are not
+never-normal, and the limit is 1. See `docs/PRODUCTION-READINESS.md`.
+
 ### Upgrade notes
 
 - Finding rules move to version 5. The appliance installer rebuilds findings

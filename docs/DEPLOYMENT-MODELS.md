@@ -126,16 +126,17 @@ lists, context and the imported results.
 
 - **Released:** v0.3.0 (2026-12-14). Fleet step 1, the standalone stack,
   `scripts/migrate.py` and ExploitGraph 0.3.0 in the image.
-- **Release candidate:** v0.4.0rc1 (2026-12-15) is tagged and on the
-  7-day soak. It includes the Phase A features (live feed, cases, MCP
-  profiles, alert channels, web exposure checks, Strix import, fleet code
-  nodes), learning mode, hypervisors, TOTP, recovery codes and scoped API
-  tokens. The public release remains v0.3.0.
-- **Running:** a 7-day soak test of v0.4.0rc1 that started 2026-12-16.
+- **Release candidate:** v0.4.0rc2 (2026-12-22). It includes the Phase A
+  features (live feed, cases, MCP profiles, alert channels, web exposure
+  checks, Strix import, fleet code nodes), learning mode, hypervisors, TOTP,
+  recovery codes, scoped API tokens and the AI activity sensor for llama-swap.
+  The public release remains v0.3.0.
+- **Soak:** v0.4.0rc1 passed a 7-day soak (2026-12-16 to 2026-12-22). v0.4.0rc2
+  has not been soaked. The alert-rate gate is open.
 - **Maturity stage (2026-12-16):** Phase 0 engineering gates are closed:
   TLS default for installers and remote ingest, 0.2.x and 0.3.0 upgrade
   and restore tests, hermetic CI, and signed-release tooling. Remaining:
-  the 7-day soak, the external security review, release-time signing and
+  the alert-rate gate, the external security review, release-time signing and
   an LXC restore drill record. The order and scope guard are in
   [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16) and the evidence is in
   [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
