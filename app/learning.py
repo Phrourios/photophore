@@ -1177,7 +1177,9 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         path, digest = change
         files = mem["agent_files"]
         # This function owns the alert; the findings pass must not add one.
-        handled.add(findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code)))
+        target = findings_mod.scoped_target(kind, sensor, target)
+        finding_key = findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code))
+        handled.add(finding_key)
         known = digest and digest in (files.get(f"{sensor}|{path}") or {}).get("hashes", [])
         entry = _note_agent_file(files, sensor, path, digest, str(row["ts"])[:10])
         now = _now()
@@ -1189,7 +1191,7 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
                 and now - float(entry.get("alerted") or 0) >= AGENT_FILE_ALERT_GAP_S):
             finding = conn.execute(
                 "SELECT id FROM findings WHERE key=?",
-                (findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code)),)).fetchone()
+                (finding_key,)).fetchone()
             entry["alerted"] = now
             wrote = _alert(conn, kind, "medium", target, str(row["summary"] or "Agent file changed"),
                            finding_id=int(finding["id"]) if finding else None) or wrote
