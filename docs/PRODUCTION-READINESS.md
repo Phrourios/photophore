@@ -180,8 +180,7 @@ Dated note. This closes the engineering gates above except the required
   signing step, the Microsoft Azure Artifact Signing identity validation
   and Apple Developer Program enrolment for signed Windows and macOS
   agents, and a recorded restore drill in the LXC appliance.
-- Phase 1 preparation is in
-  [research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+- Phase 1 order of work is in [ROADMAP.md](ROADMAP.md).
 
 ## The alert-rate gate needs real events, 2026-12-21
 

@@ -4,9 +4,7 @@ Status: first vertical slice, 2026-12-12. Additive to the frozen event
 contract. No packet capture, no TLS interception, no cloud call.
 
 This page is the contract for network, DNS and web telemetry: the event kinds,
-the rollup store, privacy limits and the first sensor's config. The design
-note is `research/2026-12-12-telemetry.md`; the product plan is
-`research/2026-12-12-product-ecosystem-plan.md`.
+the rollup store, privacy limits and the first sensor's config.
 
 ## What is built
 

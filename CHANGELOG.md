@@ -25,6 +25,12 @@ follow [Semantic Versioning](https://semver.org/).
   production mode would have alerted on, per day and per class, against the
   release gate. It opens the database read-only and sends nothing.
 
+### Changed
+
+- The repository no longer holds `research/` (working notes) or `site/` (built
+  documentation). Designs stay in `docs/design/`, and CI builds the site on
+  every push. Security fixes for 0.2.x end on 2027-03-31.
+
 ### Fixed
 
 - Production mode no longer alerts on ordinary use of a host. The baseline

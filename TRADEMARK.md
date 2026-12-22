@@ -5,7 +5,7 @@ code, not names or marks (Apache-2.0 section 6). This file says how the names ma
 
 - "Phrourios", "Phrourios Security" and the bracketed Phrourios mark are trademarks of Soteria
   Solutions LLC.
-- "Photophore" and the Photophore artwork in `docs/brand/` and `site/brand/` are the name and
+- "Photophore" and the Photophore artwork in `docs/brand/` are the name and
   artwork Soteria Solutions LLC uses for this project. No registration is claimed.
 - Official releases, container images and appliance images are the ones Soteria Solutions LLC
   publishes from this repository.

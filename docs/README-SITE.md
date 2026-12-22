@@ -1,7 +1,7 @@
 # Building the documentation site
 
-The site is MkDocs Material over `docs/`. The built HTML is committed in
-`site/`, so a reader can open `site/index.html` without a build.
+The site is MkDocs Material over `docs/`. The built HTML goes to
+`site/`, which git ignores. CI builds it on every push and pull request.
 
 ## Build
 
@@ -25,7 +25,7 @@ the build. Links to repository files outside `docs/` point to their GitHub URL.
 | `docs/index.md` | Landing page: hero, role entry table, status and links. |
 | `docs/stylesheets/extra.css` | Brand colors and styles. No remote assets. |
 | `docs/brand/` | Logo, favicon and SVG art. |
-| `site/` | Built output. Commit it when docs change. |
+| `site/` | Built output, not in git. |
 
 `docs/SECURITY.md` and `docs/sensors/*.md` are symlinks to the repository
 files, so the site has one copy of each page.
@@ -37,7 +37,8 @@ files, so the site has one copy of each page.
 ```
 
 The checks are offline and do not build the site. They confirm the brand
-palette, the local fonts, the hero link and the built `site/index.html`.
+palette, the local fonts and the hero link. The checks on the built pages skip when
+`site/` does not exist; the CI `docs` job builds it first.
 `tests/test_docs_links.py` checks every tracked markdown file for broken
 relative links, em dashes, AI vocabulary, example addresses and remote assets.
 
@@ -47,4 +48,4 @@ The docs site has a light and a dark scheme in `mkdocs.yml`. The dark scheme
 ## Change the palette
 
 Edit the hex values in `docs/brand/BRAND.md`, `mkdocs.yml` under `extra.brand`
-and `docs/stylesheets/extra.css`, then rebuild and commit `site/`.
+and `docs/stylesheets/extra.css`, then rebuild.

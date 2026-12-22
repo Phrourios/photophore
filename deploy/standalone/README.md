@@ -2,7 +2,7 @@
 
 Standalone is the fast start: Photophore, ExploitGraph and PhrourRepograph on
 one Linux host. It is the first role in the fleet design
-(`research/2026-12-14-fleet-architecture.md`): the hub runs in the published
+([docs/FLEET.md](../../docs/FLEET.md)): the hub runs in the published
 image, ExploitGraph runs inside it, and the host's Repograph acts as a local
 code node. Moving to an LXC or a LAN Docker hub later is one export and one
 import.

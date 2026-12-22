@@ -13,8 +13,7 @@
 #
 # Every hop is a file or one CLI call (docs/integrations/index.md). The hub
 # never reads the host's Repograph store and Repograph never reads the hub
-# database. Until node enrollment ships (research/2026-12-14-fleet-
-# architecture.md), this script needs Repograph on the hub host and a user
+# database. This script needs Repograph on the hub host and a user
 # that may run `docker compose exec`.
 #
 # Settings (environment, or deploy/standalone/node-sync.env beside this file):

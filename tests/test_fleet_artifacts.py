@@ -1,6 +1,6 @@
 """Fleet step 2: code nodes push declared inventories and reach documents.
 
-The design test (research/2026-12-14-fleet-architecture.md, section 10): two
+The design test: two
 code nodes with different repositories produce two declared inventories at
 the hub, and no cross-team join without a shared host.
 """

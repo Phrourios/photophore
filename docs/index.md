@@ -53,8 +53,7 @@ remote fonts, no hosted control plane.
   source of local model API calls, model loads and model swaps, with scale,
   privacy and confidence rules. Design only until the gates close. See
   [Local AI activity origin](design/local-ai-activity.md).
-- **Planned after the gates:** optional local encryption (design note
-  `research/2026-12-15-local-encryption.md` in the repository), passkeys,
+- **Planned after the gates:** optional local encryption, passkeys,
   and later-phase roadmap work.
 
 Nothing is called production yet. See [Roadmap](ROADMAP.md) for phases,

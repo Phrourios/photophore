@@ -3,7 +3,7 @@
 A member is a sensor (scanner, decoy, host, telemetry), a fleet node that
 joined with a token (code or review node), or an integration that runs
 inside the hub. This module only reads; platform_store writes the tables.
-See research/2026-12-14-fleet-architecture.md.
+See docs/FLEET.md.
 """
 import json
 import time

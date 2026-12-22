@@ -8,7 +8,8 @@ Soteria Solutions LLC (Apache-2.0 section 6). See TRADEMARK.md.
 
 Third-party components
 
-The built documentation site in site/ contains files from these projects.
+The published documentation site (docs.photophore.dev, built into site/ by
+scripts/build_docs.sh) contains files from these projects.
 Each keeps its own licence and copyright notice. The licence texts are in
 LICENSES/ (wordcut's LGPL-3.0 builds on GPL-3.0, so both are there):
 

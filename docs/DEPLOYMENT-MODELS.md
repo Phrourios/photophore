@@ -139,8 +139,7 @@ lists, context and the imported results.
   an LXC restore drill record. The order and scope guard are in
   [ROADMAP.md](ROADMAP.md#maturity-stage-2026-12-16) and the evidence is in
   [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
-- **Planned after the gates:** optional local encryption (design note
-  `research/2026-12-15-local-encryption.md` in the repository), passkeys,
+- **Planned after the gates:** optional local encryption, passkeys,
   and later-phase roadmap work.
 
 See [Roadmap](ROADMAP.md) for phases and targets.

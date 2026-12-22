@@ -104,6 +104,30 @@ jobs:
       - name: mypy on the starting module set
         run: mypy
 
+  docs:
+    # site/ is not in git, so the strict build proves the pages and links here.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Build the site, strict
+        run: scripts/build_docs.sh
+
+      - name: Check the built pages
+        run: python -m pytest -q -rs tests/test_site.py
+
   exploitgraph-seam:
     # Cross-repo check: the hub's ExploitGraph seam against the newest
     # ExploitGraph release on PyPI (sdist, so the test gets a source tree).

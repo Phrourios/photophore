@@ -84,8 +84,7 @@ pull request. The blocker is eligibility, not only code.
 - The pair must use the `core` helpers, `setup_uv` for Python, a
   `json/<slug>.json` record, and no Docker, NMAP or external installer.
 
-Read `research/2026-12-12-proxmox-helper-readiness.md` for the full gap list
-and sources. Do not open the upstream pull request until the eligibility
+Do not open the upstream pull request until the eligibility
 limits pass.
 
 ## Before the DevScripts PR

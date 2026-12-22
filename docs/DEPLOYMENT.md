@@ -271,7 +271,7 @@ Beta shape:
 
 Dated note 2026-12-14: the standalone stack (`deploy/standalone/`) is the
 first role of the fleet design in
-`research/2026-12-14-fleet-architecture.md`. It runs method B with
+[FLEET.md](FLEET.md). It runs method B with
 ExploitGraph inside the image and PhrourRepograph on the host as a local code
 node. `scripts/migrate.py` moves a hub between methods B, C and an LXC with
 one encrypted export and one import. Neither is a supported target until it
