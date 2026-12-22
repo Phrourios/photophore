@@ -187,3 +187,30 @@ def test_rebuild_merges_old_per_hash_findings_and_keeps_case_links(admin_client,
     items = [r[0] for r in conn.execute("SELECT entity_id FROM case_items")]
     assert f"finding:{new[0]}" in items
     assert conn.execute("SELECT COUNT(*) FROM alerts WHERE finding_id=?", (new[0],)).fetchone()[0] == 3
+
+
+def scan_host(conn, scanner, clock, ip, mac, services):
+    add(conn, scanner, "scan.host", "info", ip, "host up", {
+        "mac": mac, "ports": [], "raw_services": "\n".join(services)}, ts=iso(clock["now"]))
+    findings.derive(conn)
+
+
+def test_a_known_device_at_a_new_address_is_not_a_new_host(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    mac, other = "AA:BB:CC:00:00:01", "aa:bb:cc:00:00:02"
+    scanner = []
+
+    def learn(_host, clock):
+        scanner.append(make_sensor(conn))
+        scan_host(conn, scanner[0], clock, "192.168.1.20", mac, ["80\thttp\tnginx\t1.25"])
+
+    _host, clock, before = production(conn, monkeypatch, learn)
+    scan_host(conn, scanner[0], clock, "192.168.1.30", mac.lower(), ["80\thttp\tnginx\t1.25"])
+    assert len(alert_rows(conn)) == before
+    scan_host(conn, scanner[0], clock, "192.168.1.40", mac, [
+        "80\thttp\tnginx\t1.25", "4444\tunknown\t\t"])
+    scan_host(conn, scanner[0], clock, "192.168.1.50", other, [])
+    scan_host(conn, scanner[0], clock, "192.168.1.51", "", [])
+    assert [a["title"] for a in alert_rows(conn)[before:]] == [
+        "New service on 192.168.1.40:4444: unknown",
+        "New host 192.168.1.50 after learning", "New host 192.168.1.51 after learning"]
