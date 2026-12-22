@@ -8,6 +8,13 @@
         "status": 401,
         "body": "unauthorized",
         "content_type": "text/plain"
+      },
+      {
+        "method": "GET",
+        "path": "/photophore-no-such-path",
+        "status": 404,
+        "body": "Not Found",
+        "content_type": "text/plain"
       }
     ],
     "expect": {
@@ -24,9 +31,22 @@
       {
         "method": "GET",
         "path": "/sse",
-        "status": 200,
-        "body": "event: endpoint\ndata: /mcp\n\n",
-        "content_type": "text/event-stream"
+        "status": 403,
+        "body": "",
+        "content_type": "",
+        "headers": {
+          "Server": "AirTunes/960.13.25"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/photophore-no-such-path",
+        "status": 403,
+        "body": "",
+        "content_type": "",
+        "headers": {
+          "Server": "AirTunes/960.13.25"
+        }
       }
     ],
     "expect": null

@@ -3,10 +3,14 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "sensors" / "scanner"))
 
+from photophore_scanner.checks import Checker, load_checks  # noqa: E402
 from photophore_scanner.fixtures import FixtureProber, verify  # noqa: E402
+from photophore_scanner.probe import Response  # noqa: E402
 
 CHECKS = ROOT / "sensors" / "scanner" / "checks"
 FIXTURES = ROOT / "sensors" / "scanner" / "fixtures"
@@ -87,3 +91,30 @@ def test_post_routes_match_the_jsonrpc_method():
     assert listing.json()["id"] == 2
     assert prober.post_json("http", "127.0.0.1", 8080, "/mcp", {"method": "unknown"}) is None
     assert prober.requests == 3
+
+
+class _DenyAll:
+    """Refuses every path with one answer, as a macOS AirPlay receiver does."""
+
+    def __init__(self, status, open_404=False):
+        self.status, self.open_404 = status, open_404
+
+    def scheme_for(self, ip, port, tunnel=""):
+        return "http"
+
+    def get(self, scheme, ip, port, path):
+        status = 404 if self.open_404 and path != "/sse" else self.status
+        return Response(status, b"", "", {"server": "AirTunes/960.13.25"})
+
+    def post_json(self, *args, **kwargs):
+        return self.get("http", "", 0, "/mcp")
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_server_that_refuses_every_path_is_not_an_mcp_server(status):
+    """Found on our own network, 2026-12-22: port 5000 on a Mac was reported as
+    a protected MCP server on four scans."""
+    checks = load_checks(CHECKS)
+    assert Checker(_DenyAll(status), checks).inspect("192.168.1.20", 5000) is None
+    real = Checker(_DenyAll(status, open_404=True), checks).inspect("192.168.1.20", 5000)
+    assert real.service == "mcp-http" and real.auth == "required"
