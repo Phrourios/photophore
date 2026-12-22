@@ -150,7 +150,7 @@ def create_app() -> FastAPI:
     from .alerts import inbox_summary as _inbox_summary
     TEMPLATES.env.globals["alerts_summary"] = _inbox_summary
 
-    from .routers import (api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
+    from .routers import (activity, api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
                           learning as learning_routes, live, optout, pages, platform,
                           sanitize, scorecard, security as security_routes, watch)
 
@@ -173,6 +173,7 @@ def create_app() -> FastAPI:
     app.include_router(fleet.router)
     app.include_router(integrations.router)
     app.include_router(live.router)
+    app.include_router(activity.router)
     app.include_router(security_routes.router)
     app.include_router(api_v1.router)
 

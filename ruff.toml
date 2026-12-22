@@ -51,6 +51,7 @@ select = ["E4", "E7", "E9", "F", "S"]
 "sensors/unifi/photophore_unifi/client.py" = ["S310"]
 # S310: the sensor pushes to an http/https target URL from its own config.
 "sensors/unifi/photophore_unifi/outbox.py" = ["S310"]
+"sensors/ai-activity/photophore_ai_activity/outbox.py" = ["S310"]
 # S310: the SDK client posts to the hub URL from the connector's own config.
 "sdk/photophore_sdk/client.py" = ["S310"]
 # S310: the node posts to the hub URL given on its command line or config.

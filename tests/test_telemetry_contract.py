@@ -32,8 +32,10 @@ def test_telemetry_kinds_are_additive_only():
     assert set(store.TELEMETRY_EVENT_KINDS) == set(contract.TELEMETRY_EVENTS)
     assert set(store.EVENT_KINDS) == (set(LEGACY_EVENT_KINDS) | set(store.TELEMETRY_EVENT_KINDS)
                                       | set(store.FLEET_EVENT_KINDS) | set(store.WEB_EVENT_KINDS)
-                                      | set(store.EXPOSURE_EVENT_KINDS))
-    assert set(store.SENSOR_KINDS) == set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
+                                      | set(store.EXPOSURE_EVENT_KINDS)
+                                      | set(store.AI_ACTIVITY_EVENT_KINDS))
+    assert set(store.SENSOR_KINDS) == (set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
+                                       | set(contract.AI_ACTIVITY_KINDS_BY_SENSOR))
 
 
 def test_hub_and_sdk_gate_match_for_each_sensor():
@@ -67,3 +69,13 @@ def test_exposure_kind_is_additive_and_matches_the_sdk():
         assert "net.portforward" in store.KINDS_BY_SENSOR[sensor]
     for sensor in ("scanner", "honeypot", "host", "ext", "dnswatch", "node"):
         assert "net.portforward" not in store.KINDS_BY_SENSOR[sensor]
+
+
+def test_ai_activity_kinds_are_additive_and_only_for_their_sensor():
+    """AI activity lane, 2026-12-21."""
+    assert store.AI_ACTIVITY_EVENT_KINDS == contract.AI_ACTIVITY_EVENTS
+    allowed = contract.AI_ACTIVITY_KINDS_BY_SENSOR["ai-activity"]
+    assert store.KINDS_BY_SENSOR["ai-activity"] == allowed
+    for sensor, kinds in store.KINDS_BY_SENSOR.items():
+        if sensor != "ai-activity":
+            assert set(kinds).isdisjoint(store.AI_ACTIVITY_EVENT_KINDS)

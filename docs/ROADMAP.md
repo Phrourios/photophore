@@ -90,6 +90,44 @@ not enter this stage.
 **Session today.** The plan and verified data for 2026-12-16 are in
 [research/2026-12-16-maturity-session.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md).
 
+## Next stage, 2026-12-21
+
+Dated note. This follows the first review of the hub against its own real data
+instead of seeded data. The operator asked on 2026-12-21 for the next stage of
+local AI security to start.
+
+**What the review showed.** The hub was judged by a soak where nothing changes.
+On a real network the same build raised about 75 production alerts per day,
+showed one host where two were exposed, and never closed a fixed host exposure.
+The lesson is a rule: a detection is done when it has run on a real event log,
+not when its seeded case passes.
+
+**The position.** The product question has five parts: infrastructure,
+artifacts, identity, execution and impact. Infrastructure is built. The next
+stage is the other four, in this order, each a slice that is useful by itself:
+
+| Step | Question it answers | State | Done when |
+|---|---|---|---|
+| 1. Caller of a model | What called this model, and what did it displace? | Built for llama-swap (`sensors/ai-activity/`) | It runs on a real model host for 7 days, at least 90% of loads name a caller, and no wrong name is found |
+| 2. Model integrity | Is this the model I approved? | Design in [ai-integrity.md](design/ai-integrity.md) | A changed chat template, adapter, quant and weight file each open their own finding |
+| 3. Tool calls | Which tools did an agent use, and was each allowed? | Schema and fixtures only | One view shows a seeded run from model to tool call to network |
+| 4. More runtimes | The same answers for Ollama, vLLM and llama.cpp | Not started | Each adapter passes a recorded stream and one real host |
+| 5. Export | Can another SIEM read this? | Mapping in the design | OCSF and OTel GenAI output validates against pinned schemas |
+
+Step 2 is before step 3 on purpose. The chat template is code that a model
+carries, a changed template changes every agent on the host, and a header read
+finds it without a proxy or a change to any client. Tool calls need a proxy in
+the path, which more people will refuse to install.
+
+**Order for step 2.** Read GGUF and safetensors headers with strict bounds in
+the host sensor. Report the template hash, quant and adapter first: they need a
+header read only. Hash whole weight files after that, once per file and at idle
+priority, because a 50 GB read is work an owner notices.
+
+**What stays out.** No prompt or answer capture, no blocking by default, no
+verdict from a language model, and no claim that an unchanged model is a safe
+one.
+
 ## Local AI activity origin, 2026-12-16
 
 Dated design note. The operator requested on 2026-12-16 that Photophore

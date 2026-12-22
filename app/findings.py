@@ -42,6 +42,8 @@ _CONFIDENCE_BY_KIND = {
     "hv.posture": "confirmed",
     "scan.diff": "likely",
     "vuln.match": "likely",
+    "ai.request": "likely",
+    "ai.model_event": "likely",
     "ext": "likely",
 }
 _COVERAGE_BY_KIND = {
@@ -53,6 +55,8 @@ _COVERAGE_BY_KIND = {
     "hub.tls": "direct",
     "hub.findings": "direct",
     "hv.posture": "direct",
+    "ai.request": "direct",
+    "ai.model_event": "direct",
     "scan.diff": "derived",
     "vuln.match": "derived",
     "ext": "unverified",
@@ -121,6 +125,12 @@ FIXES = {
     ("hub.tls", "ca-expiring"): "Reissue the local CA and server certificates with scripts/photophore_ca.py before the CA expires.",
     ("hub.tls", "ca-expired"): "Reissue the local CA and server certificates now, then copy the new CA to every sensor.",
     ("hub.findings", "rules-stale"): "Open the Findings page and run Rebuild findings now, or rerun the installer, which rebuilds after a rule change.",
+    ("ai.model_event", "swap-during-active"): "Check whether this caller should share the card with the other model. "
+                                              "Give it its own time slot or model, or accept it as normal.",
+    ("ai.model_event", "unattributed-load"): "Check the runtime's preload and warm-up settings, then who can reach its API. "
+                                             "Set an API key if any local process can load a model.",
+    ("ai.request", "origin-new"): "Confirm that you know this caller. If you do not, look at its unit, "
+                                  "parents and arguments on the event, then set an API key on the service.",
     ("hv.posture", "nic-firewall-off"): "Set firewall=1 on the guest NIC, or move the guest to an internal-only bridge.",
     ("hv.posture", "firewall-disabled"): "Enable the datacenter or node firewall in its options.",
     ("hv.posture", "guest-on-management-bridge"): "Move the guest off the management bridge, or isolate its traffic in a separate zone.",
@@ -327,6 +337,54 @@ def _resolve_host_state(conn, sensor: str, exposures, event_pk, ts, emit=True) -
     return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
 
 
+def _part(value, *names) -> dict:
+    for name in names:
+        value = value.get(name) if isinstance(value, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
+def origin_name(origin: dict) -> str:
+    """A caller's name for a title: unit, program, address or candidates.
+    Never a header claim, which any local process can write."""
+    process = _part(origin, "process")
+    unit = str(process.get("systemd_unit") or "")
+    if process:
+        return _clean(unit if unit.endswith(".service") else process.get("comm")) or "a process"
+    if _part(origin, "remote"):
+        return _clean(origin["remote"].get("addr")) or "a remote address"
+    if origin.get("candidates"):
+        return "one of several processes"
+    return "an unknown caller"
+
+
+def ai_activity_finding(kind: str, data: dict) -> tuple[str, str, str, str] | None:
+    """(code, detail, severity, title) for an activity event, or None.
+
+    `detail` joins the key, so one caller that does this every hour is one row.
+    """
+    origin, model = _part(data, "origin"), _part(data, "model")
+    name = origin_name(origin)
+    key = str(origin.get("key") or "")
+    if kind == "ai.model_event":
+        asked = _clean(model.get("id"))
+        if data.get("op") not in ("load_started", "queued"):
+            return None
+        previous = _part(data, "previous")
+        if previous.get("active_requests"):
+            old = _clean(previous.get("model"))
+            verb = "waited for" if data.get("op") == "queued" else "displaced"
+            return ("swap-during-active", key or f"{asked}<{old}", "high",
+                    f"{asked} {verb} {old} while {origin_name(_part(previous, 'origin'))} "
+                    f"used it, called by {name}")
+        if data.get("op") == "load_started" and origin.get("confidence") == "unattributed":
+            return ("unattributed-load", asked, "medium", f"{asked} loaded and no caller was found")
+        return None
+    if key:
+        asked = _clean(model.get("requested"))
+        return "origin-new", f"{key}|{asked}", "low", f"First calls to {asked or 'the service'} from {name}"
+    return None
+
+
 def _decoy_hosts(conn) -> set:
     """Addresses of our own honeypot sensors. An advisory on a decoy is by
     design, so it must not rank as a real vulnerability."""
@@ -392,13 +450,13 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 5  # 5: one finding per agent file, host findings per host (2026-12-21)
+RULES_VERSION = 5  # 5: one finding per agent file, host findings per host, AI activity (2026-12-21)
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
     "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
-    "hv.posture",
+    "hv.posture", "ai.request", "ai.model_event",
 )
 # Kinds that rank above another kind at the same severity. A validated
 # external proof outranks a version-only match on the same asset.
@@ -512,6 +570,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
     decoys = _decoy_hosts(conn)
+    learned = learning.state(conn)
+    production_from = learned["production_started_at"] if learned["mode"] == learning.MODE_PRODUCTION else ""
     wrote_outbox = False
     for row in rows:
         data = _data(row)
@@ -585,6 +645,19 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "host.inventory":
             wrote_outbox = _resolve_host_state(
                 conn, row["sensor_name"], data.get("exposures"), pk, ts, emit=emit) or wrote_outbox
+            continue
+
+        if kind in ("ai.request", "ai.model_event"):
+            found = ai_activity_finding(kind, data)
+            if found is None:
+                continue
+            code, detail, sev, title = found
+            if code == "origin-new" and production_from and ts >= production_from \
+                    and conn.execute("SELECT 1 FROM findings WHERE key=?", (
+                        key_for(kind, target, f"{code}\x1f{detail}"),)).fetchone() is None:
+                sev = "medium"  # new after learning; a caller known before stays low
+            wrote_outbox = _upsert(conn, kind, target, f"{code}\x1f{detail}", sev, _clean(title),
+                    fix_for(kind, code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
 
         if kind == "vuln.match":

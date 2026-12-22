@@ -12,6 +12,16 @@ follow [Semantic Versioning](https://semver.org/).
   itself; on other installs open Findings and run **Rebuild findings now**, or
   run `scripts/rebuild_findings.py`.
 
+### Added
+
+- `ai-activity`, an optional sensor for a model host. It says which process,
+  container or remote address called a local model, which load that caused, and
+  which model in use it displaced, each with a confidence and a list of what was
+  not checked. First runtime: llama-swap. New kinds `ai.request`,
+  `ai.model_event` and `ai.request.rollup`, findings `swap-during-active`,
+  `unattributed-load` and `origin-new`, and an AI activity page. It collects no
+  prompt, answer or tool argument, and the hub refuses an event that has one.
+
 ### Fixed
 
 - Production mode no longer alerts on ordinary use of a host. The baseline

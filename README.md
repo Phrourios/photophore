@@ -70,7 +70,7 @@ docker compose -f deploy/docker/compose.published.yaml logs hub
 
 For a manual install, follow [docs/QUICKSTART.md](docs/QUICKSTART.md). The hub and ingest app bind loopback by default. To reach the hub from another device, use `tailscale serve` or an SSH tunnel. Never bind it to a public address.
 
-Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/README.md), [decoy](sensors/honeypot/README.md), [host check](sensors/host/README.md), [Prometheus bridge](sensors/prometheus/README.md) and [Wazuh bridge](sensors/wazuh/README.md).
+Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/README.md), [decoy](sensors/honeypot/README.md), [host check](sensors/host/README.md), [AI activity](sensors/ai-activity/README.md), [Prometheus bridge](sensors/prometheus/README.md) and [Wazuh bridge](sensors/wazuh/README.md).
 
 ## What it does
 

@@ -35,6 +35,8 @@ SENSOR_KINDS = (
     # Telemetry lane (additive): first-class, out-of-process gateway and DNS
     # sensors. Each owns its device credentials outside the hub.
     "unifi", "opnsense", "dnswatch",
+    # AI activity lane (additive, 2026-12-21): optional, on a model host only.
+    "ai-activity",
 )
 # Integrations run inside the hub. Their sensor rows have no key, so nothing
 # can send events as an integration through the ingest app.
@@ -60,6 +62,19 @@ WEB_EVENT_KINDS = ("web.exposure",)
 # Not a rollup kind, so it stays out of TELEMETRY_EVENT_KINDS.
 EXPOSURE_EVENT_KINDS = ("net.portforward",)
 EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS + EXPOSURE_EVENT_KINDS
+# AI activity lane (additive, 2026-12-21): who called a local model and what a
+# load displaced. Metadata only; see docs/design/local-ai-activity.md.
+AI_ACTIVITY_EVENT_KINDS = ("ai.request", "ai.model_event", "ai.request.rollup")
+EVENT_KINDS = EVENT_KINDS + AI_ACTIVITY_EVENT_KINDS
+AI_ACTIVITY_SENSOR_KIND = "ai-activity"
+# A key that would hold what a person or a model wrote. The sensor never sends
+# one; the hub refuses the event anyway, so a changed sensor cannot store it.
+AI_CONTENT_KEYS = frozenset((
+    "prompt", "prompts", "message", "messages", "body", "request_body", "response_body",
+    "completion", "completions", "content", "arguments", "tool_arguments", "tool_result",
+    "tool_results", "response", "embedding", "embeddings",
+))
+AI_CONFIDENCE = ("exact", "strong", "probable", "inferred", "conflict", "unattributed")
 # A node row is made by the join route, never by the Sensors form, so the
 # kind is not in SENSOR_KINDS.
 NODE_SENSOR_KIND = "node"
@@ -103,6 +118,7 @@ KINDS_BY_SENSOR = {
                  "net.health", "net.device", "net.alert", "ai.egress", "sensor.health",
                  "net.portforward"),
     "dnswatch": ("net.dns.rollup", "web.category.rollup", "sensor.health"),
+    "ai-activity": AI_ACTIVITY_EVENT_KINDS + ("sensor.health",),
     # Fleet nodes (code, review) send heartbeats only, and only once approved.
     "node": ("node.heartbeat", "sensor.health"),
 }
@@ -387,12 +403,52 @@ def validate_event(ev, sensor_name: str, kinds=EVENT_KINDS):
         "event_id": event_id, "ts": ts, "kind": ev["kind"], "severity": ev["severity"],
         "target": ev["target"], "summary": ev["summary"], "data": data, "data_json": data_json,
     }
+    if ev["kind"] in AI_ACTIVITY_EVENT_KINDS:
+        reason = _ai_activity(ev["kind"], data)
+        if reason:
+            return None, reason
     if ev["kind"] == "scan.run":
         run, reason = _scan_run(data)
         if reason:
             return None, reason
         clean["scan_run"] = run
     return clean, None
+
+
+def _content_key(value) -> str:
+    """The first content-bearing key anywhere in the data, or empty."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            for key in item:
+                if str(key).lower() in AI_CONTENT_KEYS:
+                    return str(key)[:40]
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return ""
+
+
+def _ai_activity(kind: str, data: dict) -> str | None:
+    """Why an AI activity event is refused, or None."""
+    key = _content_key(data)
+    if key:
+        return f"{key} is content; this kind carries metadata only"
+    if data.get("schema") != f"photophore.{kind}/1":
+        return f"data.schema must be photophore.{kind}/1"
+    if kind == "ai.request.rollup":
+        if not isinstance(data.get("dim"), dict) or not isinstance(data.get("count"), int):
+            return "a rollup needs data.dim and data.count"
+        return None
+    service, origin, model = data.get("service"), data.get("origin"), data.get("model")
+    if not isinstance(service, dict) or not _plain(service.get("id"), 128):
+        return "data.service.id is missing"
+    if not isinstance(model, dict):
+        return "data.model is missing"
+    if not isinstance(origin, dict) or origin.get("confidence") not in AI_CONFIDENCE:
+        return "data.origin.confidence is missing or unknown"
+    return None
 
 
 def _scan_run(data: dict):

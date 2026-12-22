@@ -99,6 +99,15 @@ outside the hub install until the Phase 0 gates close. If an organization
 treats local client process metadata as endpoint monitoring, the note puts
 those kinds behind add-on enrolment.
 
+Dated note, 2026-12-21: that sensor is built (`sensors/ai-activity/`), first
+for llama-swap. For a data protection impact assessment: a hub with no
+`ai-activity` sensor registered collects none of this. With one, the hub
+stores, per caller of a local model, the program, its arguments without
+secrets or free text, user id, working directory, unit, parent processes and
+source address, plus model names, times and counts. It stores no prompt, answer
+or tool argument, and refuses an event that carries one. `hash_paths = true`
+replaces paths with keyed hashes and drops the arguments.
+
 ## Add-ons
 
 The product has two layers: the main stack (Photophore, PhrourRepograph,
