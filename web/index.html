@@ -225,7 +225,7 @@
     <div class="hero-copy">
       <h1 id="hero-title">See what your local network exposes, and what changed.</h1>
       <p class="lede">Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.</p>
-      <p class="hero-line">Security monitoring for self-hosted AI. One free hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.</p>
+      <p class="hero-line">Security monitoring for self-hosted AI. One hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.</p>
       <div class="install-tabs" data-tabs>
         <p class="command-caption">Install Photophore</p>
         <div class="tab-list" role="tablist" aria-label="Install paths">
@@ -996,7 +996,7 @@
       </div>
 
       <div class="stat">
-        <p class="value">1537</p>
+        <p class="value">1563</p>
         <p class="label">tests in the suite</p>
       </div>
 
@@ -1005,7 +1005,7 @@
     <div class="proof-body">
       <p class="proof-note"><strong>What the soak does not prove.</strong> Its seeded network does not change, so it says nothing about alert volume on a real one. That gate is open: 3.2 alerts per day in the last replay (2026-12-21, after 3 days of learning), against a limit of 1. <a href="https://docs.photophore.dev/PRODUCTION-READINESS/">Every gate and its evidence</a>.</p>
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1537 tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>1563 tests</strong> (2026-12-22). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> The code, the tests and the dated run records are in the public repository.</p>
     </div>
   </div>

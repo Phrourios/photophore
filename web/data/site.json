@@ -7,13 +7,13 @@
   "docs_base": "https://docs.photophore.dev",
   "year": 2026,
   "contact": "contact@phrourios.com",
-  "product_line": "Security monitoring for self-hosted AI. One free hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.",
+  "product_line": "Security monitoring for self-hosted AI. One hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.",
   "platform_note": "Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.",
   "metrics": {
     "hub_memory": "41 MB",
     "soak_memory": "130 to 143 MB",
     "seeded": "6 of 6",
-    "tests": "1537",
+    "tests": "1563",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -252,7 +252,7 @@
       "label": "hub alone, idle, no sensors (2026-12-12)"
     },
     {
-      "value": "1537",
+      "value": "1563",
       "label": "tests in the suite"
     }
   ],
