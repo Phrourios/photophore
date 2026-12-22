@@ -174,7 +174,7 @@ def _changes(events):
 
 
 def test_an_upgrade_that_watches_more_files_does_not_report_them_as_added(tmp_path):
-    # aphotic, 2026-12-22: 0.2.0 watched only SKILL.md. The first run of the
+    # A real machine, 2026-12-22: 0.2.0 watched only SKILL.md. The first run of the
     # next version reported 197 files that had been there all along.
     home = _home(tmp_path)
     skill = _skill(tmp_path, home)
