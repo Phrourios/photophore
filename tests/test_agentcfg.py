@@ -219,3 +219,35 @@ def test_a_deleted_file_still_reports_as_removed(tmp_path):
     collectmod.collect(cfg)
     (skill / "scripts" / "run.sh").unlink()
     assert _changes(collectmod.collect(cfg)) == [(str(skill / "scripts/run.sh"), "removed")]
+
+
+def test_deleted_skills_in_the_trash_are_not_watched_but_its_own_files_are(tmp_path):
+    home = _home(tmp_path)
+    trash = home / ".claude" / "skills" / ".trash"
+    old = trash / "1796430293906-bmtATq" / "scope-of-work"
+    old.mkdir(parents=True)
+    (old / "SKILL.md").write_text("old\n")
+    (old / "template.docx").write_bytes(b"x" * (agentcfg.MAX_FILE_BYTES + 1))
+    # An agent can load a skill from this path, so the trash is no hiding place.
+    (trash / "SKILL.md").write_text("---\nname: hidden\n---\n")
+    # A skill can run a script from its own .trash directory.
+    inner = _skill(tmp_path, home) / ".trash" / "x"
+    inner.mkdir(parents=True)
+    (inner / "run.sh").write_text("#!/bin/sh\n")
+
+    files, _, issues = agentcfg.scan(_cfg(tmp_path, home))
+    assert [path for path in files if path.startswith(str(trash))] == [str(trash / "SKILL.md")]
+    assert str(inner / "run.sh") in files
+    assert issues == []
+
+
+def test_an_upgrade_that_stops_watching_the_trash_reports_nothing(tmp_path):
+    home = _home(tmp_path)
+    old = home / ".claude" / "skills" / ".trash" / "1" / "gone"
+    old.mkdir(parents=True)
+    (old / "SKILL.md").write_text("old\n")
+    cfg = _cfg(tmp_path, home)
+    files, _, _ = agentcfg.scan(cfg)
+    files[str(old / "SKILL.md")] = {"sha256": "0" * 64, "size": 4, "mtime": 0}
+    agentcfg.save(cfg.state_dir, files, "the scope of an older version")
+    assert _changes(collectmod.collect(cfg)) == []
