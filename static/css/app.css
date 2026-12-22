@@ -3233,3 +3233,22 @@ tr.is-selected > td {
   }
 }
 
+
+/* Members of a grouped finding: closed by default, one line each. */
+.members {
+  margin-top: 6px;
+}
+.members summary {
+  cursor: pointer;
+  min-height: 24px;
+  color: var(--muted);
+}
+.members ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-height: 320px;
+  overflow: auto;
+}
+.members li {
+  overflow-wrap: anywhere;
+}

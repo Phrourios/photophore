@@ -272,6 +272,7 @@ def _sync(conn, endpoint, client, summary, not_checked, now):
         if isinstance(item, dict) and item.get("type") in ("qemu", "lxc") and item.get("node") and item.get("vmid"):
             guests.append(item)
             if len(guests) >= MAX_GUESTS:
+                not_checked.append(f"guests after the first {MAX_GUESTS}")
                 break
     summary["guests"] = len(guests)
 
@@ -472,9 +473,8 @@ def _sync(conn, endpoint, client, summary, not_checked, now):
                         {"user": userid, "tokenid": tokenid}))
             try:
                 tfa = _data(client.get_json(f"/access/users/{userid}/tfa"))
-            except common.HypervisorError as exc:
-                if exc.status == "auth_failed":
-                    not_checked.append("user TFA")
+            except common.HypervisorError:
+                not_checked.append("user TFA")
                 tfa = None
             if isinstance(tfa, dict):
                 has_tfa = bool(tfa.get("types") or tfa.get("user") or tfa.get("realm"))
@@ -499,7 +499,7 @@ def _sync(conn, endpoint, client, summary, not_checked, now):
         "users": sorted(set(state_users)), "nodes": sorted(set(state_nodes)),
     })
     common.save_json_setting(conn, common.cursor_key(endpoint), cursor)
-    result = common.record_events(conn, endpoint, events)
+    result = common.record_events(conn, endpoint, events, not_checked, now)
     summary["events"] = result.get("accepted", 0)
     summary["posture"] = sum(1 for e in events if e[0] == "hv.posture")
     summary["changes"] = sum(1 for e in events if e[0] == "hv.change")

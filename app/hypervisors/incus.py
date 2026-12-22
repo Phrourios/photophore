@@ -236,7 +236,9 @@ def _sync(conn, endpoint, client, summary, not_checked):
         "networks": [n["name"] for n in networks],
         "profiles": [p["name"] for p in profiles],
     })
-    result = common.record_events(conn, endpoint, events)
+    if len(instances) >= MAX_INSTANCES:
+        not_checked.append(f"instances after the first {MAX_INSTANCES}")
+    result = common.record_events(conn, endpoint, events, not_checked)
     summary["events"] = result.get("accepted", 0)
     summary["posture"] = sum(1 for e in events if e[0] == "hv.posture")
     summary["changes"] = sum(1 for e in events if e[0] == "hv.change")

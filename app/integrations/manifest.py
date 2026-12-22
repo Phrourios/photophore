@@ -11,7 +11,7 @@ from ..version import RELEASE
 # Events each first-party integration can write through platform_store.
 EVENTS = {
     "repograph": ("asset.down", "asset.unlisted", "vuln.match"),
-    "exploitgraph": ("vuln.match", "integ.sync"),
+    "exploitgraph": ("vuln.match", "vuln.clear", "integ.sync"),
     "strix": ("vuln.validated", "integ.sync"),
 }
 

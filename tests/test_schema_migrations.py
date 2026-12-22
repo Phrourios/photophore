@@ -119,7 +119,7 @@ def test_fresh_database_gets_every_migration(tmp_path):
     assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox", "assets", "cases",
                                                  "case_items", "case_notes", "alert_deliveries",
                                                  "api_tokens", "api_token_failures", "user_totp",
-                                                 "user_recovery_codes", "login_challenges"}
+                                                 "user_recovery_codes", "login_challenges", "finding_members"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.
@@ -167,7 +167,7 @@ def test_v020_database_is_adopted_and_every_row_survives(tmp_path):
     assert set(_tables(conn)) == V020_TABLES | {
         "fleet_artifacts", "outbox", "assets", "cases", "case_items", "case_notes",
         "alert_deliveries", "api_tokens", "api_token_failures", "user_totp",
-        "user_recovery_codes", "login_challenges", "fleet_join_tokens", "fleet_nodes",
+        "user_recovery_codes", "login_challenges", "finding_members", "fleet_join_tokens", "fleet_nodes",
     }
     assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
