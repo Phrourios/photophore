@@ -17,6 +17,7 @@ import hashlib
 import os
 import random
 import shutil
+import signal
 import sys
 import tempfile
 import uuid
@@ -352,6 +353,8 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8430)
     args = ap.parse_args(argv)
     scratch = Path(tempfile.mkdtemp(prefix="photophore-demo-"))
+    # A plain kill must delete the scratch directory too, not only Ctrl+C.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     # No setting, store or companion tool of this machine may reach the demo.
     for name in [n for n in os.environ if n.startswith("PHOTOPHORE_")] + ["CREDENTIALS_DIRECTORY"]:
         os.environ.pop(name, None)

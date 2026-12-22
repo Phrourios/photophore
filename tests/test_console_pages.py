@@ -1,7 +1,12 @@
 """Console pages on the demo network, and the scripts the pages load."""
+import os
 import re
 import shutil
+import signal
+import socket
 import subprocess
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -104,3 +109,27 @@ def test_indicators_leave_out_event_kinds_and_local_addresses():
 def test_sensor_times_are_readable(demo):
     page = demo.get("/sensors").text
     assert "Unix" not in page and "every 12 h" in page and "on time" in page
+
+
+@pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGINT])
+def test_the_demo_deletes_its_data_when_it_stops(tmp_path, stop):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    proc = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "demo.py"), "--port", str(port)],
+                            env=dict(os.environ, TMPDIR=str(tmp_path)), stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(300):
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", port)) == 0:
+                    break
+            assert proc.poll() is None
+            time.sleep(0.1)
+        assert list(tmp_path.glob("photophore-demo-*"))
+        proc.send_signal(stop)
+        proc.wait(20)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    assert not list(tmp_path.glob("photophore-demo-*"))
