@@ -111,7 +111,9 @@ auth = { path = "/v1/models" }
 
 # MCP over HTTP: three shapes. A 405 with Allow: POST is the streamable HTTP
 # transport refusing GET; text/event-stream on /sse is the SSE transport. A
-# 401 or 403 on /sse names the server but proves no no-auth finding.
+# 401 or 403 on /sse names the server but proves no no-auth finding. It counts
+# only when a path that no server has is not refused too: an AirPlay receiver
+# on a Mac (port 5000) and many login proxies refuse every path.
 [[check]]
 name = "mcp-http"
 fixture = "mcp-http-405"
@@ -127,7 +129,7 @@ auth = { path = "/sse" }
 [[check]]
 name = "mcp-http"
 fixture = "mcp-http-sse-auth"
-identify = { path = "/sse", status = [401, 403] }
+identify = { path = "/sse", status = [401, 403], confirm = { path = "/photophore-no-such-path", statuses = [404, 405, 400] } }
 auth = { path = "/sse" }
 
 # Last: anything else that answers like an OpenAI-style API.

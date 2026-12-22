@@ -239,6 +239,9 @@ MCP over HTTP (`mcp-http`) and a last generic OpenAI-compatible match.
 `mcp-http` has three shapes: a 405 with `Allow: POST` on `/mcp` (the
 streamable transport refuses GET), a 200 `text/event-stream` on `/sse`,
 and a 401 or 403 on `/sse`, which names the server but raises no finding.
+A server that also refuses a path that does not exist is not named: a Mac's
+AirPlay receiver on port 5000 refuses every path. The limit is that an MCP
+server behind a proxy that refuses everything is not named either.
 For an endpoint that is not pinned to authentication, the scanner reads the
 tool list once, stores a hash per tool, and never calls a tool. On a
 2026-07-28 server it sends one `tools/list` request, with the protocol

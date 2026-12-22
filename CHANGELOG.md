@@ -33,6 +33,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The scanner no longer reports a Mac's AirPlay receiver on port 5000 as a
+  protected MCP server. A 401 or 403 on `/sse` counts only when a path that
+  does not exist gets a different answer.
 - Production mode no longer alerts on ordinary use of a host. The baseline
   compared listener and process lines with the PID in them, so each restart was
   "new", and each rewrite of an agent file opened its own finding. A replay of
