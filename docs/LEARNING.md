@@ -103,6 +103,22 @@ view, stored in a cookie like the Fleet page.
   production, records the actor, resets the event watermark and writes the
   audit row. The site stays in learning until this action runs.
 
+## Preview production
+
+Before you press **Start production**, ask the hub's own history how noisy
+production would be:
+
+```sh
+.venv/bin/python scripts/preview_production.py --db data/photophore.db
+```
+
+It learns from the first 70% of the event log, runs the rest as production and
+prints the alerts per day. `--learn-days 14` sets the split. The database is
+opened read-only, the work happens in a temporary copy, and nothing is sent.
+Exit code 0 means 1 or fewer alerts per day that are not never-normal, 1 means
+more, 2 means there was nothing to replay. The appliance runs it as the
+`photophore` user on a plain backup or on `/var/lib/photophore/photophore.db`.
+
 ## Production triggers
 
 In production the hub compares new events and findings against the accepted
@@ -130,13 +146,17 @@ existing alert channels, delivery state and per-channel rate limits.
   identity. A listener other hosts can reach always keeps its port.
 - A process is user, program and model file. Ports and slots in the arguments
   are ignored. A new model file is a new process.
+- A host is its MAC address when the scanner reads one. A known device with a
+  new DHCP address is not a new host; a service it did not have before still
+  alerts.
 - An agent instruction or config file alerts when its content is new, at most
   once per file per day. The same content under several names is one alert.
   Content the hub has seen before does not alert.
 - A file that changed at least 5 times on at least 3 days during learning is
   routine: its finding stays on the Findings page, but it does not alert.
 
-**Limit.** An attacker who edits a routine file does not raise an alert, only
+**Limits.** A device that copies a known MAC address counts as that device. An
+attacker who edits a routine file does not raise an alert, only
 a new sighting on its finding. Move a file that agents obey out of a
 sync job if it must alert on each change.
 

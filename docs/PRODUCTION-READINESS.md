@@ -183,3 +183,28 @@ Dated note. This closes the engineering gates above except the required
   agents, and a recorded restore drill in the LXC appliance.
 - Phase 1 preparation is in
   [research/2026-12-16-phase1-prep.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-phase1-prep.md).
+
+## The alert-rate gate needs real events, 2026-12-21
+
+Dated note. The release gate says that a home LAN in production mode averages 1
+or fewer alerts per day that are not never-normal. The seeded soak passed it
+with 0 alerts on days 2 to 6. That number does not prove the gate: the soak
+network never restarts a process, edits a file or renews an address, and those
+are what raised alerts.
+
+A replay of the event log of a real network (21,150 events, 2026-12-15 to
+2026-12-22) with `scripts/preview_production.py`'s method, learning until
+2026-12-18T15:20Z:
+
+| Build | Production alerts in 3.4 days | Open findings |
+|---|---|---|
+| `master` at `a0bedf2` | 263 | 573 |
+| with the 2026-12-21 fixes | 11 | 144 |
+
+The gate is still open. 11 alerts in 3.4 days is about 3 per day, after 3 days
+of learning. The gate is defined after a full learning period of 14 days, which
+the log does not hold yet. Run the preview again on 2026-12-29 or later.
+
+From now on a release needs both: the seeded soak, which shows that nothing
+planted is missed, and a passed preview on a real log, which shows that people
+can live with the result.
