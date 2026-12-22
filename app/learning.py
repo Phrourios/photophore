@@ -537,6 +537,18 @@ def _note_agent_file(files: dict, sensor: str, path: str, digest: str, day: str)
     return entry
 
 
+def _note_mac(macs: dict, data: dict, host: str) -> list[str]:
+    """Record a host's MAC. Returns the other addresses that MAC had before."""
+    mac = str(data.get("mac") or "").strip().lower()
+    if not re.fullmatch(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}", mac) or mac == "00:00:00:00:00:00":
+        return []
+    known = macs.setdefault(mac, [])
+    before = [ip for ip in known if ip != host]
+    if host not in known:
+        macs[mac] = (known + [host])[-20:]
+    return before
+
+
 def _pair_key(kind: str, target: str, data: dict) -> str:
     dim = data.get("dim") if isinstance(data.get("dim"), dict) else {}
     client = str(dim.get("client") or target or "")[:128]
@@ -563,6 +575,7 @@ def build_baseline(conn, now: float | None = None) -> dict:
     processes: dict[str, set[str]] = {}
     pairs: set[str] = set()
     agent_files: dict[str, dict] = {}
+    macs: dict[str, list[str]] = {}
 
     rows = conn.execute(
         "SELECT e.id, e.ts, e.kind, e.target, e.data, s.name AS sensor_name "
@@ -580,6 +593,7 @@ def build_baseline(conn, now: float | None = None) -> dict:
             if not host:
                 continue
             hosts.add(host)
+            _note_mac(macs, data, host)
             for key, _port, _service, version in _inventory_entries(host, data):
                 services.add(key)
                 if version:
@@ -681,6 +695,7 @@ def build_baseline(conn, now: float | None = None) -> dict:
         "listeners": {k: sorted(v) for k, v in sorted(listeners.items())},
         "processes": {k: sorted(v) for k, v in sorted(processes.items())},
         "pairs": sorted(pairs), "agent_files": dict(sorted(agent_files.items())),
+        "macs": dict(sorted(macs.items())),
         "counts": counts, "findings": findings_map, "review": review,
     }
 
@@ -944,6 +959,7 @@ def _mem_from_base(base: dict) -> dict:
                       for k, v in (base.get("processes") or {}).items()},
         "pairs": set(base.get("pairs") or []),
         "agent_files": dict(base.get("agent_files") or {}),
+        "macs": dict(base.get("macs") or {}),
         "findings": dict(base.get("findings") or {}),
     }
 
@@ -956,6 +972,7 @@ def _base_from_mem(base: dict, mem: dict) -> dict:
     out["listeners"] = {k: sorted(v) for k, v in sorted(mem["listeners"].items())}
     out["processes"] = {k: sorted(v) for k, v in sorted(mem["processes"].items())}
     out["pairs"] = sorted(mem["pairs"])
+    out["macs"] = dict(sorted(mem["macs"].items()))
     out["agent_files"] = dict(sorted(mem["agent_files"].items()))
     out["findings"] = mem["findings"]
     return out
@@ -1007,6 +1024,17 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         if not host:
             return False
         entries = _inventory_entries(host, data)
+        moved_from = _note_mac(mem["macs"], data, host)
+        if host not in mem["hosts"] and moved_from:
+            # A known device with a new address. What it already ran is not
+            # new; anything else falls through and alerts as a new service.
+            mem["hosts"].add(host)
+            for old_ip in moved_from:
+                for old in [k for k in mem["services"] if k.startswith(f"{old_ip}:")]:
+                    key = host + old[len(old_ip):]
+                    mem["services"].add(key)
+                    if old in mem["versions"]:
+                        mem["versions"].setdefault(key, mem["versions"][old])
         if host not in mem["hosts"]:
             mem["hosts"].add(host)
             for key, _port, _service, version in entries:
