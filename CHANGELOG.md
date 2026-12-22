@@ -48,7 +48,7 @@ follow [Semantic Versioning](https://semver.org/).
   `OnBootSec=` and no longer set `Persistent=`. A user timer activated more
   than 2 minutes after boot had missed its one boot deadline, had no previous
   active time for `OnUnitActiveSec=`, and `Persistent=` applies only to
-  calendar timers, so it never fired. Dogfood found one code node stale
+  calendar timers, so it never fired. We found one of our own code nodes stale
   for 21 hours after a reboot.
 - The alert drain marks pending alert rows as local when no channels are
   configured, so rows queued with a removed or stale channel config do
@@ -198,7 +198,7 @@ Release candidate. It starts the 7-day soak; public release and site claims foll
 - The ExploitGraph sync checks the `assess` contract: another schema name or a major version
   other than 1 stops the sync in the `error` state with a named reason, and output that is not
   JSON is an error instead of a traceback. 0.3.0 output (no schema key) is read as 1.0.
-### Fixed (dogfood, 2026-12-15)
+### Fixed (found on our own hub, 2026-12-15)
 
 Found by running 0.4.0 on our own hub against real Proxmox VE 9.2 nodes.
 
@@ -431,7 +431,7 @@ Found by running 0.4.0 on our own hub against real Proxmox VE 9.2 nodes.
   ambiguous name `l` renamed in the host sensor.
 - Security policy (2026-12-15): `SECURITY.md` supported versions list
   0.3.x as supported, and 0.2.x as security fixes only until 2027-03-31
-  (proposed date, pending operator confirmation).
+  (proposed date).
 - Remote sensors and TLS (2026-12-15): `docs/DEPLOY.md`, the installer
   output (`scripts/install.sh`, `scripts/install-appliance.sh`), the env
   examples and the scanner helper config now say plainly that plain HTTP

@@ -186,6 +186,16 @@ may be refused; it is not a promise.
 7. Stop any server you start. Do not run a long build in the main session
    when a subagent or a scheduled job can own it.
 
+## Current state, 2026-12-21
+
+- `master` holds everything after `v0.4.0rc1`: production-mode alert fixes,
+  host findings scoped to one host, `scripts/preview_production.py` and the
+  `ai-activity` sensor. Finding rules are version 5.
+- A detection is done when it has run on a real event log, not when its
+  seeded case passes. Run `scripts/preview_production.py` before a release.
+- Public pages speak to a reader outside the project. Do not name internal
+  hosts, tools or sessions, and do not write "today".
+
 ## Current state, 2026-12-14
 
 - Hub, ingest, scanner, host sensor, honeypot, findings, ledger and the two

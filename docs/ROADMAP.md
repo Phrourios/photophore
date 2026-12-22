@@ -10,7 +10,7 @@ targets for a small team, not promises. The detailed phase plan and exit criteri
 
 ## Maturity stage, 2026-12-16
 
-Dated note. The operator set this stage on 2026-12-16: Photophore moves
+Dated note. From 2026-12-16 Photophore moves
 from adding surfaces to maturing the product, closing the Phase 0 gates
 and making the status pages match the code. This adds to the plan and
 does not rewrite past dates.
@@ -87,14 +87,13 @@ ledger and metadata-only evidence, deterministic-first verdicts, and the
 41 MB hub. Work that chases a broad AI SOC without adding that layer does
 not enter this stage.
 
-**Session today.** The plan and verified data for 2026-12-16 are in
+**Working note.** The plan and verified data for 2026-12-16 are in
 [research/2026-12-16-maturity-session.md](https://github.com/Phrourios/photophore/blob/master/research/2026-12-16-maturity-session.md).
 
 ## Next stage, 2026-12-21
 
 Dated note. This follows the first review of the hub against its own real data
-instead of seeded data. The operator asked on 2026-12-21 for the next stage of
-local AI security to start.
+instead of seeded data, and starts the next stage of local AI security.
 
 **What the review showed.** The hub was judged by a soak where nothing changes.
 On a real network the same build raised about 75 production alerts per day,
@@ -199,13 +198,12 @@ sequence in "Scope and sequence, 2026-12-12" below):
 
 **Decisions, 2026-12-15:**
 
-- Feature freeze after today's branches until the Phase 0 gates close:
+- Feature freeze after the 2026-12-15 branches until the Phase 0 gates close:
   TOTP, TLS default for remote sensors, signed releases, upgrade and
   restore test, a passed 7-day soak. The endpoint agent and the browser
   extension stay design only until then.
-- Release path: merge to Forgejo today, deploy the dogfood hub, tag
-  `v0.4.0-rc1`, put the soak hub on rc1 for a new 7-day soak, publish to
-  GitHub and update public site claims only after that soak passes.
+- Release path: run the build on our own hub, tag `v0.4.0rc1`, soak it for
+  7 days, and update public claims only after that soak passes.
 - Release gate: after learning, a home LAN in production mode averages 1
   or fewer alerts per day that are not never-normal, over the soak.
 - Observe and alert by default. Blocking is only in the advanced tier,
@@ -431,7 +429,7 @@ Phase 3, toward v1.0 (2027-07 to 2027-12).
 
 ## Fleet: hub and nodes, 2026-12-14
 
-The operator set a fleet direction on 2026-12-14. This section adds to the
+The fleet direction dates from 2026-12-14. This section adds to the
 plan; it does not change the dates above. The design is the research note
 `research/2026-12-14-fleet-architecture.md` (proposal, not built).
 

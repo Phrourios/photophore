@@ -1,7 +1,6 @@
 # Vision
 
-Status: 2026-12-15. This page states the product direction the operator set on
-2026-12-15. Every numbered line below is a decision dated 2026-12-15.
+Status: 2026-12-15. This page states the product direction. Every numbered line below is a decision dated 2026-12-15.
 
 ## What Photophore is
 
@@ -157,9 +156,8 @@ TOTP, TLS default for remote sensors, signed releases, upgrade and restore
 test, and a passed 7-day soak. The endpoint agent and the browser extension
 stay design only until then.
 
-Release path, 2026-12-15: merge to Forgejo today, deploy the dogfood hub, tag
-`v0.4.0-rc1`, put the soak hub on rc1 for a new 7-day soak, publish to GitHub
-and update public site claims only after that soak passes.
+Release path, 2026-12-15: run the build on our own hub, tag `v0.4.0rc1`, soak
+it for 7 days, and update public claims only after that soak passes.
 
 Release gate, 2026-12-15: after learning, a home LAN in production mode
 averages 1 or fewer alerts per day that are not never-normal, over the soak.
