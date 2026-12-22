@@ -23,6 +23,7 @@ optional clock argument so tests can simulate a full period.
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -462,6 +463,80 @@ def _lines(value: Any) -> list[str]:
     return [line.strip() for line in str(value or "").splitlines() if line.strip()]
 
 
+# A baseline entry names what runs, not which run it was. The PID changes on
+# every restart, so it is never part of the identity. A program that listens on
+# a kernel-assigned loopback port gets a new number each time; the program and
+# the address are the identity there. A listener other hosts can reach keeps
+# its port, so a new one always counts as new.
+EPHEMERAL_PORTS = range(32768, 61000)  # Linux ip_local_port_range default
+_LISTENER_RE = re.compile(r"^(tcp6?) (\S+):(\d+)(?: pid=(?:\d+|-))?(?: (.*))?$")
+_PROCESS_RE = re.compile(r"^\d+ uid=(\d+) (\S+)(?: listen=\S+)?(?: (.*))?$")
+_MODEL_FLAGS = ("-m", "--model", "--model-path", "-hf", "--hf-repo")
+
+
+def listener_identity(line: str) -> str:
+    """A raw_listeners line without its PID. Idempotent."""
+    match = _LISTENER_RE.match(line)
+    if not match:
+        return line
+    protocol, address, port, process = match.groups()
+    if (address.startswith("127.") or address == "::1") and int(port) in EPHEMERAL_PORTS:
+        port = "ephemeral"
+    return f"{protocol} {address}:{port} {process or '-'}"
+
+
+def process_identity(line: str) -> str:
+    """A raw_processes line as user, program and model. Idempotent.
+
+    The other arguments hold ports and slots that a model gateway picks per
+    start. A new model file is a new identity on purpose.
+    """
+    match = _PROCESS_RE.match(line)
+    if not match:
+        return line
+    uid, pattern, argv = match.groups()
+    tokens = (argv or "").split()
+    model = ""
+    for i, token in enumerate(tokens):
+        name, sep, value = token.partition("=")
+        if name in _MODEL_FLAGS:
+            model = value if sep else (tokens[i + 1] if i + 1 < len(tokens) else "")
+            break
+    return f"uid={uid} {pattern} {tokens[0] if tokens else '-'}" + (f" model={model}" if model else "")
+
+
+def _more(items: list) -> str:
+    return f" (and {len(items) - 1} more)" if len(items) > 1 else ""
+
+
+# Agent instruction and config files. A tool that rewrites its own file on a
+# timer is learned as routine; any other file alerts when its content is new,
+# at most once a day per file.
+AGENT_FILE_ROUTINE_CHANGES = 5
+AGENT_FILE_ROUTINE_DAYS = 3
+AGENT_FILE_ALERT_GAP_S = 86400
+AGENT_FILE_MAX_HASHES = 50
+
+
+def _agent_file_change(kind: str, data: dict) -> tuple[str, str] | None:
+    """(path, sha256) for an agent file event, else None. Empty hash: removed."""
+    if kind != "host.exposure" or not str(data.get("code") or "").startswith(
+            ("agent-config-changed", "agent-config-removed")):
+        return None
+    path = str(data.get("path") or "")
+    return (path, str(data.get("sha256") or "")) if path else None
+
+
+def _note_agent_file(files: dict, sensor: str, path: str, digest: str, day: str) -> dict:
+    entry = files.setdefault(f"{sensor}|{path}", {"changes": 0, "days": [], "hashes": []})
+    entry["changes"] = int(entry.get("changes") or 0) + 1
+    if day not in entry["days"]:
+        entry["days"] = (entry["days"] + [day])[-AGENT_FILE_ROUTINE_DAYS:]
+    if digest and digest not in entry["hashes"]:
+        entry["hashes"] = (entry["hashes"] + [digest])[-AGENT_FILE_MAX_HASHES:]
+    return entry
+
+
 def _pair_key(kind: str, target: str, data: dict) -> str:
     dim = data.get("dim") if isinstance(data.get("dim"), dict) else {}
     client = str(dim.get("client") or target or "")[:128]
@@ -487,6 +562,7 @@ def build_baseline(conn, now: float | None = None) -> dict:
     listeners: dict[str, set[str]] = {}
     processes: dict[str, set[str]] = {}
     pairs: set[str] = set()
+    agent_files: dict[str, dict] = {}
 
     rows = conn.execute(
         "SELECT e.id, e.ts, e.kind, e.target, e.data, s.name AS sensor_name "
@@ -545,12 +621,20 @@ def build_baseline(conn, now: float | None = None) -> dict:
                     versions[key] = " ".join(x for x in (service, raw_version) if x)[:160]
         elif kind == "host.inventory":
             if sensor:
-                listeners.setdefault(sensor, set()).update(_lines(data.get("raw_listeners")))
-                processes.setdefault(sensor, set()).update(_lines(data.get("raw_processes")))
+                listeners.setdefault(sensor, set()).update(
+                    map(listener_identity, _lines(data.get("raw_listeners"))))
+                processes.setdefault(sensor, set()).update(
+                    map(process_identity, _lines(data.get("raw_processes"))))
+        elif (change := _agent_file_change(kind, data)) is not None:
+            _note_agent_file(agent_files, sensor, *change, str(row["ts"])[:10])
         else:
             key = _pair_key(kind, target, data)
             if key:
                 pairs.add(key)
+
+    for entry in agent_files.values():
+        entry["routine"] = (entry["changes"] >= AGENT_FILE_ROUTINE_CHANGES
+                            and len(entry["days"]) >= AGENT_FILE_ROUTINE_DAYS)
 
     marks = learned_keys(conn)
     decisions = _get_json(conn, SET_DECISIONS, {})
@@ -596,7 +680,7 @@ def build_baseline(conn, now: float | None = None) -> dict:
         "versions": dict(sorted(versions.items())),
         "listeners": {k: sorted(v) for k, v in sorted(listeners.items())},
         "processes": {k: sorted(v) for k, v in sorted(processes.items())},
-        "pairs": sorted(pairs),
+        "pairs": sorted(pairs), "agent_files": dict(sorted(agent_files.items())),
         "counts": counts, "findings": findings_map, "review": review,
     }
 
@@ -853,9 +937,13 @@ def _mem_from_base(base: dict) -> dict:
         "hosts": set(base.get("hosts") or []),
         "services": set(base.get("services") or []),
         "versions": dict(base.get("versions") or {}),
-        "listeners": {str(k): set(v or []) for k, v in (base.get("listeners") or {}).items()},
-        "processes": {str(k): set(v or []) for k, v in (base.get("processes") or {}).items()},
+        # A baseline stored before 2026-12-21 holds raw lines with PIDs.
+        "listeners": {str(k): set(map(listener_identity, v or []))
+                      for k, v in (base.get("listeners") or {}).items()},
+        "processes": {str(k): set(map(process_identity, v or []))
+                      for k, v in (base.get("processes") or {}).items()},
         "pairs": set(base.get("pairs") or []),
+        "agent_files": dict(base.get("agent_files") or {}),
         "findings": dict(base.get("findings") or {}),
     }
 
@@ -868,6 +956,7 @@ def _base_from_mem(base: dict, mem: dict) -> dict:
     out["listeners"] = {k: sorted(v) for k, v in sorted(mem["listeners"].items())}
     out["processes"] = {k: sorted(v) for k, v in sorted(mem["processes"].items())}
     out["pairs"] = sorted(mem["pairs"])
+    out["agent_files"] = dict(sorted(mem["agent_files"].items()))
     out["findings"] = mem["findings"]
     return out
 
@@ -1038,19 +1127,44 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         if not sensor:
             return False
         known_l = mem["listeners"].setdefault(sensor, set())
-        new_l = [line for line in _lines(data.get("raw_listeners")) if line not in known_l]
+        new_l = [line for line in dict.fromkeys(
+            map(listener_identity, _lines(data.get("raw_listeners")))) if line not in known_l]
         if new_l:
             known_l.update(new_l)
             if notify:
                 wrote = _alert(conn, kind, "medium", sensor,
-                               f"New listener on {sensor}: {new_l[0][:160]}") or wrote
+                               f"New listener on {sensor}: {new_l[0][:120]}{_more(new_l)}") or wrote
         known_p = mem["processes"].setdefault(sensor, set())
-        new_p = [line for line in _lines(data.get("raw_processes")) if line not in known_p]
+        new_p = [line for line in dict.fromkeys(
+            map(process_identity, _lines(data.get("raw_processes")))) if line not in known_p]
         if new_p:
             known_p.update(new_p)
             if notify:
                 wrote = _alert(conn, kind, "medium", sensor,
-                               f"New process on {sensor}: {new_p[0][:160]}") or wrote
+                               f"New process on {sensor}: {new_p[0][:120]}{_more(new_p)}") or wrote
+        return wrote
+
+    change = _agent_file_change(kind, data)
+    if change is not None:
+        path, digest = change
+        files = mem["agent_files"]
+        # This function owns the alert; the findings pass must not add one.
+        handled.add(findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code)))
+        known = digest and digest in (files.get(f"{sensor}|{path}") or {}).get("hashes", [])
+        entry = _note_agent_file(files, sensor, path, digest, str(row["ts"])[:10])
+        now = _now()
+        # One file reached through three names is one change, not three.
+        same = digest and any(
+            digest in e.get("hashes", []) and now - float(e.get("alerted") or 0) < AGENT_FILE_ALERT_GAP_S
+            for k, e in files.items() if k.startswith(f"{sensor}|"))
+        if (notify and not known and not same and not entry.get("routine")
+                and now - float(entry.get("alerted") or 0) >= AGENT_FILE_ALERT_GAP_S):
+            finding = conn.execute(
+                "SELECT id FROM findings WHERE key=?",
+                (findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code)),)).fetchone()
+            entry["alerted"] = now
+            wrote = _alert(conn, kind, "medium", target, str(row["summary"] or "Agent file changed"),
+                           finding_id=int(finding["id"]) if finding else None) or wrote
         return wrote
 
     key = _pair_key(kind, target, data)

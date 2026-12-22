@@ -6,8 +6,21 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Finding rules move to version 5. The appliance installer rebuilds findings
+  itself; on other installs open Findings and run **Rebuild findings now**, or
+  run `scripts/rebuild_findings.py`.
+
 ### Fixed
 
+- Production mode no longer alerts on ordinary use of a host. The baseline
+  compared listener and process lines with the PID in them, so each restart was
+  "new", and each rewrite of an agent file opened its own finding. A replay of
+  four days of events from a real network raised 263 production alerts before
+  this change and 16 after it. See "What counts as the same listener, process
+  or file" in `docs/LEARNING.md`.
+- An alert for several new listeners or processes now says how many there are.
 - The code node and standalone user timers use `OnActiveSec=` instead of
   `OnBootSec=` and no longer set `Persistent=`. A user timer activated more
   than 2 minutes after boot had missed its one boot deadline, had no previous
@@ -31,6 +44,7 @@ follow [Semantic Versioning](https://semver.org/).
 - A hypervisor sync retries one transient connect timeout or connection
   error before it marks the node unreachable. Each attempt is a separate
   egress ledger row.
+- Learning mode on a hub with less than a day of data started at the first
   page load, so hosts and findings seen before it were missing from the
   baseline. The period now starts at the oldest event.
 - MCP `initialize` now follows version negotiation: a request for an older or

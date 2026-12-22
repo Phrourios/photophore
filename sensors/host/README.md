@@ -50,9 +50,10 @@ A wildcard listener or publish on a port that is not an AI port stays in
 
 Every `host.exposure` event carries `data.fix` as plain text and a short
 `data.code` (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`,
-`agent-config-changed-<hash>`, `agent-config-removed-<hash>`). The hash in the
-code makes each distinct change a separate finding, so suppressing one change
-does not silence the next.
+`agent-config-changed-<hash>`, `agent-config-removed-<hash>`). The hub
+keeps one finding per file and drops the hash from the finding key (rules
+version 5). Suppressing a file's finding accepts the changes seen so far; the
+next change opens it again.
 
 Local process text goes in `data.raw_listeners` and `data.raw_processes`,
 capped at 4096 characters each.
