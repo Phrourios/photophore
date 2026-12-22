@@ -20,4 +20,4 @@ ai_ports = [11434, 1234, 8000, 8080, 5000, 7860, 8188, 8888, 9090, 3000]
 # Agent instruction and configuration files. Hashes only, never contents.
 agent_watch = true
 agent_homes = ["/home/*", "/root"]
-agent_watch_max = 200             # stop after this many watched files
+agent_watch_max = 1000            # stop after this many watched files

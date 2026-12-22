@@ -6,6 +6,22 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Host sensor: an upgrade that watches more files no longer reports every
+  file it had not watched before as added. Moving a sensor from 0.2.0 to
+  0.4.0rc2 raised 197 such findings on one machine. Changes to files that were
+  already watched still report, and the inventory event carries the count of
+  files taken into the new baseline.
+- Host sensor: a file that leaves the watched set but is still on disk is no
+  longer reported as removed.
+
+### Changed
+
+- Host sensor: `agent_watch_max` defaults to 1000 instead of 200. One
+  development machine had 564 files to watch, so the old cap left most of them
+  unwatched. A config file that sets the value keeps it.
+
 ## [0.4.0rc2] - 2026-12-22
 
 Second release candidate. The 7-day soak ran `0.4.0rc1` and passed on

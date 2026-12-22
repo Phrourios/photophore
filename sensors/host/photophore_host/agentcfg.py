@@ -97,7 +97,7 @@ def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[
     An oversized file and a walk stopped by the count cap are reported as
     issues. Neither is silently skipped.
     """
-    limit = int(getattr(config, "agent_watch_max", 200))
+    limit = int(getattr(config, "agent_watch_max", 1000))
     found: dict[str, dict] = {}
     issues: list[dict] = []
     error = ""
@@ -148,28 +148,49 @@ def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[
     return dict(sorted(found.items())), error, issues
 
 
-def load(state_dir: Path) -> dict | None:
+def scope(config) -> str:
+    """A fingerprint of what is watched. It changes with the rules or the cap.
+
+    A baseline taken under another scope cannot tell a new file from a file
+    that was always there and is now watched for the first time.
+    """
+    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), MAX_FILE_BYTES,
+             list(getattr(config, "agent_homes", ("/home/*", "/root"))),
+             int(getattr(config, "agent_watch_max", 1000))]
+    return hashlib.sha256(json.dumps(rules).encode()).hexdigest()[:16]
+
+
+def load(state_dir: Path) -> tuple[dict, str] | None:
+    """Return (files, scope) of the last run, or None without a baseline.
+
+    Sensors before 0.4.0rc3 saved the files alone; their scope reads as "".
+    """
     path = Path(state_dir) / STATE_FILE
     try:
         data = json.loads(path.read_text())
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    if isinstance(data.get("files"), dict) and isinstance(data.get("scope"), str):
+        return data["files"], data["scope"]
+    return data, ""
 
 
-def save(state_dir: Path, files: dict) -> None:
+def save(state_dir: Path, files: dict, watch_scope: str) -> None:
     directory = Path(state_dir)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / STATE_FILE
     tmp = directory / f".{STATE_FILE}.tmp"
-    tmp.write_text(json.dumps(files, sort_keys=True))
+    tmp.write_text(json.dumps({"scope": watch_scope, "files": files}, sort_keys=True))
     os.chmod(tmp, 0o600)
     os.replace(tmp, path)
 
 
 def diff(old: dict, new: dict) -> dict:
     added = sorted(set(new) - set(old))
-    removed = sorted(set(old) - set(new))
+    # A file that left the watched set but is still on disk was not removed.
+    removed = sorted(path for path in set(old) - set(new) if not os.path.lexists(path))
     changed = sorted(
         path for path in set(old) & set(new) if old[path].get("sha256") != new[path].get("sha256")
     )

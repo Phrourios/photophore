@@ -49,7 +49,7 @@ class Config:
     # in. load() turns it on for a real sensor unless the TOML says no.
     agent_watch: bool = False
     agent_homes: tuple = ("/home/*", "/root")
-    agent_watch_max: int = 200
+    agent_watch_max: int = 1000
 
 
 def load(path: str | Path) -> Config:
@@ -66,7 +66,7 @@ def load(path: str | Path) -> Config:
     if not ports or any(p < 1 or p > 65535 for p in ports):
         raise ValueError("ai_ports must be port numbers")
     homes = tuple(str(p) for p in host.get("agent_homes", ["/home/*", "/root"]))
-    watch_max = int(host.get("agent_watch_max", 200))
+    watch_max = int(host.get("agent_watch_max", 1000))
     if not 1 <= watch_max <= 2000:
         raise ValueError("agent_watch_max must be 1 to 2000")
     hub_url = sensor["hub_url"].rstrip("/")
