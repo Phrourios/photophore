@@ -82,6 +82,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     agent_error = ""
     agent_findings: list[dict] = []
     agent_delta = {"added": 0, "changed": 0, "removed": 0}
+    agent_rebaselined = 0
     if cfg.agent_watch:
         agent_files, agent_error, agent_issues = agentcfg.scan(cfg)
         for issue in agent_issues:
@@ -105,7 +106,14 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
                 ))
         previous = agentcfg.load(Path(cfg.state_dir))
         if previous is not None:
-            delta = agentcfg.diff(previous, agent_files)
+            old_files, old_scope = previous
+            delta = agentcfg.diff(old_files, agent_files)
+            if old_scope != agentcfg.scope(cfg):
+                # The sensor now watches other files than at the last run (an
+                # upgrade or a new cap). Files it had not watched before are
+                # the new baseline, not additions. Changes still report.
+                agent_rebaselined = len(delta["added"])
+                delta["added"] = []
             agent_delta = {key: len(value) for key, value in delta.items()}
             fix = ("Review the change. If you did not make it, restore the file "
                    "from a known copy and review the agent's last session.")
@@ -125,11 +133,11 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
                     f"Agent instruction or config file changed: {key}",
                     {"code": f"agent-config-changed-{record['sha256'][:12]}",
                      "path": key, "sha256": record["sha256"],
-                     "previous_sha256": previous[key].get("sha256", ""),
+                     "previous_sha256": old_files[key].get("sha256", ""),
                      "size": record["size"], "fix": fix},
                 ))
             for key in delta["removed"]:
-                old = previous[key].get("sha256", "")
+                old = old_files[key].get("sha256", "")
                 agent_findings.append(make_event(
                     cfg.sensor_name, "host.exposure", "medium", key,
                     f"Agent instruction or config file removed: {key}",
@@ -139,7 +147,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
                             "review the agent's last session."},
                 ))
         try:
-            agentcfg.save(Path(cfg.state_dir), agent_files)
+            agentcfg.save(Path(cfg.state_dir), agent_files, agentcfg.scope(cfg))
         except OSError as exc:
             agent_error = str(exc)[:120]
 
@@ -181,6 +189,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "agent_files": len(agent_files),
             "agent_watch_error": agent_error,
             "agent_changes": agent_delta,
+            "agent_rebaselined": agent_rebaselined,
             "exposures": exposures,
         },
     )
