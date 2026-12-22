@@ -30,32 +30,29 @@
 <div class="card">
   <h2>Registered sensors</h2>
   {% if sensors %}
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>Name</th><th>Kind</th><th>Label</th><th>Sources</th><th>Interval</th><th>Last seen (Unix)</th><th>Accepted</th><th>Rejected</th><th>Last error</th><th></th></tr></thead>
+  <div class="tablewrap mobile-list">
+  <table class="mobile-table sensors-table">
+    <thead><tr><th>Sensor</th><th>State</th><th>Last report</th><th>Allowed from</th><th>Events</th><th></th></tr></thead>
     <tbody>
     {% for s in sensors %}
     <tr>
-      <td class="mono">{{ s.name }}</td>
-      <td>{{ s.kind }}</td>
-      <td>{{ s.label }}</td>
-      <td class="mono">{{ s.sources | join(", ") }}</td>
-      <td class="num">{{ s.interval_s }}s</td>
-      <td class="mono">{{ s.last_seen | int if s.last_seen else "never" }}</td>
-      <td class="num">{{ s.accepted }}</td>
-      <td class="num">{{ s.rejected }}</td>
-      <td class="muted">{% if s.last_error %}{{ s.last_error }} <span class="mono">{{ s.last_error_at }}</span>{% endif %}</td>
+      <td data-label="Sensor"><span class="cell-title mono">{{ s.name }}</span><br><span class="muted">{{ s.label or s.kind }}{% if s.label and s.kind not in s.label %}, {{ s.kind }}{% endif %}</span></td>
+      <td data-label="State">{% if s.revoked_at %}<span class="state-text">revoked</span>{% else %}<span class="sensor-state {{ 'is-up' if s.up else ('is-stale' if s.last_seen else 'is-never') }}">{{ 'on time' if s.up else ('late' if s.last_seen else 'never seen') }}</span>{% endif %}</td>
+      <td data-label="Last report">{% if s.last_seen %}<time title="{{ s.last_seen | utc_stamp }} UTC">{{ s.last_seen | age_compact }}</time>{% else %}never{% endif %}<br><span class="muted">{{ s.interval_s | interval_text }}</span></td>
+      <td class="mono" data-label="Allowed from">{{ s.sources | join(", ") or "inside the hub" }}</td>
+      <td data-label="Events"><span class="mono">{{ "{:,}".format(s.accepted) }}</span>{% if s.rejected %}<br><span class="is-alert">{{ s.rejected }} rejected</span>{% endif %}{% if s.last_error %}<br><span class="muted">{{ s.last_error }}, {{ s.last_error_at | age_compact }}</span>{% endif %}</td>
       <td>
-        {% if s.revoked_at %}<span class="badge refused">revoked</span>
-        {% else %}
+        {% if not s.revoked_at and s.kind != 'integration' %}
+        <div class="row-actions">
         <form method="post" action="/sensors/{{ s.id }}/rotate" class="inline">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="linkbtn" type="submit">rotate</button>
+          <button class="ghost-btn" type="submit">New key</button>
         </form>
-        <form method="post" action="/sensors/{{ s.id }}/revoke" class="inline">
+        <form method="post" action="/sensors/{{ s.id }}/revoke" class="inline" data-confirm="Revoke {{ s.name }}? Its key stops working now.">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="linkbtn" type="submit">revoke</button>
+          <button class="ghost-btn is-danger" type="submit">Revoke</button>
         </form>
+        </div>
         {% endif %}
       </td>
     </tr>

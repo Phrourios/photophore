@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/brand/hero-animated.svg" alt="Photophore: signals finding the light" width="760">
-</p>
-
 <h1 align="center">Photophore</h1>
 
 <p align="center">
@@ -24,6 +20,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#the-console">The console</a> ·
   <a href="#what-it-does">What it does</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#proof">Proof</a> ·
@@ -33,6 +30,10 @@
   <a href="#development">Development</a>
 </p>
 
+<p align="center">
+  <img src="docs/brand/screenshots/overview.webp" alt="The Photophore overview: open findings by severity, AI services and which one needs no login, decoy activity, and a 14-day event chart" width="100%">
+</p>
+
 Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own. It is free and open source under Apache-2.0, with no telemetry. One hub needs a Linux box with 2 cores, 1 GB of RAM and 8 GB of disk. It observes and alerts. It does not block traffic, capture packets or exploit targets.
 
 | Seeded exposures found | Hub and ingest memory | Hub alone, idle | Telemetry |
@@ -40,6 +41,21 @@ Photophore finds AI services that answer without a login, records what changes o
 | **6 of 6**, every day for 7 days | **130 to 143 MB** | **41 MB** | **none** |
 
 The first two are from the 7-day soak of `0.4.0rc1` (2026-12-16 to 2026-12-22, 3 sensors, a light load). The idle figure is the hub process with no sensors, measured 2026-12-12. Sizing is in [docs/HARDWARE.md](docs/HARDWARE.md).
+
+## The console
+
+| | |
+|---|---|
+| [![One finding: what to do, the advisories it covers and the evidence](docs/brand/screenshots/finding.webp)](docs/brand/screenshots/finding.webp)<br>**One finding.** The fix first, then every advisory it covers and the signed events behind it. | [![AI activity: model changes and callers](docs/brand/screenshots/ai-activity.webp)](docs/brand/screenshots/ai-activity.webp)<br>**AI activity.** Which process called which local model, and what each load displaced. |
+| [![Findings list with severity filters and search](docs/brand/screenshots/findings.webp)](docs/brand/screenshots/findings.webp)<br>**Findings.** One row per problem. It closes when a sensor sees that the problem is gone. | [![A case with notes and a timeline](docs/brand/screenshots/case.webp)](docs/brand/screenshots/case.webp)<br>**Cases.** Findings, notes and one timeline, with Markdown and Timesketch export. |
+
+More pages are in the [gallery](docs/GALLERY.md). The images show the 0.4 release candidate on a fictional network. Open the same demo on your machine; it scans nothing and deletes its data when you stop it:
+
+```sh
+git clone https://github.com/Phrourios/photophore.git && cd photophore
+python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements.lock.txt
+.venv/bin/python scripts/demo.py
+```
 
 ## Quick start
 
@@ -110,7 +126,7 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and used 41 MB for the hub process, idle, with no sensors (2026-12-12). Since 2026-12-16 the installers generate a local CA and start the hub and ingest with TLS 1.3.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1564 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1583 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 

@@ -14,6 +14,7 @@ import sqlite3
 from typing import Any
 
 from . import audit, entities
+from . import platform_store as store
 
 STATES = ("open", "investigating", "contained", "closed")
 STATE_OPEN = "open"
@@ -46,6 +47,8 @@ _FILE_SUFFIXES = {
     "png", "py", "safetensors", "sh", "so", "sqlite", "svg", "tar", "tsv", "txt",
     "xml", "yaml", "yml", "zip",
 }
+# Event kinds such as pot.hit look like a domain too.
+_EVENT_KINDS = frozenset(store.EVENT_KINDS + store.INTEGRATION_EVENT_KINDS + store.HUB_EVENT_KINDS)
 
 
 def now_iso() -> str:
@@ -391,18 +394,22 @@ def extract_indicators(text: str) -> tuple[set[str], set[str]]:
     domains: set[str] = set()
     for match in _IPV4_RE.finditer(text):
         try:
-            ips.add(str(ipaddress.ip_address(match.group(0))))
+            address = ipaddress.ip_address(match.group(0))
+            if not (address.is_unspecified or address.is_loopback):
+                ips.add(str(address))
         except ValueError:
             pass
     for match in _IPV6_RE.finditer(text):
         try:
-            ips.add(str(ipaddress.ip_address(match.group(0))))
+            address = ipaddress.ip_address(match.group(0))
+            if not (address.is_unspecified or address.is_loopback):
+                ips.add(str(address))
         except ValueError:
             pass
     for match in _DOMAIN_RE.finditer(text):
         value = match.group(0).strip(".").lower()
         suffix = value.rsplit(".", 1)[-1]
-        if suffix in _FILE_SUFFIXES:
+        if suffix in _FILE_SUFFIXES or value in _EVENT_KINDS:
             continue
         try:
             ipaddress.ip_address(value)

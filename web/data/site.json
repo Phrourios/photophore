@@ -13,7 +13,7 @@
     "hub_memory": "41 MB",
     "soak_memory": "130 to 143 MB",
     "seeded": "6 of 6",
-    "tests": "1564",
+    "tests": "1583",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
@@ -252,7 +252,7 @@
       "label": "hub alone, idle, no sensors (2026-12-12)"
     },
     {
-      "value": "1564",
+      "value": "1583",
       "label": "tests in the suite"
     }
   ],
@@ -378,7 +378,7 @@
     {
       "num": "01",
       "id": "screens",
-      "label": "The hub"
+      "label": "Console"
     },
     {
       "num": "02",
@@ -387,46 +387,51 @@
     },
     {
       "num": "03",
+      "id": "signal",
+      "label": "Evidence"
+    },
+    {
+      "num": "04",
       "id": "swarm",
       "label": "Agents"
     },
     {
-      "num": "04",
+      "num": "05",
       "id": "deployment",
       "label": "Deployment"
     },
     {
-      "num": "05",
+      "num": "06",
       "id": "sizing",
       "label": "Hardware"
     },
     {
-      "num": "06",
+      "num": "07",
       "id": "integrations",
       "label": "Integrations"
     },
     {
-      "num": "07",
+      "num": "08",
       "id": "proof",
       "label": "Proof"
     },
     {
-      "num": "08",
+      "num": "09",
       "id": "onion",
       "label": "Security Onion"
     },
     {
-      "num": "09",
+      "num": "10",
       "id": "install",
       "label": "Install"
     },
     {
-      "num": "10",
+      "num": "11",
       "id": "status",
       "label": "Status"
     },
     {
-      "num": "11",
+      "num": "12",
       "id": "docs",
       "label": "Docs"
     }

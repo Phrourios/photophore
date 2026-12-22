@@ -1,0 +1,178 @@
+<section id="signal" class="section" aria-labelledby="signal-title">
+  <div class="wrap signal-intro">
+    <div class="section-head">
+      <h2 id="signal-title">From a sensor to signed evidence</h2>
+      <p class="lead">Each sensor signs its own events with its own key. The hub checks the signature, the source address and the format before it stores one. Select a sensor to read an example.</p>
+    </div>
+    <div class="hero-visual" data-hub-state="healthy">
+      {{> hero-visual}}
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="payload-inspector" data-inspector>
+      <div class="inspector-head">
+        <span data-inspector-title>hub heartbeat · initialize · tools/list</span>
+        <div class="sensor-switch" role="group" aria-label="Event preview source">
+          <button type="button" class="sensor-button" data-sensor-button="scanner" aria-pressed="true">Scanner</button>
+          <button type="button" class="sensor-button" data-sensor-button="host" aria-pressed="false">Host sensor</button>
+          <button type="button" class="sensor-button" data-sensor-button="decoy" aria-pressed="false">Decoy</button>
+        </div>
+        <span data-inspector-state class="live" aria-live="polite">read-only sensor heartbeat</span>
+      </div>
+      <div class="inspector-grid">
+        <div class="console-pane">
+          <p class="pane-bar"><span>console</span><span>read-only evidence</span></p>
+
+          <div class="sensor-panel" data-panel="scanner">
+            <div class="console-card">
+              <h3 class="console-title">mcp-http answered tools/list without authentication</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">ai.exposure · high</span>
+                <span class="badge badge-neutral">target 192.168.1.40:8080</span>
+                <span class="badge badge-anomaly">finding mcp-no-auth</span>
+              </div>
+              <dl class="kv">
+                <dt>data.service</dt><dd>mcp-http</dd>
+                <dt>data.finding</dt><dd class="anomaly">mcp-no-auth</dd>
+                <dt>mcp_protocol</dt><dd>tools/list (2026-07-28) or initialize then tools/list</dd>
+              </dl>
+              <ul class="heartbeat-log">
+                <li><span>initialize · older server path</span><span class="ok">ok</span></li>
+                <li><span>tools/list · read once</span><span class="ok">ok</span></li>
+                <li><span>tools/call</span><span class="anomaly">never invoked</span></li>
+              </ul>
+              <p class="console-meta"><span class="badge badge-healthy">tools/call: never invoked</span></p>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>hashed tools/list diff</span><span>scanner snapshot</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Hashed MCP tool list from the scanner snapshot</caption>
+                <thead>
+                  <tr><th scope="col">tool</th><th scope="col">mcp_tools</th><th scope="col">changed_fields</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>read_file</td><td>7c1f9a2e…</td><td>—</td></tr>
+                  <tr><td>http_get</td><td>0a9e5cd2…</td><td class="changed">description</td></tr>
+                  <tr><td>run_shell</td><td>d4b2710c…</td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sensor-panel" data-panel="host" hidden>
+            <div class="console-card">
+              <h3 class="console-title">Agent instruction or config file changed</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">host.exposure · medium</span>
+                <span class="badge badge-neutral">host sensor</span>
+                <span class="badge badge-coral">agent-config-changed</span>
+              </div>
+              <dl class="kv">
+                <dt>data.code</dt><dd class="anomaly">agent-config-changed-c81e4a9d2f10</dd>
+                <dt>data.path</dt><dd>/home/agent/CLAUDE.md</dd>
+                <dt>data.previous_sha256</dt><dd>9f2c41d7a8e03b65f14c9d2a7e6b8c0f3a5d1e7b9c2f4a6d8e0b1c3f5a7d9e2b</dd>
+                <dt>data.sha256</dt><dd class="anomaly">c81e4a9d2f10b7e3c5a1d9f0e2b4c6a8d0f2e4b6c8a0d2f4e6b8a0c2d4f6e8b0</dd>
+              </dl>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>file-integrity drift</span><span>hash only</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Before and after SHA-256 hashes for watched agent files</caption>
+                <thead>
+                  <tr><th scope="col">path</th><th scope="col">previous_sha256</th><th scope="col">sha256</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>AGENTS.md</td><td>2b7790e4…</td><td class="changed">d4a0c2e6…</td></tr>
+                  <tr><td>CLAUDE.md</td><td>9f2c41d7…</td><td class="changed">c81e4a9d…</td></tr>
+                  <tr><td>contents</td><td colspan="2" class="null">null · never read into an event</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sensor-panel" data-panel="decoy" hidden>
+            <div class="console-card">
+              <h3 class="console-title">Rogue agent session hits a canary MCP tool</h3>
+              <div class="console-meta">
+                <span class="badge badge-anomaly">pot.hit · high</span>
+                <span class="badge badge-coral">decoy tool call attempted</span>
+                <span class="badge badge-neutral">source 192.168.1.77</span>
+              </div>
+              <dl class="kv">
+                <dt>data.route</dt><dd>/mcp</dd>
+                <dt>data.tool</dt><dd class="coral">read_file</dd>
+                <dt>data.arguments_count</dt><dd>2</dd>
+                <dt>data.port</dt><dd>11434</dd>
+                <dt>data.session</dt><dd>7f3c9a1e</dd>
+              </dl>
+            </div>
+            <div class="console-card">
+              <p class="pane-bar"><span>pot.session · same source address</span><span>ports in 30 min</span></p>
+              <table class="hash-diff">
+                <caption class="sr-only">Parallel source ports recorded in one honeypot session</caption>
+                <thead>
+                  <tr><th scope="col">field</th><th scope="col">value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>ports</td><td class="changed">[11434, 11435, 11436]</td></tr>
+                  <tr><td>tool_calls</td><td>3</td></tr>
+                  <tr><td>requests</td><td>14</td></tr>
+                  <tr><td>canary</td><td>pp3a9d7c2e1b4f</td></tr>
+                </tbody>
+              </table>
+              <p class="payload-note">The decoy tools <code>read_file</code>, <code>http_get</code> and <code>run_shell</code> return fixed strings and touch nothing.</p>
+            </div>
+          </div>
+        </div>
+        <div class="payload-pane">
+          <div class="pane-bar"><span>signed event preview</span><span data-payload-label>scanner</span></div>
+
+          <pre class="json" data-payload="scanner"><code>{
+  "kind": "ai.exposure",
+  "severity": "high",
+  "target": "192.168.1.40:8080",
+  "summary": "mcp-http answered tools/list without authentication",
+  "data": {
+    "service": "mcp-http",
+    "finding": "mcp-no-auth"
+  }
+}</code></pre>
+
+          <pre class="json" data-payload="host" hidden><code>{
+  "kind": "host.exposure",
+  "severity": "medium",
+  "target": "/home/agent/CLAUDE.md",
+  "summary": "Agent instruction or config file changed: /home/agent/CLAUDE.md",
+  "data": {
+    "code": "agent-config-changed-c81e4a9d2f10",
+    "path": "/home/agent/CLAUDE.md",
+    "previous_sha256": "9f2c41d7a8e03b65f14c9d2a7e6b8c0f3a5d1e7b9c2f4a6d8e0b1c3f5a7d9e2b",
+    "sha256": "c81e4a9d2f10b7e3c5a1d9f0e2b4c6a8d0f2e4b6c8a0d2f4e6b8a0c2d4f6e8b0",
+    "contents": <span class="j-null">null</span>,
+    "size": 1842,
+    "fix": "Review the change. If you did not make it, restore the file from a known copy and review the agent's last session."
+  }
+}</code></pre>
+
+          <pre class="json" data-payload="decoy" hidden><code>{
+  "kind": <span class="j-bad">"pot.hit"</span>,
+  "severity": <span class="j-bad">"high"</span>,
+  "target": "192.168.1.77",
+  "summary": "decoy tool call attempted",
+  "data": {
+    "route": "/mcp",
+    "port": 11434,
+    "tool": "read_file",
+    "arguments_count": 2,
+    "session": "7f3c9a1e"
+  }
+}</code></pre>
+
+          <p class="payload-note" data-payload-note="scanner">The event carries <code>service</code> and <code>finding</code>. The scanner snapshot keeps <code>mcp_protocol</code>, <code>mcp_tools</code> (SHA-256 per tool) and <code>mcp_tool_fields</code>. It never sends <code>tools/call</code>.</p>
+          <p class="payload-note" data-payload-note="host" hidden>The host sensor emits <code>path</code>, <code>previous_sha256</code>, <code>sha256</code> and <code>code</code>. It never reads file contents into an event; <code>contents: null</code> marks that omission. Hashes are highlighted by the event drift.</p>
+          <p class="payload-note" data-payload-note="decoy" hidden>The honeypot groups one source address into a 30-minute session and records the source <code>ports</code> it used. A <code>pot.hit</code> is high severity for a decoy key or an MCP tool call.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

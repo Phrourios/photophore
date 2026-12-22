@@ -23,7 +23,8 @@ limits.
 
 | File | Size | Use |
 |---|---|---|
-| `hero.svg` | 1600 x 640 | README header, docs landing, talks |
+| `hero.svg` | 1600 x 640 | Docs landing, talks |
+| `screenshots/*.webp` | 2880 x 1800 | README, website and docs gallery. Built from the demo network with `scripts/build_screenshots.py`. Never use a screenshot of a real network |
 | `architecture.svg` | 1600 x 900 | Platform docs, explainer |
 | `lifecycle.svg` | 1600 x 400 | Overview, onboarding |
 | `social-card.svg` | 1280 x 640 | Social preview, release posts |

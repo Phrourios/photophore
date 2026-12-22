@@ -17,6 +17,10 @@ observes and alerts. It does not exploit targets.
 [Hardware and sizing](HARDWARE.md){ .md-button }
 </div>
 
+![The Photophore overview on a fictional network](brand/screenshots/overview.webp)
+
+See every page in the [gallery](GALLERY.md).
+
 ## Start from your role
 
 | Role or tier | Start here | What you run |

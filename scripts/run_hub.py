@@ -24,7 +24,9 @@ def main() -> int:
     kwargs = dict(host="127.0.0.1",
                   port=int(os.environ.get("PHOTOPHORE_PORT", "8420")),
                   proxy_headers=False,
-                  server_header=False)
+                  server_header=False,
+                  # An open live stream never ends by itself; do not wait for it.
+                  timeout_graceful_shutdown=5)
     if files:
         cert, key = files
         kwargs.update(ssl_certfile=cert, ssl_keyfile=key,

@@ -2,131 +2,85 @@
 {% block title %}Case {{ case.id }}{% endblock %}
 {% block content %}
 {% set action_labels = {'investigating': 'Start investigating', 'contained': 'Mark contained', 'closed': 'Close case', 'open': 'Reopen'} %}
-<div class="pagehead">
-  <div>
+<p class="crumbs"><a href="/cases">Cases</a> <span aria-hidden="true">/</span> <span class="mono">case:{{ case.id }}</span></p>
+<div class="pagehead detail-head">
+  <div class="pagehead-copy">
+    <p class="detail-tags"><span class="state-text case-{{ case.state }}">{{ case.state }}</span><span class="state-text">opened {{ case.created_at | age_compact }} by {{ case.created_by }}</span></p>
     <h1>{{ case.title }}</h1>
-    <p class="sub mono">case:{{ case.id }} opened {{ case.created_at }} by {{ case.created_by }}. State: <span class="badge">{{ case.state }}</span></p>
   </div>
-  <a class="button small" href="/cases">All cases</a>
-</div>
-
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
-
-<div class="card">
-  <h2>State</h2>
   <div class="row-actions">
     {% for next in transitions %}
     <form method="post" action="/cases/{{ case.id }}/state" class="inline">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="new_state" value="{{ next }}">
-      <button class="small" type="submit">{{ action_labels.get(next, next) }}</button>
+      <button class="ghost-btn" type="submit">{{ action_labels.get(next, next) }}</button>
     </form>
     {% endfor %}
   </div>
 </div>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-<div class="card">
-  <h2>Items ({{ items | length }})</h2>
-  {% if items %}
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>Entity</th><th>Detail</th><th>Note</th><th>Added by</th><th>Added at</th></tr></thead>
-    <tbody>
-    {% for it in items %}
-      <tr>
-        <td class="mono">{{ it.entity.entity_id }}</td>
-        <td>
-          {% if it.entity.href %}<a href="{{ it.entity.href }}">{{ it.entity.label }}</a>
-          {% else %}{{ it.entity.label }}{% endif %}
-        </td>
-        <td>{{ it.note }}</td>
-        <td class="mono">{{ it.added_by }}</td>
-        <td class="mono nowrap">{{ it.added_at }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  <p class="muted">No items yet.</p>
-  {% endif %}
-  <form method="post" action="/cases/{{ case.id }}/items" class="filters">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Entity id
-      <input type="text" name="entity_id" placeholder="finding:1, event:2, alert:3, asset:4" required>
-    </label>
-    <label>Note
-      <input type="text" name="note" maxlength="1000">
-    </label>
-    <button type="submit">Add item</button>
-  </form>
-</div>
+<div class="detail-grid">
+  <div class="detail-main">
+    <section aria-labelledby="notes-title">
+      <div class="section-head"><h2 id="notes-title">Notes ({{ notes | length }})</h2></div>
+      {% for n in notes %}
+      <article class="note"><p class="evidence-line"><strong>{{ n.author }}</strong><time datetime="{{ n.ts }}" title="{{ n.ts | utc_stamp }} UTC">{{ n.ts | age_compact }}</time></p><p class="note-body">{{ n.body }}</p></article>
+      {% endfor %}
+      <form method="post" action="/cases/{{ case.id }}/notes" class="note-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>New note
+          <textarea name="body" maxlength="4000" rows="3" required></textarea>
+        </label>
+        <button class="small" type="submit">Add note</button>
+      </form>
+    </section>
 
-<div class="card">
-  <h2>Notes ({{ notes | length }})</h2>
-  {% if notes %}
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>When (UTC)</th><th>Author</th><th>Note</th></tr></thead>
-    <tbody>
-    {% for n in notes %}
-      <tr>
-        <td class="mono nowrap">{{ n.ts }}</td>
-        <td class="mono">{{ n.author }}</td>
-        <td>{{ n.body }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+    <section aria-labelledby="timeline-title">
+      <div class="section-head"><h2 id="timeline-title">Timeline ({{ timeline | length }})</h2>
+        <span class="row-actions"><a class="ghost-btn" href="/cases/{{ case.id }}/timeline.jsonl">Export JSONL (Timesketch)</a><a class="ghost-btn" href="/cases/{{ case.id }}/timeline.md">Export Markdown</a></span></div>
+      {% if timeline %}
+      <ol class="evidence">
+        {% for e in timeline %}
+        <li>
+          <p class="evidence-line"><time class="mono" datetime="{{ e.ts }}">{{ e.ts | utc_stamp }}</time><span>{{ e.timestamp_desc }}</span><span class="mono">{{ e.entity_id }}</span></p>
+          <p>{{ e.message }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<div class="empty">Add a finding, event or alert to build the timeline.</div>{% endif %}
+    </section>
   </div>
-  {% else %}
-  <p class="muted">No notes yet.</p>
-  {% endif %}
-  <form method="post" action="/cases/{{ case.id }}/notes" class="filters">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>New note
-      <input type="text" name="body" maxlength="4000" required>
-    </label>
-    <button type="submit">Add note</button>
-  </form>
-</div>
 
-<div class="card">
-  <h2>Timeline ({{ timeline | length }})</h2>
-  <div class="filters">
-    <a class="button small" href="/cases/{{ case.id }}/timeline.jsonl">Export JSONL (Timesketch)</a>
-    <a class="button small" href="/cases/{{ case.id }}/timeline.md">Export Markdown</a>
-  </div>
-  {% if timeline %}
-  <div class="tablewrap">
-  <table>
-    <thead><tr><th>When (UTC)</th><th>Type</th><th>Entity</th><th>Message</th></tr></thead>
-    <tbody>
-    {% for e in timeline %}
-      <tr>
-        <td class="mono nowrap">{{ e.ts }}</td>
-        <td class="muted">{{ e.timestamp_desc }}</td>
-        <td class="mono">{{ e.entity_id }}</td>
-        <td>{{ e.message }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% else %}
-  <p class="muted">No timeline entries yet. Tag items to build the timeline.</p>
-  {% endif %}
-</div>
-
-<div class="card">
-  <h2>Indicators</h2>
-  <p><strong>IPs:</strong>
-    {% if indicators.ips %}{% for ip in indicators.ips %}<span class="mono">{{ ip }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
-    {% else %}<span class="muted">none</span>{% endif %}
-  </p>
-  <p><strong>Domains:</strong>
-    {% if indicators.domains %}{% for d in indicators.domains %}<span class="mono">{{ d }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
-    {% else %}<span class="muted">none</span>{% endif %}
-  </p>
+  <aside class="detail-side">
+    <section class="panel">
+      <h2>Items ({{ items | length }})</h2>
+      {% if items %}
+      <ul class="plain case-items">
+        {% for it in items %}
+        <li>{% if it.entity.href %}<a href="{{ it.entity.href }}">{{ it.entity.label }}</a>{% else %}{{ it.entity.label }}{% endif %}
+          <span class="muted"><span class="mono">{{ it.entity.entity_id }}</span>, added {{ it.added_at | age_compact }} by {{ it.added_by }}</span>
+          {% if it.note %}<span>{{ it.note }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No items yet.</p>{% endif %}
+      <details>
+        <summary>Add an item by id</summary>
+        <form method="post" action="/cases/{{ case.id }}/items">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Entity id <input type="text" name="entity_id" placeholder="finding:1, event:2, alert:3" required></label>
+          <label>Note <input type="text" name="note" maxlength="1000"></label>
+          <button class="small" type="submit">Add item</button>
+        </form>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>Indicators</h2>
+      <dl class="facts facts-stack">
+        <dt>IPs</dt><dd>{% for ip in indicators.ips %}<button type="button" class="copy-path mono" data-copy="{{ ip }}">{{ ip }}</button>{% else %}<span class="muted">none</span>{% endfor %}</dd>
+        <dt>Domains</dt><dd>{% for d in indicators.domains %}<button type="button" class="copy-path mono" data-copy="{{ d }}">{{ d }}</button>{% else %}<span class="muted">none</span>{% endfor %}</dd>
+      </dl>
+    </section>
+  </aside>
 </div>
 {% endblock %}

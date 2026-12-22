@@ -1,22 +1,39 @@
 <section id="screens" class="section screens" aria-labelledby="screens-title">
   <div class="wrap">
     <div class="section-head">
-      <h2 id="screens-title">The hub, running</h2>
-      <p class="lead">Screenshots from a local demo hub running 0.4.0rc1, seeded by <code>scripts/smoke.py</code> with synthetic services. No lab data; the interface is the real hub.</p>
+      <h2 id="screens-title">Inside the console</h2>
+      <p class="lead">Every image is the real console on a fictional network. It shows the 0.4 release candidate; the published 0.3.0 image has fewer pages. Open the same demo on your machine with <code>python scripts/demo.py</code>.</p>
     </div>
     <div class="screens-grid">
-      <figure class="screenshot screenshot-wide">
-        <img src="/assets/screenshots/findings.webp" width="1440" height="950" alt="Photophore Findings page listing exposed local AI services found by the smoke script, with severity, target, fix and evidence links." loading="eager" decoding="async">
-        <figcaption><span class="screenshot-kicker">Findings</span>Loopback AI services found with authentication off, each with its fix and evidence.</figcaption>
+      <figure class="screenshot">
+        <a href="/assets/screenshots/findings.webp"><img src="/assets/screenshots/findings.webp" width="2880" height="1800" alt="Photophore Findings page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">Findings</span>One row per problem, with the fix under the title. Search by address, title or CVE.</figcaption>
       </figure>
       <figure class="screenshot">
-        <img src="/assets/screenshots/learning-review.webp" width="1440" height="1060" alt="Photophore Learning page in advanced view showing baseline counts and a review table with accept, keep and fix-later actions." loading="lazy" decoding="async">
-        <figcaption><span class="screenshot-kicker">Learning review</span>Baseline counts and a decision for each finding before production.<span class="rc-tag">0.4 rc</span></figcaption>
+        <a href="/assets/screenshots/finding.webp"><img src="/assets/screenshots/finding.webp" width="2880" height="1800" alt="Photophore One finding page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">One finding</span>What to do, every advisory it covers, and the signed events behind it.</figcaption>
       </figure>
       <figure class="screenshot">
-        <img src="/assets/screenshots/case.webp" width="1440" height="1000" alt="Photophore Case detail page showing linked findings, notes, timeline and indicators." loading="lazy" decoding="async">
-        <figcaption><span class="screenshot-kicker">Case</span>Linked findings, notes and one timeline.<span class="rc-tag">0.4 rc</span></figcaption>
+        <a href="/assets/screenshots/ai-activity.webp"><img src="/assets/screenshots/ai-activity.webp" width="2880" height="1800" alt="Photophore AI activity page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">AI activity</span>Which process called which local model, and what each model load displaced. No prompts are collected.</figcaption>
       </figure>
+      <figure class="screenshot">
+        <a href="/assets/screenshots/case.webp"><img src="/assets/screenshots/case.webp" width="2880" height="1800" alt="Photophore Cases page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">Cases</span>Findings, notes and one timeline. It exports to Markdown and Timesketch.</figcaption>
+      </figure>
+      <figure class="screenshot">
+        <a href="/assets/screenshots/alerts.webp"><img src="/assets/screenshots/alerts.webp" width="2880" height="1800" alt="Photophore Alerts page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">Alerts</span>Learning mode builds a baseline first. After that, an alert is a change from it.</figcaption>
+      </figure>
+      <figure class="screenshot">
+        <a href="/assets/screenshots/fleet.webp"><img src="/assets/screenshots/fleet.webp" width="2880" height="1800" alt="Photophore Fleet page on the demo network." loading="lazy" decoding="async"></a>
+        <figcaption><span class="screenshot-kicker">Fleet</span>Every sensor, code node and integration, and whether it reports on time.</figcaption>
+      </figure>
+    </div>
+    <div class="phone-row">
+      <figure class="screenshot"><img src="/assets/screenshots/overview-phone.webp" width="780" height="1688" alt="The overview on a phone." loading="lazy" decoding="async"></figure>
+      <figure class="screenshot"><img src="/assets/screenshots/finding-phone.webp" width="780" height="1688" alt="One finding on a phone, with its fix first." loading="lazy" decoding="async"></figure>
+      <div class="phone-copy"><h3>The same console on a phone</h3><p>Install it from the browser as an app. The pages load no remote script, font or image.</p></div>
     </div>
   </div>
 </section>

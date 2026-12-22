@@ -437,3 +437,18 @@
     initAlerts();
   });
 })();
+
+// Ask before an action that cannot be undone.
+document.addEventListener("submit", (event) => {
+  const text = event.target.dataset ? event.target.dataset.confirm : "";
+  if (text && !window.confirm(text)) event.preventDefault();
+});
+
+// On a phone the navigation is one scrolling row: show the current page in it.
+(() => {
+  const nav = document.querySelector(".sidebar-nav");
+  const active = nav && nav.querySelector("a.active");
+  if (active && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }
+})();

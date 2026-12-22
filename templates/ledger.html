@@ -7,6 +7,21 @@
     <p class="sub">Every outbound call this instance made, newest first. A refused call means a module tried to reach a host outside the allowlist.</p>
   </div>
 </div>
+<div class="instance-grid">
+  <div class="card">
+    <h2>What leaves this instance</h2>
+    <p class="muted">The server only calls these hosts, and every call is logged:</p>
+    <ul class="plain">
+      {% for host, why in egress_hosts.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
+    </ul>
+    <p class="muted stack">Your browser calls one service, announced before it happens:</p>
+    <ul class="plain">
+      {% for host, why in browser_egress.items() %}<li><code>{{ host }}</code> <span class="muted">{{ why }}</span></li>{% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="section-head"><h2>Calls</h2></div>
 {% if rows %}
 <div class="tablewrap">
 <table>

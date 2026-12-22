@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Findings{% endblock %}
+{% macro page_url(n) %}{{ query_url('/findings', state=state, severity=severity, kind=kind, q=q, page=n) }}{% endmacro %}
 {% block content %}
 <div class="pagehead">
   <div>
     <h1>Findings</h1>
-    <p class="sub">One row per problem. A repeat sighting updates the time; a scan that clears it resolves the row.</p>
+    <p class="sub">One row per problem. It closes when a sensor sees that the problem is gone.</p>
   </div>
-  <span class="count">{{ items | length }} in this view</span>
+  <nav class="viewswitch" aria-label="State">
+    {% for s in states %}<a href="{{ query_url('/findings', state=s, q=q) }}"{% if s == state %} aria-current="page"{% endif %}>{{ s | capitalize }} <span class="tab-count">{{ state_counts[s] }}</span></a>{% endfor %}
+  </nav>
 </div>
 
 {% if rules_stale %}
@@ -19,89 +22,54 @@
   </form>
 </div>
 {% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-<div class="card">
-  <form method="get" action="/findings" class="filters">
-    <label>Severity
-      <select name="severity">
-        <option value="">all</option>
-        {% for s in severities %}<option value="{{ s }}" {% if s == severity %}selected{% endif %}>{{ s }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>State
-      <select name="state">
-        {% for s in states %}<option value="{{ s }}" {% if s == state %}selected{% endif %}>{{ s }}</option>{% endfor %}
-      </select>
-    </label>
-    <button type="submit">Filter</button>
+<div class="toolbar">
+  <div class="filter-group" role="group" aria-label="Severity">
+    <a class="pill{% if not severity %} is-active{% endif %}" href="{{ query_url('/findings', state=state, kind=kind, q=q) }}">All</a>
+    {% for s in ("high", "medium", "low", "info") %}
+    <a class="pill sev-chip{% if severity == s %} is-active is-{{ s }}{% endif %}" href="{{ query_url('/findings', state=state, severity=s, kind=kind, q=q) }}"><i class="key-{{ s }}"></i>{{ s | capitalize }} <span class="tab-count">{{ counts[s] }}</span></a>
+    {% endfor %}
+  </div>
+  <form method="get" action="/findings" class="toolbar-form" role="search">
+    <input type="hidden" name="state" value="{{ state }}">
+    {% if severity %}<input type="hidden" name="severity" value="{{ severity }}">{% endif %}
+    <select name="kind" aria-label="Kind">
+      <option value="">All kinds</option>
+      {% for k in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ k | kind_label }}</option>{% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ q }}" placeholder="Title, address, CVE or fix" aria-label="Search findings" data-filter-input>
+    <button class="small" type="submit">Search</button>
+    {% if q or kind or severity %}<a class="pill" href="{{ query_url('/findings', state=state) }}">Clear</a>{% endif %}
   </form>
 </div>
 
 {% if items %}
-<div class="tablewrap mobile-list">
-<table class="findings-table mobile-table">
-  <colgroup>
-    <col style="width:74px"><col style="width:154px"><col style="width:140px">
-    <col><col style="width:108px"><col style="width:78px"><col style="width:168px">
-  </colgroup>
-  <thead><tr><th>Severity</th><th>Last seen</th><th>Target</th><th>Finding</th><th>Fix</th><th>Evidence</th><th></th></tr></thead>
-  <tbody>
+<ul class="finding-list">
   {% for f in items %}
-    <tr data-triage-row tabindex="-1">
-      <td><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span></td>
-      <td class="mono nowrap"><time datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC" data-copy="{{ f.last_seen }}" class="copyable">{{ f.last_seen | age_compact }}</time><br><span class="muted" data-copy="{{ f.last_seen }}">{{ f.last_seen | utc_stamp }}</span></td>
-      <td class="mono"><span title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span>{% if f.target_code %}<br><span class="muted">{{ f.target_code }}</span>{% endif %}</td>
-      <td><span class="cell-title">{{ f.title | strip_target(f.target) }}</span><br><span class="tag-chip mono">{{ f.kind }}</span>{% if f.learned %} <span class="badge skipped">learned</span>{% endif %}
-        {% if f.members | length > 1 %}<details class="members"><summary>{{ f.members | length }} items</summary>
-          <ul>{% for m in f.members[:50] %}<li><span class="mono">{{ m.id }}</span> <span class="muted">{{ m.severity }}{% if m.label %}, {{ m.label }}{% endif %}{% if m.fixed %}, fixed in {{ m.fixed }}{% endif %}</span></li>{% endfor %}</ul>
-          {% if f.members | length > 50 %}<p class="muted">{{ f.members | length - 50 }} more. Open the finding through the API or MCP for the full list.</p>{% endif %}
-        </details>{% endif %}</td>
-      <td class="muted">{{ f.fix }}</td>
-      <td class="nowrap"><a href="/events?target={{ f.target | urlencode }}">{{ f.evidence | length }} event{{ '' if f.evidence | length == 1 else 's' }}</a></td>
-      <td>
-        <div class="row-actions">
-        {% if f.state == 'open' %}
-        <form method="post" action="/findings/resolve" class="inline">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="hidden" name="finding_pk" value="{{ f.id }}">
-          <button class="small" type="submit">Resolve</button>
-        </form>
-        <form method="post" action="/findings/suppress" class="inline">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="hidden" name="finding_pk" value="{{ f.id }}">
-          <button class="small" type="submit">Suppress</button>
-        </form>
-        {% elif f.state == 'suppressed' %}
-        <form method="post" action="/findings/unsuppress" class="inline">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="hidden" name="finding_pk" value="{{ f.id }}">
-          <button class="small" type="submit">Unsuppress</button>
-        </form>
-        {% else %}
-        <form method="post" action="/findings/reopen" class="inline">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="hidden" name="finding_pk" value="{{ f.id }}">
-          <button class="small" type="submit">Reopen</button>
-        </form>
-        {% endif %}
-        </div>
-        {% set tag_entity = "finding:" ~ f.id %}
-        {% include "cases_tag_form.html" %}
-      </td>
-    </tr>
+  <li class="finding-row edge-{{ f.severity }}" data-triage-row tabindex="-1">
+    <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+    <div class="finding-main">
+      <a class="finding-title" href="/findings/{{ f.id }}">{{ f.title | strip_target(f.target) }}</a>
+      <p class="finding-meta"><span class="mono" title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span>{% if f.target_code %} <span class="mono">{{ f.target_code }}</span>{% endif %}<span>{{ f.kind | kind_label }}</span>{% if f.members | length > 1 %}<a href="/findings/{{ f.id }}#items">{{ f.members | length }} items</a>{% endif %}{% if f.learned %}<span>learned as normal</span>{% endif %}</p>
+      <p class="finding-fix">{{ f.fix }}</p>
+    </div>
+    <div class="finding-side">
+      <time class="mono" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>
+      {% include "_finding_actions.html" %}
+    </div>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-</div>
+</ul>
+{% if capped %}<p class="muted">The first 500 matches are listed. Search or filter to see the rest.</p>{% endif %}
+{% include "pager.html" %}
 {% else %}
-<div class="empty">No findings in this view.</div>
+<div class="empty">{% if q or kind or severity %}No finding matches this search. <a href="{{ query_url('/findings', state=state) }}">Clear the filters</a>.{% elif state == 'open' %}No open findings.{% else %}No {{ state }} findings.{% endif %}</div>
 {% endif %}
 
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
-
-<div class="card" style="margin-top:16px">
-  <h2>Event retention</h2>
-  <p class="muted">Events older than this window are deleted when an admin page loads, at most once per hour. Scan ledger rows tied to deleted events go with them. The default is 180 days.</p>
+<details class="settings-block">
+  <summary>Event retention: {{ retention_days }} days</summary>
+  <p class="muted">Events older than this are deleted when an admin page loads, at most once an hour. Scan ledger rows of deleted events go too. The default is 180 days.</p>
   <form method="post" action="/findings/retention" class="filters">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Keep events for (days)
@@ -109,5 +77,5 @@
     </label>
     <button type="submit" class="secondary">Save retention</button>
   </form>
-</div>
+</details>
 {% endblock %}

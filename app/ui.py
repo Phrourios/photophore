@@ -84,6 +84,31 @@ def age_compact(value, now: float | None = None) -> str:
     return f"{int(delta // 86400)}d ago"
 
 
+def interval_text(seconds) -> str:
+    """How often a sensor reports: every 15 min, every 6 h, daily."""
+    value = int(seconds or 0)
+    if value >= 86400:
+        days = round(value / 86400)
+        return "daily" if days == 1 else f"every {days} days"
+    if value >= 3600:
+        return f"every {round(value / 3600)} h"
+    return f"every {max(1, round(value / 60))} min"
+
+
+KIND_LABELS = {
+    "ai.exposure": "Exposed AI service", "ai.model_event": "Model change", "ai.request": "New model caller",
+    "web.exposure": "Web exposure", "host.exposure": "Host exposure", "scan.diff": "Network change",
+    "vuln.match": "Vulnerable version", "vuln.validated": "Validated vulnerability", "pot.hit": "Decoy activity",
+    "hv.posture": "Hypervisor posture", "hub.tls": "Hub certificate", "hub.findings": "Hub state",
+    "ext": "External finding",
+}
+
+
+def kind_label(kind) -> str:
+    """A finding kind in words. An unknown kind shows as it is."""
+    return KIND_LABELS.get(str(kind or ""), str(kind or ""))
+
+
 def age_short(value, now: float | None = None) -> str:
     """A compact age for telemetry chips: now, 11m, 5h, 3d."""
     delta = _delta_s(value, now)

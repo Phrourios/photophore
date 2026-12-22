@@ -9,6 +9,7 @@ and PLATFORM before you change code.
 | Doc | What it covers |
 |---|---|
 | [QUICKSTART.md](QUICKSTART.md) | One box in 15 minutes: hub, ingest app and host sensor, then the scanner. |
+| [GALLERY.md](GALLERY.md) | Every console page on a fictional network, and the command that opens it on your machine. |
 | [VISION.md](VISION.md) | Product direction, tiers, product question and the will-not-become list (2026-12-15). |
 | [DEPLOYMENT-MODELS.md](DEPLOYMENT-MODELS.md) | One device or hub on the LAN, separation of duties, tiers and who it is for. |
 | [HARDWARE.md](HARDWARE.md) | Measured anchors, the sizing ladder and retention defaults. |

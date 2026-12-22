@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from .. import config
 from ..auth import Auth
 from ..main import TEMPLATES
 
@@ -22,4 +23,7 @@ def ledger_page(request: Request):
             "SELECT l.*, '' AS username FROM ledger l WHERE l.user_id=? ORDER BY l.id DESC LIMIT 500",
             (auth.user_id,),
         ).fetchall()
-    return TEMPLATES.TemplateResponse(request, "ledger.html", {"auth": auth, "csrf": auth.csrf(), "rows": rows})
+    return TEMPLATES.TemplateResponse(request, "ledger.html", {
+        "auth": auth, "csrf": auth.csrf(), "rows": rows,
+        "egress_hosts": config.EGRESS_ALLOWLIST, "browser_egress": config.BROWSER_EGRESS,
+    })

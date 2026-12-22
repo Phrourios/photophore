@@ -1003,8 +1003,22 @@ def _carry_group_suppressions(conn) -> None:
             conn.execute("DELETE FROM findings WHERE id=?", (old_id,))
 
 
-def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dict]:
-    """Findings for the page. Sorted by severity, then most recently seen."""
+def decorate(conn, rows: list[dict]) -> list[dict]:
+    """Add members, evidence ids, the learned mark and the dimensions."""
+    marks = learning.learned_keys(conn)
+    members = members_of(conn, [r["key"] for r in rows])
+    for row in rows:
+        row["members"] = members.get(row["key"], [])
+        row["evidence"] = _evidence(row["evidence_event_ids"])
+        row["learned"] = row["key"] in marks
+        row.update(dimensions(str(row["kind"])))
+    return rows
+
+
+def list_findings(conn, severity: str = "", state: str = STATE_OPEN, kind: str = "",
+                  q: str = "") -> list[dict]:
+    """Findings for the page. Sorted by severity, then most recently seen.
+    `q` is a plain text search over title, target, fix and member ids."""
     sql = "SELECT * FROM findings WHERE 1=1"
     args: list = []
     if severity in SEVERITIES:
@@ -1013,6 +1027,13 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
     if state in STATES:
         sql += " AND state=?"
         args.append(state)
+    if kind:
+        sql += " AND kind=?"
+        args.append(kind)
+    if q:
+        sql += (" AND (instr(lower(title || ' ' || target || ' ' || fix), lower(?)) OR key IN "
+                "(SELECT finding_key FROM finding_members WHERE instr(lower(member || ' ' || detail), lower(?))))")
+        args += [q, q]
     sev_case = " ".join(f"WHEN '{sev}' THEN {RANK[sev]}" for sev in SEVERITIES)
     conf_case = " ".join(
         f"WHEN '{kind}' THEN {CONFIDENCE_RANK[conf]}"
@@ -1029,13 +1050,7 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN) -> list[dic
         f" CASE kind {kind_case} ELSE 0 END DESC,"
         " last_seen DESC")
     rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
-    marks = learning.learned_keys(conn)
-    members = members_of(conn, [r["key"] for r in rows])
-    for row in rows:
-        row["members"] = members.get(row["key"], [])
-        row["evidence"] = _evidence(row["evidence_event_ids"])
-        row["learned"] = row["key"] in marks
-        row.update(dimensions(str(row["kind"])))
+    decorate(conn, rows)
     rows.sort(key=lambda r: (RANK.get(r["severity"], 0), CONFIDENCE_RANK.get(r["confidence"], 0),
                              KIND_RANK.get(r["kind"], 0), r["last_seen"]), reverse=True)
     return rows

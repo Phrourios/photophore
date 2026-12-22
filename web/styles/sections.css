@@ -1071,3 +1071,71 @@
     color: var(--slate);
   }
 }
+
+/* Hero: the product first. Copy and install side by side, then the console. */
+
+.hero-grid {
+  align-items: start;
+  padding-block: clamp(2.75rem, 5vw, 4rem) clamp(2rem, 4vw, 3rem);
+}
+
+.hero h1 {
+  max-width: 18ch;
+  font-size: clamp(2.3rem, 4.1vw, 3.5rem);
+}
+
+.hero-install {
+  min-width: 0;
+}
+
+.product-shot {
+  margin: 0 0 var(--space-5);
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top-color: var(--specular);
+  border-radius: var(--radius);
+  box-shadow: 0 40px 120px -40px rgb(79 214 207 / 0.22);
+}
+
+.product-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.signal-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: var(--gap-cols);
+  padding-bottom: var(--space-5);
+}
+
+.phone-row {
+  display: grid;
+  grid-template-columns: 15rem 15rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--gap-cols);
+  margin-top: var(--gap-cols);
+}
+
+.phone-copy p {
+  max-width: 40ch;
+  margin-top: var(--space-3);
+  color: var(--slate);
+}
+
+@media (max-width: 760px) {
+  .signal-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phone-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .phone-copy {
+    grid-column: 1 / -1;
+  }
+}

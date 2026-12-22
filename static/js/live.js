@@ -135,7 +135,7 @@
       lure.classList.toggle("lure-stale", total > 0 && !allUp);
     }
     const count = summary.querySelector("[data-pulse-count]");
-    if (count) count.textContent = total ? upCount + "/" + total + " nominal" : "No sensors";
+    if (count) count.textContent = total ? upCount + "/" + total + " on time" : "No sensors";
   }
 
   function updatePulse(payload) {
