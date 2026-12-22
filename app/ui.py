@@ -103,6 +103,9 @@ def short_path(value, max_len: int = 44) -> str:
     text = str(value or "")
     if "/" not in text:
         return text
+    host, sep, path = text.partition(" /")
+    if sep and "/" not in host and " " not in host:  # "host-1 /home/u/CLAUDE.md"
+        return f"{host} {short_path('/' + path, max_len)}"
     if "://" in text:
         if len(text) <= max_len:
             return text

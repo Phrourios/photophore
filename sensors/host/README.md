@@ -55,6 +55,11 @@ keeps one finding per file and drops the hash from the finding key (rules
 version 5). Suppressing a file's finding accepts the changes seen so far; the
 next change opens it again.
 
+`host.inventory` carries `data.exposures`: for each check that ran, the targets
+it found (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`). The hub
+resolves an open finding of this host when its check ran and its target is no
+longer listed. A check that did not run is absent from the map.
+
 Local process text goes in `data.raw_listeners` and `data.raw_processes`,
 capped at 4096 characters each.
 

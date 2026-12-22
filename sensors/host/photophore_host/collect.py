@@ -6,6 +6,9 @@ from pathlib import Path
 from . import agentcfg, docker, net, procs, ufw
 
 
+MAX_EXPOSURE_TARGETS = 200
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -140,6 +143,16 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         except OSError as exc:
             agent_error = str(exc)[:120]
 
+    # ---- which targets each state check found. A check that could not run is
+    # left out, so the hub never reads "not checked" as "fixed".
+    exposures: dict[str, list[str]] = {}
+    if listeners:
+        exposures["wildcard-bind"] = []
+    if docker_checked:
+        exposures["docker-wildcard-publish"] = []
+    if ufw_result["state"] in ("active", "inactive"):
+        exposures["ufw-ai-allow"] = []
+
     # ---- inventory
     raw_listeners = _raw_lines([
         f"{lis.protocol} {lis.address}:{lis.port} pid={lis.pid if lis.pid is not None else '-'} {lis.process}"
@@ -168,6 +181,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "agent_files": len(agent_files),
             "agent_watch_error": agent_error,
             "agent_changes": agent_delta,
+            "exposures": exposures,
         },
     )
     events = [inventory] + agent_findings
@@ -236,6 +250,13 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
                        "address. Keep the AI port on loopback when only local tools use it.",
             },
         ))
+    for event in events:
+        code = event["data"].get("code")
+        if code in exposures:
+            exposures[code].append(event["target"])
+    # Too many to list in full: say nothing rather than resolve by omission.
+    for code in [c for c, targets in exposures.items() if len(targets) > MAX_EXPOSURE_TARGETS]:
+        del exposures[code]
     return events
 
 

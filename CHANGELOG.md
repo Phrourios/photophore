@@ -20,6 +20,14 @@ follow [Semantic Versioning](https://semver.org/).
   four days of events from a real network raised 263 production alerts before
   this change and 16 after it. See "What counts as the same listener, process
   or file" in `docs/LEARNING.md`.
+- Host findings belong to one host. Two hosts with the same exposure, such as
+  a wildcard bind on port 9090, shared one finding, so the second host replaced
+  the first. The sensor name is now part of the target.
+- A fixed host exposure closes. Host findings for a wildcard bind, a Docker
+  publish or a UFW rule had no way to resolve. The host sensor now lists what
+  each completed check found, and the hub resolves what is gone. A check that
+  did not run resolves nothing. Update the host sensor to get this; an older
+  sensor keeps working and its findings stay open as before.
 - An alert for several new listeners or processes now says how many there are.
 - The code node and standalone user timers use `OnActiveSec=` instead of
   `OnBootSec=` and no longer set `Persistent=`. A user timer activated more

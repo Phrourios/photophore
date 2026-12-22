@@ -165,6 +165,17 @@ def stable_code(kind: str, code: str) -> str:
     return code
 
 
+def scoped_target(kind: str, sensor: str, target: str) -> str:
+    """A host sensor reports what is true on its own host. ":::9090" on two
+    hosts is two findings, so the sensor name is part of the target."""
+    return f"{sensor} {target}"[:store.MAX_TARGET] if kind == "host.exposure" and sensor else target
+
+
+# Exposures a host sensor reads as state on every pass. When a later pass ran
+# the same check and no longer lists the target, the exposure is gone.
+HOST_STATE_CODES = ("wildcard-bind", "docker-wildcard-publish", "ufw-ai-allow")
+
+
 def fix_for(kind: str, code: str, service: str = "") -> str:
     if kind == "ai.exposure" and service in SERVICE_FIXES:
         return SERVICE_FIXES[service]
@@ -294,6 +305,28 @@ def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"
     return _resolve_rows(conn, rows, event_pk, ts, emit=emit)
 
 
+def _resolve_host_state(conn, sensor: str, exposures, event_pk, ts, emit=True) -> bool:
+    """Resolve host findings that a completed check no longer reports.
+
+    `exposures` maps a check's code to the targets it found. A check that did
+    not run is absent from the map, and its findings stay open.
+    """
+    if not isinstance(exposures, dict):
+        return False
+    prefix = f"{sensor} "
+    gone = []
+    for row in conn.execute(
+        "SELECT * FROM findings WHERE kind='host.exposure' AND state=? AND substr(target,1,?)=?",
+        (STATE_OPEN, len(prefix), prefix),
+    ).fetchall():
+        for code in HOST_STATE_CODES:
+            present = exposures.get(code)
+            if isinstance(present, list) and row["key"] == key_for("host.exposure", row["target"], code) \
+                    and row["target"][len(prefix):] not in present:
+                gone.append(row)
+    return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
+
+
 def _decoy_hosts(conn) -> set:
     """Addresses of our own honeypot sensors. An advisory on a decoy is by
     design, so it must not rank as a real vulnerability."""
@@ -359,12 +392,13 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 5  # 5: one finding per agent file (2026-12-21)
+RULES_VERSION = 5  # 5: one finding per agent file, host findings per host (2026-12-21)
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
     "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.validated",
-    "pot.hit", "host.exposure", "ext.finding", "ext.clear", "hub.tls", "hv.posture",
+    "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
+    "hv.posture",
 )
 # Kinds that rank above another kind at the same severity. A validated
 # external proof outranks a version-only match on the same asset.
@@ -471,8 +505,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     kinds = ",".join("?" * len(DERIVE_EVENT_KINDS))
     rows = conn.execute(
-        "SELECT id, kind, severity, target, summary, data, ts FROM events "
-        f"WHERE site_id=? AND id>? AND kind IN ({kinds}) ORDER BY id",
+        "SELECT e.id, e.kind, e.severity, e.target, e.summary, e.data, e.ts, s.name AS sensor_name "
+        "FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+        f"WHERE e.site_id=? AND e.id>? AND e.kind IN ({kinds}) ORDER BY e.id",
         (store.SITE_ID, last, *DERIVE_EVENT_KINDS),
     ).fetchall()
     newest = max((r["id"] for r in rows), default=0)
@@ -539,11 +574,17 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "host.exposure":
             raw_code = _clean(data.get("code"))
             code = stable_code(kind, raw_code) or "host-exposure"
+            target = scoped_target(kind, row["sensor_name"], target)
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
             wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,
                     notify=notify, emit=emit, exposure=str(data.get("exposure") or ""),
                     suppress_once=code != raw_code and bool(raw_code)) or wrote_outbox
+            continue
+
+        if kind == "host.inventory":
+            wrote_outbox = _resolve_host_state(
+                conn, row["sensor_name"], data.get("exposures"), pk, ts, emit=emit) or wrote_outbox
             continue
 
         if kind == "vuln.match":
@@ -645,13 +686,15 @@ def _finding_for_events(conn, event_ids: list) -> int | None:
     """The finding the same event folds into under the current rules."""
     for event_id in reversed(event_ids):
         event = conn.execute(
-            "SELECT kind, target, data FROM events WHERE id=?", (event_id,)).fetchone()
+            "SELECT e.kind, e.target, e.data, s.name AS sensor_name FROM events e "
+            "JOIN sensors s ON s.id=e.sensor_pk WHERE e.id=?", (event_id,)).fetchone()
         if event is None or event["kind"] != "host.exposure":
             continue
         code = stable_code("host.exposure", _clean(_data(event).get("code")))
         row = conn.execute(
             "SELECT id FROM findings WHERE key=?",
-            (key_for("host.exposure", event["target"], code),)).fetchone()
+            (key_for("host.exposure", scoped_target(
+                "host.exposure", event["sensor_name"], event["target"]), code),)).fetchone()
         if row is not None:
             return int(row["id"])
     return None
@@ -665,6 +708,8 @@ def rebuild(conn) -> dict:
     sent for the replay. Case items and alerts follow a finding to its new row,
     matched by key, or by a shared evidence event when a rule change gave the
     finding a new key."""
+    # A suppression follows its finding to the new key too, except for an agent
+    # file: there the admin accepted one change, not every later one.
     # One write transaction: the ingest app must not replay events between
     # the delete and the rebuild, or it would raise alerts for old findings.
     conn.execute("BEGIN IMMEDIATE")
@@ -693,6 +738,21 @@ def rebuild(conn) -> dict:
                 (f"finding:{new_id}", f"finding:{old_id}"),
             )
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old_id))
+        for old in conn.execute(
+            "SELECT id, key, target, evidence_event_ids FROM findings "
+            "WHERE kind='host.exposure' AND state=?", (STATE_SUPPRESSED,)
+        ).fetchall():
+            new_id = _finding_for_events(conn, _evidence(old["evidence_event_ids"]))
+            if new_id is None or new_id == old["id"] or not any(
+                    old["key"] == key_for("host.exposure", old["target"], code)
+                    for code in HOST_STATE_CODES):
+                continue
+            conn.execute("UPDATE findings SET state=? WHERE id=?", (STATE_SUPPRESSED, new_id))
+            conn.execute(
+                "UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
+                (f"finding:{new_id}", f"finding:{old['id']}"))
+            conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old["id"]))
+            conn.execute("DELETE FROM findings WHERE id=?", (old["id"],))
         conn.commit()
         return result
     except Exception:

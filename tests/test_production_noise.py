@@ -152,7 +152,7 @@ def test_a_removal_alerts_and_suppressing_one_change_does_not_silence_the_next(
     file_change(conn, host, clock, "/home/u/other.md", "a")
 
     def row():
-        return conn.execute("SELECT id, state FROM findings WHERE target='/home/u/other.md'").fetchone()
+        return conn.execute("SELECT id, state FROM findings WHERE target='host-1 /home/u/other.md'").fetchone()
 
     findings.suppress(conn, row()["id"])
     findings.derive(conn)
