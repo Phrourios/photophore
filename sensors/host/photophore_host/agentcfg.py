@@ -10,6 +10,7 @@ compute the hash and are never stored or sent.
 import hashlib
 import json
 import os
+import stat as statmod
 from pathlib import Path
 
 # Exact paths under a home directory.
@@ -59,12 +60,42 @@ MAX_FILE_BYTES = 256 * 1024
 STATE_FILE = "agent-files.json"
 
 
-def _hash(path: Path) -> str:
+def _hash(fd: int) -> str:
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(64 * 1024), b""):
-            digest.update(chunk)
+    while chunk := os.read(fd, 64 * 1024):
+        digest.update(chunk)
     return digest.hexdigest()
+
+
+def _real_path(fd: int, path: Path) -> str:
+    """The path of the open file itself, so a link swapped later cannot lie."""
+    try:
+        return os.readlink(f"/proc/self/fd/{fd}")
+    except OSError:
+        return os.path.realpath(path)
+
+
+def _record(path: Path, home: Path) -> tuple[str, dict, str]:
+    """Return ("file", record, real path), ("size" or "link", details, "") or ("", {}, "").
+
+    A link is followed, as an agent does. The sensor runs as root, so it does
+    not follow a link out to a private file of another owner.
+    """
+    # O_NONBLOCK: a FIFO must not stop the sensor.
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        stat = os.fstat(fd)
+        if not statmod.S_ISREG(stat.st_mode):
+            return "", {}, ""
+        real = _real_path(fd, path)
+        direct = os.path.join(os.path.realpath(home), path.relative_to(home))
+        if real != direct and stat.st_uid != home.stat().st_uid and not stat.st_mode & statmod.S_IROTH:
+            return "link", {}, ""
+        if stat.st_size > MAX_FILE_BYTES:
+            return "size", {"size": stat.st_size, "limit": MAX_FILE_BYTES}, ""
+        return "file", {"sha256": _hash(fd), "size": stat.st_size, "mtime": int(stat.st_mtime)}, real
+    finally:
+        os.close(fd)
 
 
 def _walk_skill_dir(directory: Path) -> list[Path]:
@@ -108,14 +139,21 @@ def homes(config) -> list[Path]:
 def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[dict]]:
     """Return ({path: record}, error, issues) for the watched files.
 
-    An oversized file and a walk stopped by the count cap are reported as
-    issues. Neither is silently skipped.
+    An oversized file, a link that is not followed and a walk stopped by the
+    count cap are reported as issues. None is silently skipped. A link to
+    another watched file is left out: one edit gives one finding.
     """
     limit = int(getattr(config, "agent_watch_max", 1000))
     found: dict[str, dict] = {}
     issues: list[dict] = []
     error = ""
     seen: set[Path] = set()
+    links: dict[str, str] = {}
+
+    def result() -> tuple[dict, str, list[dict]]:
+        kept = {key: record for key, record in found.items() if links.get(key) not in found}
+        return dict(sorted(kept.items())), error, issues
+
     for home in (home_roots if home_roots is not None else homes(config)):
         try:
             candidates = [home / name for name in EXACT]
@@ -133,7 +171,7 @@ def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[
         for path in candidates:
             if len(found) >= limit:
                 issues.append({"kind": "count", "path": str(home), "limit": limit})
-                return dict(sorted(found.items())), error, issues
+                return result()
             try:
                 if any(part in SKIP_DIRS for part in path.parts):
                     continue
@@ -143,23 +181,17 @@ def scan(config, home_roots: list[Path] | None = None) -> tuple[dict, str, list[
                 continue
             seen.add(path)
             try:
-                stat = path.lstat()
+                kind, record, real = _record(path, home)
             except OSError:
                 continue
-            if path.is_symlink() or not path.is_file():
-                continue
-            if stat.st_size > MAX_FILE_BYTES:
-                issues.append({"kind": "size", "path": str(path),
-                               "size": stat.st_size, "limit": MAX_FILE_BYTES})
-                continue
-            try:
-                digest = _hash(path)
-            except OSError:
-                continue
-            found[str(path)[:256]] = {
-                "sha256": digest, "size": stat.st_size, "mtime": int(stat.st_mtime)
-            }
-    return dict(sorted(found.items())), error, issues
+            if kind == "file":
+                key = str(path)[:256]
+                found[key] = record
+                if real != key:
+                    links[key] = real
+            elif kind:
+                issues.append({"kind": kind, "path": str(path), **record})
+    return result()
 
 
 def scope(config) -> str:
@@ -168,7 +200,7 @@ def scope(config) -> str:
     A baseline taken under another scope cannot tell a new file from a file
     that was always there and is now watched for the first time.
     """
-    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), TRASH_DIR, "linked-skills", MAX_FILE_BYTES,
+    rules = [EXACT, GLOBS, SKILL_DIR_GLOBS, sorted(SKIP_DIRS), TRASH_DIR, "links", MAX_FILE_BYTES,
              list(getattr(config, "agent_homes", ("/home/*", "/root"))),
              int(getattr(config, "agent_watch_max", 1000))]
     return hashlib.sha256(json.dumps(rules).encode()).hexdigest()[:16]
