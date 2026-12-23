@@ -60,7 +60,6 @@ kind and code. A later sighting updates the same finding.
 | `debug-phpinfo` | GET `/phpinfo.php`, `/info.php` | `phpinfo()` with `PHP Version` or `PHP Credits` | medium | Remove the phpinfo page. |
 | `debug-werkzeug` | GET `/` and the random probe | Werkzeug debugger marker and console marker | high | Turn off the Werkzeug debugger. |
 | `cors-echo` | GET `/` with `Origin: https://photophore.invalid` | `Access-Control-Allow-Origin` echoes the origin and `Access-Control-Allow-Credentials` is `true` | medium | Use an explicit origin allowlist and disable credentialed requests. |
-| `headers-hsts` | GET `/` on HTTPS | No `Strict-Transport-Security` header | low | Send HSTS with a 6-month max-age. |
 | `headers-login` | GET `/login`, `/admin/login` | Login form with no `X-Frame-Options` and no `Content-Security-Policy` | low | Send frame protection and CSP with `frame-ancestors`. |
 | `tls-facts` | No HTTP request; reads the native TLS summary | Certificate expired, or subject equals issuer (self-signed is info only) | low, info | Replace the certificate or use a trusted CA. |
 
