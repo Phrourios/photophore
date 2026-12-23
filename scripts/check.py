@@ -37,7 +37,7 @@ PORTS = [
 ]
 MAX_ADDRESSES = 1024
 WORKERS = 200            # macOS allows 256 open files per process by default
-CONNECT_TIMEOUT = 0.8
+CONNECT_TIMEOUT = 1.5    # a lost first packet is sent again after 1 s
 HTTP_TIMEOUT = 3.0
 PORT_BUDGET = 20.0       # seconds for all requests to one port
 MAX_BODY = 512 * 1024
@@ -334,7 +334,7 @@ def grouped(opened):
     return list(groups.values())
 
 
-def report(results, web, alive, own, seconds, color):
+def report(results, web, alive, own, seconds, color, local=False):
     def paint(code, text):
         return f"\033[{code}m{text}\033[0m" if color else text
 
@@ -370,14 +370,14 @@ def report(results, web, alive, own, seconds, color):
                                 f"{'them' if count != 1 else 'it'}."))
     else:
         lines.append(paint("1", "No open AI service found."))
-    lines.append(f"Checked {len(PORTS)} common AI ports in {seconds:.0f} s. "
-                 f"{others} other device{'s' if others != 1 else ''} answered; "
+    answered = "This device only; " if local else f"{others} other device{'s' if others != 1 else ''} answered; "
+    lines.append(f"Checked {len(PORTS)} common AI ports in {seconds:.0f} s. {answered}"
                  f"{web} other web service{'s' if web != 1 else ''} not recognised as AI.")
     if any(r["this_device"] and r["open"] for r in results):
         lines.append("For this device, a firewall may still block others. Run the check from another device to be sure.")
     lines.append("This checks from inside your network. It cannot see what your router exposes to the "
                  "internet, and a service on an unusual port is missed.")
-    if not others and sys.platform == "darwin":
+    if not others and not local and sys.platform == "darwin":
         lines.append("No other device answered. On a Mac, allow your terminal in System Settings, "
                      "Privacy & Security, Local Network, and run it again.")
     lines += ["", "To watch for this all the time: https://github.com/Phrourios/photophore"]
@@ -455,7 +455,7 @@ def main(argv=None):
                           "devices_answered": len(alive - {"127.0.0.1"}), "other_web_services": web,
                           "services": results}, indent=2))
     else:
-        print(report(results, web, alive, own, seconds, sys.stdout.isatty()))
+        print(report(results, web, alive, own, seconds, sys.stdout.isatty(), args.local))
     return 1 if any(r["open"] for r in results) else 0
 
 

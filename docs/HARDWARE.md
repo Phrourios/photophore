@@ -15,7 +15,7 @@ from [Storage design](STORAGE.md).
   256 MB LXC. The scanner unit sets `MemoryMax=256M` and `CPUQuota=50%`.
 - Appliance LXC validation (2026-12-12): 1 core, 512 MB, 4 GB disk. Hub
   used 41 MB, the whole container 89 MB, with no sensors.
-- Test suite: 1633 tests, collected 2026-12-23. The full run is recorded
+- Test suite: 1638 tests, collected 2026-12-23. The full run is recorded
   in the project checks.
 
 These are the only measured numbers on this page. Every other row is an
