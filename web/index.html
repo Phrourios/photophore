@@ -46,7 +46,7 @@
       <a href="#integrations">Integrations</a>
       <a href="#proof">Proof</a>
       <a href="https://docs.photophore.dev">Docs</a>
-      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.4.0</span></a>
+      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.4.1</span></a>
     </nav>
   </div>
 </header>
@@ -283,7 +283,7 @@
             <code id="cmd-compose">docker compose -f deploy/docker/compose.published.yaml up -d</code>
             <button class="copy" type="button" data-copy="#cmd-compose">Copy</button>
           </div>
-          <p class="tab-note">From the source checkout. Pulls the published 0.4.0 image (amd64 and arm64) and starts the hub and ingest on loopback.</p>
+          <p class="tab-note">From the source checkout. Pulls the published 0.4.1 image (amd64 and arm64) and starts the hub and ingest on loopback.</p>
         </div>
 
         <div class="tab-panel" id="panel-debian" role="tabpanel" aria-labelledby="tab-debian" data-tab-panel="debian" hidden>
@@ -1064,7 +1064,7 @@
     <div class="proof-body">
       <p class="proof-note"><strong>What the soak does not prove.</strong> Its seeded network does not change, so it says nothing about alert volume on a real one. That gate is open: 3.2 alerts per day in the last replay (2026-12-21, after 3 days of learning), against a limit of 1. <a href="https://docs.photophore.dev/PRODUCTION-READINESS/">Every gate and its evidence</a>.</p>
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1663 tests</strong> (2026-12-23). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>2111 tests</strong> (2026-12-23). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> The code, the tests and the dated run records are in the public repository.</p>
     </div>
   </div>
@@ -1143,13 +1143,13 @@
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
     <p class="platform-note"><strong>Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
-    <p class="status"><strong>v0.4.0 is released (2026-12-23). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
+    <p class="status"><strong>v0.4.1 is released (2026-12-23). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
     <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
 
       <li class="option-card">
         <h3>Docker Compose (published image)</h3>
-        <p>From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.4.0 image for amd64 or arm64, with health checks and a data volume.</p>
+        <p>From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.4.1 image for amd64 or arm64, with health checks and a data volume.</p>
         <pre class="option-command">docker compose -f deploy/docker/compose.published.yaml up -d</pre>
         <a class="option-link" href=""></a>
       </li>
@@ -1183,12 +1183,12 @@
 
       <div class="status-row">
         <dt>Released<span class="rc-tag"></span></dt>
-        <dd>v0.4.0 (2026-12-23). The published Docker image is this version.</dd>
+        <dd>v0.4.1 (2026-12-23). The published Docker image is this version.</dd>
       </div>
 
       <div class="status-row">
         <dt>Soak tested<span class="rc-tag"></span></dt>
-        <dd>v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0 has later changes and has not been soaked.</dd>
+        <dd>v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.1 has later changes and has not been soaked.</dd>
       </div>
 
       <div class="status-row">
