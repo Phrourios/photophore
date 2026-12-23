@@ -65,6 +65,8 @@ Findings close by themselves, and the ones that stay open say what to do.
 ### Fixed
 
 - Findings for closed ports, changed service versions and agent files close.
+- A match that a hub before 0.4.0 stored without its CVE id gets the id at the next
+  ExploitGraph run, so it can be ranked.
 - Rebuilding the findings keeps what you closed by hand. Before, it opened again.
 - A scanner timeout no longer closes an AI finding, and an unreadable certificate
   no longer closes a certificate finding.

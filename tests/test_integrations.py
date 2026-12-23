@@ -287,6 +287,39 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     assert {s["name"]: s["up"] for s in store.sensor_status(conn)}["integ-exploitgraph"] is True
 
 
+def test_a_match_from_an_older_hub_gets_its_cve_once(client, tmp_path):
+    from app import findings
+
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    cfg = {"osv_path": str(osv), "command": "exploit-graph"}
+
+    def runner(args, **kw):
+        return subprocess.CompletedProcess(args, 0, json.dumps({"counts": {}, "findings": [
+            {"classification": "reachable", "severity": "medium", "vuln_id": "GO-1", "summary": "x",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"]}]}), "")
+
+    def run():
+        out = eg.sync(conn, cfg, runner=with_map(runner))
+        store.record_integration_run(conn, "exploitgraph", store.now_iso(), "ok", out)
+        findings.derive(conn)
+        return out["events"]
+
+    assert (run(), run()) == (1, 0)
+    osv.write_text(json.dumps({"vulns": [{"id": "GO-1", "aliases": ["CVE-2024-0001"], "affected": []}]}))
+    assert (run(), run()) == (1, 0)
+    key = conn.execute("SELECT key FROM findings").fetchone()["key"]
+    assert findings.members_of(conn, [key])[key][0]["aliases"] == ["CVE-2024-0001"]
+    # Another host with the same advisory and no aliases of its own.
+    conn.execute("INSERT INTO finding_members SELECT 'other', member, severity, '{}', event_id, first_seen, last_seen "
+                 "FROM finding_members")
+    assert findings.members_of(conn, ["other"])["other"][0]["aliases"] == ["CVE-2024-0001"]
+    assert findings._member_rows(conn, "other")[0]["detail"]["aliases"] == ["CVE-2024-0001"]
+
+
 def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})

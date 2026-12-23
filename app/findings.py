@@ -339,6 +339,28 @@ def _member_rows(conn, key: str) -> list[dict]:
         item = dict(r)
         item["detail"] = _json_dict(r["detail"])
         out.append(item)
+    known = _known_aliases(conn, [m["member"] for m in out if not m["detail"].get("aliases")])
+    for item in out:
+        if item["member"] in known:
+            item["detail"]["aliases"] = known[item["member"]]
+    return out
+
+
+def _known_aliases(conn, members: list[str]) -> dict[str, list[str]]:
+    """{advisory id: aliases}, from another finding with the same advisory.
+
+    A hub from before 0.4.0 stored a match without aliases. Without the CVE id
+    there is nothing to look up in KEV or EPSS. An advisory has the same aliases
+    on every host."""
+    if not members:
+        return {}
+    out: dict[str, list[str]] = {}
+    for r in conn.execute(
+        "SELECT member, detail FROM finding_members WHERE member IN (SELECT value FROM json_each(?)) "
+        "AND detail LIKE '%CVE-%'", (json.dumps(members),)):
+        aliases = _json_dict(r["detail"]).get("aliases")
+        if isinstance(aliases, list) and aliases:
+            out.setdefault(r["member"], aliases)
     return out
 
 
@@ -483,7 +505,10 @@ def members_of(conn, keys: list[str]) -> dict[str, list[dict]]:
             "id": r["member"], "severity": r["severity"], "label": detail.get("label") or "",
             "first_seen": r["first_seen"], "fixed": detail.get("fixed") or "",
             "aliases": detail.get("aliases") or []})
+    known = _known_aliases(conn, [m["id"] for rows in out.values() for m in rows if not m["aliases"]])
     for rows in out.values():
+        for m in rows:
+            m["aliases"] = m["aliases"] or known.get(m["id"], [])
         rows.sort(key=lambda m: -RANK.get(m["severity"], 0))
     return out
 
