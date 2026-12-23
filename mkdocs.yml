@@ -27,6 +27,8 @@ theme:
         icon: material/weather-night
         name: Switch to dark mode
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.path
     - navigation.top
@@ -35,6 +37,7 @@ theme:
     - navigation.instant
     - toc.follow
     - content.code.copy
+    - content.tabs.link
     - search.highlight
     - search.suggest
 
@@ -48,6 +51,8 @@ extra:
   # Brand palette from docs/brand/BRAND.md. extra.css maps these to the
   # Material variables. No analytics, no remote assets.
   homepage: https://photophore.dev/
+  source: https://github.com/Phrourios/photophore
+  release: 0.4.0
   brand:
     base: "#0a0f11"
     surface: "#131c20"
@@ -58,6 +63,15 @@ extra:
 
 markdown_extensions:
   - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: false
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - attr_list
   - md_in_html
   - tables
@@ -70,32 +84,32 @@ validation:
     omitted_files: info
 
 nav:
-  - Start:
-      - Home: index.md
-      - Vision: VISION.md
-      - Console gallery: GALLERY.md
+  - Home: index.md
+  - Get started:
       - Quick check: CHECK.md
       - Quickstart: QUICKSTART.md
-      - Deployment models: DEPLOYMENT-MODELS.md
+      - Secure your self-hosted AI: SECURE-AI.md
+      - Tour of the console: GALLERY.md
+      - Choose a deployment: DEPLOYMENT-MODELS.md
       - Hardware and sizing: HARDWARE.md
-      - Status and roadmap: ROADMAP.md
-      - Why not Security Onion: WHY.md
-  - Deploy:
-      - Install and run: DEPLOY.md
-      - Install paths: DEPLOYMENT.md
-      - Fleet: FLEET.md
-      - Storage: STORAGE.md
-      - Install as an app: PWA.md
-      - Onion service: ONION.md
-  - Operate:
-      - Learning period: LEARNING.md
-      - Live feed: LIVE.md
-      - Cases: CASES.md
-      - Alert channels: ALERTS.md
-      - Web exposure checks: CHECKS-WEB.md
-      - Agent and swarm defense: AGENT-SWARM.md
-      - MCP server: MCP.md
-      - SARIF export: SARIF.md
+      - Compared with Security Onion: WHY.md
+  - Guides:
+      - Run it:
+          - Install and operate: DEPLOY.md
+          - Fleet nodes: FLEET.md
+          - Storage and retention: STORAGE.md
+          - Install as an app: PWA.md
+          - Onion service: ONION.md
+      - Use it:
+          - Learning period: LEARNING.md
+          - Live feed: LIVE.md
+          - Cases: CASES.md
+          - Alert channels: ALERTS.md
+          - Web exposure checks: CHECKS-WEB.md
+          - Agent and swarm defense: AGENT-SWARM.md
+      - Get data out:
+          - MCP server: MCP.md
+          - SARIF export: SARIF.md
   - Sensors:
       - Scanner: sensors/scanner.md
       - Host: sensors/host.md
@@ -110,22 +124,27 @@ nav:
       - ExploitGraph: integrations/exploitgraph.md
       - Hypervisors: integrations/hypervisors.md
       - Strix: integrations/strix.md
-      - Integration SDK: SDK.md
-  - Architecture:
-      - Platform: PLATFORM.md
-      - Design: DESIGN.md
-      - Blueprint: BLUEPRINT.md
-      - Production readiness: PRODUCTION-READINESS.md
-      - Release checklist: RELEASE.md
-  - Design notes:
-      - AI integrity: design/ai-integrity.md
-      - Local AI activity origin: design/local-ai-activity.md
-      - Endpoint AI activity: design/endpoint-ai-activity.md
-      - Add-on catalog: design/addon-catalog.md
-      - Vulnerability feeds: design/vuln-feeds.md
-  - Reference:
-      - Documentation index: INDEX.md
-      - Vulnerability feed safety: FEED-SAFETY.md
-      - Brand: brand/BRAND.md
-      - Building this site: README-SITE.md
+      - Build your own: SDK.md
+  - Security:
       - Security policy: SECURITY.md
+      - Verify a release: VERIFY.md
+      - Vulnerability feed safety: FEED-SAFETY.md
+      - Production readiness: PRODUCTION-READINESS.md
+  - Project:
+      - Roadmap: ROADMAP.md
+      - Vision: VISION.md
+      - Architecture:
+          - Platform design: PLATFORM.md
+          - Privacy modules: DESIGN.md
+          - Blueprint: BLUEPRINT.md
+          - Install path plan: DEPLOYMENT.md
+      - Design notes:
+          - AI integrity: design/ai-integrity.md
+          - Local AI activity: design/local-ai-activity.md
+          - Endpoint AI activity: design/endpoint-ai-activity.md
+          - Add-on catalog: design/addon-catalog.md
+          - Vulnerability feeds: design/vuln-feeds.md
+      - Maintainers:
+          - Release checklist: RELEASE.md
+          - Brand: brand/BRAND.md
+          - Building this site: README-SITE.md

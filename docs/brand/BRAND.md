@@ -11,7 +11,8 @@ Use these lines as written. Do not add a second tagline.
 |---|---|
 | Category line | Security monitoring for self-hosted AI. |
 | One sentence | Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own. |
-| Site headline | See what your local network exposes, and what changed. |
+| Headline | Who else can use your local AI? |
+| Second line, for the hero art | See what your local network exposes, and what changed. |
 | Scope limit | It observes and alerts. It does not exploit targets. |
 
 Say what a feature does or give the measured number. Do not compare it to a
@@ -25,6 +26,7 @@ limits.
 |---|---|---|
 | `hero.svg` | 1600 x 640 | Docs landing, talks |
 | `screenshots/*.webp` | 2880 x 1800 | README, website and docs gallery. Built from the demo network with `scripts/build_screenshots.py`. Never use a screenshot of a real network |
+| `check.svg` | 960 x 506 | The quick check, animated. README, website and docs home. Plays once and stops |
 | `architecture.svg` | 1600 x 900 | Platform docs, explainer |
 | `lifecycle.svg` | 1600 x 400 | Overview, onboarding |
 | `social-card.svg` | 1280 x 640 | Social preview, release posts |
@@ -165,3 +167,9 @@ The console and docs keep the system stack.
   numbers and SHA-256 hashes. Licence files sit beside the fonts in
   `web/fonts/`. Keep the system stack as fallback. No external font host and
   no third-party CDN.
+
+## Website and docs type
+
+photophore.dev and docs.photophore.dev use Space Grotesk for text and Geist
+Mono for code. Both are OFL fonts, served from the site itself in the Latin
+subset. The console and the vector art keep system fonts.

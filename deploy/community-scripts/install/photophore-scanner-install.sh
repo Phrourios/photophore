@@ -84,7 +84,7 @@ deny = ["192.168.1.184"]
 
 [scan]
 top_ports = 1000        # most common TCP ports, plus extra_ports
-extra_ports = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 11434]
+extra_ports = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 9931, 11434]
 timing = 3              # nmap -T, 1 to 4
 max_rate = 300          # packets per second, 10 to 2000
 privileged = true       # SYN scan with CAP_NET_RAW; false = connect scan

@@ -74,7 +74,7 @@ the public v0.4.0 image and tag at release, and an LXC appliance restore
 drill record.
 
 **Release, 2026-12-23.** `v0.4.0` is public. It was released with the alert-rate
-gate open and the image unsigned; both stay open work. The seeded soak ran on
+gate open. GitHub Actions builds and signs it. The seeded soak ran on
 `v0.4.0rc1`. The next alert preview is due on 2026-12-29 or later, after 14 days
 of learning.
 

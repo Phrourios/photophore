@@ -1,76 +1,152 @@
-# Photophore
+---
+title: Photophore documentation
+hide:
+  - navigation
+  - toc
+---
 
-**Security monitoring for self-hosted AI.**
+<div class="ph-home" markdown>
 
-<img class="hero" src="brand/hero.svg" alt="Photophore: a dark field of sonar rings with one point of light">
+<div class="ph-hero" markdown>
+<div markdown>
 
-Photophore finds AI services that answer without a login, records what
-changes on your network, and keeps the evidence on hardware you own.
+# Who else can use your local AI?
 
-One hub per site: findings, cases, alerts, a live feed and an audit log.
-Apache-2.0, no telemetry, no remote fonts, no hosted control plane. It
-observes and alerts. It does not exploit targets.
-
-<div class="hero-links" markdown>
-[Quickstart](QUICKSTART.md){ .md-button .md-button--primary }
-[Deployment models](DEPLOYMENT-MODELS.md){ .md-button }
-[Hardware and sizing](HARDWARE.md){ .md-button }
-</div>
-
-![The Photophore overview on a fictional network](brand/screenshots/overview.webp)
-
-See every page in the [gallery](GALLERY.md).
-
-## Check your network in a minute
+<p class="ph-lede">Many model servers ship with no login. Photophore finds the ones on your network that answer anyone, shows you the fix, and tells you when something changes. It runs on hardware you own, and it is free.</p>
 
 ```sh
 curl -fsSLO https://photophore.dev/check.py && python3 check.py
 ```
 
-One Python file, nothing to install. It lists the AI services on your network
-that answer without a login. [What it does and does not do](CHECK.md).
+[Install Photophore](QUICKSTART.md){ .md-button .md-button--primary }
+[Quick check](CHECK.md){ .md-button }
 
-## Start from your role
+</div>
 
-| Role or tier | Start here | What you run |
-|---|---|---|
-| Home or small user (basic) | [Quickstart](QUICKSTART.md) and [Deployment models](DEPLOYMENT-MODELS.md#basic) | Hub, ingest app and host sensor on one device, or a hub on the LAN |
-| Team with developers and security staff (intermediate) | [Fleet](FLEET.md), [Alert channels](ALERTS.md) and [Integrations](integrations/index.md) | Hub, code nodes with PhrourRepograph, ExploitGraph, alert channels |
-| Internal SOC (advanced) | [Deployment models](DEPLOYMENT-MODELS.md#advanced-soc), [Cases](CASES.md) and [MCP server](MCP.md) | Scanner and honeypot sensors, fleet nodes, cases, MCP profiles, Strix import |
-| Developer with a code machine | [PhrourRepograph integration](integrations/repograph.md) and [Fleet code node](FLEET.md#code-node-step-2) | PhrourRepograph code node. Source code stays on the machine |
-| Security analyst | [ExploitGraph integration](integrations/exploitgraph.md) and [Cases](CASES.md) | ExploitGraph review node and the Photophore console |
+<img class="ph-terminal" src="brand/check.svg" width="960" height="506" alt="The quick check in a terminal. It finds an Ollama server that answers without a login and gives the fix.">
 
-## Status
+</div>
 
-Photophore is pre-1.0 and is not called production ready yet.
+<div class="grid cards ph-four" markdown>
+
+-   :material-radar:{ .lg .middle } **Check your network**
+
+    ---
+
+    One Python file, nothing to install. See what is open in about a minute.
+
+    [Quick check](CHECK.md)
+
+-   :material-rocket-launch-outline:{ .lg .middle } **Install Photophore**
+
+    ---
+
+    Set up the hub and your first scan on one Linux machine in 15 minutes.
+
+    [Quickstart](QUICKSTART.md)
+
+-   :material-lock-outline:{ .lg .middle } **Close what is open**
+
+    ---
+
+    The exact setting for Ollama, Open WebUI, ComfyUI, vLLM and more.
+
+    [Secure your self-hosted AI](SECURE-AI.md)
+
+-   :material-monitor-dashboard:{ .lg .middle } **See the console**
+
+    ---
+
+    Every page on a fictional network, and one command to open it yourself.
+
+    [Take the tour](GALLERY.md)
+
+</div>
+
+## What you can do with it
+
+![The Photophore overview on a fictional network](brand/screenshots/overview.webp)
+
+<div class="grid cards" markdown>
+
+-   **Find open services**
+
+    ---
+
+    Scan for model servers, chat interfaces and MCP servers, and see which ones ask for a login.
+
+    [Scanner](sensors/scanner.md) · [Web exposure checks](CHECKS-WEB.md)
+
+-   **Know what changed**
+
+    ---
+
+    Get told about a new host, a new port, a changed model or a new MCP tool.
+
+    [Learning period](LEARNING.md) · [Alert channels](ALERTS.md)
+
+-   **See who used a model**
+
+    ---
+
+    Match each model load to the process, container or address that asked for it.
+
+    [AI activity](sensors/ai-activity.md) · [Agent defense](AGENT-SWARM.md)
+
+-   **Set a trap**
+
+    ---
+
+    Run a decoy model server. Nobody has a reason to call it, so each call deserves a look.
+
+    [Honeypot](sensors/honeypot.md)
+
+-   **Work the problem**
+
+    ---
+
+    Keep notes, evidence and a timeline together, then export them.
+
+    [Cases](CASES.md) · [SARIF export](SARIF.md)
+
+-   **Ask your own agent**
+
+    ---
+
+    Let a local assistant read findings over MCP. You choose how much it can see.
+
+    [MCP server](MCP.md)
+
+</div>
+
+## Build on it
+
+Start with one sensor on one machine and add the next when you need it. Each part works without the others.
+
+| Connect | How |
+|---|---|
+| Your own sensor | The [SDK](SDK.md) signs and sends events from a Python script |
+| An AI assistant | A read-only [MCP server](MCP.md) with profiles that limit what it sees |
+| Other security tools | [SARIF](SARIF.md), Timesketch exports, [Wazuh](sensors/wazuh.md), [Prometheus](sensors/prometheus.md) and [Strix](integrations/strix.md) |
+| Advisories and code | [ExploitGraph](integrations/exploitgraph.md) and [PhrourRepograph](integrations/repograph.md) |
+
+## How it fits together
+
+![One hub takes signed events from its sensors](brand/architecture.svg){ .diagram }
+
+One hub holds the console and the database. Sensors run beside the machines you want to watch and send signed events one way. You can run it all on one device, or add sensors as your network grows. [Choose a deployment](DEPLOYMENT-MODELS.md).
+
+## Where the project stands
+
+Photophore `0.4.0` came out on 2026-12-23. It is pre-1.0, and we publish what is unfinished:
 
 | | |
 |---|---|
-| **Released** | `0.4.0` (2026-12-23). It adds cases, alert channels, a live feed, learning mode, two-factor sign-in, scoped API tokens, hypervisor checks, the AI activity sensor for llama-swap and the [quick check](CHECK.md) |
-| **Tested** | `0.4.0rc1` passed a 7-day soak (2026-12-16 to 2026-12-22). `0.4.0` has later changes and has not been soaked |
-| **Known limit** | Alert volume on a real network: 3.2 alerts per day at the last measurement, after 3 days of learning. The goal is 1 or fewer |
-| **Not signed** | The Docker image has an SBOM and provenance, and no cosign signature yet |
-| **Open before 1.0** | An independent external security review. None has been done yet |
+| **Tested** | `0.4.0rc1` ran for 7 days and found all 6 planted exposures each day. The final build has later changes and has not had that test |
+| **Alert volume** | 3.2 alerts per day on a real network, measured after 3 days of learning. The goal is 1 or fewer |
+| **Signed releases** | GitHub Actions builds the image from the public tag and signs it. [Verify it yourself](VERIFY.md) |
+| **External review** | No independent security review yet. Version 1.0 waits for one |
 
-[Production readiness](PRODUCTION-READINESS.md) lists every gate with its
-evidence, including release signing and the restore drill. The
-[roadmap](ROADMAP.md) has the order of work.
+[Production readiness](PRODUCTION-READINESS.md) has the evidence for each item.
 
-## What it is for
-
-Home labs that run local AI, small teams that share self-hosted models, and
-teams that keep sensitive data on their own hardware. Limits are in
-[Deployment models](DEPLOYMENT-MODELS.md#who-it-is-for).
-
-## Deployment in one line
-
-A full stack on one device, or the recommended hub on the LAN with nodes
-that feed it. PhrourRepograph and ExploitGraph run on the machines that do
-the coding. Photophore never needs to be on a code machine. See
-[Deployment models](DEPLOYMENT-MODELS.md).
-
-<div class="ph-license" markdown>
-Free and open source under Apache-2.0. The project home is
-[photophore.dev](https://photophore.dev/). Design rules for the brand are in
-[Brand](brand/BRAND.md).
 </div>

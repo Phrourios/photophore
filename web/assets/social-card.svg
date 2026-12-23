@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
   <title id="title">Photophore social preview</title>
-  <desc id="desc">The Photophore wordmark and the line "See what your local network exposes" beside a radar of local AI services, with a single cyan lure point.</desc>
+  <desc id="desc">The Photophore wordmark and the line "Who else can use your local AI?" beside a radar of local AI services, with a single cyan lure point.</desc>
   <defs>
     <radialGradient id="abyss" cx="24%" cy="44%" r="110%">
       <stop offset="0" stop-color="#131c20"/>
@@ -31,8 +31,8 @@
     <text x="86" y="214" font-size="48" font-weight="600" letter-spacing="11" fill="#e6ecec">PHOTOPHORE</text>
     <line x1="88" y1="250" x2="612" y2="250" stroke="#0f3346" stroke-width="1.5"/>
 
-    <text x="88" y="322" font-size="42" font-weight="600" fill="#e6ecec">See what your local</text>
-    <text x="88" y="374" font-size="42" font-weight="600" fill="#e6ecec">network exposes.</text>
+    <text x="88" y="322" font-size="42" font-weight="600" fill="#e6ecec">Who else can use</text>
+    <text x="88" y="374" font-size="42" font-weight="600" fill="#e6ecec">your local AI?</text>
 
     <text x="88" y="440" font-size="24" fill="#8b9a9d">Security monitoring for self-hosted AI.</text>
 

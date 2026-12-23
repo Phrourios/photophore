@@ -40,9 +40,9 @@ not in a lab working tree. Do not push until every step passes.
 
   This checks relative links, em dashes, AI vocabulary, example addresses
   and remote image or font references.
-- Read [INDEX.md](INDEX.md) and confirm every listed document exists and the
+- Read the navigation in `mkdocs.yml` and confirm every listed document exists and the
   one-line descriptions still match.
-- Confirm README links to [INDEX.md](INDEX.md) and to SUPPORT.md.
+- Confirm README links to the documentation site and to SUPPORT.md.
 
 ## 3. Tests
 
@@ -115,6 +115,14 @@ not in a lab working tree. Do not push until every step passes.
   with `git tag -s`, and verifies each result. For keyless signing add
   `--keyless --certificate-identity <identity> --certificate-oidc-issuer
   <issuer>` in place of the key arguments. It never prints key values.
+
+## The release workflow
+
+`.github/workflows/release.yml` does steps 4, 6 and 7 for a tag on `master`.
+Push the annotated tag, then approve the `release` environment on GitHub. The
+workflow builds and signs the image, attests the files and writes the release
+page from the changelog entry. Use the manual steps below when GitHub Actions is
+not available.
 
 ## 7. Publish and verify
 

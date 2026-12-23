@@ -36,7 +36,7 @@ when the check did not run.
 
 ## What it does
 
-1. It opens a TCP connection to 26 ports that AI tools use, on each address.
+1. It opens a TCP connection to 27 ports that AI tools use, on each address.
 2. It sends read-only HTTP GET requests to the ports that answer, with the same
    fingerprints as the [scanner](sensors/scanner.md).
 3. It says which services answered without a login, and how to fix each one.

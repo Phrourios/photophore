@@ -16,7 +16,7 @@ ufw = true                        # no-op unless the sensor runs as root
 max_outbox = 20000                # events kept while the hub is away
 # Ports that count as AI service ports. A wildcard listener or a UFW allow on
 # one of these gets severity high instead of medium.
-ai_ports = [11434, 1234, 8000, 8080, 5000, 7860, 8188, 8888, 9090, 3000]
+ai_ports = [11434, 1234, 8000, 8080, 5000, 7860, 8188, 8888, 9090, 9931, 3000]
 # Agent instruction and configuration files. Hashes only, never contents.
 agent_watch = true
 agent_homes = ["/home/*", "/root"]

@@ -35,7 +35,8 @@ VERSION = "0.4.0"
 
 PORTS = [
     80, 443, 1234, 1337, 3000, 3001, 4000, 5000, 5001, 7860, 7861, 8000, 8001, 8008,
-    8080, 8081, 8082, 8090, 8188, 8443, 8888, 9000, 9090, 9292, 11434, 30000,
+    8080, 8081, 8082, 8090, 8188, 8443, 8888, 9000, 9090, 9292, 9931, 11434,
+    30000,
 ]
 MAX_ADDRESSES = 1024
 WORKERS = 200            # macOS allows 256 open files per process by default
@@ -431,6 +432,9 @@ def report(results, web, alive, own, seconds, color, local=False):
     if not others and not local and sys.platform == "darwin":
         lines.append("No other device answered. On a Mac, allow your terminal in System Settings, "
                      "Privacy & Security, Local Network, and run it again.")
+    if count:
+        lines += ["", "In Docker, publish the port on this machine only: -p 127.0.0.1:PORT:PORT",
+                  "Steps for each service: https://docs.photophore.dev/SECURE-AI/"]
     lines += ["", "To watch for this all the time: https://github.com/Phrourios/photophore"]
     return "\n".join(lines)
 

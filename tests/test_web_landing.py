@@ -27,7 +27,7 @@ def test_landing_status_matches_the_release():
     assert "0.4 rc" not in index()
     status = {row["state"]: row for row in data["status"]}
     assert "scoped API tokens" in status["New in 0.4"]["body"]
-    assert "not cosign-signed" in status["Known limits"]["body"]
+    assert "3.2 alerts per day" in status["Known limits"]["body"]
     assert "scoped API tokens" not in status["Planned"]["body"]
     assert "has not been soaked" in status["Soak tested"]["body"]
     assert "2 GB limit" in data["sizing"]["anchor"]

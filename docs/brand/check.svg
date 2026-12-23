@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="506" viewBox="0 0 960 506" role="img" aria-labelledby="title desc">
+  <title id="title">The Photophore quick check in a terminal</title>
+  <desc id="desc">python3 check.py asks before it starts, finds an Ollama server at 192.168.1.40 that answers without a login, gives the fix, and reports that Open WebUI asks for a login.</desc>
+  <style>
+    text { font: 400 17px ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; white-space: pre }
+    .bar { transform-origin: 36px 0 }
+    @media (prefers-reduced-motion: no-preference) {
+      .l { animation: show .25s ease-out both }
+      .scan { animation: hide .2s linear 3.3s both }
+      .bar { animation: grow 1.3s cubic-bezier(.4,0,.3,1) 1.9s both }
+      .glow { animation: glow 2.4s ease-in-out 3.4s 2 both }
+    }
+    @media (prefers-reduced-motion: reduce) { .scan { opacity: 0 } }
+    @keyframes show { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+    @keyframes hide { from { opacity: 1 } to { opacity: 0 } }
+    @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+    @keyframes glow { 0%, 100% { opacity: 0 } 40% { opacity: .16 } }
+  </style>
+  <rect x="1" y="1" width="958" height="504" rx="12" fill="#070c12" stroke="#1d3140" stroke-width="1.5"/>
+  <path d="M1 48H959" stroke="#1d3140" stroke-width="1.5"/>
+  <path d="M28 25H46" stroke="#e6ecec" stroke-width="2" stroke-linecap="round"/><circle cx="55" cy="25" r="6" fill="none" stroke="#e6ecec" stroke-width="1.75"/><circle cx="55" cy="25" r="2" fill="#4fd6cf"/>
+  <text x="480.0" y="31" text-anchor="middle" fill="#8b9a9d" style="font-size:14px">check.py</text>
+  <rect class="glow" x="20" y="213" width="920" height="151" rx="8" fill="#fb7185" opacity="0"/>
+  <text class="l" style="animation-delay:0.2s" x="36" y="92" xml:space="preserve"><tspan fill="#5eead4" font-weight="600">$ </tspan><tspan fill="#e6ecec" font-weight="500">python3 check.py</tspan></text>
+  <text class="l" style="animation-delay:1.2s" x="36" y="121" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">This checks 192.168.1.0/24 for AI services that answer without a login.</tspan></text>
+  <text class="l" style="animation-delay:1.2s" x="36" y="150" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">It only reads, and sends nothing outside your network.</tspan></text>
+  <text class="l" style="animation-delay:1.6s" x="36" y="179" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">Start? [Y/n] </tspan><tspan fill="#e6ecec" font-weight="500">y</tspan></text>
+  <text class="l" style="animation-delay:3.4s" x="36" y="237" xml:space="preserve"><tspan fill="#fb7185" font-weight="700">OPEN   </tspan><tspan fill="#e6ecec" font-weight="500">Ollama 0.12.6  at  192.168.1.40:11434</tspan></text>
+  <text class="l" style="animation-delay:3.7s" x="36" y="266" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">       It answers without a login. It lists 4 models.</tspan></text>
+  <text class="l" style="animation-delay:4.0s" x="36" y="295" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">       Fix: Ollama has no login of its own. If only this machine needs it,</tspan></text>
+  <text class="l" style="animation-delay:4.0s" x="36" y="324" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">       set OLLAMA_HOST=127.0.0.1. Otherwise put a proxy with a login in</tspan></text>
+  <text class="l" style="animation-delay:4.0s" x="36" y="353" xml:space="preserve"><tspan fill="#8b9a9d" font-weight="400">       front of it.</tspan></text>
+  <text class="l" style="animation-delay:4.8s" x="36" y="411" xml:space="preserve"><tspan fill="#5eead4" font-weight="700">ok     </tspan><tspan fill="#e6ecec" font-weight="500">Open WebUI 0.13.3  at  192.168.1.28:8080</tspan><tspan fill="#8b9a9d" font-weight="400">: asks for a login</tspan></text>
+  <text class="l" style="animation-delay:5.6s" x="36" y="469" xml:space="preserve"><tspan fill="#ffffff" font-weight="700">1 AI service on this network is open to anyone who can reach it.</tspan></text>
+  <g class="scan"><rect class="l" style="animation-delay:1.8s" x="36" y="199" width="420" height="4" rx="2" fill="#1d3140"/><rect class="bar" x="36" y="199" width="420" height="4" rx="2" fill="#4fd6cf"/></g>
+</svg>

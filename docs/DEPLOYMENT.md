@@ -140,8 +140,8 @@ sudo PHOTOPHORE_TAG=0.4.0 docker compose -f deploy/docker/compose.published.yaml
 
 The index digest (linux/amd64 and linux/arm64) is on the
 [release page](https://github.com/Phrourios/photophore/releases/tag/v0.4.0).
-SBOM and provenance attestations are attached. The image is not cosign-signed:
-the tooling is ready and the signing key is not set up yet. Use a version tag, not `latest`, for a
+SBOM and provenance attestations are attached. [Verify a release](VERIFY.md)
+shows how to check the signature. Use a version tag, not `latest`, for a
 real deployment. The 0.1.0 to 0.3.0 digests and status notes are in
 `deploy/docker/README.md`.
 

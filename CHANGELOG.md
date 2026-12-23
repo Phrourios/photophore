@@ -17,7 +17,6 @@ needs no install.
   after 3 days of learning. The goal is 1 or fewer. A new hub learns for 14 days,
   and most alerts are not sent during that time.
 - This build has not been soaked. `0.4.0rc1` passed a 7-day soak.
-- The image has an SBOM and provenance and is not cosign-signed.
 
 ### Upgrade notes
 
@@ -31,12 +30,21 @@ needs no install.
   that lists the AI services on a private network that answer without a login.
   It uses the scanner's fingerprints and needs no install. See `docs/CHECK.md`.
 
+- Signed releases: GitHub Actions builds the image from the tag, signs it
+  without a stored key and starts it once. `docs/VERIFY.md` shows how to check
+  the image, `check.py` and the source archive.
+- Documentation: a new structure with a shorter quickstart, a guide to securing
+  self-hosted AI, and the quick check.
+
 ### Changed
 
 - The Compose files and the install scripts use `0.4.0`.
 
 ### Fixed
 
+- The scanner and the host sensor include port 9931, the llama.cpp server default
+  since October 2026. Add it to `extra_ports` and `ai_ports` in an existing
+  config.
 - Adding a finding to a case that already had it left the database locked, so
   sensors could not save events until the same worker ran again.
 - The scanner named KoboldCpp as Ollama, and called it open when it had a

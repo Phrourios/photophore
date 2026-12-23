@@ -13,22 +13,21 @@ output or a published measurement. Nothing on this page is a promise.
 | Backup and restore test | A backup that cannot be restored loses the evidence | Done (2026-12-15; release test and local drill 2026-12-16) | `tests/test_backup.py` and `tests/test_backup_enc.py` run in `ci.yml`; `scripts/restore.py` checks integrity before it renames the result. `tests/test_schema_migrations.py::test_release_backup_restore_and_upgrade_keeps_every_row` backs up and restores 0.2.0 and 0.3.0 databases through the CLI scripts and migrates them. Local encrypted drill 2026-12-16: 2 audit rows before and after restore, integrity `ok`, schema version 6, KEM X25519+ML-KEM-768. An LXC appliance drill is still to be recorded. |
 | Seven-day soak | A clean seven-day run is the v0.1 exit criterion | Done for 0.4.0rc1 (2026-12-22) | Passed 7 of 7 days. Numbers are in the 2026-12-22 note below. The soak ran `0.4.0rc1`, not a later build. |
 | Alert rate on a real network | People turn off a tool that alerts all day | Open | After learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal (decision 2026-12-15). `scripts/preview_production.py` on a real event log gave 3.2 per day on 2026-12-21, after 3 days of learning. The seeded soak cannot prove this gate. |
-| Signed releases | An unsigned image or binary can be replaced before install | Partly done (2026-12-16) | `scripts/publish-image.sh` reads the pushed buildx digest metadata and signs it with cosign by default (`--no-sign` only for a test build). `scripts/release-sign.sh` signs the image digest, `SHA256SUMS` and the annotated git tag, and verifies downloaded artifacts. `tests/test_release_signing.py` covers sign, verify, artifact tamper failure and the publish-image signing path with fake tools. Published 0.2.0 and 0.3.0 images remain unsigned; signing runs on the next public release after the soak. Windows and macOS agent signing is tracked in the row below. |
+| Signed releases | An unsigned image or binary can be replaced before install | Done (2026-12-23, from 0.4.0) | `.github/workflows/release.yml` builds the image from the tag, signs its digest with cosign through the workflow's identity, verifies the signature, attests the image and the release files, and starts the image once. [Verify a release](VERIFY.md) has the commands. Images up to 0.3.0 and the 0.4.0 release candidates are unsigned. |
 | Windows and macOS code signing | Unsigned agent binaries cannot be trusted to install | In progress (2026-12-16) | Microsoft is validating our organization identity for Azure Artifact Signing in the portal. The Artifact Signing account exists and has no certificate profiles yet. Apple Developer Program enrolment is next. Windows and macOS agents ship signed only. |
 | Upgrade and restore test from every release | An upgrade from the shipped release must keep every row | Done (2026-12-16) | `tests/test_schema_migrations.py` covers fixtures from 0.2.0 and 0.3.0, tag-built databases from both releases, and a backup/restore/upgrade pass through `scripts/backup.py` and `scripts/restore.py` for both. The 0.4.0rc1 schema is the latest migration set; the local restore drill is recorded above. |
 | Ruff and mypy | Lint and type errors hide real breaks | Done (2026-12-15, PR #50) | `ci.yml` `lint` job: `ruff check app sensors sdk` and `mypy` on the module list in `pyproject.toml`. |
 | External security review | A 1.0 claim needs a reviewer who is not the author | Open | Decision 2026-12-15: 1.0 waits for an independent external review, booked after v0.4 soaks clean. |
 
-## Decision, 2026-12-23: 0.4.0 is released with two gates open
+## Decision, 2026-12-23: 0.4.0 is released with the alert-rate gate open
 
-Dated note. The operator released 0.4.0 before these gates closed. They stay
-open, and this page does not count them as passed:
+Dated note. The operator released 0.4.0 before this gate closed. It stays
+open, and this page does not count it as passed:
 
 - **Alert rate.** The last measurement is 3.2 alerts per day against a goal of
   1, after 3 days of learning. A new hub starts in learning mode for 14 days,
   where most alerts stay in the inbox and are not sent. The preview runs again
   on 2026-12-29 or later.
-- **Signed releases.** The 0.4.0 image and tag are not cosign-signed.
 
 The build was not soaked either: the 7-day soak ran `0.4.0rc1`. An earlier
 hub was updated in place to `0.4.0rc3` on 2026-12-23 with no change in its 50

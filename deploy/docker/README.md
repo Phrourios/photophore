@@ -28,7 +28,7 @@ and provenance. It carries ExploitGraph 0.3.0, `migrate.py` and fleet step 1.
 Status 2026-12-23: 0.4.0 is the current release, for linux/amd64 and
 linux/arm64, with SBOM and provenance and ExploitGraph 0.4.0. Its index digest
 is on the [release page](https://github.com/Phrourios/photophore/releases/tag/v0.4.0).
-It is not cosign-signed either; the signing key is not set up yet.
+It is signed: see [Verify a release](../../docs/VERIFY.md).
 
 The 0.1.0 image stays on Docker Hub with index digest
 `sha256:3c530fffb3fc907f29fb62b4e032cb180f1edff6d9bfed087d7e1d9be95e50f3`.
@@ -188,7 +188,7 @@ Measured on 2026-12-12 on Linux x86_64, Docker Engine 29.9.2:
 | Hub starts, `/login` returns 200 | Tested |
 | Ingest process starts and listens | Tested |
 | Runs as uid 10001, no `.git`, no `tests/` | Tested |
-| Published `docker.io/ttindall/photophore` image | Public; versioned and `latest` tags; SBOM and provenance attached; 0.2.0, 0.3.0 and 0.4.0 are not cosign-signed. New pushes through `scripts/publish-image.sh` are signed by default |
+| Published `docker.io/ttindall/photophore` image | Public; versioned and `latest` tags; SBOM and provenance attached; 0.2.0 and 0.3.0 are not cosign-signed. New pushes through `scripts/publish-image.sh` are signed by default |
 | Multi-arch `linux/amd64` and `linux/arm64` build | Not tested in this slice |
 | Backup and restore drill | Not run |
 | Upgrade and rollback from a previous tag | Not run |

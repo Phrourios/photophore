@@ -10,7 +10,7 @@
   <meta property="og:image" content="https://docs.photophore.dev/brand/social-card.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
+  <meta property="og:image:alt" content="Photophore: who else can use your local AI?">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Photophore documentation">
   <meta name="twitter:description" content="Security monitoring for self-hosted AI. Install, sensors, integrations and the evidence model.">
@@ -19,7 +19,7 @@
 
 {% block announce %}
   <div class="ph-banner">
-    <span>Photophore documentation. Free and open source, Apache-2.0.</span>
-    <a class="ph-banner__link" href="{{ config.extra.homepage }}">Project home at photophore.dev</a>
+    <span>Photophore {{ config.extra.release }}. Free and open source, Apache-2.0.</span>
+    <span class="ph-banner__links"><a class="ph-banner__link" href="{{ config.extra.homepage }}">photophore.dev</a><a class="ph-banner__link" href="{{ config.extra.source }}">GitHub</a></span>
   </div>
 {% endblock %}
