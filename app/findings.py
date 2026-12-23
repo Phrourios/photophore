@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-from . import alerts, finding_groups, intel, learning, outbox, recheck
+from . import alerts, decisions, engagements, finding_groups, intel, learning, outbox, recheck
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -742,6 +742,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     last = _watermark(conn)
     newest = 0
     decoys = _decoy_hosts(conn)
+    # A rebuild replays old events, which change no decision.
+    decided = {} if force else decisions.snapshot(conn)
     learned = learning.state(conn)
     production_from = learned["production_started_at"] if learned["mode"] == learning.MODE_PRODUCTION else ""
     wrote_outbox = _refresh_intel(conn, decoys, notify, emit)
@@ -1009,11 +1011,15 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             continue
     wrote_outbox = _flush_groups(conn, touched, decoys, notify, emit) or wrote_outbox
     board.flush()
+    ended = decisions.supersede(conn, decided)
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
     if wrote_outbox:
         outbox.publish()
+    if not force:
+        decisions.settle(conn, ended, notify=notify)
+        engagements.sync(conn)
     learning.tick(conn, notify=notify)
 
     counts = {state: 0 for state in STATES}
@@ -1099,6 +1105,8 @@ def rebuild(conn) -> dict:
                     for code in HOST_STATE_CODES):
                 continue
             conn.execute(f"UPDATE findings SET state=?, {NOT_RESOLVED} WHERE id=?", (STATE_SUPPRESSED, new_id))
+            decisions.move(conn, old["key"], conn.execute(
+                "SELECT key FROM findings WHERE id=?", (new_id,)).fetchone()["key"])
             conn.execute(
                 "UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
                 (f"finding:{new_id}", f"finding:{old['id']}"))
@@ -1147,6 +1155,8 @@ def _carry_group_suppressions(conn) -> None:
             continue
         conn.execute(f"UPDATE findings SET state=?, {NOT_RESOLVED} WHERE id=?", (STATE_SUPPRESSED, row["id"]))
         for old_id in entry["old"]:
+            decisions.move(conn, conn.execute(
+                "SELECT key FROM findings WHERE id=?", (old_id,)).fetchone()["key"], key)
             conn.execute("UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
                          (f"finding:{row['id']}", f"finding:{old_id}"))
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (row["id"], old_id))
@@ -1154,7 +1164,7 @@ def _carry_group_suppressions(conn) -> None:
 
 
 def decorate(conn, rows: list[dict]) -> list[dict]:
-    """Add members, evidence ids, the learned mark and the dimensions."""
+    """Add members, evidence ids, the decision, the learned mark and the dimensions."""
     marks = learning.learned_keys(conn)
     members = members_of(conn, [r["key"] for r in rows])
     for row in rows:
@@ -1162,7 +1172,7 @@ def decorate(conn, rows: list[dict]) -> list[dict]:
         row["evidence"] = _evidence(row["evidence_event_ids"])
         row["learned"] = row["key"] in marks
         row.update(dimensions(str(row["kind"])))
-    return rows
+    return decisions.annotate(conn, rows)
 
 
 def list_findings(conn, severity: str = "", state: str = STATE_OPEN, kind: str = "",

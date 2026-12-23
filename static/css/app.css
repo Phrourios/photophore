@@ -3345,6 +3345,15 @@ a.queue-row:hover .queue-title { text-decoration: underline; text-decoration-col
 .finding-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .finding-meta .mono { color: var(--soft); overflow-wrap: anywhere; }
 .finding-fix { max-width: 78ch; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.finding-decision { margin-top: 6px; }
+.finding-decision a { color: var(--soft); }
+.queue-count { margin-bottom: 12px; }
+.accept-all { margin: 14px 0 0; }
+.accept-all button { margin: 0; }
+/* The open form takes its own line, so it cannot push past a phone's edge. */
+.row-actions:has(.decide-form[open]) { flex-wrap: wrap; max-width: 100%; }
+.decide-form[open] { flex: 1 0 100%; }
+.decide-form form { width: 280px; max-width: 100%; }
 .finding-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; color: var(--muted); font-size: 12px; }
 .settings-block { margin-top: 28px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); }
 .settings-block summary { cursor: pointer; color: var(--soft); }

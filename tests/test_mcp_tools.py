@@ -22,7 +22,7 @@ from tests.conftest import setup_token
 from tests.test_integrations import repograph_store, scan
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = {"list_findings", "get_finding", "list_sensors", "list_events", "inventory", "audit_status",
+BASE = {"list_findings", "get_finding", "decision_queue", "list_sensors", "list_events", "inventory", "audit_status",
         "integration_status"}
 PAIRS = {"asset_drift", "network_advisories", "code_evidence", "evidence_chain"}
 WEBHOOK = "https://hooks.example.test/services/T000/B000/webhooksecretpath"

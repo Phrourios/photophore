@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Authorised tests{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/decisions">Decisions</a> <span aria-hidden="true">/</span> {% if chosen %}<a href="/engagements">Authorised tests</a> <span aria-hidden="true">/</span> <span class="mono">{{ chosen.slug }}</span>{% else %}Authorised tests{% endif %}</p>
+<div class="pagehead">
+  <div>
+    <h1>{{ chosen.title if chosen else "Authorised tests" }}</h1>
+    <p class="sub">{% if chosen %}{{ chosen.state | capitalize }}. {{ chosen.starts_at | utc_stamp }} to {{ chosen.ends_at | utc_stamp if chosen.ends_at else "no end time" }} UTC.{% else %}A finding inside a test's targets and time window gets a label. It stays in the list.{% endif %}</p>
+  </div>
+  {% if not chosen %}<a class="ghost-btn" href="/engagements/scope.json">Export observed hosts as a scope</a>{% endif %}
+</div>
+{% for e in errors %}<p class="error"><span class="mono">{{ e.file }}</span>: {{ e.reason }}. The file was not read.</p>{% endfor %}
+
+{% if chosen %}
+{% if chosen.slug not in present %}<p class="muted">The scope file is gone or was not readable. This is the last copy the hub read.</p>{% endif %}
+<section class="panel">
+  <h2>Scope</h2>
+  <dl class="facts">
+    <dt>Targets</dt><dd class="mono">{{ chosen.targets[:100] | join(", ") }}{% if chosen.targets | length > 100 %} and {{ chosen.targets | length - 100 }} more{% endif %}</dd>
+    <dt>SHA-256</dt><dd class="mono">{{ chosen.sha256 }}</dd>
+    <dt>Read</dt><dd>{{ chosen.imported_at | utc_stamp }} UTC</dd>
+  </dl>
+</section>
+<div class="section-head"><h2>Findings inside the test</h2><span class="quiet-note">{{ items | length }} by address and time. The hub does not know who caused them.</span></div>
+{% if items %}
+<ul class="finding-list">
+  {% for f in items[:500] %}
+  <li class="finding-row edge-{{ f.severity }}">
+    <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+    <div class="finding-main">
+      <a class="finding-title" href="/findings/{{ f.id }}">{{ f.title | strip_target(f.target) }}</a>
+      <p class="finding-meta"><span class="mono">{{ (f.target_label or f.target) | short_path }}</span><span>{{ f.kind | kind_label }}</span><span>{{ "first seen during the test" if f.opened else "there before the test" }}</span></p>
+    </div>
+    <div class="finding-side"><span>{{ f.state }}</span></div>
+  </li>
+  {% endfor %}
+</ul>
+{% if items | length > 500 %}<p class="muted">The first 500 are listed.</p>{% endif %}
+{% else %}<div class="empty">No finding is inside this test.</div>{% endif %}
+{% elif engagements %}
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Test</th><th>State</th><th>Starts (UTC)</th><th>Ends (UTC)</th><th>Targets</th></tr></thead>
+  <tbody>
+  {% for e in engagements %}
+    <tr><td><a href="/engagements?slug={{ e.slug }}">{{ e.title }}</a></td><td>{{ e.state }}{% if e.slug not in present %}, file gone{% endif %}</td><td class="mono">{{ e.starts_at | utc_stamp }}</td><td class="mono">{{ e.ends_at | utc_stamp if e.ends_at else "no end time" }}</td><td>{{ e.targets | length }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<div class="empty">No authorised test. Put a scope file in the <span class="mono">engagements</span> folder of the hub's data folder. The export gives you a file to start from: set the time window and remove what is out of scope.</div>{% endif %}
+{% endblock %}

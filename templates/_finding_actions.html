@@ -1,5 +1,6 @@
 <div class="row-actions">
-{% set moves = {"open": [("resolve", "Resolve"), ("suppress", "Suppress")], "suppressed": [("unsuppress", "Unsuppress")]}.get(f.state, [("reopen", "Reopen")]) %}
+{% if f.state == "open" %}{% include "_decide_form.html" %}{% endif %}
+{% set moves = {"open": [("resolve", "Resolve")], "suppressed": [("unsuppress", "Unsuppress")]}.get(f.state, [("reopen", "Reopen")]) %}
 {% for action, label in moves %}
 <form method="post" action="/findings/{{ action }}" class="inline">
   <input type="hidden" name="csrf" value="{{ csrf }}">

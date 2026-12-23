@@ -44,7 +44,7 @@ def tool_hub(tmp_path, monkeypatch):
 
 def test_registry_has_one_typed_entry_per_tool():
     assert set(tools.TOOL_SPECS) == {
-        "list_findings", "get_finding", "list_sensors", "list_events", "inventory",
+        "list_findings", "get_finding", "decision_queue", "list_sensors", "list_events", "inventory",
         "audit_status", "integration_status", "asset_drift", "network_advisories",
         "code_evidence", "evidence_chain",
     } == set(tools.TOOL_FUNCS)
