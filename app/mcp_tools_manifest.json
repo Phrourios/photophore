@@ -14,13 +14,17 @@
       "description_sha256": "c205b29fd5cc8fc884cca6bff0e8802708ffabdb0ac6925af5fb2141c1040dee",
       "version": 1
     },
+    "decision_queue": {
+      "description_sha256": "2822c18a6a8b2c51246e5494aaab76696a4b3566ced03b8e96f482dc5683c5ed",
+      "version": 1
+    },
     "evidence_chain": {
       "description_sha256": "3dfd82ee1d1a76d2b3ef0f4dacb9449fc7b9cd7c9a7b52b22d14657914327954",
       "version": 1
     },
     "get_finding": {
-      "description_sha256": "4f5ef1db2b91aceb888dd2fb5de3b12bd43c39acb9034cc266d4ada3ba7de1ae",
-      "version": 1
+      "description_sha256": "edce70cbfabdd50bccfc3074a8292fab73e310f901686919e0436d3e9395d1a1",
+      "version": 2
     },
     "integration_status": {
       "description_sha256": "2c48222b2f5177731355093659a144a7ebf834de4adbfd13b8dbab776c02449a",
@@ -35,8 +39,8 @@
       "version": 1
     },
     "list_findings": {
-      "description_sha256": "dc4d77118bc1908ef4009abc3987382944873f5deca180f4a21356c882266556",
-      "version": 1
+      "description_sha256": "b435350d0db3566df86dbd622a9f5228e82e0704bade90bf10fcd3fc2da2aa37",
+      "version": 2
     },
     "list_sensors": {
       "description_sha256": "52c9548faecf3f4734ffe6415246c81eb70e33983e235e40484d23bc1202eda0",

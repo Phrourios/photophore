@@ -114,7 +114,8 @@ BASE_SPECS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "list_findings",
         "Findings the hub derived from sensor events, highest severity first. "
-        "status: open (default), resolved, suppressed or all.",
+        "status: open (default), resolved, suppressed or all. decision is what a person already "
+        "decided about the finding and why, or null: do not report a decided finding again as new.",
         (
             ArgSpec("status", "string", "Finding state filter. Default open.",
                     enum=("open", "resolved", "suppressed", "all")),
@@ -128,10 +129,19 @@ BASE_SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "get_finding",
-        "One finding with its evidence events.",
+        "One finding with its evidence events and the decision a person made about it, or null.",
         (ArgSpec("id", "integer", "Finding id.", required=True, minimum=1),),
         "read", 1 + 20, 128 * 1024, None,
         ("findings", "events", "sensors"),
+    ),
+    ToolSpec(
+        "decision_queue",
+        "Open medium and high findings that wait for a person's decision, high first, then the "
+        "longest wait. overdue is true after the hub's limit for that severity. Read only: a person "
+        "decides in the console.",
+        (_limit_arg(), _offset_arg()),
+        "read", MAX_LIMIT, 128 * 1024, _LIST_PAGINATION,
+        ("findings", "finding_decisions"),
     ),
     ToolSpec(
         "list_sensors",
@@ -502,9 +512,9 @@ def count_rows(name: str, payload: dict) -> int:
     """The number of data rows in one answer, for row caps and audit."""
     if not isinstance(payload, dict) or "error" in payload:
         return 0
-    if name in ("list_findings", "list_sensors", "list_events", "inventory",
+    if name in ("list_findings", "decision_queue", "list_sensors", "list_events", "inventory",
                 "network_advisories", "code_evidence"):
-        key = {"list_findings": "findings", "list_sensors": "sensors", "list_events": "events",
+        key = {"list_findings": "findings", "decision_queue": "findings", "list_sensors": "sensors", "list_events": "events",
                "inventory": "hosts", "network_advisories": "advisories",
                "code_evidence": "advisories"}[name]
         value = payload.get(key)
@@ -697,7 +707,7 @@ def tool_list_findings(conn, args: dict) -> dict:
     rows = conn.execute(sql, params).fetchall()
     rows = sorted(rows, key=lambda r: (fmod.RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
     page = rows[offset:offset + limit]
-    items = [_finding(r) for r in page]
+    items = _with_decisions(conn, page, [_finding(r) for r in page])
     counts = {
         "by_severity": {sev: 0 for sev in fmod.SEVERITIES},
         "by_state": {state: 0 for state in fmod.STATES},
@@ -713,6 +723,36 @@ def tool_list_findings(conn, args: dict) -> dict:
                     "findings": items, "pending_events": _pending_events(conn)},
                    age=_age(*(r["last_seen"] for r in rows)), not_checked=FINDINGS_NOT_CHECKED,
                    tool="list_findings")
+
+
+def _with_decisions(conn, rows, items: list[dict]) -> list[dict]:
+    from . import decisions
+    found = decisions.get(conn, [r["key"] for r in rows])
+    for row, item in zip(rows, items):
+        item["decision"] = _safe(found.get(row["key"]))
+    return items
+
+
+def tool_decision_queue(conn, args: dict) -> dict:
+    from . import decisions
+    limit = _limit(args)
+    offset = _offset(args)
+    rows = decisions.queue(conn)
+    items = []
+    for r in rows[offset:offset + limit]:
+        item = _finding(r)
+        item.update(waiting_since=r["waiting_since"], age_hours=r["age_hours"], overdue=r["overdue"],
+                    decision_note=_safe(r["decision_note"]))
+        items.append(item)
+    counts = {"by_severity": {sev: sum(r["severity"] == sev for r in rows)
+                              for sev in decisions.QUEUE_SEVERITIES},
+              "overdue": sum(r["overdue"] for r in rows)}
+    return _result({"total": len(rows), "returned": len(items), "offset": offset,
+                    "truncated": offset + len(items) < len(rows), "counts": counts,
+                    "overdue_after_hours": decisions.hours(conn), "findings": items},
+                   age=_age(*(r["last_seen"] for r in rows)),
+                   not_checked=["low and info findings, which do not wait for a decision",
+                                *FINDINGS_NOT_CHECKED], tool="decision_queue")
 
 
 def _event(row) -> dict:
@@ -732,7 +772,7 @@ def tool_get_finding(conn, args: dict) -> dict:
     row = conn.execute("SELECT * FROM findings WHERE id=?", (fid,)).fetchone()
     if row is None:
         raise ToolError(f"no finding with id {fid}")
-    finding = _finding(row)
+    finding = _with_decisions(conn, [row], [_finding(row)])[0]
     ids = finding["evidence_event_ids"]
     events = []
     if ids:
@@ -1152,6 +1192,7 @@ def tool_evidence_chain(conn, args: dict, gate: tuple) -> dict:
 TOOL_FUNCS: dict[str, Callable[..., dict]] = {
     "list_findings": tool_list_findings,
     "get_finding": tool_get_finding,
+    "decision_queue": tool_decision_queue,
     "list_sensors": tool_list_sensors,
     "list_events": tool_list_events,
     "inventory": tool_inventory,

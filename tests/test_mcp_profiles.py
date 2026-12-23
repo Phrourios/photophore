@@ -106,7 +106,7 @@ def test_a_client_cannot_select_a_profile(hub, monkeypatch):
 
 def test_observer_returns_counts_and_statuses_only(hub):
     mcp.configure("observer")
-    for name, arguments in (("list_findings", {}), ("list_sensors", {}), ("list_events", {}),
+    for name, arguments in (("list_findings", {}), ("decision_queue", {}), ("list_sensors", {}), ("list_events", {}),
                             ("inventory", {}), ("audit_status", {}), ("integration_status", {})):
         result = call(name, arguments)
         assert result["isError"] is False, (name, result)
@@ -121,6 +121,8 @@ def test_observer_returns_counts_and_statuses_only(hub):
     findings = call("list_findings")["structuredContent"]
     assert findings["findings"] == [] and findings["returned"] == 0
     assert findings["total"] == 1 and findings["counts"]["by_severity"]["high"] == 1
+    queue = call("decision_queue")["structuredContent"]
+    assert queue["findings"] == [] and queue["total"] == 1 and queue["counts"]["by_severity"]["high"] == 1
     events = call("list_events")["structuredContent"]
     assert events["events"] == [] and events["total"] == 2
     inv = call("inventory")["structuredContent"]
@@ -135,7 +137,7 @@ def test_observer_returns_counts_and_statuses_only(hub):
 
 def test_cloud_need_to_know_returns_counts_and_says_cases_are_absent(hub):
     mcp.configure("cloud-need-to-know")
-    for name in ("list_findings", "list_sensors", "list_events", "inventory", "audit_status",
+    for name in ("list_findings", "decision_queue", "list_sensors", "list_events", "inventory", "audit_status",
                  "integration_status"):
         result = call(name, {})
         assert result["isError"] is False, (name, result)
