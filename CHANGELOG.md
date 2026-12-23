@@ -26,6 +26,8 @@ Findings close by themselves, and the ones that stay open say what to do.
   now**: the finding rules are version 7.
 - Update the scanner and the host sensor too. The hub closes less with an older
   one, because an older sensor does not say what it checked.
+- On a code node, update `photophore_sdk` and `code-node-sync.sh` together. The
+  new script sends the host list with the new SDK.
 - `list_findings` changed: `by_state` now counts every finding. The count for
   your filter is in `filtered_by_state`.
 

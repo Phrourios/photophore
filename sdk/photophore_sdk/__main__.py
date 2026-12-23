@@ -15,6 +15,7 @@ import sys
 from . import __version__
 from . import manifest as manifest_mod
 from .client import Client
+from .node import ARTIFACT_KINDS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -64,9 +65,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="accept http to a LAN hub (cleartext; not recommended)")
     nh = node_sub.add_parser("heartbeat", help="send one node.heartbeat")
     nh.add_argument("--config-dir", default=None)
-    np_ = node_sub.add_parser("push", help="send a declared inventory or a reach document")
+    np_ = node_sub.add_parser("push", help="send a declared inventory, a reach document or a host list")
     np_.add_argument("file", help="JSON from `phrour-repograph declared --out` or `reach --out`")
-    np_.add_argument("--kind", required=True, choices=("declared-inventory", "reach"))
+    np_.add_argument("--kind", required=True, choices=ARTIFACT_KINDS)
     np_.add_argument("--name", default=None,
                      help="artifact name (declared inventory only; a reach document uses its repo)")
     np_.add_argument("--drop-paths", action="store_true",

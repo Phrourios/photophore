@@ -44,3 +44,5 @@ reach documents, never source code. The full description is
 - The Fleet page, advanced view, lists a `declared-inventory` row for the
   node and one `reach` row per repo.
 - The next Repograph integration run lists the node under `fleet`.
+- With an `observations.db` in the store, the Fleet page also lists a `host-list`
+  row, and asset drift on the Integrations page becomes active.

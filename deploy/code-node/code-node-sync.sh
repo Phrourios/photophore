@@ -56,7 +56,19 @@ else
     log "declared failed (Repograph older than the declared command?)"; status=1
 fi
 
-# 2. One reach document per listed repo. Names can hold spaces, so read them
+# 2. The ping map, when there is one: which hosts should be on the network. The
+# hub compares it with its scan. It goes before the reach documents, because many
+# repos can reach the hub's rate limit.
+if [ -f "$store/observations.db" ]; then
+    if "$py" -m photophore_sdk.hostlist "$store/observations.db" "$work/hosts.json"; then
+        "${sdk[@]}" push --config-dir "$node_dir" --kind host-list --name "$node_name" "$work/hosts.json" >/dev/null \
+            || { log "host list push failed"; status=1; }
+    else
+        log "host list failed"; status=1
+    fi
+fi
+
+# 3. One reach document per listed repo. Names can hold spaces, so read them
 # one per line.
 if [ "$repos" = "all" ] && [ -f "$work/declared.json" ]; then
     repo_list="$("$py" -c 'import json,sys; [print(r["repo"]) for r in json.load(open(sys.argv[1]))["repos"]]' \
@@ -73,17 +85,6 @@ while IFS= read -r repo; do
         log "reach failed for $repo"; status=1
     fi
 done <<< "$repo_list"
-
-# 3. The ping map, when there is one: which hosts should be on the network. The
-# hub compares it with its scan. Without it, asset drift compares nothing.
-if [ -f "$store/observations.db" ]; then
-    if "$py" -m photophore_sdk.hostlist "$store/observations.db" "$work/hosts.json"; then
-        "${sdk[@]}" push --config-dir "$node_dir" --kind host-list --name "$node_name" "$work/hosts.json" >/dev/null \
-            || { log "host list push failed"; status=1; }
-    else
-        log "host list failed"; status=1
-    fi
-fi
 
 # 4. The heartbeat, last, so the hub sees the node's tool versions.
 "${sdk[@]}" heartbeat --config-dir "$node_dir" >/dev/null || { log "heartbeat failed"; status=1; }

@@ -83,6 +83,20 @@ def test_a_fresh_local_ping_map_wins_over_a_pushed_list(tmp_path, monkeypatch):
     assert got["source"] == "local"
 
 
+def test_the_push_command_sends_every_kind_the_hub_takes(tmp_path, monkeypatch):
+    from photophore_sdk import __main__ as cli
+    from photophore_sdk import node
+
+    from app import platform_store
+
+    sent = []
+    monkeypatch.setattr(node, "push", lambda path, kind, **kw: sent.append(kind) or {})
+    (tmp_path / "x.json").write_text("{}")
+    for kind in platform_store.ARTIFACTS_BY_ROLE["code"]:
+        cli.main(["node", "push", "--kind", kind, "--name", "n", str(tmp_path / "x.json")])
+    assert sent == list(platform_store.ARTIFACTS_BY_ROLE["code"])
+
+
 def test_an_export_alone_is_not_active_drift():
     status = {"available": True, "export_present": True}
 
