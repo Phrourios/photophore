@@ -101,7 +101,7 @@ Example: `list_findings` with `{"severity": "high", "limit": 1}`.
       "evidence_event_ids": [4410, 4502]
     }
   ],
-  "engine": {"name": "photophore", "version": "0.4.0"},
+  "engine": {"name": "photophore", "version": "0.4.1"},
   "data_age_seconds": 412,
   "not_checked": [
     "hosts and services no sensor reported",
@@ -131,7 +131,7 @@ state and the next step:
   "pair": "photophore+exploitgraph",
   "state": "missing",
   "next_step": "Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND.",
-  "engine": {"name": "photophore", "version": "0.4.0"},
+  "engine": {"name": "photophore", "version": "0.4.1"},
   "not_checked": ["the tool did not run, so nothing was checked"]
 }
 ```

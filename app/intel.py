@@ -38,6 +38,7 @@ FOLDER = "intel"
 SCHEMA_MAJOR = "1"
 RULE = "1"  # part of the signature: a new value makes the hub judge every finding again
 KINDS = ("vuln.match", "vuln.validated")
+DOWNLOADS_SETTING = "intel.last_download"
 # FIRST names 0.10 as a common threshold and says it has no special authority.
 EPSS_AGREES = 0.10
 DAY = 86400
@@ -536,6 +537,48 @@ def context_records(conn=None, now: float | None = None) -> list[dict]:
            for led in snap.ledgers for record in led.contexts]
     out.sort(key=lambda r: (epoch(r["declared_at"]) or 0.0, r["ledger"], r["target"]), reverse=True)
     return out
+
+
+def record_downloads(conn) -> int:
+    """Copy the update command's download log into the ledger of outbound calls.
+
+    The command opens no database, so that a parser of public files never holds
+    the hub's keys. Without this copy its calls would not be in the ledger."""
+    path = config.DATA_DIR / FOLDER / "downloads.jsonl"
+    try:
+        if path.stat().st_size > 256 * 1024:
+            return 0
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return 0
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (DOWNLOADS_SETTING,)).fetchone()
+    last, newest, count = row["value"] if row else "", "", 0
+    owner = conn.execute("SELECT MIN(id) FROM users").fetchone()[0]
+    if owner is None:
+        return 0
+    for line in lines[-200:]:
+        try:
+            item = json.loads(line)
+            host = urlsplit(str(item["url"])).hostname or ""
+            stamp, size = str(item["ts"])[:20], int(item["bytes_in"])
+        except (ValueError, TypeError, KeyError):
+            continue
+        url = clean(item["url"], 200)
+        if not re.fullmatch(r"[0-9T:-]{19}Z", stamp) or not _HOST_RE.fullmatch(host) or stamp < last:
+            continue
+        if conn.execute("SELECT 1 FROM ledger WHERE ts=? AND url=?", (stamp, url)).fetchone():
+            continue
+        conn.execute(
+            "INSERT INTO ledger (user_id, ts, host, purpose, method, url, bytes_out, bytes_in, status, note) "
+            "VALUES (?,?,?,'vulnerability lists','GET',?,0,?,?,?)",
+            (owner, stamp, host, url, max(0, size),
+             "ok" if item.get("status") == "ok" else "error", clean(item.get("note"), 200)))
+        newest, count = max(newest, stamp), count + 1
+    if count:
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (DOWNLOADS_SETTING, newest))
+    return count
 
 
 def _is_decoy(conn, target: str) -> bool:

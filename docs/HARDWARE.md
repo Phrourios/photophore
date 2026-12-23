@@ -31,7 +31,7 @@ Add these for each sensor:
 |---|---|---|---|---|
 | Scanner | 1 core | 256 MB | 2 GB | Limits in the shipped unit: `CPUQuota=50%`, `MemoryMax=256M` |
 | Honeypot | 1 core | 256 MB | 2 GB | Size of the test container |
-| Host sensor | 1 core | 128 MB | 1 GB | Estimate |
+| Host sensor | 1 core | 256 MB | 1 GB | Estimate |
 
 ## What we measured
 

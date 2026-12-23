@@ -107,6 +107,17 @@ RULES: dict[tuple[str, str], Rule] = {
                "yourself.", _HOST),
     ("host.exposure", "agent-config-removed"): Rule(
         EVENT, "The sensor reports that the file is there again.", _HOST),
+    ("host.exposure", "agent-unit-changed"): Rule(
+        EVENT, "The unit has the hash again that it had before the first change. If you made the change, close it "
+               "yourself.", _HOST),
+    ("host.exposure", "agent-unit-removed"): Rule(
+        EVENT, "The sensor reports that the unit is there again.", _HOST),
+    ("host.exposure", "agent-folder-removed"): Rule(
+        EVENT, "The sensor reports that the folder is there again.", _HOST),
+    ("host.exposure", "agent-folder-changed"): Rule(
+        DECISION, "A person reads the changed files and closes it.", _NOBODY),
+    ("host.exposure", "agent-project-new"): Rule(
+        DECISION, "A person reads the agent files of the project and closes it.", _NOBODY),
     **{("hub.tls", code): _CERT for code in (
         "hub-cert-expiring", "hub-cert-expired", "hub-cert-unreadable", "ingest-ca-missing", "ca-expiring",
         "ca-expired")},
@@ -518,11 +529,15 @@ class Board:
 
 
 class AgentFiles:
-    """The hash each watched agent file had before its first open change.
+    """The hash each watched agent file or unit had before its first open change.
 
     A change event names the hash before and after. O -> A -> B -> A is still
     changed; only O closes it. The history comes from the events, so a rebuild
     and a live fold agree."""
+
+    # {code: (changed, removed)}: the two codes that share one history.
+    FAMILIES = {code: family for family in (("agent-config-changed", "agent-config-removed"),
+                                            ("agent-unit-changed", "agent-unit-removed")) for code in family}
 
     def __init__(self, conn, from_start: bool):
         self.conn, self.from_start = conn, from_start
@@ -532,7 +547,7 @@ class AgentFiles:
     def _step(base: str | None, code: str, data: dict) -> tuple[str | None, bool]:
         """(base after this event, the file is back). None: no change is open.
         "": the hash before is not known, which nothing can equal."""
-        now = "" if code.startswith("agent-config-removed") else str(data.get("sha256") or "")
+        now = "" if code.startswith(("agent-config-removed", "agent-unit-removed")) else str(data.get("sha256") or "")
         if base is None:
             base = str(data.get("previous_sha256") or "")
         return (None, True) if now and now == base else (base, False)
@@ -555,6 +570,6 @@ class AgentFiles:
         for row in rows:
             data = _json(row["data"])
             code = str(data.get("code") or "")
-            if code.startswith("agent-config-"):
+            if code.startswith(("agent-config-", "agent-unit-")):
                 base, _ = self._step(base, code, data)
         return base

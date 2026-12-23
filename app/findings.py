@@ -436,6 +436,7 @@ def _refresh_intel(conn, decoys: set, notify: bool, emit: bool) -> bool:
     A CVE can enter KEV on a day when no sensor sends an event, so the events
     alone would leave the finding at its old severity. A finding that a person
     or a check closed stays closed."""
+    intel.record_downloads(conn)
     signature = intel.signature()
     row = conn.execute("SELECT value FROM settings WHERE key=?", (INTEL_SETTING,)).fetchone()
     if row is not None and row["value"] == signature:
@@ -860,8 +861,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             raw_code = _clean(data.get("code"))
             code = stable_code(kind, raw_code) or "host-exposure"
             target = scoped_target(kind, row["sensor_name"], target)
-            if code in ("agent-config-changed", "agent-config-removed"):
-                keys = [key_for(kind, target, c) for c in ("agent-config-changed", "agent-config-removed")]
+            if code in files.FAMILIES:
+                changed, removed = files.FAMILIES[code]
+                keys = [key_for(kind, target, c) for c in (changed, removed)]
                 open_rows = conn.execute(
                     "SELECT * FROM findings WHERE key IN (?,?) AND state=? ORDER BY first_seen",
                     (*keys, STATE_OPEN)).fetchall()
@@ -870,10 +872,14 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
                         conn, open_rows, pk, ts, "The file has the hash again that it had before the first change.",
                         emit=emit) or wrote_outbox
                     continue
-                if code == "agent-config-changed":
+                if code == changed:
                     wrote_outbox = _resolve(
-                        conn, target, "agent-config-removed", pk, ts, "The file is there again.",
+                        conn, target, removed, pk, ts, "The file is there again.",
                         kinds=(kind,), emit=emit) or wrote_outbox
+            if code in ("agent-folder-changed", "agent-project-new"):
+                wrote_outbox = _resolve(
+                    conn, target, "agent-folder-removed", pk, ts, "The folder is there again.",
+                    kinds=(kind,), emit=emit) or wrote_outbox
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
             wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,

@@ -46,7 +46,12 @@ This table comes from `app/recheck.py`. A test compares the two.
 | `host.exposure` | `agent-config-changed` | event | The file has the hash again that it had before the first change. If you made the change, close it yourself. | the host sensor, on each pass |
 | `host.exposure` | `agent-config-removed` | event | The sensor reports that the file is there again. | the host sensor, on each pass |
 | `host.exposure` | `agent-file-too-large` | state | The sensor walks all watched agent files and this one is under the size limit or gone. | the host sensor, on each pass |
+| `host.exposure` | `agent-folder-changed` | decision | A person reads the changed files and closes it. | no sensor |
+| `host.exposure` | `agent-folder-removed` | event | The sensor reports that the folder is there again. | the host sensor, on each pass |
 | `host.exposure` | `agent-link-not-followed` | state | The sensor walks all watched agent files and this link is gone or leads to a file it may read. | the host sensor, on each pass |
+| `host.exposure` | `agent-project-new` | decision | A person reads the agent files of the project and closes it. | no sensor |
+| `host.exposure` | `agent-unit-changed` | event | The unit has the hash again that it had before the first change. If you made the change, close it yourself. | the host sensor, on each pass |
+| `host.exposure` | `agent-unit-removed` | event | The sensor reports that the unit is there again. | the host sensor, on each pass |
 | `host.exposure` | `agent-watch-capped` | state | The sensor walks all watched agent files and stays under its file cap. | the host sensor, on each pass |
 | `host.exposure` | `docker-wildcard-publish` | state | The sensor reads Docker's port list on this host and this port is not published on every interface. | the host sensor, on each pass |
 | `host.exposure` | `ufw-ai-allow` | state | The sensor reads the UFW rules of this host and this one is gone. | the host sensor, on each pass |

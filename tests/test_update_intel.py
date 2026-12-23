@@ -194,3 +194,23 @@ def test_the_timer_is_installed_and_stays_off():
 def test_the_image_has_the_command_and_the_rules():
     text = (ROOT / "Containerfile").read_text()
     assert "scripts/update_intel.py" in text and "COPY detections/ detections/" in text
+
+
+def test_each_download_reaches_the_ledger_once(client, tmp_path):
+    from app import db as dbmod
+    from tests.helpers import make_user
+
+    conn = dbmod.get_conn()
+    make_user(conn, "owner", is_admin=1)
+    folder = intel.config.DATA_DIR / intel.FOLDER
+    folder.mkdir(exist_ok=True)
+    up.update("kev", folder, None, Opener(Response(kev())))
+    with pytest.raises(up.Refused):
+        up.update("epss", folder, None, Opener(Response(b"x", Content_Length="5")))
+    assert (intel.record_downloads(conn), intel.record_downloads(conn)) == (2, 0)
+    rows = [tuple(r) for r in conn.execute(
+        "SELECT host, purpose, bytes_in, status FROM ledger WHERE purpose='vulnerability lists' ORDER BY host")]
+    assert rows == [("epss.empiricalsecurity.com", "vulnerability lists", 0, "error"),
+                    ("www.cisa.gov", "vulnerability lists", len(kev()), "ok")]
+    (folder / up.DOWNLOAD_LOG).write_text('not json\n{"url": 1}\n{"ts": "x", "url": "https://a b/", "bytes_in": 1}\n')
+    assert intel.record_downloads(conn) == 0

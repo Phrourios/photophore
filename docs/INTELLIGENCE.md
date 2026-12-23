@@ -34,9 +34,9 @@ the EPSS SIG at [FIRST](https://www.first.org/epss/).
 
 **What the servers learn.** The command always takes the full lists. It opens no
 database and sends no CVE, address or version, so a server sees that somebody at
-your address downloads a public list, and no more. These requests come from the
-command and not from the hub, so they are not in the hub's network ledger. The
-command prints what it did, and systemd keeps that in the journal.
+your address downloads a public list, and no more. The command writes each
+request to `intel/downloads.jsonl`, and the hub copies it into its ledger of
+outbound calls.
 
 **When a download is bad.** The command checks the size, the form, the number of
 entries and the date. A list that is not complete, that is less than 80 percent of

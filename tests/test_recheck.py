@@ -594,3 +594,42 @@ def test_the_tool_counts_every_state_whatever_the_filter(hub):
     assert counts["closed_last_7_days"] == 2 and doc["total"] == 1
     got = tools.tool_get_finding(conn, {"id": doc["findings"][0]["id"]})["structuredContent"]["finding"]
     assert got["code"] == "port-open" and got["closes_by"] == "state" and got["closes_when"]
+
+
+def host_event(conn, sensor, code, target, sev="medium", **data):
+    return add(conn, sensor, "host.exposure", sev, target, code, {"code": code, "path": target, **data})
+
+
+def test_a_unit_closes_when_its_first_hash_is_back(client):
+    conn = dbmod.get_conn()
+    sensor = make_sensor(conn, "host-a", "host")
+    unit = "/etc/systemd/system/agent.service"
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="b" * 64, previous_sha256="a" * 64)
+    findings.derive(conn)
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="c" * 64, previous_sha256="b" * 64)
+    assert one(conn)["state"] == "open"
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="a" * 64, previous_sha256="c" * 64)
+    assert one(conn)["state"] == "resolved"
+
+
+def test_a_new_unit_never_closes_by_a_later_change(client):
+    conn = dbmod.get_conn()
+    sensor = make_sensor(conn, "host-a", "host")
+    unit = "/etc/systemd/system/agent.service"
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="a" * 64, previous_sha256="")
+    findings.derive(conn)
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="b" * 64, previous_sha256="a" * 64)
+    findings.derive(conn)
+    host_event(conn, sensor, "agent-unit-changed", unit, sha256="a" * 64, previous_sha256="b" * 64)
+    assert one(conn)["state"] == "open"
+
+
+def test_a_folder_that_comes_back_closes_only_its_removal(client):
+    conn = dbmod.get_conn()
+    sensor = make_sensor(conn, "host-a", "host")
+    host_event(conn, sensor, "agent-folder-removed", "/home/u/.claude/skills/x")
+    findings.derive(conn)
+    host_event(conn, sensor, "agent-folder-changed", "/home/u/.claude/skills/x")
+    findings.derive(conn)
+    states = {recheck.code_of(conn, r): r["state"] for r in conn.execute("SELECT * FROM findings")}
+    assert states == {"agent-folder-removed": "resolved", "agent-folder-changed": "open"}

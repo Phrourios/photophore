@@ -1196,13 +1196,16 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         same = digest and any(
             digest in e.get("hashes", []) and now - float(e.get("alerted") or 0) < AGENT_FILE_ALERT_GAP_S
             for k, e in files.items() if k.startswith(f"{sensor}|"))
-        if (notify and not known and not same and not entry.get("routine")
+        # An agent that writes its own settings is a low event: a finding, no alert.
+        severity = findings_mod._severity(row["severity"])
+        if (notify and severity != "low" and not known and not same and not entry.get("routine")
                 and now - float(entry.get("alerted") or 0) >= AGENT_FILE_ALERT_GAP_S):
             finding = conn.execute(
                 "SELECT id FROM findings WHERE key=?",
                 (finding_key,)).fetchone()
             entry["alerted"] = now
-            wrote = _alert(conn, kind, "medium", target, str(row["summary"] or "Agent file changed"),
+            wrote = _alert(conn, kind, "high" if severity == "high" else "medium", target,
+                           str(row["summary"] or "Agent file changed"),
                            finding_id=int(finding["id"]) if finding else None) or wrote
         return wrote
 

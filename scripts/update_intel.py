@@ -48,6 +48,8 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 MIB = 1024 * 1024
+DOWNLOAD_LOG = "downloads.jsonl"
+MAX_LOG_LINES = 200
 TIMEOUT_S = 30         # for one read
 DEADLINE_S = 600       # for one download
 USER_AGENT = "photophore-update-intel (+https://photophore.dev)"
@@ -363,8 +365,16 @@ def write(path: Path, name: str, entries: dict, data_date: str, generated_at: st
 def update(name: str, folder: Path, offline_dir: Path | None = None, opener=None) -> str:
     """One list. Returns a line for the log, or raises Refused."""
     source = SOURCES[name]
-    raw = (offline(offline_dir, source["offline"], source["max_bytes"]) if offline_dir
-           else fetch(source["url"], source["hosts"], source["max_bytes"], opener))
+    if offline_dir:
+        raw = offline(offline_dir, source["offline"], source["max_bytes"])
+    else:
+        started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        try:
+            raw = fetch(source["url"], source["hosts"], source["max_bytes"], opener)
+        except Refused as exc:
+            note_download(folder, source["url"], started, 0, "error", str(exc))
+            raise
+        note_download(folder, source["url"], started, len(raw), "ok", f"{name} list")
     entries, data_date = PARSERS[name](raw)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if data_date > now:
@@ -374,6 +384,26 @@ def update(name: str, folder: Path, offline_dir: Path | None = None, opener=None
     # A copied file is as old as the list in it, not as the copy.
     write(path, name, entries, data_date, data_date if offline_dir else now, raw)
     return f"{len(entries)} entries, list of {data_date}"
+
+
+def note_download(folder: Path, url: str, started: str, size: int, status: str, note: str) -> None:
+    """One line for the hub's ledger. This command opens no database, so the hub
+    copies the lines into its ledger of outbound calls."""
+    path = folder / DOWNLOAD_LOG
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-(MAX_LOG_LINES - 1):]
+    except (OSError, ValueError):
+        lines = []
+    lines.append(json.dumps({"ts": started, "url": url, "bytes_in": size, "status": status, "note": note[:200]}))
+    fd, tmp = tempfile.mkstemp(prefix=".downloads-", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write("\n".join(lines) + "\n")
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except OSError:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def data_dir(value: str | None) -> Path:

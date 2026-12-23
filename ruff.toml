@@ -38,6 +38,8 @@ select = ["E4", "E7", "E9", "F", "S"]
 "sensors/host/photophore_host/docker.py" = ["S104"]
 # S310: the sensor pushes to an http/https target URL from its own signed config.
 "sensors/host/photophore_host/outbox.py" = ["S310"]
+# S108: path prefixes that a program is compared with; nothing is written there.
+"sensors/host/photophore_host/writer.py" = ["S108"]
 # S310: the client calls an http/https Prometheus URL from its own config.
 "sensors/prometheus/photophore_prometheus/client.py" = ["S310"]
 # S112: a probe that fails is skipped on purpose; the loop continues to the next target.
