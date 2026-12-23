@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0rc3] - 2026-12-23
+
+Third release candidate. It has not been soaked; `0.4.0rc1` was. The final 0.4.0
+still waits for the alert-rate gate in `docs/PRODUCTION-READINESS.md`.
+
 The 7-day soak opened 224 findings, and 217 of them were two outdated services
 with one finding per advisory. The same events now give 9 findings: the six
 planted exposures, one opened port and the two services.
@@ -87,6 +92,8 @@ planted exposures, one opened port and the two services.
 
 ### Changed
 
+- `scripts/publish-image.sh` tags a prerelease with its version only, never
+  `latest`.
 - The image carries ExploitGraph 0.4.0 instead of 0.3.0. When two hosts run
   different versions of one service, an advisory names only the affected one.
 - The console uses the two self-hosted fonts of the website. Findings, cases,

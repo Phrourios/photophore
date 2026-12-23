@@ -2,7 +2,8 @@
 # Build and push the multi-arch Photophore image to Docker Hub.
 #
 #   scripts/publish-image.sh --dry-run          # print the command, do nothing
-#   scripts/publish-image.sh                    # build, push and sign <version> and latest
+#   scripts/publish-image.sh                    # build, push and sign <version>, and latest
+#                                               unless it is a prerelease
 #   scripts/publish-image.sh --sbom --provenance 0.1.1
 #
 # Run `docker login` as the same user that runs this script first. The
@@ -156,8 +157,13 @@ cmd=("${docker_cmd[@]}" buildx build
     --build-arg "VERSION=$version"
     --build-arg "VCS_REF=$git_ref"
     --build-arg "BUILD_DATE=$build_date"
-    --tag "$IMAGE:$version"
-    --tag "$IMAGE:latest")
+    --tag "$IMAGE:$version")
+tags="$IMAGE:$version"
+# A prerelease (0.4.0rc3, 0.4.0-beta1) never moves "latest".
+case "$version" in
+    *[a-zA-Z]*) ;;
+    *) cmd+=(--tag "$IMAGE:latest"); tags="$tags and $IMAGE:latest" ;;
+esac
 if [ "$want_sbom" -eq 1 ]; then
     cmd+=(--sbom=true)
 fi
@@ -214,4 +220,4 @@ if [ "$want_sign" -eq 1 ]; then
     fi
     echo "publish-image: signed $ref"
 fi
-echo "publish-image: pushed $IMAGE:$version and $IMAGE:latest ($digest)"
+echo "publish-image: pushed $tags ($digest)"

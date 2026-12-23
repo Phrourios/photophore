@@ -286,7 +286,7 @@
     },
     {
       "state": "Soak tested",
-      "body": "v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0rc2 (2026-12-22) has not been soaked. The final 0.4.0 waits for the alert-rate gate: 1 or fewer alerts per day on a real network. The last replay gave 3.2."
+      "body": "v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0rc3 (2026-12-23) has not been soaked. The final 0.4.0 waits for the alert-rate gate: 1 or fewer alerts per day on a real network. The last replay gave 3.2."
     },
     {
       "state": "In review",
