@@ -130,6 +130,11 @@ scope guard. It lists what starts by itself and whether it needs a model. Step 1
 (hosts) is built. The git server is next. The plan is in
 [ai-automations.md](design/ai-automations.md).
 
+**Candidate, not scheduled: what-if on a case.** Compare actions before you take
+one, with the simulation in Watchpost and Photophore read-only. Its first part,
+an asset match that survives an address change, is useful by itself. See
+[case-what-if.md](design/case-what-if.md).
+
 **What stays out.** No prompt or answer capture, no blocking by default, no
 verdict from a language model, and no claim that an unchanged model is a safe
 one.
