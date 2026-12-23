@@ -315,7 +315,8 @@ def test_platform_registers_the_host_kind():
 
     assert "host" in store.SENSOR_KINDS
     assert {"host.inventory", "host.exposure"} <= set(store.EVENT_KINDS)
-    assert set(store.KINDS_BY_SENSOR["host"]) == {"host.inventory", "host.exposure", "sensor.health"}
+    assert set(store.KINDS_BY_SENSOR["host"]) == {
+        "host.inventory", "host.exposure", "host.automation", "sensor.health"}
 
 
 def test_outbox_cap_keeps_newest(tmp_path):

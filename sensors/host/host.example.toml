@@ -25,6 +25,9 @@ agent_watch_max = 8000            # stop after this many watched files
 # workspace/, as globs under a home. Projects that an agent lists are found.
 agent_projects = []               # example: ["Documents/*", "clients/*/*"]
 agent_units = true                # systemd units that start an agent, and all user units
+# Services, timers, cron jobs and agent schedules, and whether their code needs
+# an AI model. The hub gets names, paths and line numbers, never code.
+automations = true
 # "fanotify" records which program wrote an agent file. It also needs the
 # drop-in deploy/photophore-host-sensor.service.d/agent-writer.conf.
 agent_writer = "off"

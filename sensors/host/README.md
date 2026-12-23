@@ -68,6 +68,8 @@ journalctl -u photophore-host-sensor
 | `agent_watch_max` | `8000` | Stop after this many files |
 | `agent_projects` | `["clients/*/*"]` | More project folders, as globs under a home |
 | `agent_units` | `true` | Watch systemd units |
+| `automations` | `true` | List jobs that start by themselves, and whether their code needs a model |
+| `automations` | `true` | List jobs that start by themselves, and whether their code needs a model |
 | `agent_writer` | `"off"` | `"fanotify"` records who wrote a file. Needs the drop-in |
 | `max_outbox` | `20000` | Events kept while the hub is away |
 
@@ -224,6 +226,8 @@ Each `host.exposure` event carries a plain-text `data.fix` and a `data.code`:
 | `agent-file-too-large` | Agent file over 2 MiB, or 4 MiB for a file with history |
 | `agent-link-not-followed` | Link to another owner's private file |
 | `agent-watch-capped` | Limit of files, 500 projects or 1,000 units reached |
+| `ai-automation` | Active job that starts an agent or can call a model |
+| `ai-automation` | Active job that starts an agent or can call a model |
 
 An agent file event also carries `sha256`, `previous_sha256`, `change`, `agent`,
 `role`, `risks`, `power` and `writer`. When a file has its earlier contents again,
@@ -261,7 +265,8 @@ hub.
 - The sensor does not hash an agent file over 2 MiB. It reports it.
 - It misses agent files in a project that it does not know, and in `node_modules`,
   virtual environments and `models` folders.
-- It does not watch cron, shell profiles or a program that a hook or unit runs.
+- It reads cron and the scripts of jobs for signs of a model only. It does not
+  watch shell profiles.
 - It compares states between passes. A change that is undone within one
   `interval_s` leaves no event.
 - A finding about a changed file or unit closes by itself when the file has the

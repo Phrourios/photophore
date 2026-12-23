@@ -1,10 +1,11 @@
 """Build the host.inventory and host.exposure events from local state."""
+import time
 import uuid
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 
-from . import agentwatch, docker, net, procs, ufw
+from . import agentcfg, agentwatch, automations, docker, net, procs, ufw
 
 
 MAX_EXPOSURE_TARGETS = 200
@@ -84,6 +85,18 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         agents = agentwatch.observe(cfg, partial(make_event, cfg.sensor_name, "host.exposure"), writer)
     agent_findings = agents.events
 
+    # ---- what starts by itself, and whether it needs a model
+    jobs: dict = {}
+    job_targets = None
+    if cfg.automations:
+        try:
+            job_events, jobs, job_targets = automations.observe(
+                cfg, partial(make_event, cfg.sensor_name, "host.automation"),
+                partial(make_event, cfg.sensor_name, "host.exposure"), agentcfg.homes(cfg), time.time())
+            agent_findings = agent_findings + job_events
+        except OSError as exc:  # the rest of the pass still counts
+            jobs = {"error": type(exc).__name__}
+
     # ---- which targets each state check found. A check that could not run is
     # left out, so the hub never reads "not checked" as "fixed".
     exposures: dict[str, list[str]] = {}
@@ -93,6 +106,8 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         exposures["docker-wildcard-publish"] = []
     if ufw_result["state"] in ("active", "inactive"):
         exposures["ufw-ai-allow"] = []
+    if job_targets is not None:
+        exposures[automations.CODE] = []
     if cfg.agent_watch and not agents.error and not agents.away:
         exposures["agent-watch-capped"] = []
         if not any(e["data"]["code"] == "agent-watch-capped" for e in agents.events):  # the walk saw every file
@@ -130,6 +145,7 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "agent_changes": agents.delta,
             "agent_rebaselined": agents.rebaselined,
             "agent_writer": agents.writer,
+            "automations": jobs,
             "exposures": exposures,
         },
     )
@@ -201,8 +217,10 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         ))
     for event in events:
         code = event["data"].get("code")
-        if code in exposures:
+        if code in exposures and code != automations.CODE:
             exposures[code].append(event["target"])
+    if job_targets is not None:  # sent once a day, still present on each pass
+        exposures[automations.CODE] = job_targets
     # Too many to list in full: say nothing rather than resolve by omission.
     for code in [c for c, targets in exposures.items() if len(targets) > MAX_EXPOSURE_TARGETS]:
         del exposures[code]

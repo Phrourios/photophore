@@ -176,6 +176,42 @@ class Demo:
                     code=f"agent-config-changed-{digest[:12]}", path=path, sha256=digest, size=3104,
                     fix="Review the change. If you did not make it, restore the file from a known copy.")
 
+    def automations(self) -> None:
+        """Four jobs on the shared model server: two of them need a model."""
+        def sign(kind, name, route, file, line):
+            return {"sign": kind, "name": name, "route": route, "file": file, "line": line}
+
+        jobs = [
+            {"name": "ticket-triage", "trigger": "timer", "schedule": "*-*-* 03:00:00", "owner": "sam",
+             "program": "/home/sam/triage/run.sh", "ai_use": "agent", "routes": [], "open_permissions": True,
+             "signs": [sign("agent", "Claude Code", "", "/home/sam/triage/run.sh", 14)], "built_with": ["CLAUDE.md"]},
+            {"name": "sales-summary", "trigger": "cron", "schedule": "0 6 * * 1-5", "owner": "dana",
+             "program": "/home/dana/summary/main.py", "ai_use": "calls", "routes": ["openai"],
+             "signs": [sign("calls", "openai", "openai", "/home/dana/summary/llm.py", 3)], "built_with": [".cursor"]},
+            {"name": "backup-report", "trigger": "timer", "schedule": "daily", "owner": "root",
+             "program": "/opt/backup/report.py", "ai_use": "none", "signs": [], "built_with": ["AGENTS.md"]},
+            {"name": "invoice-sync", "trigger": "always-on", "schedule": "", "owner": "dana",
+             "program": "", "ai_use": "unknown", "signs": [], "built_with": [],
+             "unread": [{"file": "/opt/invoice/sync", "why": "compiled program"}]}]
+        ids = []
+        for job in jobs:
+            job = {"id": hashlib.sha256(job["name"].encode()).hexdigest()[:20], "enabled": True, "routes": [],
+                   "open_permissions": False, "unread": [], "files_read": 0 if job["ai_use"] == "unknown" else 2,
+                   "source": f"/etc/systemd/system/{job['name']}.timer", **job}
+            ids.append(job["id"])
+            target = f"{job['trigger']}/{job['name']}/{job['id'][:6]}"
+            self.at(1.4, "gpu-node-2", "host.automation", "info", target, f"automation: {job['name']}", **job)
+            if job["ai_use"] in ("agent", "calls"):
+                high = job["open_permissions"]
+                self.at(1.39, "gpu-node-2", "host.exposure", "high" if high else "medium", target,
+                        f"Agent permission prompts are off: Scheduled job {job['name']} can start Claude Code" if high
+                        else f"Scheduled job {job['name']} can call an AI model ({job['schedule']})",
+                        code="ai-automation", fix="Find out who owns this job. Accept it with that answer, or turn "
+                        "it off.", **{k: job[k] for k in ("trigger", "name", "schedule", "owner", "ai_use", "signs")})
+        self.at(0.01, "gpu-node-2", "host.inventory", "info", "gpu-node-2", "host inventory: 2 listeners",
+                automations={"ids": ids, "checked": ["systemd", "cron"], "capped": False, "not_checked": [
+                    {"source": "containers", "why": "schedules and code inside containers are not read"}]})
+
     def decoy(self) -> None:
         for ago in (19.2, 15.8, 13.1, 11.4, 8.7, 8.6, 5.2, 2.2, 0.9):
             self.at(ago, "decoy-1", "pot.session", "low", "192.168.20.51",
@@ -283,7 +319,7 @@ class Demo:
                       iso(self.clock), iso(self.clock), USER))
         conn.commit()
         learning.state(conn)
-        for part in (self.network, self.hosts, self.decoy, self.models, self.health, self.advisories,
+        for part in (self.network, self.hosts, self.automations, self.decoy, self.models, self.health, self.advisories,
                      self.hypervisor):
             part()
         self.queue.sort(key=lambda item: item[0])

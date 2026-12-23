@@ -34,6 +34,10 @@ SUFFIXES = (".service", ".timer", ".path", ".socket")
 MAX_UNIT_BYTES = 256 * 1024
 MAX_SCRIPT_BYTES = 64 * 1024
 MAX_UNITS = 1000
+# A link into one of these is an alias of a unit that is read there. A link to
+# any other place, such as a project's own systemd/ folder, is the unit itself.
+_UNIT_HOMES = ("/etc/systemd/", "/usr/lib/systemd/", "/lib/systemd/", "/usr/local/lib/systemd/", "/run/systemd/",
+               "/.config/systemd/user", "/.local/share/systemd/user")
 
 COMMANDS = {
     "claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI", "cursor-agent": "Cursor",
@@ -116,7 +120,7 @@ def _files(folder: Path) -> list[Path]:
         path = Path(entry.path)
         if entry.name.endswith(SUFFIXES):
             real = os.path.realpath(path)
-            if entry.is_symlink() and (real == "/dev/null" or "/systemd/" in real):
+            if entry.is_symlink() and (real == "/dev/null" or any(h in real for h in _UNIT_HOMES)):
                 continue  # masked, or an alias of a unit that is read in its own folder
             found.append(path)
         elif entry.name.endswith(tuple(f"{s}.d" for s in SUFFIXES)) and entry.is_dir():

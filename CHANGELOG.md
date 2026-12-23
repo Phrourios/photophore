@@ -6,6 +6,22 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Automations page.** It lists the services, timers, cron jobs and agent
+  schedules of each host with a host sensor, and says if the code of each one
+  needs an AI model when it runs. See `docs/AUTOMATIONS.md`.
+- A finding for each active job that starts an agent or can call a model. It is
+  high when the agent's permission prompts are off. It closes by itself.
+- The page lists what is not covered, and the machines that a gateway sensor saw
+  talking to a cloud AI provider.
+- Event kind `host.automation`. Update the hub before the host sensor.
+
+### Fixed
+
+- The host sensor skipped a systemd unit that is a link into a project's own
+  `systemd/` folder. It now watches that unit, so expect new findings for those.
+
 ## [0.4.1] - 2026-12-23
 
 Findings close by themselves, and the ones that stay open say what to do.
