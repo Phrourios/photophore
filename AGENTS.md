@@ -189,6 +189,9 @@ may be refused; it is not a promise.
 
 ## Current state, 2026-12-23
 
+- `v0.4.0` is the public release. It adds `scripts/check.py`, the one-file quick
+  check. `scripts/sync_check_rules.py` copies the scanner's AI rules into it and
+  the file into `web/`; run it after a change to `checks/ai.toml`.
 - `v0.4.0rc3` adds grouped findings, a page for each finding and ExploitGraph
   0.4.0 in the image. Finding rules are version 6, the schema is version 7.
 - `v0.4.0rc2` holds everything after `v0.4.0rc1`: production-mode alert fixes,

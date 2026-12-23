@@ -19,6 +19,21 @@ output or a published measurement. Nothing on this page is a promise.
 | Ruff and mypy | Lint and type errors hide real breaks | Done (2026-12-15, PR #50) | `ci.yml` `lint` job: `ruff check app sensors sdk` and `mypy` on the module list in `pyproject.toml`. |
 | External security review | A 1.0 claim needs a reviewer who is not the author | Open | Decision 2026-12-15: 1.0 waits for an independent external review, booked after v0.4 soaks clean. |
 
+## Decision, 2026-12-23: 0.4.0 is released with two gates open
+
+Dated note. The operator released 0.4.0 before these gates closed. They stay
+open, and this page does not count them as passed:
+
+- **Alert rate.** The last measurement is 3.2 alerts per day against a goal of
+  1, after 3 days of learning. A new hub starts in learning mode for 14 days,
+  where most alerts stay in the inbox and are not sent. The preview runs again
+  on 2026-12-29 or later.
+- **Signed releases.** The 0.4.0 image and tag are not cosign-signed.
+
+The build was not soaked either: the 7-day soak ran `0.4.0rc1`. An earlier
+hub was updated in place to `0.4.0rc3` on 2026-12-23 with no change in its 50
+open findings.
+
 ## Decisions, 2026-12-15
 
 - Feature freeze after the 2026-12-15 branches until the Phase 0 gates close:
@@ -229,6 +244,6 @@ with 2 cores and a 2 GB limit, 3 sensors, 1 integration and 6 seeded exposures.
   during the measurement.
 - **What it does not show:** nothing on the soak network changes, so 0 alerts
   says nothing about daily use. Load was about 300 events per day.
-- **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` and `0.4.0rc3` have changes
+- **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` and later have changes
   to findings, learning, the scanner and the host sensor, and have not been
   soaked.

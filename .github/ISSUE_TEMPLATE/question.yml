@@ -13,7 +13,7 @@ body:
     attributes:
       label: Version or commit
       description: The Photophore version or commit you run.
-      placeholder: 0.3.0 or a commit sha
+      placeholder: 0.4.0 or a commit sha
   - type: textarea
     id: question
     attributes:

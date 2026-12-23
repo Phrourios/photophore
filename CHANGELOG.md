@@ -6,6 +6,35 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Everything in the three release candidates below, plus a one-minute check that
+needs no install.
+
+### Known limits
+
+- Alert volume: 3.2 alerts per day on a real network at the last measurement,
+  after 3 days of learning. The goal is 1 or fewer. A new hub learns for 14 days,
+  and most alerts are not sent during that time.
+- This build has not been soaked. `0.4.0rc1` passed a 7-day soak.
+- The image has an SBOM and provenance and is not cosign-signed.
+
+### Upgrade notes
+
+- From 0.3.0: make a backup, change the tag to `0.4.0` and restart. The database
+  upgrades itself. Then open Findings and run **Rebuild findings now**. The
+  notes under `0.4.0rc3` apply too.
+
+### Added
+
+- `scripts/check.py`, also at `https://photophore.dev/check.py`: one Python file
+  that lists the AI services on a private network that answer without a login.
+  It uses the scanner's fingerprints and needs no install. See `docs/CHECK.md`.
+
+### Changed
+
+- The Compose files and the install scripts use `0.4.0`.
+
 ## [0.4.0rc3] - 2026-12-23
 
 Third release candidate. It has not been soaked; `0.4.0rc1` was. The final 0.4.0

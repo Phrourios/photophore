@@ -74,6 +74,7 @@ nav:
       - Home: index.md
       - Vision: VISION.md
       - Console gallery: GALLERY.md
+      - Quick check: CHECK.md
       - Quickstart: QUICKSTART.md
       - Deployment models: DEPLOYMENT-MODELS.md
       - Hardware and sizing: HARDWARE.md

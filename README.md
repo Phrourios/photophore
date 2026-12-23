@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="#check-your-network-in-a-minute">Quick check</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#the-console">The console</a> ·
   <a href="#what-it-does">What it does</a> ·
@@ -42,6 +43,25 @@ Photophore finds AI services that answer without a login, records what changes o
 
 The first two are from the 7-day soak of `0.4.0rc1` (2026-12-16 to 2026-12-22, 3 sensors, a light load). The idle figure is the hub process with no sensors, measured 2026-12-12. Sizing is in [docs/HARDWARE.md](docs/HARDWARE.md).
 
+## Check your network in a minute
+
+Nothing to install. You need Python 3.9 or newer, on Linux, macOS or Windows:
+
+```sh
+curl -fsSLO https://photophore.dev/check.py && python3 check.py
+```
+
+```text
+OPEN   Ollama 0.12.6  at  192.168.1.40:11434
+       It answers without a login. It lists 4 models.
+       Fix: Ollama has no login of its own. If only this machine needs it, set OLLAMA_HOST=127.0.0.1. Otherwise put a proxy with a login in front of it.
+
+ok     Open WebUI 0.13.3  at  192.168.1.28:8080: asks for a login
+1 AI service on this network is open to anyone who can reach it.
+```
+
+It is [one file you can read first](scripts/check.py). It asks before it starts, sends read-only requests to private addresses only, and sends the result nowhere. [What it checks and what it misses](docs/CHECK.md). The rest of this page is the full tool, which watches all the time and tells you what changed.
+
 ## The console
 
 | | |
@@ -49,7 +69,7 @@ The first two are from the 7-day soak of `0.4.0rc1` (2026-12-16 to 2026-12-22, 3
 | [![One finding: what to do, the advisories it covers and the evidence](docs/brand/screenshots/finding.webp)](docs/brand/screenshots/finding.webp)<br>**One finding.** The fix first, then every advisory it covers and the signed events behind it. | [![AI activity: model changes and callers](docs/brand/screenshots/ai-activity.webp)](docs/brand/screenshots/ai-activity.webp)<br>**AI activity.** Which process called which local model, and what each load displaced. |
 | [![Findings list with severity filters and search](docs/brand/screenshots/findings.webp)](docs/brand/screenshots/findings.webp)<br>**Findings.** One row per problem. It closes when a sensor sees that the problem is gone. | [![A case with notes and a timeline](docs/brand/screenshots/case.webp)](docs/brand/screenshots/case.webp)<br>**Cases.** Findings, notes and one timeline, with Markdown and Timesketch export. |
 
-More pages are in the [gallery](docs/GALLERY.md). The images show the 0.4 release candidate on a fictional network. Open the same demo on your machine; it scans nothing and deletes its data when you stop it:
+More pages are in the [gallery](docs/GALLERY.md). The images show 0.4.0 on a fictional network. Open the same demo on your machine; it scans nothing and deletes its data when you stop it:
 
 ```sh
 git clone https://github.com/Phrourios/photophore.git && cd photophore
@@ -80,7 +100,7 @@ docker compose -f deploy/docker/compose.published.yaml logs hub
 
 | Install path | What it installs | Status |
 |---|---|---|
-| [Docker Compose](deploy/docker/README.md) | Hub and ingest in two containers | Published image `0.3.0` |
+| [Docker Compose](deploy/docker/README.md) | Hub and ingest in two containers | Published image `0.4.0` |
 | [Installer](docs/QUICKSTART.md) | Hub, ingest and launchers in a venv | User install |
 | [Proxmox LXC](deploy/community-scripts/README.md) | Hub and ingest in one container | Local test pair; not in the catalog |
 
@@ -94,7 +114,7 @@ Sensors install on the hosts that own the signal: the [scanner](sensors/scanner/
 |---|---|---|
 | **Exposure** | Scoped scans, AI fingerprints, auth state, model and MCP tool lists, version changes, host checks | Built |
 | **Deception** | Decoy LLM APIs, canaries, decoy keys, MCP tool-call logging, enforced egress rules | Built |
-| **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | 0.4 release candidate |
+| **AI activity** | Which process, container or remote address called a local model, and which model that load displaced. llama-swap only; no prompts are collected | Built |
 | **Evidence** | Signed events, findings with evidence, scan ledger, egress ledger, tamper-evident audit log, SARIF export | Built |
 | **Privacy** | Scorecard, Sanitize, Drop, Opt-out and Watch for the people on the network | Built |
 | **Extensions** | Read-only Prometheus and Wazuh bridges; a read-only MCP server; file contracts for ExploitGraph and PhrourRepograph | Built |
@@ -122,11 +142,11 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 
 ## Proof
 
-- `0.4.0rc1` passed a 7-day soak on 2026-12-22: 6 of 6 seeded exposures found and 0 false high alerts on every day, 130 to 143 MB for hub and ingest. The seeded network does not change, so the soak says nothing about alert volume on a real one. That gate is open, and `0.4.0rc3` has not been soaked. See [production readiness](docs/PRODUCTION-READINESS.md).
+- `0.4.0rc1` passed a 7-day soak on 2026-12-22: 6 of 6 seeded exposures found and 0 false high alerts on every day, 130 to 143 MB for hub and ingest. The seeded network does not change, so the soak says nothing about alert volume on a real one. That is a known limit, and `0.4.0` itself has not been soaked. See [production readiness](docs/PRODUCTION-READINESS.md).
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and used 41 MB for the hub process, idle, with no sensors (2026-12-12). Since 2026-12-16 the installers generate a local CA and start the hub and ingest with TLS 1.3.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1598 tests (2026-12-23). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1633 tests (2026-12-23). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 
@@ -197,9 +217,8 @@ Photophore is pre-1.0. APIs and the schema can change between minor releases, an
 
 | | |
 |---|---|
-| **Latest release** | `0.3.0` (2026-12-14) |
-| **Release candidate** | `0.4.0rc3` (2026-12-23). `0.4.0rc1` passed a 7-day soak; `0.4.0rc3` has not been soaked |
-| **Before 0.4.0** | The alert-rate gate: 1 or fewer alerts per day that are not never-normal, measured on a real network. It is at 3.2 |
+| **Latest release** | `0.4.0` (2026-12-23). `0.4.0rc1` passed a 7-day soak; the final build has later changes and has not been soaked |
+| **Known limits** | On a real network it raised 3.2 alerts per day at the last measurement, after 3 days of learning; the goal is 1 or fewer. A new hub learns for 14 days first. The image is not cosign-signed yet |
 | **Before 1.0** | An independent external security review |
 | **Planned** | Model integrity checks, more model runtimes, the analyst, a TrueNAS app and a Synology package |
 

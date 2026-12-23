@@ -2,7 +2,7 @@
 
 import re
 
-VERSION = "0.4.0rc3"
+VERSION = "0.4.0"
 
 # Integration manifests use plain X.Y.Z (the SDK contract has no pre-release
 # form), so a release candidate describes itself by its release number.

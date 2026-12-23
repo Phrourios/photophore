@@ -1,7 +1,6 @@
 # Console gallery
 
-These images show the 0.4 release candidate on a fictional network. The
-published `0.3.0` image has fewer pages. The network, hosts and accounts are
+These images show 0.4.0 on a fictional network. The network, hosts and accounts are
 invented. The vLLM advisories are real and were read from OSV on 2026-12-22.
 
 Open the same network on your own machine:

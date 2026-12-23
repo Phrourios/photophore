@@ -26,6 +26,16 @@ sudo dnf install git nmap python3          # Fedora, Rocky Linux
 !!! warning "Scope"
     Only scan networks you own or may assess.
 
+## 0. Look first (1 minute, optional)
+
+To see what is open now, before you install anything:
+
+```sh
+curl -fsSLO https://photophore.dev/check.py && python3 check.py
+```
+
+It runs on Linux, macOS and Windows. See [Quick check](CHECK.md).
+
 ## 1. Hub (5 minutes)
 
 Clone the repo:
@@ -53,7 +63,7 @@ podman-compose`) or Docker's own repository.
 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
-This pulls the published image (`ttindall/photophore:0.3.0`, amd64 and
+This pulls the published image (`ttindall/photophore:0.4.0`, amd64 and
 arm64) and starts the hub and ingest. `deploy/docker/README.md` has the
 options; `compose.yaml` at the repository root builds from source instead.
 

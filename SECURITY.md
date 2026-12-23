@@ -7,12 +7,13 @@ privately.
 
 ## Supported versions
 
-The latest minor release gets fixes. Updated 2026-12-15: 0.3.0 shipped on
-2026-12-14, so 0.3.x is the supported line.
+The latest minor release gets fixes. Updated 2026-12-23: 0.4.0 shipped on
+2026-12-23, so 0.4.x is the supported line.
 
 | Version | Supported |
 |---|---|
-| `0.3.x` | Yes |
+| `0.4.x` | Yes |
+| `0.3.x` | Security fixes only, until 2027-03-31 |
 | `0.2.x` | Security fixes only, until 2027-03-31 |
 | `master` | Yes |
 | `0.1.x` and older | No |

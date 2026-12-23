@@ -16,20 +16,18 @@ def index():
 
 def test_landing_header_shows_the_released_version():
     data = site()
-    assert data["version"] == "v0.3.0"
+    assert data["version"] == "v0.4.0"
     html = index()
-    assert '<span class="version-tag">v0.3.0</span>' in html
+    assert '<span class="version-tag">v0.4.0</span>' in html
     assert '<span class="version-tag">v0.4.0rc' not in html
 
 
-def test_landing_marks_rc_only_features():
+def test_landing_status_matches_the_release():
     data = site()
-    tiers = {row["tier"]: row["adds"] for row in data["tiers"]}
-    assert "0.4 rc" in tiers["Intermediate"]
-    assert "0.4 rc" in tiers["Advanced (SOC)"]
+    assert "0.4 rc" not in index()
     status = {row["state"]: row for row in data["status"]}
-    assert status["In review"]["badge"] == "0.4 rc"
-    assert "scoped API tokens" in status["In review"]["body"]
+    assert "scoped API tokens" in status["New in 0.4"]["body"]
+    assert "not cosign-signed" in status["Known limits"]["body"]
     assert "scoped API tokens" not in status["Planned"]["body"]
     assert "has not been soaked" in status["Soak tested"]["body"]
     assert "2 GB limit" in data["sizing"]["anchor"]
@@ -51,7 +49,7 @@ def test_landing_install_paths_match_quickstart():
         "./scripts/install.sh --port 8420",
     ]
     html = index()
-    assert "Linux only." in html
+    assert "The hub is Linux only." in html
     assert "Docker Desktop on macOS or Windows is not supported." in html
     assert "podman compose up -d" not in html
 
