@@ -1,81 +1,86 @@
 # Alert channels
 
-An alert is a local row in the hub first. The console keeps it whether or
-not a channel exists. Channels are optional outbound copies of each alert.
-The operator configures them in one TOML file; the web UI only lists them
-and can send a test message.
+The hub keeps each alert in its own inbox. Set up a channel when you also want a
+copy in chat, email or on your phone. Channels are optional, and an operator
+configures them in one file on the hub.
 
-## Security rules
+## Set up a channel
 
-- The channel file is named by `PHOTOPHORE_ALERT_CHANNELS`. It must be mode
-  0640 or stricter: a symlink is refused, group or other write is refused,
-  and any permission bit for other users is refused.
-- Secrets never live in the TOML. Each secret is a separate file named by a
-  `*_file` key. The hub reads it with the sensor secret-file checks: mode
-  0600 or stricter, regular file, no symlink, UTF-8 text, size cap.
-- The TOML parser refuses unknown keys. A webhook accepts `url` inline or
-  `url_file`; put any webhook URL that holds a token in `url_file`. Other
-  channel types keep tokens in `*_file` files and never inline.
-- Every channel host joins the egress allowlist from the channel file only.
-  The UI cannot add a host. Each send is ledgered through `app/egress.py`
-  with a url that holds no token and no path.
-- Requests use https and verified certificates. The only http case is the
-  local signal-cli bridge, and http is accepted only to `localhost` or a
-  loopback, private or link-local IP address. `app/egress.py` enforces that
-  rule itself.
-- Email uses SMTP with implicit TLS on port 465 or STARTTLS on port 587
-  only, with a verified certificate (`ssl.create_default_context`). It is
-  not HTTP, so the email adapter writes its own ledger row through
-  `egress.ledger()`.
-- Error notes store an exception class name or an http status only. A token,
-  a password or a signed URL never reaches `delivery_note`, the ledger or a
-  log line.
-- Finding titles and targets can carry attacker text. Every channel gets
-  plain text with control characters removed and a 500-character cap. Slack
-  escapes `&`, `<` and `>`, Teams escapes HTML and markdown, Telegram sends
-  no `parse_mode`, Matrix sends a plain `m.text` body, and ntfy and email
-  send plain text. Webhook bodies are JSON or text; template placeholders
-  are JSON-escaped inside their string values.
+These steps send medium and high alerts to a private ntfy topic on an appliance
+install. Each [channel type](#channel-types) uses the same steps.
 
-## Channel file
+1. Create `/etc/photophore/alerts.toml`:
 
-Default path in the appliance: `/etc/photophore/alerts.toml`, mode 0640.
-Point `PHOTOPHORE_ALERT_CHANNELS` at it and restart the services.
+        [[channels]]
+        name = "ops-ntfy"
+        type = "ntfy"
+        server = "https://ntfy.sh"
+        topic = "change-me-to-a-random-topic"
 
-```toml
-[[channels]]
-name = "ops-webhook"
-type = "webhook"
-url_file = "/etc/photophore/secrets/webhook.url"
-min_severity = "medium"   # info, low, medium, high or critical (default medium)
-kinds = []                # empty or omitted sends every kind
-rate_limit = 10           # messages per rate_window (default 10)
-rate_window = 600         # seconds (default 600)
+2. Let the hub user read the file, and nobody else:
+
+        chown root:photophore /etc/photophore/alerts.toml
+        chmod 0640 /etc/photophore/alerts.toml
+
+3. Add this line to `/etc/photophore/photophore.env`:
+
+        PHOTOPHORE_ALERT_CHANNELS=/etc/photophore/alerts.toml
+
+4. Restart the hub and the ingest app:
+
+        systemctl restart photophore photophore-ingest
+
+5. Open the Alerts page and press **Send test**.
+
+The Alerts page lists the channels and their last send. You cannot add or change
+a channel there.
+
+## Channel settings
+
+Each `[[channels]]` block takes these settings, plus the ones for its type.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `name` | Required | Unique name of 1 to 48 characters: `a-z`, `0-9`, `_`, `.` and `-`, with a letter or digit first |
+| `type` | Required | A type from [Channel types](#channel-types) |
+| `min_severity` | `medium` | `info`, `low`, `medium`, `high` or `critical`. The hub raises `medium` and `high` alerts, so `critical` sends nothing |
+| `kinds` | All | Event kinds to send, for example `["ai.exposure"]` |
+| `rate_limit` | 10 | Messages per window |
+| `rate_window` | 600 | Window in seconds |
+
+The hub refuses a file with an unknown setting.
+
+If you need one webhook with the default settings, you can set
+`PHOTOPHORE_ALERT_WEBHOOK` to its URL in place of a channel file. The hub shows it
+as a channel named `webhook`, so do not use that name in the file. An ntfy host
+gets plain text with a title; any other host gets JSON.
+
+## Secret files
+
+Put each token, password or secret URL in its own file and name that file with a
+`*_file` setting. The hub accepts only a regular file with mode 0600 or stricter
+that its own user can read. A symlink fails.
+
+```sh
+install -d -m 0750 -o root -g photophore /etc/photophore/secrets
+install -m 0600 -o photophore -g photophore /dev/null /etc/photophore/secrets/webhook.url
 ```
 
-`name` matches `[a-z0-9][a-z0-9_.-]{0,47}` and must be unique. A channel
-with `min_severity = "high"` skips medium alerts. A channel with
-`kinds = ["ai.exposure"]` sends only that event kind.
-
-The legacy `PHOTOPHORE_ALERT_WEBHOOK` variable still works as one channel
-named `webhook` with the default filters and rate limit. A channel in the
-TOML cannot use the name `webhook`. An ntfy host in the legacy variable gets
-plain text with a title header; any other host gets generic JSON.
+Then open the file in an editor and paste the value. Do not put a secret in the
+channel file, a chat, a commit or an issue.
 
 ## Channel types
 
 ### Generic webhook
 
-Set the receiver URL with `url` or with `url_file`. Use `url_file` when the
-URL holds a token or other secret. The hub sends http POST over https to any
-modern webhook receiver. Choose a body format with `format`:
+The hub sends an `https` POST to your URL. Use `url_file` when the URL holds a
+token, or `url` when it does not. Choose the body with `format`:
 
-- `json` is the default. The body is a JSON object with `text`, `title`,
-  `severity` and `target`. `Content-Type` is `application/json`.
-- `text` sends the plain sanitized alert text. `Content-Type` is
-  `text/plain; charset=utf-8`.
-- `template` sends a JSON body you define with `body`. It must be valid
-  JSON after placeholders are filled.
+| `format` | Body | `Content-Type` |
+|---|---|---|
+| `json` (default) | A JSON object with `text`, `title`, `severity` and `target` | `application/json` |
+| `text` | The alert as plain text | `text/plain; charset=utf-8` |
+| `template` | Your own JSON from `body` | `application/json` |
 
 ```toml
 [[channels]]
@@ -87,19 +92,18 @@ body = '{"content": "[{{severity}}] {{title}} | {{target}}", "kind": "{{kind}}"}
 secret_file = "/etc/photophore/secrets/webhook.secret"
 ```
 
-A template placeholder is `{{text}}`, `{{title}}`, `{{severity}}`,
-`{{target}}` or `{{kind}}`. Placeholders go inside JSON string values. The
-hub fills each value with JSON escaping, so a quote or backslash cannot
-break the body. Config load rejects unknown placeholders and a body that is
-not valid JSON after dummy values are filled. Without `secret_file`, the
-request is unsigned.
+A template can use `{{text}}`, `{{title}}`, `{{severity}}`, `{{target}}` and
+`{{kind}}` inside JSON string values. The hub escapes each value. It refuses a
+template with an unknown placeholder or invalid JSON when it loads the file.
 
-With `secret_file`, the hub adds the header
-`X-Photophore-Signature: t=<unix>,v1=<hex>`. The signature is
-HMAC-SHA256 over the ASCII bytes of `<t>.<body>` with the secret. The
-signature covers the exact bytes sent for any format.
+#### Verify the signature
 
-How a receiver verifies a request:
+If you set `secret_file`, the hub signs each request with the header
+`X-Photophore-Signature: t=<unix>,v1=<hex>`. The signature is HMAC-SHA256 over
+`<t>.<body>` with your secret. Without `secret_file`, the hub does not sign.
+
+This receiver code checks the signature and refuses a timestamp more than 300
+seconds from now:
 
 ```python
 import hashlib
@@ -121,9 +125,6 @@ def verify(secret: bytes, header: str, body: bytes, now: float | None = None) ->
     return hmac.compare_digest(signature, expected)
 ```
 
-Reject a timestamp older or newer than 300 seconds, then compare with
-`hmac.compare_digest`.
-
 ### Slack incoming webhook
 
 Create an app with an incoming webhook in the Slack API console, pick the
@@ -139,8 +140,8 @@ url_file = "/etc/photophore/secrets/slack.url"
 ### Microsoft Teams Workflows webhook
 
 In Teams, open Workflows and create a "When a webhook request is received"
-flow for the channel. Copy the flow URL into a mode 0600 file. The hub sends
-one Adaptive Card message with a plain text block.
+flow for the channel. Save the flow URL to a mode 0600 file. The hub sends one
+Adaptive Card with a plain text block.
 
 ```toml
 [[channels]]
@@ -162,15 +163,11 @@ token_file = "/etc/photophore/secrets/telegram.token"
 chat_id = "-1001234567890"
 ```
 
-The hub calls `POST https://api.telegram.org/bot<token>/sendMessage` with no
-`parse_mode`, so the text renders as plain text. The ledger stores
-`https://api.telegram.org/...` and never the token.
-
 ### ntfy
 
-Pick a long random topic on your ntfy server. For a protected topic, create
-an access token in ntfy and save it to a mode 0600 file. Without a token the
-`token_file` line is omitted.
+Pick a long random topic on your ntfy server. For a protected topic, create an
+access token in ntfy and save it to a mode 0600 file. For an open topic, leave out
+`token_file`.
 
 ```toml
 [[channels]]
@@ -184,7 +181,7 @@ token_file = "/etc/photophore/secrets/ntfy.token"
 ### Gotify
 
 Create an application token in the Gotify web UI and save it to a mode 0600
-file. The hub sends the token in the `X-Gotify-Key` header.
+file.
 
 ```toml
 [[channels]]
@@ -222,15 +219,11 @@ access_token_file = "/etc/photophore/secrets/matrix.token"
 room_id = "!roomid:example.test"
 ```
 
-The hub sends `PUT /_matrix/client/v3/rooms/{room}/send/m.room.message/{txn}`
-with a plain `m.text` body.
-
 ### Signal through signal-cli REST API
 
 Run `signal-cli-rest-api` on the same host or a private LAN address. Set the
-registered number and the recipients. The API URL may use http only for
-`localhost`, a loopback address or a private address; the hub refuses any
-other http URL.
+registered number and the recipients. This is the one channel that can use plain
+`http`, and only to `localhost` or a loopback, private or link-local address.
 
 ```toml
 [[channels]]
@@ -243,10 +236,10 @@ recipients = ["+15550001", "+15550002"]
 
 ### Email over SMTP
 
-Use port 465 for implicit TLS or port 587 for STARTTLS. Other ports are
-refused at config load. The certificate is always verified. When `username`
-is set, `password_file` is required (for example an app password); both are
-omitted for an unauthenticated relay.
+Use port 465 for implicit TLS or port 587 for STARTTLS. The hub refuses other
+ports and checks the server certificate. If you set `username`, you must also set
+`password_file`, for example with an app password. Leave out both for a relay
+with no login.
 
 ```toml
 [[channels]]
@@ -260,43 +253,51 @@ username = "alerts@example.test"
 password_file = "/etc/photophore/secrets/smtp.password"
 ```
 
-## Routing, rate limit and digest
+## Rate limit and digest
 
-Each alert is checked against every channel's `min_severity` and `kinds`.
-The hub stores one `alert_deliveries` row per alert and channel.
+When a channel reaches its rate limit, the hub holds the next alerts. At the end
+of the window it sends one digest:
+`N more alerts: X high, Y medium; open the console`.
 
-A channel sends at most `rate_limit` messages (default 10) in `rate_window`
-seconds (default 600). Alerts over the limit are held with state `held`.
-When the window ends, the hub sends one digest message for the held alerts:
-`N more alerts: X high, Y medium; open the console`. The held rows become
-`digested`. The local alert row stays in the inbox in every case.
+The inbox shows the delivery state of each alert: `pending` (queued or held),
+`sent`, `failed`, or `local` when no channel matches. The hub does not retry a
+failed send in a loop. Fix the channel, then press the retry button on the Alerts
+page.
 
-The `alerts` row keeps the combined delivery state for the inbox: `pending`
-(queued or held), `sent`, `failed` or `local` when no channel matches.
+## Command line
 
-## CLI and admin page
+List the channels, with secrets masked:
 
 ```sh
-python scripts/run_alerts.py            # drain queued alerts (timer)
-python scripts/run_alerts.py --list     # channels with secrets masked
+python scripts/run_alerts.py --list
+```
+
+Send a test message:
+
+```sh
 python scripts/run_alerts.py --test ops-webhook
 ```
 
-`--list` prints each channel name, type, filters, masked target and last
-send state. `--test` sends one test message through that channel and records
-the result. The Alerts page shows the same channel list with last send
-status and a "Send test" button that needs a CSRF token.
-
-## Secrets in files
-
-Every secret file must be owned by the hub user and mode 0600 (or stricter):
+Send the queued alerts:
 
 ```sh
-install -m 0600 /dev/null /etc/photophore/secrets/webhook.url
-printf '%s\n' 'https://hooks.example.test/photophore/TOKEN' > /etc/photophore/secrets/webhook.url
-chmod 0640 /etc/photophore/alerts.toml
+python scripts/run_alerts.py
 ```
 
-Do not paste a real secret into the TOML, the chat, a commit or an issue.
-Create each token in the provider's own console as named above and write it
-straight to its file.
+The appliance runs the last command every two minutes from
+`photophore-alerts.timer`. On other installs, run it from your own timer.
+
+## What leaves the hub
+
+- The hub sends the title, target, severity and kind of an alert. It removes
+  control characters, cuts the text at 500 characters and escapes it for the
+  receiving service, because a finding title can hold text from an attacker.
+- It connects only to the hosts in your channel file, over `https` or SMTP with
+  TLS.
+- It writes each send to the network ledger without the token or the URL path. A
+  failed send records an error class or an HTTP status.
+
+## Next steps
+
+- [Learning mode](LEARNING.md), which holds back most alerts for the first 14 days
+- [Cases](CASES.md)

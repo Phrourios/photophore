@@ -1,112 +1,86 @@
-# Cases and entity ids
+# Cases
 
-A case groups findings, events, alerts and other platform rows under one
-investigation. It has a state, notes, tagged items, and a deterministic
-timeline that exports to Timesketch JSONL and Markdown.
+A case keeps one investigation in one place: the findings, events and alerts
+you tag, your notes, and a timeline you can export. Open a case when a finding
+needs more than one step to resolve.
 
-## Entity ids
+## Work a case
 
-`app/entities.py` gives every row a stable string id. The id is the kind and
-the SQLite row id:
+1. On the Findings, Events or Alerts page, use the tag form to add a row to a
+   new or existing case. You can also open an empty case on `/cases`.
+2. Add notes as you work, and tag related rows.
+3. Move the case through its states.
+4. Export the timeline if you need a record outside the hub, then close the
+   case.
 
-| Kind | Example | Table |
-|---|---|---|
-| asset | `asset:4` | `assets` |
-| finding | `finding:7` | `findings` |
-| event | `event:12` | `events` |
-| alert | `alert:3` | `alerts` |
-| case | `case:1` | `cases` |
-| sensor | `sensor:2` | `sensors` |
-
-`make_id` builds an id. `parse_id` checks the shape. `resolve` returns the
-row as a dict, or `None` when the row is missing.
-
-The `assets` table is keyed by `site_id` and `address`. It holds `first_seen`
-and `last_seen`. The ingest app fills it in `platform_store.ingest_batch`
-through `entities.record_asset_event` when it accepts a `scan.host` or
-`host.inventory` event. The address is the event target (an IP for
-`scan.host`; the sensor host name for `host.inventory`, because that event
-carries no address). A repeat sighting widens `first_seen` and `last_seen`
-and never adds a second row.
-
-## Tables (migration 0004)
-
-`cases` holds `id`, `site_id`, `title`, `state`, `created_by`, `created_at`
-and `updated_at`. `case_items` holds one row per tagged entity id, with
-`added_by`, `added_at` and `note`; the pair `(case_id, entity_id)` is unique.
-`case_notes` holds `case_id`, `author`, `ts` and `body`.
-
-## State machine
-
-States are `open`, `investigating`, `contained` and `closed`.
-
-| From | Allowed next states |
+| State | Next states |
 |---|---|
 | `open` | `investigating`, `contained`, `closed` |
 | `investigating` | `contained`, `closed` |
 | `contained` | `closed` |
 | `closed` | `open` |
 
-`app/cases.set_state` refuses every other move with `ValueError`. Each case
-change writes one row to `audit_log`: `case.created`, `case.state_changed`,
-`case.item_added` or `case.note_added`.
+The hub refuses any other move. It writes an audit row for each change:
+`case.created`, `case.state_changed`, `case.item_added` or `case.note_added`.
+Only an admin can open the case pages.
 
-## Pages and routes
+## Entity ids
 
-All case routes are admin only and use the session CSRF token.
+A case points at rows by a stable id: the kind and the row number.
 
-- `GET /cases` lists cases and opens a new one. `POST /cases` creates a case.
-- `GET /cases/{id}` shows state buttons, items, notes, timeline and
-  indicators.
-- `POST /cases/{id}/state` changes the state. `POST /cases/{id}/items` tags
-  an entity. `POST /cases/{id}/notes` adds a note.
-- `POST /cases/tag` is the tag form on the findings, events and alerts pages.
-  It adds the entity to an existing case or opens a new case first.
+| Kind | Example |
+|---|---|
+| asset | `asset:4` |
+| finding | `finding:7` |
+| event | `event:12` |
+| alert | `alert:3` |
+| case | `case:1` |
+| sensor | `sensor:2` |
 
-### API routes
+An asset is a host that the scanner or the host sensor reported, with its first
+and last sighting. The scanner supplies an IP address; the host sensor supplies
+a host name.
 
-The `/api/v1` routes use a bearer token with `read:cases` or `write:cases`
-(see docs/SECURITY.md). Their inputs use the same limits and state machine
-as the pages.
+A findings rebuild keeps the id of each finding that the current rules still
+produce, so your case links survive. If the rules no longer produce a finding,
+the case shows its item as a missing entity.
 
-- `GET /api/v1/cases` and `GET /api/v1/cases/{id}` list cases and read one
-  case with its notes and linked items. `GET /api/v1/cases?entity=finding:<id>`
-  lists the cases that link that entity, so an agent can find an open case
-  before opening another.
-- `POST /api/v1/cases` takes `title`, optional `finding_id` (tagged as an
-  item) and optional `note`. With `finding_id` the note belongs to the item;
-  without it the note is added as a case note.
-- `POST /api/v1/cases/{id}/state` takes `state` and an optional `note`.
-- `POST /api/v1/cases/{id}/notes` takes `text`.
-- `POST /api/v1/cases/{id}/items` takes `kind` (`finding` or `event`),
-  `ref_id` (the row id) and optional `note`.
-- Unknown cases answer 404, bad input answers 400, and a token without the
-  scope answers 403. Each change writes the same `case.*` audit row as the
-  page route.
+## Export the timeline
 
-An item stores the entity id, `finding:<id>` or `event:<id>`. Rebuilding
-findings keeps the row id of every finding whose key still derives, and
-moves its case items and alerts to the new row, so a rebuild does not break
-a case link. A finding whose key no longer derives leaves its item visible
-as a missing entity.
+The case page shows a timeline and a list of indicators (IP addresses and
+domains). The timeline holds the tagged rows, the evidence events behind each
+finding and alert, and the events of a tagged asset or sensor. The same case
+data gives the same export.
 
-## Timeline and exports
+| Route | Format |
+|---|---|
+| `GET /cases/{id}/timeline.jsonl` | One JSON object per line with `message`, `datetime` and `timestamp_desc`, ready for Timesketch import |
+| `GET /cases/{id}/timeline.md` | Markdown with the timeline and the indicators |
 
-`app/cases.timeline` builds one list from the case items and their related
-events: finding and alert evidence events, events for an asset address or
-prefix, events for a tagged sensor, and the item rows themselves. It sorts by
-timestamp, timestamp description, entity id and message, and removes
-duplicate entity ids. The same input gives the same list.
+## API routes
 
-- `GET /cases/{id}/timeline.jsonl` returns one JSON object per line with
-  exactly `message`, `datetime` and `timestamp_desc` (the Timesketch import
-  shape).
-- `GET /cases/{id}/timeline.md` returns Markdown with the timeline and an
-  indicator list of validated IPs and domains. Known file suffixes are
-  excluded from domains.
+Scripts and agents use `/api/v1` with a bearer token that has `read:cases` or
+`write:cases`. Create one on `/security`; see [API tokens](SECURITY.md#api-tokens).
+
+| Route | Input or result |
+|---|---|
+| `GET /api/v1/cases` | Lists cases. Add `?entity=finding:<id>` to find a case that already holds a finding |
+| `GET /api/v1/cases/{id}` | One case with its notes and items |
+| `POST /api/v1/cases` | `title`, optional `finding_id` and `note`. With `finding_id`, the note goes on the item |
+| `POST /api/v1/cases/{id}/state` | `state` and optional `note` |
+| `POST /api/v1/cases/{id}/notes` | `text` |
+| `POST /api/v1/cases/{id}/items` | `kind` (`finding` or `event`), `ref_id` (the row id) and optional `note` |
+
+The API answers 404 for an unknown case, 400 for bad input and 403 for a token
+without the scope.
 
 ## Limits
 
-The timeline does not build a DuckDB evidence store yet. Related event
-queries for assets and sensors stop at 500 rows per case item. Indicators
-come from event text and rows on the timeline, not from raw packet data.
+- The timeline takes at most 500 related events for each tagged asset or sensor.
+- Indicators come from event text and timeline rows. Photophore does not capture
+  packets.
+
+## Next steps
+
+- [Let an agent record its work in a case](MCP.md#using-the-hub-from-an-agent)
+- [Follow new rows in the live feed](LIVE.md)

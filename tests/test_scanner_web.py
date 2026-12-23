@@ -270,3 +270,53 @@ def test_web_exposure_event_becomes_a_finding(admin_client):
     assert rows[0]["severity"] == "high"
     assert rows[0]["evidence"] == [event_id]
     assert "Block /.git" in rows[0]["fix"]
+
+
+def test_a_fixed_web_problem_closes_its_finding(admin_client):
+    from app import db as dbmod
+    from app import findings
+    from tests.test_platform_admin import add, make_sensor
+
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+
+    def found(target, code):
+        add(conn, scanner, "web.exposure", "medium", target, f"{code} on {target}", {"code": code})
+
+    def checked(state):
+        add(conn, scanner, "scan.run", "info", "2 services", "web exposure checks",
+            {"check": "web-exposure", "target": "2 services", "ports": "80", "started_at": "2026-12-23T10:00:00Z",
+             "ended_at": "2026-12-23T10:01:00Z", "web_state": state})
+        findings.derive(conn)
+        return {(f["target"], f["title"].split()[0]) for f in findings.list_findings(conn)
+                if f["kind"] == "web.exposure" and f["state"] == "open"}
+
+    found("192.168.1.10:80", "cors-credentials")
+    found("192.168.1.10:80", "git-exposed")
+    found("192.168.1.11:80", "git-exposed")
+    # A run that checked nothing in full, or an older scanner, closes nothing.
+    assert len(checked({})) == 3
+    assert len(checked(None)) == 3
+    # .10 was checked in full and only Git is still open. .11 did not answer in full.
+    assert checked({"192.168.1.10:80": ["git-exposed"]}) == {
+        ("192.168.1.10:80", "git-exposed"), ("192.168.1.11:80", "git-exposed")}
+    # The problem comes back: the finding opens again.
+    found("192.168.1.10:80", "cors-credentials")
+    assert ("192.168.1.10:80", "cors-credentials") in checked(
+        {"192.168.1.10:80": ["cors-credentials", "git-exposed"]})
+
+
+def test_an_unanswered_request_is_not_a_clean_check():
+    rules = load_web_checks(CHECKS)
+    scope = Scope.from_dict({"include": ["192.168.1.0/24"]})
+
+    def answers(url, timeout):
+        return None if url.endswith("/.git/HEAD") else Response(404, b"no", "text/plain", {})
+
+    def inspect(opener):
+        return WebChecker(Prober(scope, opener=opener), rules, scope=scope, throttle=False).inspect("192.168.1.10", 80)
+
+    assert inspect(answers).complete is False
+    clean = inspect(lambda url, timeout: Response(404, b"no", "text/plain", {}))
+    assert clean.complete is True
+    assert {c for c in clean.not_checked if c.startswith("tls-")}  # no TLS data on this run

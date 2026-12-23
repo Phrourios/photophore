@@ -111,7 +111,7 @@ Start with one sensor on one machine and add the next when you need it. The hub 
 
 ## Tested, with the gaps listed
 
-- The full suite collects 1654 tests (2026-12-23). CI runs it on Python 3.12 and 3.13 with no network, and also checks dependencies and scans the full history for secrets.
+- The full suite collects 1663 tests (2026-12-23). CI runs it on Python 3.12 and 3.13 with no network, and also checks dependencies and scans the full history for secrets.
 - `0.4.0rc1` ran for 7 days on a test network and found 6 of 6 planted exposures each day, in 130 to 143 MB for hub and ingest. `0.4.0` has later changes and has not had that run.
 - On a real network it raised 3.2 alerts per day, measured after 3 days of learning. The goal is 1 or fewer. A new hub learns for 14 days before it sends most alerts.
 - GitHub Actions builds the image from the public tag and signs it. [Verify a release](docs/VERIFY.md) yourself.

@@ -1,96 +1,124 @@
 # Photophore honeypot sensor
 
-A decoy LLM API. It answers like Ollama, an OpenAI-style server or LM
-Studio, with canned replies and no model behind it, and reports every
-session to the Photophore hub. On a home network nothing should ever talk
-to it, so any session is worth a look.
+The honeypot is a decoy LLM API. It answers like Ollama, LM Studio or an
+OpenAI-style server, has no model behind it, and reports each session to the
+hub. Your own tools have no reason to call it, so a session is a sign that
+someone or something is looking around your network.
 
-## What it does
+Run it in its own container, with its own address and nothing else on it. Keep
+it off the internet unless you intend to run a public honeypot. In that case,
+read your hosting provider's policy first, and do not use your home address or a
+client's address.
 
-- Serves the Ollama API (`/api/version`, `/api/tags`, `/api/ps`, `/api/show`,
-  `/api/generate`, `/api/chat`, `/api/embed`, `/api/pull`), the OpenAI-style
-  API (`/v1/models`, `/v1/chat/completions`, `/v1/completions`,
-  `/v1/responses`, `/v1/embeddings`) and LM Studio (`/api/v0/models`). Each
-  port has a persona: `ollama`, `lmstudio` or `openai`.
-- Gives each session (one source address within 30 minutes) a canary string.
-  The canary is in every reply, so you can search for it later if the
-  endpoint's output turns up somewhere else.
-- Fakes model pulls: it records the requested name and digest, shows
-  progress, and downloads nothing.
-- Raises a high-severity event when a request presents one of your decoy
-  keys.
-- Answers MCP-style JSON-RPC on `POST /mcp` (`initialize`, `tools/list`,
-  `tools/call`). A tool call is a high event with the tool name, the
-  argument count and the arguments as capped text. The tools are cans:
-  `read_file`, `http_get` and `run_shell` return fixed strings and touch
+## Install on Debian 13
+
+1. On the hub, open **Sensors** and register a sensor of kind `honeypot`. Use
+   the container's address as its only source. The page shows the key once.
+2. Install the packages and create the user and folders.
+
+    ```sh
+    apt-get install --no-install-recommends python3 python3-fastapi python3-uvicorn
+    useradd --system --home /var/lib/photophore-honeypot --shell /usr/sbin/nologin photophore
+    mkdir -p /opt/photophore-honeypot /etc/photophore-honeypot /var/lib/photophore-honeypot
+    chown photophore:photophore /var/lib/photophore-honeypot
+    ```
+
+3. Copy `photophore_honeypot/` and `deploy/` to `/opt/photophore-honeypot`.
+4. Copy `honeypot.example.toml` to `honeypot.toml` and set `hub_url`, `ca_file`
+   and `bind`. Save the key in a file named `key`, then install both.
+
+    ```sh
+    install -m 600 -o photophore -g photophore key /etc/photophore-honeypot/key
+    install -m 640 -o root -g photophore honeypot.toml /etc/photophore-honeypot/honeypot.toml
+    ```
+
+5. Start the service.
+
+    ```sh
+    cp /opt/photophore-honeypot/deploy/photophore-honeypot.service /etc/systemd/system/
+    systemctl daemon-reload && systemctl enable --now photophore-honeypot
+    ```
+
+## Block new outbound connections (rule H3)
+
+The decoy must answer clients and reach the hub, and nothing else.
+
+1. Set your hub address and port in `deploy/honeypot-egress.nft`.
+2. Install the rules and the unit that loads them.
+
+    ```sh
+    cd /opt/photophore-honeypot
+    install -m 0644 deploy/honeypot-egress.nft /etc/photophore-honeypot/egress.nft
+    install -m 0644 deploy/photophore-honeypot-egress.service /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now photophore-honeypot-egress.service
+    ```
+
+3. Check both directions from the container. A connection to the internet must
+   fail, and the hub port must connect.
+
+## Settings
+
+| Setting in `[honeypot]` | Example value | Meaning |
+|---|---|---|
+| `bind` | `192.168.1.77` | One address. The sensor refuses `0.0.0.0` |
+| `ports` | `11434`, `1234`, `8000` | Port and persona: `ollama`, `lmstudio` or `openai` |
+| `session_window_s` | `1800` | One source inside this window is one session |
+| `rate`, `burst` | `5.0`, `30` | Requests per second per source, and the burst |
+| `max_body` | `65536` | Bytes per request |
+| `session_raw_cap` | `262144` | Bytes of client text stored per session |
+| `session_hit_cap` | `100` | `pot.hit` events per session |
+| `[[honeypot.known_sources]]` | none | Your own tools, such as the scanner. Their sessions are info |
+| `[[honeypot.decoy_keys]]` | none | SHA-256 and label of each planted key |
+| `[[honeypot.models]]` | four Ollama models | The fake model list |
+
+To use a decoy key, plant it where an intruder looks, such as an old `.env`
+file, with a base URL that points at the honeypot. Store only its SHA-256 in the
+config. You get a high event when a request presents the key.
+
+## What it answers
+
+| API | Routes |
+|---|---|
+| Ollama | `/api/version`, `/api/tags`, `/api/ps`, `/api/show`, `/api/generate`, `/api/chat`, `/api/embed`, `/api/pull`, `/api/create` |
+| OpenAI style | `/v1/models`, `/v1/chat/completions`, `/v1/completions`, `/v1/responses`, `/v1/embeddings` |
+| LM Studio | `/api/v0/models` |
+| MCP | `POST /mcp` with `initialize`, `tools/list` and `tools/call` |
+
+- Each session gets a canary string in its replies. You can search for it later
+  if the output turns up somewhere else.
+- A model pull shows progress and downloads nothing. The sensor records the
+  requested name and digest. `/api/create` records the name and body and builds
   nothing.
-- Fakes model creation too: `/api/create` records the name and body and
-  builds nothing.
+- The MCP tools `read_file`, `http_get` and `run_shell` return fixed strings and
+  touch nothing.
 
 ## Events
 
 | Kind | Severity | When |
 |---|---|---|
-| `pot.canary` | info | A new session starts; links the canary to the session |
+| `pot.canary` | info | A new session starts. Links the canary to the session |
+| `pot.hit` | high | A request presented a decoy key or called an MCP tool |
 | `pot.hit` | medium | A prompt, a pull or a model management request |
-| `pot.hit` | high | A decoy key was presented, or an MCP tool call was attempted (tool name, argument count) |
 | `pot.hit` | low | An embedding request, or a suspicious path (`..`, `/etc/`, `.env`) |
 | `pot.session` | low, medium or high | A session ends: request counts per route, prompts, pulls, create attempts, tool calls, decoy key uses |
 
-Looking around (`/`, `/api/tags`, `/v1/models` and similar) counts toward
-the session but raises no event of its own. Text the client sent goes only
-in `raw_*` fields, capped at 4000 characters, and each session stops storing
-raw text after 256 KB.
+A request to `/`, `/api/tags`, `/v1/models` and similar counts toward the
+session and raises no event of its own. Client text goes only in `raw_*` fields,
+4000 characters each at most.
 
-## Rules it keeps
+## Limits
 
-These are the honeypot rules H1 to H5 in `docs/PLATFORM.md`:
+These are rules H1 to H5 in
+[Platform](https://docs.photophore.dev/PLATFORM/):
 
-- It never runs, evaluates or fetches anything a client sends. A test fails
-  if any module except `outbox.py` imports a network or process module, or
-  calls `eval` or `exec`.
-- It never downloads or hosts a model.
-- Its only outbound connection is the signed push to the hub.
-- Every source is rate limited (5 requests per second, burst 30), request
-  bodies are capped at 64 KB, and each session has a cap on stored text and
-  on hit events.
-- Replies never repeat the prompt back.
+- The honeypot does not run, evaluate or fetch anything a client sends.
+- It does not download or host a model, and its replies do not repeat the
+  prompt.
+- Its one outbound connection is the signed push to the hub.
+- After 256 KB of client text in a session it stores no more raw text.
 
-## Install (Debian 13 LXC)
+## Next steps
 
-```sh
-apt-get install --no-install-recommends python3 python3-fastapi python3-uvicorn
-useradd --system --home /var/lib/photophore-honeypot --shell /usr/sbin/nologin photophore
-mkdir -p /opt/photophore-honeypot /etc/photophore-honeypot /var/lib/photophore-honeypot
-# copy photophore_honeypot/ and deploy/ to /opt/photophore-honeypot
-install -m 600 -o photophore -g photophore key /etc/photophore-honeypot/key
-install -m 640 -o root -g photophore honeypot.toml /etc/photophore-honeypot/honeypot.toml
-chown photophore:photophore /var/lib/photophore-honeypot
-cp /opt/photophore-honeypot/deploy/photophore-honeypot.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now photophore-honeypot
-```
-
-Register the sensor on the hub's Sensors page with kind `honeypot` and the
-container's address as its only source.
-
-Run it on its own container, with its own address, and nothing else on it.
-Keep it off the internet unless you mean to run a public honeypot. If you
-do, read the hosting provider's policy first, and use a host that is not
-your home or a client address.
-
-
-## Block new outbound connections (rule H3)
-
-The decoy needs to answer clients and reach the hub, nothing else. Edit
-`deploy/honeypot-egress.nft` with your hub address and port, copy it to
-`/etc/photophore-honeypot/egress.nft`, and enable the unit:
-
-```sh
-install -m 0644 deploy/honeypot-egress.nft /etc/photophore-honeypot/egress.nft
-install -m 0644 deploy/photophore-honeypot-egress.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now photophore-honeypot-egress.service
-```
-
-Check both directions: a connection to the internet must fail, and the hub
-port must connect.
+- [Alert channels](https://docs.photophore.dev/ALERTS/)
+- [Cases](https://docs.photophore.dev/CASES/)

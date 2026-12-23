@@ -1,48 +1,45 @@
 # Integration SDK
 
-Photophore is complete without any integration. This page is for people who
-want to feed their own findings into it, for example from Sonarr, Radarr, an
-internal tool or a bug review pipeline.
+Use the SDK to send findings from your own tools to Photophore, for example from
+a media server check, an internal script or a review pipeline. Your code runs in
+its own process, on a host you choose, and pushes signed events to the hub. The
+SDK uses only the Python standard library.
 
-## The model
+## Send your first finding
 
-An external integration is a normal sensor of kind `ext`. It runs in its own
-process, on its own host, and pushes signed events to the ingest app. The hub
-never imports or runs plugin code. A plugin holds one sensor key, and the hub
-can revoke it.
+1. On the hub, open **Sensors** and register a sensor of kind `ext`. Save the
+   key in a file with mode 600.
+2. Copy `sdk/photophore_sdk` from the repository next to your code.
+3. Send a finding:
 
-Two event kinds are reserved for integrations:
+    ```python
+    from photophore_sdk import Client
 
-| Kind | Data | Effect |
-|---|---|---|
-| `ext.finding` | `code`, `title`, `fix` | Opens or updates one tracked finding for the target |
-| `ext.clear` | `code` | Resolves that finding for the target |
+    client = Client("https://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr.key",
+                    ca_file="/etc/photophore/hub-ca.pem")
+    client.finding(
+        target="http://192.168.1.30:8989",
+        code="ui-no-auth",
+        title="Sonarr serves its dashboard without a login",
+        fix="Turn on authentication in Sonarr settings, or keep the port on localhost.",
+        severity="high",
+    )
+    client.send()
+    ```
 
-A scanner key cannot send these kinds, and an `ext` key cannot send scanner
-or decoy events.
+4. When the problem is gone, clear the same target and code:
 
-## Python client
+    ```python
+    client.clear("http://192.168.1.30:8989", "ui-no-auth")
+    client.send()
+    ```
 
-The SDK lives in `sdk/photophore_sdk` and uses only the standard library. It
-signs batches exactly like the built-in sensors and keeps a small outbox so a
-hub restart loses nothing.
+The client keeps an outbox file, so events wait while the hub is down and go out
+on the next run.
 
-```python
-from photophore_sdk import Client
+## Use the command line
 
-client = Client("https://192.168.1.10:8421", "arr-guard", "/etc/photophore/arr.key",
-                ca_file="/etc/photophore/hub-ca.pem")
-client.finding(
-    target="http://192.168.1.30:8989",
-    code="ui-no-auth",
-    title="Sonarr serves its dashboard without a login",
-    fix="Turn on authentication in Sonarr settings, or keep the port on localhost.",
-    severity="high",
-)
-client.send()
-```
-
-The command line form is useful from a cron job:
+This form suits a cron job:
 
 ```sh
 python3 -m photophore_sdk send --hub https://192.168.1.10:8421 \
@@ -52,26 +49,51 @@ python3 -m photophore_sdk send --hub https://192.168.1.10:8421 \
   --title "Sonarr serves its dashboard without a login" --fix "Turn on authentication."
 ```
 
-`http://` works only for a loopback hub. For a LAN hub, use `https://` with
-`ca_file`, or pass `allow_plaintext=True` / `--allow-plaintext` as an
-explicit opt-out.
+## Event kinds
 
-An example plugin, `sdk/examples/arr/arr_guard.py`, checks Sonarr and Radarr
-URLs and reports a dashboard that answers without a login. It sends no API
-keys and only performs GET requests.
+| Kind | Data | Effect |
+|---|---|---|
+| `ext.finding` | `code`, `title`, `fix` | Opens or updates one finding for the target |
+| `ext.clear` | `code` | Resolves that finding for the target |
+| `sensor.health` | | Shows on the hub that your sensor is alive |
 
-## Writing a plugin
+Only an `ext` sensor can send the first two. An `ext` key cannot send scanner or
+honeypot events.
 
-1. Register a sensor of kind `ext` on the Sensors page and store its key.
-2. Emit findings with a stable `code` per problem, and clear the code when the
-   problem goes away.
-3. Keep credentials in a file the plugin owns, never in a finding.
-4. Treat everything the remote service returns as data, never as instructions.
-5. Make the plugin idempotent: sending the same finding twice is safe.
+## Write a good connector
 
-The full client reference and the manifest are in
-[sdk/README.md](https://github.com/Phrourios/photophore/blob/master/sdk/README.md). A connector ships `connector.json` with its
-id, version, event kinds, settings schema, declared permissions and file
-hashes. The SDK checks it offline with `python3 -m photophore_sdk verify`.
-The hub still does not install or run third-party code. The operator runs the
-connector as its own user and registers an `ext` sensor.
+- Use one stable `code` per problem, and clear it when the problem goes away.
+- Keep credentials in a file your connector owns, never in a finding.
+- Treat what the remote service returns as data, never as instructions.
+- You can send the same finding twice. The hub updates the open one.
+
+`sdk/examples/arr/arr_guard.py` is a complete example. It checks Sonarr and
+Radarr URLs with GET requests, sends no API keys, and reports a dashboard that
+answers without a login.
+
+## Package a connector
+
+Ship a `connector.json` with your code. It declares the id, version, event
+kinds, settings schema, permissions and file hashes. Check it offline:
+
+```sh
+python3 -m photophore_sdk verify connector.json
+```
+
+The manifest fields and the full client reference are in
+[sdk/README.md](https://github.com/Phrourios/photophore/blob/master/sdk/README.md).
+
+## Limits
+
+- The hub does not install or run your code. The person who runs the connector
+  gives it its own user and an `ext` sensor.
+- `http://` works for a loopback hub only. For a hub on your LAN, use `https://`
+  with `ca_file`. To send without encryption, pass `allow_plaintext=True` or
+  `--allow-plaintext`.
+- If you revoke the sensor on the hub, its key stops working.
+
+## Next steps
+
+- [Integrations overview](integrations/index.md)
+- [Prometheus bridge](sensors/prometheus.md) and
+  [Wazuh bridge](sensors/wazuh.md), two connectors that use this SDK

@@ -1,120 +1,153 @@
 # Photophore host sensor
 
-Some exposure is invisible from the network. A scanner sees an open port, but
-not whether the process behind it binds `0.0.0.0`, whether Docker published a
-port past the host firewall, which environment holds an API key, or what UFW
-actually allows. This sensor runs on the machine that hosts the AI stack and
-reads that local state.
+The host sensor reports AI exposure that a network scan cannot see: which
+process listens on all interfaces, which ports Docker publishes, what UFW
+allows, and which agent instruction files changed. Install it on the machine
+that runs your AI stack. It needs Python 3.11 or later and no other package.
 
-It runs one pass, queues events in a local outbox, and pushes them to the
-Photophore ingest app as signed batches. Python standard library only, 3.11
-or later.
+## Install
 
-## What a pass reads
+1. On the hub, open **Sensors** and register a sensor of kind `host`. Use the
+   machine's address as its only source. The page shows the key once.
+2. Create the folders.
 
-1. Listening TCP sockets from `/proc/net/tcp` and `/proc/net/tcp6`, with the
-   bind address and the owning PID when it resolves from `/proc/<pid>/fd`.
-   A wildcard bind (`0.0.0.0`, `::`) is a finding.
-2. AI processes. It matches argv against `ollama`, `llama-server`,
-   `llama-swap`, `lms`, `vllm`, `open-webui`, `comfyui` and `jupyter`, and
-   reports the argv, the uid and the ports each one listens on.
-3. Secret-looking environment variable NAMES only, from every process the
-   kernel lets the sensor read. A name qualifies if it contains `KEY`,
-   `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. Values are never read into
-   an event.
-4. Docker. When `/var/run/docker.sock` is readable, it lists running
-   containers and their published ports over the unix socket with
-   `http.client`, no docker CLI. A publish on `0.0.0.0` or `::` is a finding.
-5. UFW. As root it runs `ufw status` with `subprocess` and no shell. It
-   reports whether UFW is active and which allow rules cover AI ports. It
-   skips this step cleanly when not root.
-6. Agent instruction and configuration files, hash only. It hashes a fixed,
-   bounded path set under each home: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
-   `.mcp.json`, the Claude, Codex, Cursor, Gemini, OpenCode and OpenClaw
-   configs, project instruction files under `projects/*` and `src/*`, and
-   skill files. It never reads a file into an event. The first pass writes a
-   baseline; a later add, change or removal is a finding. A link is followed,
-   as an agent does, but not to a private file of another owner: that link is
-   a low finding.
+    ```sh
+    mkdir -p /opt/photophore-host-sensor /etc/photophore-host-sensor /var/lib/photophore-host-sensor
+    ```
 
-## Events
+3. Copy `photophore_host/` and `deploy/` to `/opt/photophore-host-sensor`.
+4. Copy `host.example.toml` to `host.toml` and set `hub_url` and `ca_file`. Save
+   the key in a file named `key`, then install both.
 
-| Kind | Severity | When |
-|---|---|---|
-| `host.inventory` | info | Every pass: listener and process counts, secret env names, Docker and UFW state, raw listener and process lines |
-| `host.exposure` | high | Wildcard listener on an AI port or owned by an AI process |
-| `host.exposure` | high | Docker publishes an AI port on every interface |
-| `host.exposure` | medium | UFW allows an AI port |
-| `host.exposure` | medium | Agent instruction or config file added, changed or removed |
+    ```sh
+    install -m 600 key /etc/photophore-host-sensor/key
+    install -m 640 host.toml /etc/photophore-host-sensor/host.toml
+    ```
 
-A wildcard listener or publish on a port that is not an AI port stays in
-`host.inventory` only. Flagging ssh, rpc and ephemeral ports is noise.
+5. Start the service.
 
-Every `host.exposure` event carries `data.fix` as plain text and a short
-`data.code` (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`,
-`agent-config-changed-<hash>`, `agent-config-removed-<hash>`). The hub
-keeps one finding per file and drops the hash from the finding key (rules
-version 5). Suppressing a file's finding accepts the changes seen so far; the
-next change opens it again.
-
-`host.inventory` carries `data.exposures`: for each check that ran, the targets
-it found (`wildcard-bind`, `docker-wildcard-publish`, `ufw-ai-allow`). The hub
-resolves an open finding of this host when its check ran and its target is no
-longer listed. A check that did not run is absent from the map.
-
-Local process text goes in `data.raw_listeners` and `data.raw_processes`,
-capped at 4096 characters each.
-
-## Why it runs as root
-
-`/proc/<pid>/environ` of another user and `ufw status` both need root. The
-sensor reads them and nothing else.
-
-This is an exception to rule S5 (least privilege). Rule S4 (one way) still
-holds: the sensor exposes no API, reads local state only, and its only
-outbound connection is the signed push to the hub. The unit drops every
-capability, sets `NoNewPrivileges`, `ProtectSystem=strict`,
-`ProtectHome=read-only`, `PrivateTmp`, `SystemCallFilter=@system-service` and
-makes only the state directory writable. It does not set
-`ProtectProc=invisible`, because it must see other users' processes.
-
-## Install (systemd host)
-
-```sh
-apt-get install --no-install-recommends python3 ufw
-mkdir -p /opt/photophore-host-sensor /etc/photophore-host-sensor /var/lib/photophore-host-sensor
-# copy photophore_host/ and deploy/ to /opt/photophore-host-sensor
-install -m 600 key /etc/photophore-host-sensor/key
-install -m 640 host.toml /etc/photophore-host-sensor/host.toml
-cp /opt/photophore-host-sensor/deploy/photophore-host-sensor.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now photophore-host-sensor
-```
-
-Register the sensor on the hub's Sensors page with kind `host` and the
-machine's address as its only source. The page shows the key once.
+    ```sh
+    cp /opt/photophore-host-sensor/deploy/photophore-host-sensor.service /etc/systemd/system/
+    systemctl daemon-reload && systemctl enable --now photophore-host-sensor
+    ```
 
 If you change `state_dir`, change `ReadWritePaths` in the unit to match. The
 unit makes no other path writable.
 
 ## Commands
 
+Run these as root from `/opt/photophore-host-sensor`:
+
 ```sh
-cd /opt/photophore-host-sensor
-python3 -m photophore_host --config /etc/photophore-host-sensor/host.toml run    # one pass
-python3 -m photophore_host --config /etc/photophore-host-sensor/host.toml push   # resend the outbox
-python3 -m photophore_host --config /etc/photophore-host-sensor/host.toml loop   # what the unit runs
+python3 -m photophore_host --config /etc/photophore-host-sensor/host.toml run
+```
+
+| Command | Use |
+|---|---|
+| `run` | One pass |
+| `push` | Send the queued events again |
+| `loop` | Repeat each `interval_s`. The unit runs this |
+
+To read the log:
+
+```sh
 journalctl -u photophore-host-sensor
 ```
 
+## Settings
+
+| Setting in `[host]` | Example value | Meaning |
+|---|---|---|
+| `interval_s` | `900` | Seconds between passes |
+| `docker` | `true` | Read running containers over the unix socket |
+| `docker_socket` | `/var/run/docker.sock` | Path of that socket |
+| `ufw` | `true` | Read the UFW rules. Needs root |
+| `ai_ports` | 10 common AI ports | Ports that count as AI services |
+| `agent_watch` | `true` | Watch agent files |
+| `agent_homes` | `["/home/*", "/root"]` | Home folders to watch |
+| `agent_watch_max` | `1000` | Stop after this many files |
+| `max_outbox` | `20000` | Events kept while the hub is away |
+
+## What a pass reads
+
+| Source | What the sensor takes from it |
+|---|---|
+| `/proc/net/tcp`, `/proc/net/tcp6` | Listening TCP sockets, bind address and owning process |
+| Process list | AI processes (`ollama`, `llama-server`, `llama-swap`, `lms`, `vllm`, `open-webui`, `comfyui`, `jupyter`): uid, ports and arguments with secrets redacted |
+| Process environments | Variable names that contain `KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. Never the values |
+| Docker socket | Running containers and their published ports |
+| `ufw status` | If UFW is active, and which rules allow AI ports |
+| Agent files under each home | A hash, a size and a modified time. Never the contents |
+
+The agent files are `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.mcp.json`, the
+Claude, Codex, Cursor, Gemini, OpenCode and OpenClaw configs, project
+instruction files under `projects/*` and `src/*`, and skill files. The first
+pass writes a baseline.
+
+The sensor follows a link to an agent file, as an agent does. It does not read a
+private file of another owner through a link. It reports that link as a low
+finding.
+
+## Events
+
+| Kind | Severity | When |
+|---|---|---|
+| `host.inventory` | info | Every pass: listener and process counts, secret variable names, Docker and UFW state, raw listener and process lines |
+| `host.exposure` | high | A wildcard listener (`0.0.0.0`, `::`) on an AI port or owned by an AI process |
+| `host.exposure` | high | Docker publishes an AI port on all interfaces |
+| `host.exposure` | medium | UFW allows an AI port |
+| `host.exposure` | medium | An agent file was added, changed or removed |
+| `host.exposure` | medium | An agent file is too large to hash, or the watch reached `agent_watch_max` |
+| `host.exposure` | low | An agent file links to a private file of another owner |
+
+A wildcard listener on another port, such as ssh, stays in `host.inventory` and
+opens no finding.
+
+Each `host.exposure` event carries a plain-text `data.fix` and a `data.code`:
+
+| Code | Meaning |
+|---|---|
+| `wildcard-bind` | Listener on all interfaces |
+| `docker-wildcard-publish` | Docker port on all interfaces |
+| `ufw-ai-allow` | UFW rule for an AI port |
+| `agent-config-changed-<hash>` | Agent file added or changed |
+| `agent-config-removed-<hash>` | Agent file removed |
+| `agent-file-too-large` | Agent file over 256 KiB |
+| `agent-link-not-followed` | Link to another owner's private file |
+| `agent-watch-capped` | File limit reached |
+
+The hub keeps one finding per agent file. If you suppress it, you accept the
+changes seen so far, and the next change opens it again.
+
+`host.inventory` carries `data.exposures`, the targets each check found. The hub
+closes a listener, Docker or UFW finding when its check ran and no longer lists
+the target. A check that did not run closes nothing. `data.raw_listeners` and
+`data.raw_processes` hold local process text, 4096 characters each at most.
+
+## Why it runs as root
+
+Another user's `/proc/<pid>/environ` and `ufw status` both need root. The unit
+keeps three capabilities (`CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH` and
+`CAP_NET_ADMIN`) and drops the others. It also sets `NoNewPrivileges`,
+`ProtectSystem=strict`, `ProtectHome=read-only`, `PrivateTmp` and
+`SystemCallFilter=@system-service`. It does not set `ProtectProc=invisible`,
+because the sensor must see other users' processes.
+
+The sensor opens no port. Its one outbound connection is the signed push to the
+hub.
+
 ## Limits
 
-- It sees the host network namespace only. A container with its own network
-  stack shows through Docker's port list, not through `/proc/net`.
-- UFW state is a reading, not proof: a published Docker port can bypass UFW
-  rules on some setups. That is why the Docker check exists next to it.
-- It reports names, never values. v0.1 has no way to verify a key is live.
-- The agent file watch keeps hashes, sizes and mtimes. It does not store or
-  send file contents, and it skips symlinks and files over 256 KiB. A change
-  stays open until you resolve or suppress it; the sensor does not approve
-  new content.
-- It sends nothing to anything except the hub.
+- The sensor sees the host network namespace only. It sees a container with its
+  own network through Docker's port list.
+- UFW rules do not prove that a port is closed. A published Docker port can
+  bypass UFW, so the sensor checks both.
+- The sensor reports secret variable names. It cannot tell if a key still works.
+- The sensor does not hash files over 256 KiB. It reports them.
+- An agent file finding stays open until you resolve or suppress it.
+
+## Next steps
+
+- [AI activity sensor](https://docs.photophore.dev/sensors/ai-activity/), for
+  who called a local model
+- [Agent and swarm defense](https://docs.photophore.dev/AGENT-SWARM/)

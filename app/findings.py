@@ -316,6 +316,25 @@ def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"
     return _resolve_rows(conn, rows, event_pk, ts, emit=emit)
 
 
+def _resolve_web_state(conn, checked, event_pk, ts, emit=True) -> bool:
+    """Resolve web findings that a completed check no longer reports.
+
+    `checked` maps each service that got every web check to the codes that stay
+    open: found again, or not checkable on this run. Other services keep theirs.
+    """
+    if not isinstance(checked, dict) or not checked:
+        return False
+    gone = []
+    for row in conn.execute(
+        "SELECT * FROM findings WHERE kind='web.exposure' AND state=?", (STATE_OPEN,)
+    ).fetchall():
+        keep = checked.get(row["target"])
+        if isinstance(keep, list) and row["key"] not in {
+                key_for("web.exposure", row["target"], _clean(code)) for code in keep}:
+            gone.append(row)
+    return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
+
+
 def _resolve_host_state(conn, sensor: str, exposures, event_pk, ts, emit=True) -> bool:
     """Resolve host findings that a completed check no longer reports.
 
@@ -552,7 +571,7 @@ RULES_VERSION = 6  # 6: one finding per outdated service and per guest bridge, d
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
-    "scan.diff", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
+    "scan.diff", "scan.run", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
     "hv.posture", "ai.request", "ai.model_event",
 )
@@ -732,6 +751,10 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
                     fix, pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
+            continue
+
+        if kind == "scan.run":
+            wrote_outbox = _resolve_web_state(conn, data.get("web_state"), pk, ts, emit=emit) or wrote_outbox
             continue
 
         if kind == "host.exposure":

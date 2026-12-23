@@ -1,77 +1,64 @@
 # Agent and swarm defense
 
-An agent swarm is several AI agents, or one agent driving many workers, doing
-work that used to need a team. The attack does not need a new exploit. It
-needs speed, many identities, and a place to persist.
+An attacker can run several AI agents at once and do work that used to need a
+team. Photophore helps you find what such agents look for on a local network:
+open AI services, MCP tools without a login, and agent instruction files they can
+edit. This page lists the signals, how to turn them on, and what they miss.
 
-Photophore watches the parts a network sensor can see. It does not pretend to
-see the endpoint.
+## Turn on the signals
+
+1. Install the [scanner](sensors/scanner.md) to find AI services and MCP
+   endpoints that need no login.
+2. Pin the MCP tools you trust with `mcp-approve`. A later change is then a high
+   event.
+3. Install the [host sensor](sensors/host.md) on each machine that runs agents.
+4. Put a [honeypot](sensors/honeypot.md) on its own address and plant a decoy
+   key.
+5. If you run llama-swap, add the [AI activity sensor](sensors/ai-activity.md)
+   to see which process called a model.
 
 ## What changes with agents
 
-Four patterns matter for a local network:
-
-1. **Compressed time.** Recon, a first action and cleanup arrive close
-   together. A human scan leaves hours between steps; an agent leaves
-   seconds.
-2. **Many identities.** Parallel workers use many sessions, user agents and
-   source ports. A count per address hides the pattern; a count per campaign
-   would show it.
-3. **Persistence in instructions.** An agent obeys files such as `AGENTS.md`,
-   `CLAUDE.md` and MCP configuration. A small edit changes later behaviour
-   without a new binary.
-4. **Tool drift.** An MCP server can add or change a tool after it was
-   approved. The next agent session inherits the new capability.
+| Pattern | What it looks like |
+|---|---|
+| Compressed time | Recon, a first action and cleanup arrive seconds apart, where a person takes hours |
+| Many identities | Parallel workers use many sessions, user agents and source ports, so a count per address misses the pattern |
+| Persistence in instructions | A small edit to `AGENTS.md`, `CLAUDE.md` or an MCP config changes what an agent does later, with no new binary |
+| Tool drift | An MCP server adds or changes a tool after you approved it, and the next agent session can use it |
 
 ## Signals Photophore collects
 
 | Signal | Source | What it proves |
 |---|---|---|
-| AI service exposure | scanner | A model, agent console or MCP endpoint answers on this network, and whether it requires authentication |
-| MCP tool list | scanner | The tools an endpoint advertises, each hashed as a full object, read without calling any tool |
-| Agent config hash | host sensor | An instruction, config or skill file was added, changed or removed; contents are never sent |
-| Decoy tool calls | decoy | An agent called a fake MCP tool or used a decoy key |
+| AI service exposure | Scanner | A model, agent console or MCP endpoint answers on this network, and if it requires a login |
+| MCP tool list | Scanner | The tools an endpoint offers, each stored as a hash |
+| Agent file hash | Host sensor | An instruction, config or skill file was added, changed or removed |
+| Decoy tool calls | Honeypot | A client called a fake MCP tool or used a decoy key |
+| Model caller | AI activity sensor | Which process or address called a model on llama-swap, with a confidence level |
 
-On a 2026-07-28 server the scanner reads `tools/list` once, with the
-protocol version and client identity in the request headers and `_meta`.
-Older servers get `initialize` then `tools/list`. It never calls
-`tools/call`, so it cannot execute a tool while checking one. The host sensor
-sends a hash, a size and an mtime, not the file.
+## How the checks stay safe
 
-## What it does not see
+- The scanner reads `tools/list` and never sends `tools/call`, so it cannot run a
+  tool while it checks one.
+- Probes are read only. They send no credentials and follow no redirects.
+- Each request has a timeout, and web checks have a request limit per host.
+- The host sensor sends a hash, a size and a modified time for an agent file. It
+  never sends the contents.
+- Each outbound call from the hub appears in the egress ledger.
 
-- Process lineage, credential reads and memory on the endpoint.
-- Sub-agent tempo inside one host.
-- Raw packets, TLS contents or prompt text.
-- Whether a model output is truthful or safe.
+## Limits
 
-Those need an endpoint agent or a packet sensor. Photophore can correlate
-their facts later, but it does not claim them today.
+- Photophore does not see process history, credential reads or memory on a
+  machine, or how sub-agents work inside one host. You need an endpoint agent for
+  that.
+- It does not read packets, TLS contents or prompt text.
+- It cannot tell if a model's output is true or safe.
+- It reports each signal as its own finding. For example, it does not link an
+  agent file change to later network traffic. You can group related findings in a
+  [case](CASES.md).
 
-## Rules that keep the check safe
+## Next steps
 
-- Read-only probes, no redirects, no credentials.
-- A fixed request budget and a timeout per host.
-- No tool execution, no shell, no file upload.
-- Hashes only for agent files; no contents in events or logs.
-- Every outbound call appears in the egress ledger.
-
-## Roadmap
-
-v0.3 adds model inventory and first-seen egress. v0.4 adds swarm signals that
-need more than one observation: an agent config change followed by a new
-egress pair, an MCP tool change followed by a call to that tool, and a decoy
-tool call correlated with a scanner finding on the same host. Each needs two
-signals to fire, so a single noisy event does not page anyone.
-
-See [ROADMAP.md](ROADMAP.md) for targets and [PLATFORM.md](PLATFORM.md) for the
-platform rules.
-
-## Local model service origin, 2026-12-16
-
-Dated note: the design in [Local AI activity origin](design/local-ai-activity.md)
-adds an optional sensor on the model host for the origin of local model API
-calls, loads and swaps. It covers clients of configured local model
-services. It does not see general endpoint lineage, sub-agent identity
-without claims, or whether a model output is safe. It is design only while
-the Phase 0 gates are open.
+- [Scanner sensor](sensors/scanner.md)
+- [Honeypot sensor](sensors/honeypot.md)
+- [Roadmap](ROADMAP.md)

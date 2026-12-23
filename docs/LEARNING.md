@@ -1,186 +1,146 @@
 # Learning and production
 
-A new Photophore install starts in learning mode. The hub watches the network
-and the local host sensors, stores every event and finding, and raises real
-alerts only for a short list of never-normal classes. At the end of the
-period the admin reviews the baseline and starts production. In production a
-change from that baseline is a trigger.
+Learning mode cuts false alerts on a new hub. For the first 14 days the hub
+records what is normal on your network and alerts only on a short list of
+[never-normal events](#never-normal-classes). You then review the baseline and
+start production, where a change from that baseline raises an alert.
 
-Learning reduces false positives by treating what was seen during the period
-as normal. It cannot tell an attacker who was already present during learning
-from normal traffic. The review page exists for that reason: a person checks
-the high and medium findings of the period before production starts.
+!!! warning "Learning cannot spot an attacker who is already there"
+    The hub treats traffic it sees during learning as normal. Check the high
+    and medium findings of the period before you start production.
 
-## Mode and duration
+## Start production
 
-- The default learning length is 14 days. The setting accepts 7 to 30 days.
-- A new install starts in learning mode. Mode, start, planned end and the
-  account that changed it are stored in the `settings` table (keys under
-  `learning.`). No schema migration is needed.
-- The period starts at the hub's oldest event, so events from before the
-  first page load are part of the baseline.
-- Every mode change is written to the audit log: `learning.production_started`
-  and `learning.relearn_started`. Extending, ending early and changing the
-  length write audit rows as well.
-- While the site is in learning mode, every admin page carries the banner
-  `Learning: day N of 14. Alerts only for never-normal events.` and a link to
-  the Learning page.
-- When the period ends, the site stays in learning mode with the review page
-  ready. It does not switch to production until an admin presses
-  `Start production`.
+1. Wait for the learning period to end. The banner on every admin page shows
+   the day. To stop sooner, use **End learning early** on the Learning page.
+2. Run the [production preview](#preview-production) to see how many alerts to
+   expect.
+3. Open `/learning?view=advanced` and choose an action for each finding.
+4. Press **Start production**. The site stays in learning until you do.
 
-## Upgrades
-
-A hub that upgrades to this version with events older than 24 hours does not
-start learning. Learning would quietly stop alerts it sent before the upgrade.
-It starts in production instead, with a baseline built from everything it
-already holds, and the audit log records `learning.production_started` by
-`system (upgrade)`. To learn the network again, use Re-learn in Settings.
-
-A wildcard listener on its own (`0.0.0.0` or `::`) is learnable, not never
-normal: many services bind that way on purpose. An AI endpoint or MCP server
-without auth that the LAN can reach is never normal, whatever it binds to.
-
-## What it learns
-
-During learning the hub stores every event and finding and shows them on the
-normal pages. A finding that matches a learnable class is marked `learned` on
-the Findings page. The learnable classes are:
-
-- a host seen on the network (`scan.host`, `scan.diff` host-new)
-- a service on a host and port (`scan.host` inventory, `ai.exposure`,
-  `scan.diff` port-open and service changes)
-- a listener or process on a host sensor (`host.inventory` raw listener and
-  process lines)
-- a DNS name or flow pair first seen in the telemetry rollups
-  (`net.dns.rollup`, `net.flow.rollup`, `ai.egress`)
-- a finding on a service at a host and port, or a listener finding
-- an integration match that does not change (`vuln.match`, `ext.finding`)
-
-The baseline records these counts:
-
-| Class | What it holds |
+| Action | Result |
 |---|---|
-| Hosts | Every host seen by a scan |
-| Services | `host:port:service` entries and their product and version text |
-| Listeners | Listener lines per host sensor |
-| Processes | Process lines per host sensor |
-| Pairs | First-seen DNS names, flow pairs and AI egress pairs |
+| Accept as normal | Suppresses the finding and stores your reason |
+| Keep as a finding | Leaves the finding open |
+| Fix later | Leaves the finding open and marks it for later work |
 
-## Never-normal classes
+Only an admin can open the Learning page. The basic view has a status line and
+the **Start production** button. The advanced view adds the baseline counts and
+the review table.
 
-The never-normal classes live in one table, `NEVER_NORMAL` in
-`app/learning.py`. They alert in learning and in production, through the
-configured channels and rate limits. Everything else in learning is recorded
-with delivery `learning`: it stays in the local inbox, is shown as
-`learning only`, and is never sent to a channel.
+### Preview production
 
-| Class | Match | Why it always alerts |
-|---|---|---|
-| `exposure.internet` | Any event or finding with `exposure: internet` | A service answers from the internet |
-| `web.secret-exposed` | `web.exposure` with `git-exposed`, `env-exposed` or `backup-exposed` | A secret, `.env`, `.git` or backup file is readable over HTTP |
-| `ai.no-auth` | `ai.exposure` with `no-auth`, `mcp-no-auth` or `flag:features.auth`, or `scan.diff` `auth-lost` | An AI endpoint or MCP server answers without authentication on the LAN |
-| `pot.hit` | `pot.hit` | Someone touched a decoy |
-| `vuln.validated` | `vuln.validated` | A proof validated a vulnerability on a real target |
-| `sensor.key-failure` | A `sensor.health` key failure or tamper event, or a sensor batch refused for a key or source failure | A sensor key failed, or a sensor reported tamper |
-| `audit.chain-broken` | The audit log hash chain does not verify | The audit log is no longer intact |
-
-## Review before production
-
-`/learning` is the review page, admin only. It has a basic and an advanced
-view, stored in a cookie like the Fleet page.
-
-- Basic shows one status line and the `Start production` button. The button
-  is disabled until the period ends or an admin ends learning early.
-- Advanced shows the counts per class and the full table of high and medium
-  findings seen during learning.
-- Each review row has three actions:
-  - `Accept as normal` suppresses the finding with a reason. The reason is
-    stored and shown on the row.
-  - `Keep as a finding` leaves the finding open.
-  - `Fix later` keeps the finding open and marks it for later work.
-- `Start production` stores the accepted baseline, sets the site to
-  production, records the actor, resets the event watermark and writes the
-  audit row. The site stays in learning until this action runs.
-
-## Preview production
-
-Before you press **Start production**, ask the hub's own history how noisy
-production would be:
+This command replays the hub's own event log and prints the alerts per day that
+production would raise:
 
 ```sh
 .venv/bin/python scripts/preview_production.py --db data/photophore.db
 ```
 
-It learns from the first 70% of the event log, runs the rest as production and
-prints the alerts per day. `--learn-days 14` sets the split. The database is
-opened read-only, the work happens in a temporary copy, and nothing is sent.
-Exit code 0 means 1 or fewer alerts per day that are not never-normal, 1 means
-more, 2 means there was nothing to replay. The appliance runs it as the
-`photophore` user on a plain backup or on `/var/lib/photophore/photophore.db`.
+It learns from the first 70% of the log and runs the rest as production. Use
+`--learn-days 14` to set the split. The script opens the database read-only,
+works in a temporary copy and sends nothing. On the appliance, run it as the
+`photophore` user on `/var/lib/photophore/photophore.db` or on a plain backup.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | 1 or fewer alerts per day, without counting never-normal events |
+| 1 | More than 1 alert per day |
+| 2 | Nothing to replay |
+
+## Settings
+
+The **Learning settings** card on `/learning` has these controls. The hub writes
+an audit row each time you use one, or start production.
+
+| Control | Effect | Audit row |
+|---|---|---|
+| Extend learning | Adds days to the current period, up to 30 in total | `learning.extended` |
+| End learning early | Ends the period now and opens the review | `learning.ended_early` |
+| Go back to learning | In production, starts a new period of the same length and clears the baseline. Events and findings stay | `learning.relearn_started` |
+
+Starting production writes `learning.production_started`.
+
+## What the hub learns
+
+The hub stores every event and finding during learning and shows them on the
+normal pages. It marks a finding it can learn as `learned`. Alerts outside the
+never-normal list stay in the local inbox as `learning only`, and the hub sends
+them to no channel.
+
+| Class | Baseline content |
+|---|---|
+| Hosts | Hosts seen by a scan |
+| Services | `host:port:service` entries with their product and version text |
+| Listeners | Listener lines per host sensor |
+| Processes | Process lines per host sensor |
+| Pairs | First-seen DNS names, network flows and AI egress |
+
+The hub also learns findings on a service or listener, and integration matches
+(`vuln.match`, `ext.finding`). The period starts at the oldest stored event, so
+the baseline includes events from before your first login.
+
+## Never-normal classes
+
+These events alert in learning and in production, through your channels and
+their rate limits. The list is `NEVER_NORMAL` in `app/learning.py`.
+
+| Class | Trigger | Reason |
+|---|---|---|
+| `exposure.internet` | An event or finding with `exposure: internet` | A service answers from the internet |
+| `web.secret-exposed` | `web.exposure` with `git-exposed`, `env-exposed` or `backup-exposed` | Anyone on the network can read a secret, `.env`, `.git` or backup file |
+| `ai.no-auth` | `ai.exposure` with `no-auth`, `mcp-no-auth` or `flag:features.auth`, or `scan.diff` with `auth-lost` | An AI endpoint or MCP server on the LAN answers without a login |
+| `pot.hit` | `pot.hit` | Someone touched a decoy |
+| `vuln.validated` | `vuln.validated` | A proof confirmed a vulnerability on a real target |
+| `sensor.key-failure` | A `sensor.health` key failure or tamper event, or a batch refused for a key or source failure | A sensor key failed, or a sensor reported tamper |
+| `audit.chain-broken` | The audit log hash chain does not verify | The audit log has changed |
+| `findings.paused` | `hub.findings` | New detection rules need a findings rebuild |
+
+The hub can learn a wildcard listener (`0.0.0.0` or `::`), because many services
+bind that way on purpose.
 
 ## Production triggers
 
-In production the hub compares new events and findings against the accepted
-baseline. These changes create an alert:
+In production, these changes raise an alert:
 
-- a new host
-- a new port or service on a known host
+- a new host, or a new port or service on a known host
 - a new listener or process on a host sensor
 - a version or product change on a known service
 - a new DNS name or flow pair
-- a new finding that was not in the baseline
-- a learned finding whose severity changes
-- every class in `NEVER_NORMAL`
+- a new finding, or a learned finding with a different severity
+- a never-normal event
 
-An item accepted as normal stays suppressed and does not alert again unless
-it changes. When a trigger fires, the hub adds the new item to the baseline,
-so the next scan of the same host or port stays quiet. Trigger alerts use the
-existing alert channels, delivery state and per-channel rate limits.
+After the alert, the hub adds the new item to the baseline, so the next scan
+stays quiet. An item you accepted as normal alerts again only if it changes.
 
-### What counts as the same listener, process or file
+### What counts as the same item
 
-- A listener is protocol, address, port and program. The PID is not part of
-  it, so a restart is not a new listener. On a loopback address, a port from
-  32768 to 60999 counts as "ephemeral": the program and the address are the
-  identity. A listener other hosts can reach always keeps its port.
-- A process is user, program and model file. Ports and slots in the arguments
-  are ignored. A new model file is a new process.
-- A host is its MAC address when the scanner reads one. A known device with a
-  new DHCP address is not a new host; a service it did not have before still
-  alerts.
-- An agent instruction or config file alerts when its content is new, at most
-  once per file per day. The same content under several names is one alert.
-  Content the hub has seen before does not alert.
-- A file that changed at least 5 times on at least 3 days during learning is
-  routine: its finding stays on the Findings page, but it does not alert.
+| Item | Identity |
+|---|---|
+| Listener | Protocol, address, port and program. A restart with a new PID is the same listener. On a loopback address, a port from 32768 to 60999 counts as `ephemeral` |
+| Process | User, program and model file. A new model file is a new process |
+| Host | The MAC address when the scanner can read one, so a new DHCP address is the same host |
+| Agent instruction or config file | File content. New content alerts at most once per file per day |
 
-**Limits.** A device that copies a known MAC address counts as that device. An
-attacker who edits a routine file does not raise an alert, only
-a new sighting on its finding. Move a file that agents obey out of a
-sync job if it must alert on each change.
+An agent file that changed at least 5 times on at least 3 days during learning
+is routine. Its finding stays on the Findings page and does not alert.
 
-## Settings: extend, end early, re-learn
+## Upgrades
 
-The Learning settings card on `/learning` has these controls:
+A hub that already holds events older than 24 hours when it first runs a release
+with learning mode starts in production. Its baseline is everything it holds, so
+you keep the alerts you had before the upgrade. The audit log shows
+`system (upgrade)` as the actor. Use **Go back to learning** to learn the network
+again.
 
-- `Extend learning` adds days to the current period. The total stays between
-  7 and 30 days. The action writes a `learning.extended` audit row.
-- `End learning early` sets the planned end to now and opens the review
-  table. The site stays in learning mode. The action writes a
-  `learning.ended_early` audit row.
-- `Go back to learning` (re-learn) is shown in production. It needs the
-  confirm checkbox and writes a `learning.relearn_started` audit row. It
-  starts a new learning period with the current length, clears the baseline
-  and learned marks, and keeps every event and finding.
+## Limits
 
-The learning length setting accepts 7 to 30 days. Changing it writes a
-`learning.length_changed` audit row.
+- The hub treats a device that copies a known MAC address as that device.
+- An edit to a routine agent file adds a sighting to its finding and raises no
+  alert. If you need an alert on each change, take the file out of the job that
+  rewrites it.
 
-## Tests
+## Next steps
 
-`tests/test_learning.py` simulates a 14-day period with an injected clock
-and fixture events only, with no network. It covers the never-normal table,
-learning delivery, the baseline review, production triggers for a new port,
-known port, version change, new listener, never-normal class and severity
-change, re-learn, and the audit rows.
+- [Send alerts to a channel](ALERTS.md)
+- [Group findings into a case](CASES.md)

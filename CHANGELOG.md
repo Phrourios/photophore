@@ -42,6 +42,9 @@ needs no install.
 
 ### Fixed
 
+- A web exposure finding closes when a later scan checks the service in full and
+  the problem is gone. Before, it stayed open after the fix. Update the scanner
+  and the hub.
 - The scanner and the host sensor include port 9931, the llama.cpp server default
   since October 2026. Add it to `extra_ports` and `ai_ports` in an existing
   config.

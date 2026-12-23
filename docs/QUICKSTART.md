@@ -133,7 +133,7 @@ Open **Findings** in the console. An AI service that answers without a login is 
 
 The first scan becomes your baseline. For 14 days the hub learns what is normal: it records everything and alerts you about serious events, such as an AI server with no login or a call to a decoy. After that you review the list and switch to production, and the hub alerts on changes too. [Learning period](LEARNING.md) explains the switch.
 
-To scan on a timer as a user without root, follow [Run it on a schedule](sensors/scanner.md).
+To scan on a timer as a user without root, follow [Install the scanner as a service](sensors/scanner.md#install-on-debian-13).
 
 ??? question "Something did not work?"
 

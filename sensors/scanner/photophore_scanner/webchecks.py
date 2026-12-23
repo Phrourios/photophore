@@ -38,6 +38,8 @@ class WebResult:
     product: str = ""
     version: str = ""
     findings: list = field(default_factory=list)
+    complete: bool = True  # every check request got an answer
+    not_checked: set = field(default_factory=set)  # codes this run could not check
 
 
 def redact(value, limit: int = EVIDENCE_LIMIT) -> str:
@@ -136,6 +138,14 @@ class WebChecker:
         self._cache[key] = resp
         return resp
 
+    def _get(self, result, *args, **kwargs):
+        """One check request. No answer (a timeout, or the request cap) means
+        that this service was not fully checked."""
+        resp = self._fetch(*args, **kwargs)
+        if resp is None:
+            result.complete = False
+        return resp
+
     def inspect(self, ip: str, port: int, tunnel: str = "", tls: dict | None = None) -> WebResult | None:
         if ip in self.opt_out or f"{ip}:{port}" in self.opt_out:
             return None
@@ -166,6 +176,8 @@ class WebChecker:
                 self._run_headers(check, result, ip, port, scheme)
             elif kind == "tls":
                 self._run_tls(check, result, tls)
+                if not tls:
+                    result.not_checked.add(str(check.get("code", "")))
         return result
 
     # ------------------------------------------------------------------ version
@@ -233,7 +245,7 @@ class WebChecker:
             headers["Range"] = "bytes=0-511"
             max_bytes = 512
         for path in check.get("paths", []):
-            resp = self._fetch(ip, port, scheme, path, headers=headers, max_bytes=max_bytes)
+            resp = self._get(result, ip, port, scheme, path, headers=headers, max_bytes=max_bytes)
             if resp is None:
                 continue
             if self._catch_all(resp, probe_resp):
@@ -312,7 +324,7 @@ class WebChecker:
         if "steps" in check:
             first_path = ""
             for step in check.get("steps", []):
-                resp = self._fetch(ip, port, scheme, step["path"])
+                resp = self._get(result, ip, port, scheme, step["path"])
                 if resp is None or not self._step_match(step, resp, step["path"]):
                     return
                 first_path = first_path or step["path"]
@@ -322,7 +334,7 @@ class WebChecker:
             return
         max_bytes = check.get("max_bytes")
         for path in check.get("paths", []):
-            resp = self._fetch(ip, port, scheme, path, max_bytes=max_bytes)
+            resp = self._get(result, ip, port, scheme, path, max_bytes=max_bytes)
             if resp is None:
                 continue
             if self._catch_all(resp, probe_resp):
@@ -367,7 +379,7 @@ class WebChecker:
     def _run_cors(self, check: dict, result: WebResult, ip: str, port: int, scheme: str) -> None:
         origin = check.get("origin", "https://photophore.invalid")
         path = check.get("path", "/")
-        resp = self._fetch(ip, port, scheme, path, headers={"Origin": origin})
+        resp = self._get(result, ip, port, scheme, path, headers={"Origin": origin})
         if resp is None:
             return
         headers = resp.headers or {}
@@ -383,7 +395,7 @@ class WebChecker:
         max_bytes = check.get("max_bytes")
         if proof == "login_headers":
             for path in check.get("paths", []):
-                resp = self._fetch(ip, port, scheme, path, max_bytes=max_bytes or 65536)
+                resp = self._get(result, ip, port, scheme, path, max_bytes=max_bytes or 65536)
                 if resp is None or resp.status != 200:
                     continue
                 lower = (resp.body or b"").decode("utf-8", "replace").lower()
