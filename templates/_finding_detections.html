@@ -1,0 +1,19 @@
+{# The rules that show somebody using this, from app/detections.py. The hub runs none of them. #}
+<section id="detect" aria-labelledby="detect-title">
+  <div class="section-head"><h2 id="detect-title">How to detect an attack</h2>{% if detections %}<span class="quiet-note">Sigma rules for your log system. The hub does not run them</span>{% endif %}</div>
+  {% if detections %}
+  <ul class="ranked">
+    {% for r in detections %}
+    <li>
+      <p class="ranked-head"><strong>{{ r.title }}</strong><span class="tag-chip">{{ r.level }}</span><span class="tag-chip">{{ r.status }}</span>{% if r.technique %}<span class="tag-chip mono">{{ r.technique }}</span>{% endif %}</p>
+      <p>{{ r.description }}</p>
+      <dl class="facts">
+        <dt>Log source</dt><dd>{{ r.logsource }}. {{ r.needs }}</dd>
+        <dt>False alarms</dt><dd>{{ r.falsepositives | join(". ") }}.</dd>
+      </dl>
+      <details><summary>Rule <span class="mono">{{ r.file }}</span></summary><pre class="mono">{{ r.text }}</pre></details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">{{ no_detection }}</p>{% endif %}
+</section>

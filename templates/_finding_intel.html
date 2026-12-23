@@ -1,0 +1,38 @@
+{# What to fix first, from app/intel.py. Every value here can be remote text: autoescape stays on. #}
+{% set ranked = intel["items"] %}
+<section id="items" aria-labelledby="items-title">
+  <div class="section-head"><h2 id="items-title">Most urgent first</h2><span class="quiet-note">{% if f.members | length > 1 %}{{ f.members | length }} advisories. One fix covers all of them{% else %}One advisory{% endif %}</span></div>
+  <ol class="ranked">
+    {% for i in ranked[:200] %}
+    <li>
+      <p class="ranked-head"><span class="badge sev-{{ i.severity }}">{{ i.severity }}</span><strong class="mono">{{ i.cve or i.advisories[0] }}</strong>{% if i.kev %}<span class="tag-chip is-kev">CISA KEV</span>{% endif %}{% if i.local %}<span class="tag-chip">{{ i.local.verdict }} by {{ i.local.source }}</span>{% endif %}</p>
+      <p>{{ i.priority.reason }}</p>
+      {% if i.label %}<p class="muted">{{ i.label }}</p>{% endif %}
+      {% if i.severity_reason %}<p class="muted">{{ i.severity_reason }}</p>{% endif %}
+      <dl class="facts">
+        <dt>KEV</dt><dd>{% if i.kev %}{{ i.kev.name or "listed" }}. Added {{ i.kev.date_added }}{% if i.kev.due_date %}, due {{ i.kev.due_date }} for US federal agencies{% endif %}{% else %}{{ i.kev_state }}{% endif %}</dd>
+        <dt>EPSS</dt><dd>{% if i.epss %}{{ "%.1f" | format(i.epss.score * 100) }} percent, percentile {{ "%.1f" | format(i.epss.percentile * 100) }}, {{ i.epss.date[:10] }}{% else %}{{ i.epss_state }}{% endif %}</dd>
+        <dt>Fixed in</dt><dd class="mono">{{ i.fixed or "not named" }}{% if i.local and i.local.fixed_in %} ({{ i.local.source }}: {{ i.local.fixed_in | join(", ") }}){% endif %}</dd>
+        <dt>Template</dt><dd>{% if i.template %}<span class="mono">{{ i.template.path or i.template.id }}</span>, {{ i.template.severity }}{% else %}{{ i.template_state }}{% endif %}</dd>
+        {% if i.cve and i.advisories != [i.cve] %}<dt>Advisory</dt><dd class="mono">{{ i.advisories[:6] | join(", ") }}</dd>{% endif %}
+        {% if i.local %}
+        <dt>Your notes</dt><dd>{{ i.local.advice }}{% if i.local.old %} This export is old, so it does not change the severity.{% endif %}{% for d in i.local.disagree %} {{ d.source }} says {{ d.verdict }}; the newer record counts.{% endfor %}</dd>
+        {% if i.local.detection %}<dt>Detection</dt><dd class="mono">{% for d in i.local.detection %}{{ d.kind }}: {{ d.ref or d.path }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if i.local.mitigation %}<dt>Mitigation</dt><dd>{{ i.local.mitigation.note or i.local.mitigation.path }}</dd>{% endif %}
+        {% endif %}
+      </dl>
+      {% if i.verify.command %}
+      <div class="verify"><p>{{ intel.warning }} {{ i.verify.note }}</p><button type="button" class="copy-path mono" data-copy="{{ i.verify.command }}" title="Copy the command">{{ i.verify.command }}</button></div>
+      {% elif i.verify.note %}<p class="muted">{{ i.verify.note }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if ranked | length > 200 %}<p class="muted">{{ ranked | length - 200 }} less urgent advisories are not shown.</p>{% endif %}
+  <details class="settings-block">
+    <summary>Where this comes from</summary>
+    <ul class="plain">
+      {% for s in intel.sources %}<li><strong>{{ s.label }}</strong>: {% if s.checked %}updated <time datetime="{{ s.generated_at }}">{{ s.generated_at | age_compact }}</time>{% else %}not checked, {{ s.why }}{% endif %}{% if s.sha256 %} <span class="mono" title="{{ s.sha256 }}">sha256 {{ s.sha256[:12] }}</span>{% endif %}{% if s.attribution %} <span class="muted">{{ s.attribution }}</span>{% endif %}</li>{% endfor %}
+      {% for l in intel.ledgers %}<li><strong>{{ l.source or l.folder }}</strong>: {% if l.state == "ok" %}exported <time datetime="{{ l.generated_at }}">{{ l.generated_at | age_compact }}</time>{% elif l.state == "old" %}not checked, the export is from {{ l.generated_at[:10] }}{% else %}not checked, {{ l.why }}{% endif %}{% if l.sha256 %} <span class="mono" title="{{ l.sha256 }}">sha256 {{ l.sha256[:12] }}</span>{% endif %}{% if l.skipped %} <span class="muted">{{ l.skipped }} lines skipped: {{ l.reasons | join("; ") }}</span>{% endif %}{% for n in l.notes %} <span class="muted">{{ n }}</span>{% endfor %}</li>{% endfor %}
+    </ul>
+  </details>
+</section>

@@ -3371,6 +3371,17 @@ a.queue-row:hover .queue-title { text-decoration: underline; text-decoration-col
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .facts-stack { grid-template-columns: 66px minmax(0, 1fr); }
 .facts-stack .copy-path { display: block; }
+.ranked { margin: 0; padding: 0; list-style: none; }
+.ranked > li { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.ranked > li:first-child { padding-top: 0; border-top: 0; }
+.ranked p { max-width: 78ch; margin: 0 0 6px; }
+.ranked-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ranked summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.ranked pre { max-height: 420px; overflow: auto; }
+.tag-chip.is-kev { color: var(--err); }
+.verify { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.verify p { color: var(--muted); font-size: 12.5px; }
+.verify .copy-path { max-width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .evidence { margin: 0; padding: 0; list-style: none; }
 .evidence li { position: relative; padding: 0 0 18px 22px; border-left: 1px solid var(--line-strong); overflow-wrap: anywhere; }
 .evidence li:last-child { padding-bottom: 0; border-left-color: transparent; }

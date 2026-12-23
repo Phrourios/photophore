@@ -747,11 +747,41 @@ def tool_get_finding(conn, args: dict) -> dict:
     members = fmod.members_of(conn, [row["key"]]).get(row["key"], [])
     if members:
         finding["member_count"] = len(members)
-        finding["members"] = [{k: _safe(v) for k, v in m.items()} for m in members[:100]]
+        finding["members"] = [{k: _safe(v) for k, v in m.items() if k != "aliases"} for m in members[:100]]
         if len(members) > 100:
             not_checked.append(f"{len(members) - 100} members are not listed here")
-    return _result({"finding": finding, "evidence": events}, age=_age(row["last_seen"]),
-                   not_checked=not_checked, tool="get_finding")
+    payload = {"finding": finding, "evidence": events}
+    more, gaps = _finding_advice(conn, row, members)
+    try:
+        return _result({**payload, **more}, age=_age(row["last_seen"]),
+                       not_checked=not_checked + gaps, tool="get_finding")
+    except ToolError:
+        # Large evidence must not hide the finding: the advice goes first.
+        not_checked.append("the ranked CVE list and the detection rules did not fit; open the finding page")
+        return _result(payload, age=_age(row["last_seen"]), not_checked=not_checked, tool="get_finding")
+
+
+MAX_RANKED = 10  # CVEs with their facts in one answer; the page shows all
+
+
+def _finding_advice(conn, row, members: list[dict]) -> tuple[dict, list[str]]:
+    """The ranked CVEs and the detection rules of one finding, and what is missing."""
+    from . import detections, intel
+    with _bound_data_dir():
+        found = intel.enrich(conn, dict(row), members)
+    gaps: list[str] = []
+    if str(row["kind"]) in intel.KINDS and not found:
+        gaps.append("KEV, EPSS and nuclei templates (no files; run scripts/update_intel.py)")
+    for part in found.get("sources", []):
+        if not part["checked"]:
+            gaps.append(f"{part['label']} is {part['state']}: {part['why']}")
+    items = found.get("items", [])
+    if len(items) > MAX_RANKED:
+        found["items"] = items[:MAX_RANKED]
+        gaps.append(f"{len(items) - MAX_RANKED} less urgent CVEs are not listed here")
+    rules = [{k: v for k, v in rule.items() if k != "text"} for rule in detections.for_row(row)]
+    return {"intel": _safe(found), "detections": _safe(rules),
+            "detection_note": "" if rules else detections.NONE}, gaps
 
 
 _SENSOR_COLS = ("id", "name", "kind", "label", "interval_s", "created_at", "revoked_at", "last_seen",
