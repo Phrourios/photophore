@@ -70,6 +70,9 @@ planted exposures, one opened port and the two services.
   files taken into the new baseline.
 - Host sensor: a file that leaves the watched set but is still on disk is no
   longer reported as removed.
+- Connectors: advisories that were not checked against code were shown as
+  checked with no code path found. The page and the MCP tools now say that they
+  were not checked, and why. The evidence chain no longer counts them.
 - Host sensor: an instruction or config file that is a link, for example into a
   dotfiles repository, is watched. It was skipped without a word. A link to a
   private file of another owner is not read; it gives a low finding.
