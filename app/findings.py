@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-from . import alerts, finding_groups, learning, outbox, recheck
+from . import alerts, finding_groups, intel, learning, outbox, recheck
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -389,10 +389,8 @@ def _flush_groups(conn, touched: dict, decoys: set, notify: bool, emit: bool,
             wrote = _resolve_rows(conn, [row] if row else [], event_pk, ts, entry["reason"], emit=emit) or wrote
             continue
         decoy = group.kind == "vuln.match" and _is_decoy(decoys, group.target)
-        severity = "info" if decoy else max((m["severity"] for m in members), key=lambda s: RANK.get(s, 0))
-        base_code = str(group.detail.get("code") or group.code)
-        title, fix = finding_groups.describe(
-            group.kind, group.target, members, fix_for(group.kind, base_code), decoy=decoy)
+        severity, title, fix = _group_view(
+            group.kind, group.target, members, str(group.detail.get("code") or group.code), decoy)
         exposure = "internet" if any(m["detail"].get("exposure") == "internet" for m in members) else ""
         wrote = _upsert(conn, group.kind, group.target, group.code, severity, _clean(title), fix[:500],
                         event_pk, ts, notify=notify, emit=emit, exposure=exposure,
@@ -418,6 +416,61 @@ def _flush_groups(conn, touched: dict, decoys: set, notify: bool, emit: bool,
     return wrote
 
 
+def _group_view(kind: str, target: str, members: list[dict], base_code: str, decoy: bool) -> tuple[str, str, str]:
+    """(severity, title, fix) of a group now. Every path that writes a group
+    calls this, so a new event, a new public file and a rebuild agree."""
+    title, fix = finding_groups.describe(kind, target, members, fix_for(kind, base_code), decoy=decoy)
+    severities, lead = [m["severity"] for m in members], ""
+    if kind == "vuln.match" and not decoy:
+        severities, lead = intel.judge_members(members)
+    severity = "info" if decoy else max(severities, key=lambda s: RANK.get(s, 0))
+    return severity, _clean(title)[:MAX_TITLE - len(lead)] + lead, fix
+
+
+INTEL_SETTING = "findings.intel_signature"
+
+
+def _refresh_intel(conn, decoys: set, notify: bool, emit: bool) -> bool:
+    """Judge vulnerability findings again when the public files or a ledger changed.
+
+    A CVE can enter KEV on a day when no sensor sends an event, so the events
+    alone would leave the finding at its old severity. A finding that a person
+    or a check closed stays closed."""
+    signature = intel.signature()
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (INTEL_SETTING,)).fetchone()
+    if row is not None and row["value"] == signature:
+        return False
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (INTEL_SETTING, signature))
+    wrote, ts = False, store.now_iso()
+    for old in conn.execute(
+        "SELECT * FROM findings WHERE kind IN ('vuln.match','vuln.validated') AND state IN (?,?)",
+        (STATE_OPEN, STATE_SUPPRESSED),
+    ).fetchall():
+        decoy = _is_decoy(decoys, old["target"])
+        members = _member_rows(conn, old["key"])
+        severity, title = old["severity"], old["title"]
+        if members:
+            severity, title, _ = _group_view(old["kind"], old["target"], members, "vuln", decoy)
+        elif not decoy and intel.kev_lists(intel.cves_in(title, old["target"])):
+            severity = "high"  # one advisory without a package: its own severity is not kept, so it only goes up
+        if (severity, title) == (old["severity"], old["title"]):
+            continue
+        conn.execute("UPDATE findings SET severity=?, title=? WHERE id=?", (severity, title, old["id"]))
+        if emit:
+            wrote = _emit(conn, {**dict(old), "severity": severity, "title": title},
+                          "updated", old["state"], ts) or wrote
+        # learning.tick tells a person about a severity change. It has nothing to
+        # say when a finding that is already high enters KEV.
+        news = severity == old["severity"] and intel.KEV_MARK in title and intel.KEV_MARK not in old["title"]
+        if notify and news and old["state"] == STATE_OPEN and learning.mode_of(conn) == learning.MODE_PRODUCTION:
+            alerts.record_alert(conn, kind=old["kind"], severity=severity, target=old["target"],
+                                title=title, finding_id=int(old["id"]))
+            wrote = True
+    return wrote
+
+
 def members_of(conn, keys: list[str]) -> dict[str, list[dict]]:
     """{finding key: members} for the page and the tools, highest severity first."""
     out: dict[str, list[dict]] = {}
@@ -427,7 +480,8 @@ def members_of(conn, keys: list[str]) -> dict[str, list[dict]]:
         detail = _json_dict(r["detail"])
         out.setdefault(r["finding_key"], []).append({
             "id": r["member"], "severity": r["severity"], "label": detail.get("label") or "",
-            "first_seen": r["first_seen"], "fixed": detail.get("fixed") or ""})
+            "first_seen": r["first_seen"], "fixed": detail.get("fixed") or "",
+            "aliases": detail.get("aliases") or []})
     for rows in out.values():
         rows.sort(key=lambda m: -RANK.get(m["severity"], 0))
     return out
@@ -690,7 +744,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     decoys = _decoy_hosts(conn)
     learned = learning.state(conn)
     production_from = learned["production_started_at"] if learned["mode"] == learning.MODE_PRODUCTION else ""
-    wrote_outbox = False
+    wrote_outbox = _refresh_intel(conn, decoys, notify, emit)
     touched: dict = {}
     board = recheck.Board(conn, key_for)
     files = recheck.AgentFiles(conn, from_start=last == 0)
@@ -868,6 +922,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             if _is_decoy(decoys, target):
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
+            elif intel.kev_lists(intel.cves_in(title, target, code)):
+                finding_sev = "high"
             wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
                     fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
@@ -881,7 +937,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             title = _clean(row["summary"]) or f"Strix finding: {code}"
             raw_sev = _clean(data.get("severity")).lower()
             finding_sev = sev
-            if raw_sev in ("high", "critical"):
+            if raw_sev in ("high", "critical") or intel.kev_lists(intel.cves_in(title, target, code)):
                 finding_sev = "high"
             host = _asset_host(target)
             for match in conn.execute(

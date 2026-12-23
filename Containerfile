@@ -54,9 +54,10 @@ RUN pip install --require-hashes --no-index --no-deps --find-links /tmp/wheels \
 COPY app/ app/
 COPY templates/ templates/
 COPY static/ static/
+COPY detections/ detections/
 COPY scripts/run_hub.py scripts/run_ingest.py scripts/run_alerts.py \
      scripts/run_watch.py scripts/run_integrations.py scripts/backup.py \
-     scripts/restore.py scripts/migrate.py scripts/
+     scripts/restore.py scripts/migrate.py scripts/update_intel.py scripts/
 
 # Fixed non-root uid and gid, so a bind mount can be chowned to match.
 RUN groupadd --system --gid 10001 photophore \

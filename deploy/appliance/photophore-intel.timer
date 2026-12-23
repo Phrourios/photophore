@@ -1,0 +1,11 @@
+# Off until you turn it on: sudo systemctl enable --now photophore-intel.timer
+[Unit]
+Description=Update the Photophore vulnerability lists once a day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=4h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

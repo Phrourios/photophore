@@ -151,6 +151,20 @@ Restore: stop the services, put the database copy back as
 `/data/photophore.db`, remove stale `-wal` and `-shm` files, then start the
 services. Check the login page and the ingest port.
 
+## Vulnerability lists
+
+The hub downloads no lists by itself. This command gets the public CISA KEV,
+EPSS and nuclei template lists and writes them to `/data/intel`:
+
+```sh
+docker compose -f deploy/docker/compose.published.yaml run --rm --no-deps hub \
+  python scripts/update_intel.py
+```
+
+Run it once a day from the host's cron if you want fresh lists. It needs
+Photophore 0.4.1 or newer. [INTELLIGENCE.md](../../docs/INTELLIGENCE.md) says
+what it downloads and how to do it without internet access.
+
 ## Upgrade
 
 1. Back up `/data`.

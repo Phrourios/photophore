@@ -1,0 +1,38 @@
+title: Web Admin Page Served To Another Device
+id: 0eb7652b-3189-4e0a-8eee-76a9c0667101
+status: experimental
+description: |
+    Detects a successful answer from an administration page or API to another device.
+    The paths are those that the Photophore scanner reads when it reports an admin
+    interface without a login.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+    definition: 'An access log of the web server or the reverse proxy in front of the interface.'
+detection:
+    selection:
+        cs-uri-stem|contains:
+            - '/api/endpoints'
+            - '/api/admin/stats'
+            - '/api/rawdata'
+            - '/api/v1/status/config'
+            - '/phpmyadmin/'
+            - '/adminer'
+            - '/actuator'
+        sc-status: 200
+    filter_local:
+        c-ip|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    condition: selection and not filter_local
+falsepositives:
+    - Normal use by an administrator
+    - A monitoring tool that reads the same API
+level: low

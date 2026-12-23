@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://photophore.dev/schemas/vuln-knowledge-1.0.json",
+  "title": "Photophore vulnerability knowledge record 1.0",
+  "description": "One line of vuln-knowledge.jsonl. Unknown fields are ignored. Records carry references and paths, never file contents.",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "oneOf": [
+    {
+      "$ref": "#/$defs/cve"
+    },
+    {
+      "$ref": "#/$defs/context"
+    }
+  ],
+  "$defs": {
+    "cve": {
+      "type": "object",
+      "required": [
+        "type",
+        "cve",
+        "verdict",
+        "verdict_date",
+        "verdict_by",
+        "summary",
+        "updated_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "cve"
+        },
+        "cve": {
+          "type": "string",
+          "pattern": "^CVE-[0-9]{4}-[0-9]+$"
+        },
+        "verdict": {
+          "enum": [
+            "unvetted",
+            "vetted",
+            "dropped"
+          ]
+        },
+        "verdict_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+]00:00)$"
+            }
+          ]
+        },
+        "verdict_by": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+]00:00)$"
+        },
+        "affected": {
+          "type": "string"
+        },
+        "fixed_in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exploit": {
+          "type": "object",
+          "anyOf": [
+            {
+              "required": [
+                "ref"
+              ]
+            },
+            {
+              "required": [
+                "path"
+              ]
+            }
+          ],
+          "properties": {
+            "ref": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "scanner": {
+          "type": "object",
+          "required": [
+            "safe"
+          ],
+          "anyOf": [
+            {
+              "required": [
+                "ref"
+              ]
+            },
+            {
+              "required": [
+                "path"
+              ]
+            }
+          ],
+          "properties": {
+            "ref": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "safe": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "detection": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "ref"
+                ]
+              },
+              {
+                "required": [
+                  "path"
+                ]
+              }
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "sigma",
+                  "suricata",
+                  "modsecurity",
+                  "yara",
+                  "other"
+                ]
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        "mitigation": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": [
+        "type",
+        "target",
+        "declaration",
+        "reason",
+        "author",
+        "declared_at",
+        "expires_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "context"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[0-9A-Za-z]([0-9A-Za-z_.:-]{0,252})$|^::[0-9A-Fa-f:.]*$"
+        },
+        "declaration": {
+          "enum": [
+            "decoy",
+            "known_device",
+            "intentional"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "author": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "declared_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+]00:00)$"
+            }
+          ]
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+]00:00)$"
+            }
+          ]
+        },
+        "applies_to": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

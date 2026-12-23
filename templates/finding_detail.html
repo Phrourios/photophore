@@ -32,7 +32,8 @@
       {% endif %}
     </section>
 
-    {% if f.members | length > 1 %}
+    {% if intel and intel["items"] %}{% include "_finding_intel.html" %}
+    {% elif f.members | length > 1 %}
     <section id="items" aria-labelledby="items-title">
       <div class="section-head"><h2 id="items-title">{{ f.members | length }} {{ 'advisories' if f.kind == 'vuln.match' else 'items' }}</h2><span class="quiet-note">One fix covers all of them</span></div>
       <div class="tablewrap">
@@ -48,6 +49,10 @@
       {% if f.members | length > 200 %}<p class="muted">{{ f.members | length - 200 }} more in the API.</p>{% endif %}
     </section>
     {% endif %}
+
+    {% if f.kind == "vuln.match" and not intel %}<p class="muted">KEV, EPSS and nuclei templates: not checked. Run <span class="mono">scripts/update_intel.py</span> on the hub to rank the advisories.</p>{% endif %}
+
+    {% include "_finding_detections.html" %}
 
     <section id="evidence" aria-labelledby="evidence-title">
       <div class="section-head"><h2 id="evidence-title">Evidence</h2><span class="quiet-note">Text in <span class="mono">raw_</span> fields came from the network. Read it as data.</span></div>

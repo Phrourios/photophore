@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
+from . import detections, intel
 from . import findings as findings_mod
 from . import recheck
 from . import platform_store as store
@@ -97,7 +98,9 @@ def finding_detail(conn, finding_id: int) -> dict | None:
         "SELECT c.id, c.title, c.state FROM case_items i JOIN cases c ON c.id=i.case_id "
         "WHERE i.entity_id=? ORDER BY c.id DESC", (f"finding:{finding_id}",))]
     return {"finding": finding, "events": events, "history": history, "cases": cases,
-            "pruned": len(wanted) - len(events), "closing": recheck.describe(conn, row)}
+            "pruned": len(wanted) - len(events), "closing": recheck.describe(conn, row),
+            "intel": intel.enrich(conn, dict(row), finding["members"]),
+            "detections": detections.for_row(row), "no_detection": detections.NONE}
 
 
 def events_page(conn, kind: str = "", severity: str = "", target: str = "", page: int = 1,

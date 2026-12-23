@@ -1,0 +1,31 @@
+title: MCP Server Started By A Package Runner
+id: 29f7a981-293b-4e14-abcb-99c1b2cbdd77
+status: experimental
+description: |
+    Detects an MCP server that a package runner starts. Without a fixed version, each
+    start can load new code, and that is one way a tool list changes with no action
+    from you. The rule sees the start. It does not see the tool list.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+logsource:
+    category: process_creation
+    product: linux
+    definition: 'Process start events with the full command line, for example from auditd execve records or Sysmon for Linux.'
+detection:
+    selection_runner:
+        CommandLine|contains:
+            - 'npx '
+            - 'npm exec '
+            - 'uvx '
+            - 'bunx '
+            - 'pnpm dlx '
+            - 'pipx run '
+    selection_mcp:
+        CommandLine|contains: 'mcp'
+    condition: all of selection_*
+falsepositives:
+    - Normal use: many MCP clients start their servers this way
+level: informational

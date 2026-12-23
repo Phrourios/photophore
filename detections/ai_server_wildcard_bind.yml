@@ -1,0 +1,36 @@
+title: AI Server Started On Every Interface
+id: c2ab73ee-ebef-433a-89fb-749f8ca40c2b
+status: experimental
+description: |
+    Detects an AI server that starts with a command line that binds every interface.
+    It does not see a bind that comes from a configuration file or an environment
+    variable such as OLLAMA_HOST. The host sensor reads the real listener for those.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+logsource:
+    category: process_creation
+    product: linux
+    definition: 'Process start events with the full command line, for example from auditd execve records or Sysmon for Linux.'
+detection:
+    selection_server:
+        CommandLine|contains:
+            - 'llama-server'
+            - 'llama-swap'
+            - 'vllm'
+            - 'koboldcpp'
+            - 'text-generation'
+            - 'open-webui'
+            - 'comfyui'
+    selection_bind:
+        CommandLine|contains:
+            - '0.0.0.0'
+            - '--host ::'
+            - '--host=::'
+    condition: all of selection_*
+falsepositives:
+    - A server that is meant to answer the network, behind a firewall or a login
+    - A container start, where the address is inside the container
+level: medium

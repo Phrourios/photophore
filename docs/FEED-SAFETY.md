@@ -4,9 +4,12 @@ Photophore matches the software versions it sees against public vulnerability
 advisories. This page says what leaves your machine when you update those
 advisories, and what the hub does with the answer.
 
-Photophore 0.4.0 has one way to update: the **Update OSV snapshot** button on the
+Advisories have one way to update: the **Update OSV snapshot** button on the
 Integrations page, which needs ExploitGraph. The hub does not fetch advisories on
 a schedule. A [scheduled feed](#planned-scheduled-feed) is planned.
+
+A separate command downloads the full public KEV, EPSS and nuclei template lists
+and sends nothing about your systems. See [INTELLIGENCE.md](INTELLIGENCE.md).
 
 ## What the update sends
 

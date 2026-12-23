@@ -69,7 +69,7 @@ using its documents at once. You can revoke an unused token in the advanced view
 ## Code node
 
 A code node is a developer or build machine with PhrourRepograph 0.4.0 or later.
-It pushes two kinds of document. Your source code stays on the machine.
+It pushes three kinds of document. Your source code stays on the machine.
 
 | Kind | Made by | Name |
 |---|---|---|
