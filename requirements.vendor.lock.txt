@@ -3,5 +3,5 @@
 #   --find-links vendor/wheels -r requirements.vendor.lock.txt
 # ExploitGraph has no runtime dependencies. Source and rebuild steps:
 # vendor/wheels/README.md.
-phrour-exploitgraph==0.3.0 \
-    --hash=sha256:1131a4edf2f044e9047f97959a2ab0598e6a98776e2844128d1a46809665e67b
+phrour-exploitgraph==0.4.0 \
+    --hash=sha256:860f605e00b5f1366c9a7e9c5c68b3f65720aa33bbbb7d7e43d5c64267061932

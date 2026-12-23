@@ -82,6 +82,8 @@ planted exposures, one opened port and the two services.
 
 ### Changed
 
+- The image carries ExploitGraph 0.4.0 instead of 0.3.0. When two hosts run
+  different versions of one service, an advisory names only the affected one.
 - The console uses the two self-hosted fonts of the website. Findings, cases,
   sensors and the live stream have a new layout for desktop and phone.
 - Change password is on Access & TLS for admins, and the list of hosts the hub
