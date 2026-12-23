@@ -195,6 +195,8 @@ def test_pending_events_counts_every_kind_that_derive_folds(tool_hub, kind, data
     from app import findings
 
     conn, _ = tool_hub
+    assert tools._pending_events(conn) == 300  # scan.host closes findings, so it counts too
+    findings.derive(conn)
     conn.execute(
         "INSERT INTO events (site_id, sensor_pk, event_id, ts, received_at, kind, severity, "
         "target, summary, data) VALUES (1, 1, ?, '2026-12-12T17:00:00Z', "

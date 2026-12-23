@@ -642,7 +642,8 @@ def list_tools() -> list[dict]:
 
 # ------------------------------------------------------------------ base tools
 
-_FINDING_COLS = ("id", "kind", "severity", "target", "title", "fix", "state", "first_seen", "last_seen")
+_FINDING_COLS = ("id", "kind", "severity", "target", "title", "fix", "state", "first_seen", "last_seen",
+                 "last_checked_at", "resolved_at", "resolved_event_id", "resolved_reason")
 
 
 def _finding(row) -> dict:
@@ -679,6 +680,7 @@ FINDINGS_NOT_CHECKED = [
 
 def tool_list_findings(conn, args: dict) -> dict:
     from . import findings as fmod
+    from . import recheck
     limit = _limit(args)
     offset = _offset(args)
     status = args.get("status") or "open"
@@ -698,15 +700,23 @@ def tool_list_findings(conn, args: dict) -> dict:
     rows = sorted(rows, key=lambda r: (fmod.RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
     page = rows[offset:offset + limit]
     items = [_finding(r) for r in page]
+    # by_state is the whole table. With the filter applied, status=open always
+    # said "resolved: 0", which reads as "nothing ever closed".
     counts = {
-        "by_severity": {sev: 0 for sev in fmod.SEVERITIES},
         "by_state": {state: 0 for state in fmod.STATES},
+        "closed_last_7_days": recheck.closed_since(conn),
+        "filtered_by_state": {state: 0 for state in fmod.STATES},
+        "by_severity": {sev: 0 for sev in fmod.SEVERITIES},
+        "note": "by_state and closed_last_7_days count every finding. filtered_by_state and by_severity "
+                "count only the findings that match status and severity.",
     }
+    for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
+        counts["by_state"][r["state"]] = r["n"]
     for r in rows:
         if r["severity"] in counts["by_severity"]:
             counts["by_severity"][r["severity"]] += 1
-        if r["state"] in counts["by_state"]:
-            counts["by_state"][r["state"]] += 1
+        if r["state"] in counts["filtered_by_state"]:
+            counts["filtered_by_state"][r["state"]] += 1
     return _result({"status": status, "severity": severity or None, "total": len(rows),
                     "returned": len(items), "offset": offset,
                     "truncated": offset + len(items) < len(rows), "counts": counts,
@@ -744,6 +754,10 @@ def tool_get_finding(conn, args: dict) -> dict:
     if missing:
         not_checked.append(f"evidence events {missing} are gone (retention pruned them)")
     from . import findings as fmod
+    from . import recheck
+    closing = recheck.describe(conn, row)
+    finding["code"] = _safe(closing["code"])
+    finding["closes_by"], finding["closes_when"] = closing["how"], closing["closes_when"]
     members = fmod.members_of(conn, [row["key"]]).get(row["key"], [])
     if members:
         finding["member_count"] = len(members)
