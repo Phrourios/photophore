@@ -232,7 +232,7 @@ https:// with sensor.ca_file.
 
 Open the setup page through one of these, never a public bind:
   ssh -N -L $PORT:127.0.0.1:$PORT <user>@<this-box>
-  tailscale serve --bg --https=$PORT tcp://127.0.0.1:$PORT
+  tailscale serve --bg --https=$PORT https+insecure://127.0.0.1:$PORT
 
 For a tailnet name, reissue the hub certificate with that DNS name:
   /opt/photophore/.venv/bin/python /opt/photophore/scripts/photophore_ca.py \\

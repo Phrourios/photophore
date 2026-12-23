@@ -1,57 +1,51 @@
 # SARIF export
 
-Photophore findings can be exported as SARIF 2.1.0. SARIF is the format
-code-scanning dashboards, CI annotators and advisory pipelines read. The export
-is a copy for other tools. The SEF record stays canonical, and the findings
-table keeps its own state.
+Export Photophore findings as SARIF 2.1.0 to show them in a code-scanning
+dashboard, a CI job or another tool that reads the format. The export is a copy;
+the hub keeps the finding states.
 
 ## Run it
 
-Export open findings from the default database to standard output:
+Print the open findings from the default database:
 
 ```sh
 python3 scripts/export_sarif.py
 ```
 
-Write a file with every state:
+Write a file with findings in every state:
 
 ```sh
 python3 scripts/export_sarif.py --out findings.sarif --state all
 ```
 
-Options:
-
 | Option | Default | Meaning |
 |---|---|---|
-| `--db` | the hub data dir | Path to the SQLite database. Opened read-only. |
-| `--out` | `-` | Output file, or `-` for stdout. |
-| `--state` | `open` | `open`, `resolved`, `suppressed` or `all`. |
-| `--severity` | all | Only findings at this severity. |
-| `--version` | `0.3.0` | Version recorded in `tool.driver.version`. |
+| `--db` | The hub data folder | Path to the SQLite database. The script opens it read-only |
+| `--out` | `-` | Output file, or `-` for stdout |
+| `--state` | `open` | `open`, `resolved`, `suppressed` or `all` |
+| `--severity` | All | Only findings at this severity |
+| `--version` | The hub version | Version recorded in `tool.driver.version` |
 
-The script exits `0` on success and `2` on a usage error or a missing
-database. It never writes the database.
+The script exits 0 on success. It exits 2 on a usage error, a missing or
+unreadable database, or a database from a newer Photophore release.
 
 ## What the log contains
 
-One run, `automationDetails.id` set to `photophore/findings`, and one result
-per finding. Each result carries the rule id, a level, the title and fix,
-a stable fingerprint from the finding key, and the finding properties:
-target, severity, state, fix, first seen, last seen and evidence event ids.
+The log has one run with `automationDetails.id` set to `photophore/findings`, and
+one result per finding. Each result has:
 
-Rules are listed in first-use order. Only the rules a run actually uses are
-included. Each rule carries a `defaultConfiguration.level` and a help link to
-this page.
+- the rule id, the level, and the title with its fix
+- a fingerprint that stays the same between exports
+- the target, severity, state, first and last sighting, and evidence event ids
 
-## Level mapping
+The rule list holds only the rules that the run uses, each with a default level
+and a help link.
 
 | Finding severity | SARIF level |
 |---|---|
-| critical | error |
-| high | error |
+| critical, high | error |
 | medium | warning |
-| low | note |
-| info | note |
+| low, info | note |
 
 ## Rules
 
@@ -68,9 +62,16 @@ this page.
 | `PH-DECOY-HIT` | `pot.hit` |
 | `PH-HOST-EXPOSURE` | `host.exposure` |
 | `PH-EXT-FINDING` | `ext` |
-| `PH-FINDING` | any pair with no dedicated rule |
+| `PH-FINDING` | Any other finding |
 
-The findings table stores a hashed key, not the code. The exporter rebuilds
-the key for the codes the derivation rules use to recover the code. An
-unlabelled `ai.exposure` finding falls to `PH-AI-FLAG`; any other pair with no
-rule falls to `PH-FINDING`.
+## Limits
+
+- Web exposure findings have no rule of their own. They export as `PH-FINDING`
+  with their own title and fix.
+- The database stores a hashed key in place of the code. If the exporter cannot
+  recover the code of an `ai.exposure` finding, it uses `PH-AI-FLAG`.
+
+## Next steps
+
+- [Read findings over MCP or the API](MCP.md)
+- [Web exposure checks](CHECKS-WEB.md)

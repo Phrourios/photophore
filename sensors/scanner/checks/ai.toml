@@ -17,6 +17,8 @@
 # version:  path plus json_path (dotted).
 # models:   path, list (dotted path to a list), field (key in each item).
 # auth:     path; HTTP 200 means no authentication, 401 or 403 means auth.
+#           With json_path, the value there decides: true means auth, false
+#           means none, anything else is unknown.
 # flags:    path, json_path, equals, severity, summary: a finding when the
 #           value at json_path equals `equals`.
 #
@@ -50,6 +52,16 @@ flags = [
   { path = "/api/config", json_path = "features.enable_signup", equals = true, severity = "medium", summary = "Open WebUI lets anyone sign up" },
 ]
 
+# Before ollama: KoboldCpp also answers the Ollama paths. It leaves these GET
+# paths public when a password is set, and says so in "protected"
+# (koboldcpp.py, read 2026-12-23).
+[[check]]
+name = "koboldcpp"
+fixture = "koboldcpp"
+identify = { path = "/api/extra/version", json_equals = { result = "KoboldCpp" }, confirm = { path = "/api/v1/info/version", json_keys = ["result"], statuses = [401, 403] } }
+version = { path = "/api/extra/version", json_path = "version" }
+auth = { path = "/api/extra/version", json_path = "protected" }
+
 [[check]]
 name = "ollama"
 fixture = "ollama"
@@ -72,13 +84,6 @@ fixture = "lm-studio"
 identify = { path = "/api/v0/models", json_keys = ["data", "object"] }
 models = { path = "/api/v0/models", list = "data", field = "id" }
 auth = { path = "/api/v0/models" }
-
-[[check]]
-name = "koboldcpp"
-fixture = "koboldcpp"
-identify = { path = "/api/extra/version", json_equals = { result = "KoboldCpp" }, confirm = { path = "/api/v1/info", json_keys = ["result", "version"], statuses = [401, 403] } }
-version = { path = "/api/extra/version", json_path = "version" }
-auth = { path = "/api/extra/version" }
 
 [[check]]
 name = "localai"
@@ -131,6 +136,15 @@ name = "mcp-http"
 fixture = "mcp-http-sse-auth"
 identify = { path = "/sse", status = [401, 403], confirm = { path = "/photophore-no-such-path", statuses = [404, 405, 400] } }
 auth = { path = "/sse" }
+
+# An API key is set but the model list is public: llama.cpp server before
+# August 2026 does this. /props is refused, so the API needs the key.
+[[check]]
+name = "openai-compatible"
+fixture = "openai-compatible-key"
+identify = { path = "/props", status = [401, 403], confirm = { path = "/v1/models", json_keys = ["data", "object"] } }
+models = { path = "/v1/models", list = "data", field = "id" }
+auth = { path = "/props" }
 
 # Last: anything else that answers like an OpenAI-style API.
 [[check]]

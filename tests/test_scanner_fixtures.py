@@ -46,7 +46,7 @@ def fixture_data(**overrides):
 
 def test_the_real_checks_all_have_passing_fixtures():
     results = verify(CHECKS, FIXTURES)
-    assert len(results) == 14
+    assert len(results) == 15
     assert all(r["ok"] for r in results), [r for r in results if not r["ok"]]
 
 

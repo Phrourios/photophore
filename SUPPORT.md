@@ -8,7 +8,7 @@
   [triage guide](.github/TRIAGE.md).
 - Security problems: do not open an issue. Follow
   [SECURITY.md](SECURITY.md) and report privately.
-- Read [docs/INDEX.md](docs/INDEX.md) first. The quickstart, deploy guide and
+- Read [the documentation](https://docs.photophore.dev) first. The quickstart, deploy guide and
   sensor READMEs answer most setup questions.
 
 ## What to include

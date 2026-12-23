@@ -1,112 +1,44 @@
-# Telemetry lane
+# Network telemetry
 
-Status: first vertical slice, 2026-12-12. Additive to the frozen event
-contract. No packet capture, no TLS interception, no cloud call.
+Network telemetry gives the hub a summary of your gateway: devices, clients,
+port forwards and traffic counts. Use it if you run a UniFi gateway and want to
+know what joined the network and which ports it forwards from the internet. The
+sensor captures no packets and decrypts no traffic.
 
-This page is the contract for network, DNS and web telemetry: the event kinds,
-the rollup store, privacy limits and the first sensor's config.
+Photophore 0.4.0 includes one telemetry sensor, `unifi`. The hub also accepts the
+sensor kinds `opnsense` and `dnswatch`, but no sensor for them exists.
 
-## What is built
+## Set up the UniFi sensor
 
-- Eight new event kinds and three new sensor kinds, additive to
-  `app/platform_store.py` and mirrored in `sdk/photophore_sdk/contract.py`.
-  A parity test keeps both sides equal (`tests/test_telemetry_contract.py`).
-- One pure in-hub rollup store and aggregator, `app/rollups.py`, backed by the
-  `net_rollups` table. No network calls, no credentials, no new dependency.
-- The first-class `unifi` sensor in `sensors/unifi/`. It is out-of-process,
-  read-only, config-file driven, with a SQLite outbox and signed push through
-  the SDK.
+You need Python 3.12 or later, a local read-only Network API key from the
+console and a machine that can reach both the console and the hub.
 
-No telemetry page exists yet. The aggregator exposes the queries a page
-needs: `totals`, `destinations`, `category_totals`, `health`, `stats`.
+1. On the hub, open **Sensors** and register a sensor of kind `unifi`.
+2. Copy the sensor and the SDK side by side.
 
-## Envelope
+    ```sh
+    install -d -m 0755 /opt/photophore-unifi
+    cp -a sensors/unifi/photophore_unifi sdk/photophore_sdk /opt/photophore-unifi/
+    install -d -m 0750 /etc/photophore-unifi /var/lib/photophore-unifi
+    install -m 0600 sensors/unifi/unifi.example.toml /etc/photophore-unifi/unifi.toml
+    ```
 
-The envelope is frozen at nine top-level keys: `v, sensor_id, event_id, ts,
-kind, severity, target, summary, data`. Unknown top-level keys are rejected.
-Every telemetry field lives inside `data`. A new optional `data` field is
-additive; readers ignore unknown fields. A breaking change gets a new schema
-id suffix or a new kind.
+3. Put the hub key in `/etc/photophore-unifi/key` and the UniFi API key in
+   `/etc/photophore-unifi/api-key`, both mode 600.
+4. Edit the config, then run one pass. Use `loop` to repeat it.
 
-## Kinds
-
-| Kind | Sensor | Target | Counters and dimensions |
-|---|---|---|---|
-| `net.flow.rollup` | unifi, opnsense | client | `dim.client`, `dim.dest`, `dim.bucket`; `count`, `bytes_in`, `bytes_out`, `first_seen`, `last_seen` |
-| `ai.egress` | unifi, opnsense | client | same shape as a flow rollup, only for a curated AI destination |
-| `net.dns.rollup` | opnsense, dnswatch | client | `dim.client`, `dim.domain`, `dim.blocked` or `dim.action`, `dim.bucket`; `count` |
-| `web.category.rollup` | opnsense, dnswatch | client | `dim.client`, `dim.category`, `dim.action`; `count` |
-| `net.health` | unifi, opnsense | device or `wan` | `dim.scope`; `latency_ms`, `loss_pct`, `uptime_pct` |
-| `net.device` | unifi, opnsense | device name | `dim.id`, `dim.state`, `dim.model`, `dim.firmware`, `dim.mac`; change-driven |
-| `net.client` | unifi, opnsense | client address | `dim.vendor`, `dim.ap`, `dim.signal`, `dim.type`; `raw_hostname`; change-driven |
-| `net.alert` | unifi, opnsense | source | `dim.action`, `dim.signature`, `dim.category`, `dim.dest` |
-| `net.portforward` | unifi, opnsense | `wan:<proto>/<wan port>-><lan ip>:<lan port>` | `dim.lan_ip`, `dim.lan_port`, `dim.wan_port`, `dim.proto`, `dim.enabled`, `dim.name`, `dim.state`; state, not a rollup (added 2026-12-15) |
-
-Sensors and the kinds they may send:
-
-| Sensor kind | Kinds |
-|---|---|
-| `unifi` | `net.flow.rollup`, `ai.egress`, `net.health`, `net.device`, `net.client`, `net.alert`, `sensor.health`, `net.portforward` |
-| `opnsense` | `net.flow.rollup`, `ai.egress`, `net.dns.rollup`, `web.category.rollup`, `net.health`, `net.device`, `net.alert`, `sensor.health`, `net.portforward` |
-| `dnswatch` | `net.dns.rollup`, `web.category.rollup`, `sensor.health` |
-
-A sensor key for one kind cannot send another kind's events. The gate is
-`KINDS_BY_SENSOR` in `app/platform_store.py`, and the ingest app still
-applies it.
-
-`net.portforward` is the exposure lane (`EXPOSURE_EVENT_KINDS`), not a rollup kind: it never
-enters `net_rollups`. A sensor sends one event per forward on first sight, on change, once every
-20 hours while unchanged (so a 1-day event retention cannot drop it), and with `dim.state: gone`
-when it disappears. The hub reads the latest event per forward; the ExploitGraph sync turns an
-enabled TCP forward into `exposure: internet` for that host and port.
-
-Every rollup carries `data.schema` (`photophore.<kind>/1`), `data.window`
-(`seconds`, and `start`/`end` when the sensor knows them) and
-`data.provenance` (`source`, `method`). `summary` is fixed sensor text and
-never carries device-controlled text.
-
-## Rollup store
-
-`net_rollups` has one row per `(site_id, window_start, kind, dim_key)`. That
-is the unique key. Counters and byte totals sum on conflict; `first_seen`
-takes the earliest value and `last_seen` the latest.
-
-- Window: the sensor's window, floored to the hour by default. Accepted range
-  is 60 to 86400 seconds.
-- Cardinality: top-N (default 20) per client per window, the rest summed into
-  one `other` bucket. The sensor applies the cap and the hub applies it again.
-- `other` rows are never grouped into the per-client totals query; the
-  destination query includes them by design.
-- Retention: rollup windows older than 90 days are deleted by the hourly
-  prune that already runs for events. Constants are in `app/rollups.py`.
-- Accepted telemetry events are also stored in the `events` table, so
-  `docs/STORAGE.md` event retention still applies to the discrete rows.
-
-## Privacy limits
-
-Never collected: packet payloads, pcap, TLS contents or SNI, URLs, paths,
-query strings, cookies, authorization headers, request or response bodies,
-credentials, raw prompts, full per-query DNS rows, full per-flow rows, or a
-device-to-person identity.
-
-- Domain names are personal data. They are bounded, kept 90 days, and can be
-  deleted with the rollup rows.
-- A device-controlled hostname, SSID or alert signature goes in `raw_*`
-  (capped at 4096 bytes) or a bounded `dim` value, never in `summary`. It must
-  be escaped on every page that renders it.
-- Credentials stay in the sensor's config file. They are never written to
-  SQLite, state files or logs.
+    ```sh
+    cd /opt/photophore-unifi
+    python3 -m photophore_unifi --config /etc/photophore-unifi/unifi.toml run
+    ```
 
 ## UniFi sensor config
-
-Full example: `sensors/unifi/unifi.example.toml`. Shape:
 
 ```toml
 [sensor]
 name = "unifi-1"
 hub_url = "https://192.168.1.10:8421"
-ca_file = "/etc/photophore-unifi/hub-ca.pem"   # hub CA from scripts/photophore_ca.py
-# allow_plaintext = true   # explicit opt-out; keep https with ca_file
+ca_file = "/etc/photophore-unifi/hub-ca.pem"    # hub CA from scripts/photophore_ca.py
 key_file = "/etc/photophore-unifi/key"          # hub sensor key
 state_dir = "/var/lib/photophore-unifi"
 max_outbox = 20000
@@ -114,52 +46,102 @@ max_outbox = 20000
 [unifi]
 base_url = "https://192.168.1.1"                # local console, never api.ui.com
 api_key_file = "/etc/photophore-unifi/api-key"  # local read-only Network API key
-site = ""                                        # empty means the first site
+site = ""                                       # empty means the first site
 interval_s = 900
 verify_tls = true
 top_n = 20
 timeout_s = 15.0
 
-[exports]                                        # optional, off when absent
+[exports]                                       # optional, off when absent
 # flows_file = "/var/lib/photophore-unifi/flows.json"
 # threats_file = "/var/lib/photophore-unifi/threats.json"
 # health_file = "/var/lib/photophore-unifi/health.json"
+# port_forwards_file = "/var/lib/photophore-unifi/portforward.json"
 ```
 
-`base_url` must not carry credentials. The key files are read at startup and
-stay in the process. The adapter reads sites, devices and clients only.
+The sensor reads sites, devices and clients from the console API. Flows,
+threats, health and port forwards come from JSON files that you export. The file
+formats are in
+[sensors/unifi/README.md](https://github.com/Phrourios/photophore/blob/master/sensors/unifi/README.md).
 
-## Decisions taken in this slice
+`base_url` must not contain credentials.
 
-- 2026-12-12: The live UniFi Network API route reads sites, devices and
-  clients. Flows, threats and health come from optional local JSON exports,
-  because the stable local API surface for them was not verified against a
-  device. Inventing an endpoint would be worse than a documented
-  gap.
-- 2026-12-12: The hub enforces top-N on ingest, in addition to the sensor,
-  so a third-party or buggy `unifi` sensor cannot grow the table without
-  bound.
-- 2026-12-12: The rollup store keeps rows for all eight kinds, but top-N
-  applies only to the four client/destination kinds. Inventory and health rows
-  are already change-driven or one per window.
-- 2026-12-12: No telemetry page in this slice. The queries and tests are
-  ready; the admin page is a separate change.
-- 2026-12-12: The `other` bucket is excluded from per-client totals so a
-  client's volume is not double counted.
+## Event kinds
 
-## What is not done
+| Kind | Sensor | Target | Counters and dimensions |
+|---|---|---|---|
+| `net.flow.rollup` | unifi, opnsense | client | `dim.client`, `dim.dest`, `dim.bucket`; `count`, `bytes_in`, `bytes_out`, `first_seen`, `last_seen` |
+| `ai.egress` | unifi, opnsense | client | Same shape as a flow rollup, for known AI destinations only |
+| `net.dns.rollup` | opnsense, dnswatch | client | `dim.client`, `dim.domain`, `dim.blocked` or `dim.action`, `dim.bucket`; `count` |
+| `web.category.rollup` | opnsense, dnswatch | client | `dim.client`, `dim.category`, `dim.action`; `count` |
+| `net.health` | unifi, opnsense | device or `wan` | `dim.scope`; `latency_ms`, `loss_pct`, `uptime_pct` |
+| `net.device` | unifi, opnsense | device name | `dim.id`, `dim.state`, `dim.model`, `dim.firmware`, `dim.mac`; sent on change |
+| `net.client` | unifi | client address | `dim.vendor`, `dim.ap`, `dim.signal`, `dim.type`; `raw_hostname`; sent on change |
+| `net.alert` | unifi, opnsense | source | `dim.action`, `dim.signature`, `dim.category`, `dim.dest` |
+| `net.portforward` | unifi, opnsense | `wan:<proto>/<wan port>-><lan ip>:<lan port>` | `dim.lan_ip`, `dim.lan_port`, `dim.wan_port`, `dim.proto`, `dim.enabled`, `dim.name`, `dim.state` |
 
-- `opnsense` and `dnswatch` sensors. Their kinds and gate entries exist; no
-  adapter code does.
-- The telemetry admin page and its capability-question views.
-- A live read-only check against a console. The tests use recorded-shape
-  fixtures only.
-- Per-device suppression, counts-only mode and a private-domain list.
-- A measured 7-day storage run. The 100 to 400 MB estimate in
-  `docs/STORAGE.md` is still an estimate.
+Each of the three sensor kinds can also send `sensor.health`. The hub refuses an
+event kind that the table does not list for the sensor.
 
-## Tests
+### Port forwards
 
-```
-python3 -m pytest -q tests/test_telemetry_contract.py tests/test_rollups.py tests/test_telemetry_unifi.py
-```
+A sensor sends one `net.portforward` event when it first sees a forward, when
+the forward changes, and every 20 hours while it stays the same. A forward that
+disappears gets `dim.state: gone`. The
+[ExploitGraph integration](integrations/exploitgraph.md) marks the host and port
+behind an enabled TCP forward as `exposure: internet`.
+
+### Event fields
+
+The event has nine top-level keys: `v, sensor_id, event_id, ts, kind, severity,
+target, summary, data`. The hub rejects others. Telemetry fields go inside
+`data`, and readers ignore the ones they do not know. Each rollup carries:
+
+| Field | Content |
+|---|---|
+| `data.schema` | `photophore.<kind>/1` |
+| `data.window` | `seconds`, plus `start` and `end` when the sensor knows them |
+| `data.provenance` | `source` and `method` |
+
+`summary` is fixed sensor text and never carries text from a device.
+
+## Storage
+
+The hub keeps one row per site, window, kind and dimension set. It adds up the
+counters and keeps the earliest `first_seen` and the latest `last_seen`.
+
+| Rule | Value |
+|---|---|
+| Window | 1 hour by default, 60 to 86400 seconds |
+| Rows per client per window | Top 20 for flow, DNS, web category and AI egress; the rest go in one `other` row |
+| Retention | 90 days |
+
+The sensor and the hub both apply the top 20 limit. Per-client totals leave out
+the `other` row. The hub also stores each accepted event in its event log, under
+the normal [event retention](STORAGE.md).
+
+## Privacy
+
+Photophore does not collect packet payloads, TLS contents or SNI, URLs, query
+strings, cookies, authorization headers, request or response bodies, credentials
+or prompts. It keeps no row per DNS query or per flow, and it does not link a
+device to a person.
+
+- Domain names are personal data. The hub keeps their rollup rows for 90 days.
+- Hostnames, SSIDs and alert signatures come from devices. They go in `raw_*`
+  fields (4096 bytes at most) or a bounded `dim` value, never in `summary`.
+- Device credentials stay in the sensor's own files. The sensor never writes
+  them to its state or logs.
+
+## Limits
+
+- The console has no telemetry page. You can see the events on the Events page.
+- The tests use recorded responses. Nobody has tested the UniFi sensor against a
+  live console.
+- The sensor skips a port forward that covers a range of ports.
+- You cannot exclude one device or keep a list of private domains.
+
+## Next steps
+
+- [ExploitGraph integration](integrations/exploitgraph.md)
+- [Storage](STORAGE.md)

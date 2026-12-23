@@ -12,6 +12,7 @@ from .probe import Prober
 from .state import State, changes, snapshot, tool_diff
 from .webchecks import WebChecker, load_web_checks
 
+WEB_STATE_BATCH = 400  # services per event, well under the hub's 64 KB event limit
 PUSH_BATCH = 200
 MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
 
@@ -100,6 +101,8 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
                 ai[found.key()] = found
     web_findings = 0
     web_services = 0
+    web_start = now_iso()
+    web_keep = {}
     if getattr(cfg, "web_checks", True):
         web_checker = WebChecker(
             prober, load_web_checks(cfg.checks_dir), scope=cfg.scope,
@@ -122,6 +125,8 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
                 if not found_web:
                     continue
                 web_services += 1
+                if found_web.complete:
+                    web_keep[f"{ip}:{port}"] = sorted({f.code for f in found_web.findings} | found_web.not_checked)
                 if found_web.product:
                     p.product = found_web.product[:120]
                     p.version = found_web.version[:120]
@@ -134,6 +139,17 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
        {"target": f"{len(hosts)} hosts", "ports": "http-like and AI ports", "check": "ai-services",
         "started_at": ai_start, "ended_at": now_iso(), "result_count": len(ai), "http_requests": prober.requests,
         "web_findings": web_findings, "web_services": web_services, "engine": engine})
+
+    # The state of each service that got every web check. The hub closes its other
+    # open web findings on that service. A service with an unanswered request is
+    # left out, so a timeout never looks like a fix.
+    checked = sorted(web_keep)
+    for start in range(0, len(checked), WEB_STATE_BATCH):
+        part = {t: web_keep[t] for t in checked[start:start + WEB_STATE_BATCH]}
+        ev("scan.run", "info", f"{len(part)} services", f"web exposure checks: {len(part)} services checked in full",
+           {"target": f"{len(part)} services", "ports": "http-like and AI ports", "check": "web-exposure",
+            "started_at": web_start, "ended_at": now_iso(), "result_count": len(part), "web_state": part,
+            "engine": engine})
 
     snap = snapshot(hosts, ai)
     if native_details:

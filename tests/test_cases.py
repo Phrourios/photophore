@@ -70,6 +70,16 @@ def test_state_machine_accepts_only_allowed_moves(admin_client):
     assert audit.verify(conn) is None
 
 
+def test_a_duplicate_item_does_not_leave_the_database_locked(admin_client):
+    conn = dbmod.get_conn()
+    case = cases_mod.create_case(conn, "Twice", "admin")
+    event = _seed_event(conn)
+    cases_mod.add_item(conn, case["id"], f"event:{event}", "admin")
+    with pytest.raises(ValueError, match="already in the case"):
+        cases_mod.add_item(conn, case["id"], f"event:{event}", "admin")
+    assert not conn.in_transaction
+
+
 def test_items_notes_duplicates_and_audit(admin_client):
     conn = dbmod.get_conn()
     event_pk = _seed_event(conn)

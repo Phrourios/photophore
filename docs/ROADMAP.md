@@ -73,6 +73,11 @@ Remaining Phase 0 work on 2026-12-22: the alert-rate gate (the 7-day soak of
 the public v0.4.0 image and tag at release, and an LXC appliance restore
 drill record.
 
+**Release, 2026-12-23.** `v0.4.0` is public. It was released with the alert-rate
+gate open. GitHub Actions builds and signs it. The seeded soak ran on
+`v0.4.0rc1`. The next alert preview is due on 2026-12-29 or later, after 14 days
+of learning.
+
 **Scope guard.** No new product surface lands before the gates close. The
 endpoint agent, the browser extension, passkeys and OIDC, the add-on
 catalog and third-party publishing, new sensors or connectors, and broad

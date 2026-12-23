@@ -113,7 +113,7 @@ One compose file for the hub and the ingest app. Sensors stay native.
 Build locally with `docker compose build`, or pull the published image
 `docker.io/ttindall/photophore` by tag. The published-image file is
 `deploy/docker/compose.published.yaml`; it has no build section and defaults
-to tag `0.3.0`. Host networking, ports, backup and rollback are documented in
+to tag `0.4.0`. Host networking, ports, backup and rollback are documented in
 `deploy/docker/README.md`. Health checks cover the login page and the ingest
 port.
 
@@ -131,20 +131,18 @@ host networking on Linux. On a Mac or Windows host, only the UI is supported.
 Registry decision, 2026-12-12: images are on Docker Hub under
 `docker.io/ttindall/photophore`. That replaces the GHCR option in D4 below.
 
-The current image is 0.3.0, published 2026-12-15 03:38 UTC:
+The current image is 0.4.0 (2026-12-23):
 
 ```sh
-sudo docker pull docker.io/ttindall/photophore:0.3.0
-sudo PHOTOPHORE_TAG=0.3.0 docker compose -f deploy/docker/compose.published.yaml up -d
+sudo docker pull docker.io/ttindall/photophore:0.4.0
+sudo PHOTOPHORE_TAG=0.4.0 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
-The multi-arch index digest is
-`sha256:624555f36997a6ee8e6c522eade99be916d0873b74032b67e79cdc5b9fd75c4a`
-(linux/amd64 and linux/arm64). SBOM and provenance attestations are attached.
-The 0.3.0 image is not cosign-signed (dated note 2026-12-16: new pushes
-through `scripts/publish-image.sh` are signed by default; the next release
-will be signed). Use a version tag, not `latest`, for a
-real deployment. The 0.1.0 and 0.2.0 digests and status notes are in
+The index digest (linux/amd64 and linux/arm64) is on the
+[release page](https://github.com/Phrourios/photophore/releases/tag/v0.4.0).
+SBOM and provenance attestations are attached. [Verify a release](VERIFY.md)
+shows how to check the signature. Use a version tag, not `latest`, for a
+real deployment. The 0.1.0 to 0.3.0 digests and status notes are in
 `deploy/docker/README.md`.
 
 ## C. Debian and Raspberry Pi
@@ -266,7 +264,7 @@ Beta shape:
   bundle container. The plan recommends separate.
 - D3. Beta hardware order: Proxmox and Pi first, Docker next, or all three
   together.
-- D4. Image registry: GHCR under Phrourios-Labs, or local builds only for the
+- D4. Image registry: GHCR, or local builds only for the
   beta.
 
 Dated note 2026-12-14: the standalone stack (`deploy/standalone/`) is the

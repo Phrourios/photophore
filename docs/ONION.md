@@ -1,37 +1,56 @@
-# Tor onion service (optional, operator decision)
+# Tor onion service
 
-Putting Photophore on the Tor onion network makes it reachable without the
-tailnet, by anyone who learns the .onion address. That crosses the
-"tailnet-only" line the rest of this deployment lives on. It is allowed, but
-it is the operator's call, made in writing, not a default.
+An onion service lets you reach the hub over Tor without a VPN. Use it only if
+[Tailscale](DEPLOY.md#tailnet-access) or an SSH tunnel does not work for you.
+Photophore does not turn it on; you set it up in Tor.
 
-## Steps
+!!! warning "This exposes the login page"
+    Anyone who learns the `.onion` address can reach the hub's login page. Turn
+    on two-factor sign-in on `/security` first, and keep the address private.
 
-If the operator decides yes:
+## 1. Install Tor
 
-1. Install tor (`pacman -S tor` on Arch, `apt install tor` on Debian).
-2. In `/etc/tor/torrc`:
+Use `apt install tor` on Debian and Ubuntu, or `pacman -S tor` on Arch Linux.
 
-   ```
-   HiddenServiceDir /var/lib/tor/photophore/
-   HiddenServiceVersion 3
-   HiddenServicePort 8420 127.0.0.1:8420
-   ```
+## 2. Add the service
 
-3. `systemctl restart tor` and read the hostname:
-   `cat /var/lib/tor/photophore/hostname`.
-4. The app binds loopback already; no app change needed. The installer
-   now serves TLS 1.3 on the hub. A HiddenServicePort forwards raw TCP, so
-   a client must trust the local CA and the certificate must name the
-   `.onion` host. Reissue it with `photophore_ca.py issue --name hub
-   --dns <onion-host> --force`, or use the Docker image with plain HTTP
-   behind Tor and leave `PHOTOPHORE_HTTPS` unset.
+Add these lines to `/etc/tor/torrc`:
 
-## Notes
+```text
+HiddenServiceDir /var/lib/tor/photophore/
+HiddenServiceVersion 3
+HiddenServicePort 8420 127.0.0.1:8420
+```
 
-- The .onion address is stable as long as the HiddenServiceDir key exists.
-  Back it up with the rest of `data/` custody.
-- Access logs: tor sees connections; the instance sees only tor. The network
-  ledger is unaffected: outbound calls still go through `app/egress.py`.
-- Do not enable this without the operator's written yes in the project
-  notes. Record the date and the decision there.
+## 3. Restart Tor and read the address
+
+```sh
+sudo systemctl restart tor
+sudo cat /var/lib/tor/photophore/hostname
+```
+
+## 4. Match the certificate
+
+The installers serve the hub over TLS 1.3, and Tor forwards raw TCP, so the
+certificate must name the `.onion` host. Reissue it, then restart the hub:
+
+```sh
+.venv/bin/python scripts/photophore_ca.py --dir <data>/tls issue --name hub \
+    --dns <onion-host> --dns localhost --ip 127.0.0.1 --force
+```
+
+The new certificate replaces the old one, so list every other name and address
+that your clients and sensors use. Trust the local CA in the browser that opens
+the `.onion` address.
+
+The Docker image serves plain HTTP. Skip this step for Docker and leave
+`PHOTOPHORE_HTTPS` unset; Tor encrypts the connection.
+
+## Limits
+
+- The hub sees each visitor as a local connection from Tor, so its logs hold no
+  client address.
+- The address depends on the keys in `/var/lib/tor/photophore/`. Back up that
+  folder with your other secrets, or you get a new address after a rebuild.
+- The onion service covers incoming connections only. The hub's outbound calls
+  do not use Tor. You can still see them in the network ledger.

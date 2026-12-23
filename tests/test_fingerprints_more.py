@@ -1,5 +1,7 @@
 """More AI fingerprints, each against a real local HTTP server on 127.0.0.1."""
 import json
+
+import pytest
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -67,16 +69,24 @@ def service(routes):
 def test_koboldcpp_needs_both_version_shapes():
     svc = service({
         "/api/extra/version": (200, {"Content-Type": JSON},
-                               json.dumps({"result": "KoboldCpp", "version": "1.84.2"}).encode()),
-        "/api/v1/info": (200, {"Content-Type": JSON},
-                         json.dumps({"result": "KoboldCpp", "version": "1.84.2", "name": "m"}).encode()),
+                               json.dumps({"result": "KoboldCpp", "version": "1.84.2", "protected": False}).encode()),
+        "/api/v1/info/version": (200, {"Content-Type": JSON}, json.dumps({"result": "1.2.5"}).encode()),
     })
     assert svc.service == "koboldcpp" and svc.version == "1.84.2" and svc.auth == "none"
     assert [f.code for f in svc.findings] == ["no-auth"]
 
 
+@pytest.mark.parametrize("protected, auth", [(True, "required"), (None, "unknown")])
+def test_koboldcpp_with_a_password_is_not_an_open_ollama(protected, auth):
+    caps = {"result": "KoboldCpp", "version": "1.100", "protected": protected}
+    svc = service({path: (200, {"Content-Type": JSON}, json.dumps(body).encode()) for path, body in {
+        "/api/extra/version": caps, "/api/v1/info/version": {"result": "1.2.5"},
+        "/api/version": {"version": "0.7.0"}, "/api/tags": {"models": []}}.items()})
+    assert (svc.service, svc.auth, svc.findings) == ("koboldcpp", auth, [])
+
+
 def test_koboldcpp_version_alone_is_not_enough():
-    # /api/extra/version without the /api/v1/info confirm must not name it.
+    # /api/extra/version without the /api/v1/info/version confirm must not name it.
     svc = service({"/api/extra/version": (200, {"Content-Type": JSON},
                                           json.dumps({"result": "KoboldCpp", "version": "1.84.2"}).encode())})
     assert svc is None

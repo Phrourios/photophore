@@ -81,10 +81,18 @@ def test_logo_and_favicon_are_local():
         assert (ROOT / "docs" / target).is_file(), f"missing {target}"
 
 
-def test_index_links_the_hero():
+def test_index_shows_the_quick_check():
     text = read(ROOT / "docs" / "index.md")
-    assert "brand/hero.svg" in text
-    assert "![Photophore" in text or 'src="brand/hero.svg"' in text
+    assert 'src="brand/check.svg"' in text
+    assert "https://photophore.dev/check.py" in text
+    # The website copy is the same file.
+    assert read(ROOT / "docs/brand/check.svg") == read(ROOT / "web/assets/check.svg")
+
+
+def test_no_two_docs_differ_only_in_case():
+    """Such a pair breaks a clone on macOS and Windows."""
+    names = [str(p.relative_to(ROOT)).lower() for p in (ROOT / "docs").rglob("*")]
+    assert len(names) == len(set(names))
 
 
 def test_social_preview_assets():
@@ -131,6 +139,7 @@ def test_built_site_has_no_remote_fonts_or_analytics():
 
 
 @built
-def test_built_site_has_no_remote_font_files():
-    for pattern in ("*.woff", "*.woff2"):
-        assert not list(SITE.rglob(pattern)), "site/ ships remote font files"
+def test_built_site_ships_only_our_two_open_fonts():
+    fonts = {p.name for pattern in ("*.woff", "*.woff2") for p in SITE.rglob(pattern)}
+    assert fonts == {"SpaceGrotesk-latin-var.woff2", "GeistMono-latin-var.woff2"}
+    assert len(list((SITE / "fonts").glob("OFL-*.txt"))) == 2

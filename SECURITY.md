@@ -7,12 +7,13 @@ privately.
 
 ## Supported versions
 
-The latest minor release gets fixes. Updated 2026-12-15: 0.3.0 shipped on
-2026-12-14, so 0.3.x is the supported line.
+The latest minor release gets fixes. Updated 2026-12-23: 0.4.0 shipped on
+2026-12-23, so 0.4.x is the supported line.
 
 | Version | Supported |
 |---|---|
-| `0.3.x` | Yes |
+| `0.4.x` | Yes |
+| `0.3.x` | Security fixes only, until 2027-03-31 |
 | `0.2.x` | Security fixes only, until 2027-03-31 |
 | `master` | Yes |
 | `0.1.x` and older | No |
@@ -68,14 +69,12 @@ Out of scope:
 
 ## Transport encryption
 
-TLS is the normal path for remote sensors. Plain HTTP is for the same host
-only (loopback). The decision on 2026-12-15 sets TLS as the default for
-remote ingest; that default is a Phase 0 gate and the installers do not
-set it yet, so set it by hand as below for any sensor on another host.
+Remote sensors use TLS. Plain HTTP is for the same host only (loopback).
 
-TLS is off by default in the installers. When the operator sets
-`PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY`, the ingest app and the hub
-serve TLS 1.3 only and a TLS 1.2 client is refused.
+Both installers create a local certificate authority and a hub certificate, and
+start the hub and the ingest app with TLS 1.3. They refuse a TLS 1.2 client. The
+Docker Compose files serve plain HTTP on loopback. For a sensor on another host,
+set `PHOTOPHORE_TLS_CERT` and `PHOTOPHORE_TLS_KEY` there first.
 
 - The certificate comes from `scripts/photophore_ca.py`: a local ECDSA P-384
   CA and P-384 server certificates with hostname and IP SANs, 397 days at

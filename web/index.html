@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://photophore.dev/assets/social-card.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Photophore: see what your local network exposes.">
+  <meta property="og:image:alt" content="Photophore: who else can use your local AI?">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Photophore: security monitoring for self-hosted AI">
   <meta name="twitter:description" content="Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.">
@@ -46,7 +46,7 @@
       <a href="#integrations">Integrations</a>
       <a href="#proof">Proof</a>
       <a href="https://docs.photophore.dev">Docs</a>
-      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.3.0</span></a>
+      <a href="https://github.com/Phrourios/photophore">Repo<span class="version-tag">v0.4.0</span></a>
     </nav>
   </div>
 </header>
@@ -237,20 +237,24 @@
     <section id="hero" class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1 id="hero-title">See what your local network exposes, and what changed.</h1>
-      <p class="lede">Photophore finds AI services that answer without a login, records what changes on your network, and keeps the evidence on hardware you own.</p>
-      <p class="hero-line">Security monitoring for self-hosted AI. One hub on your LAN takes signed events from its sensors. It observes and alerts, and it does not exploit targets.</p>
+      <h1 id="hero-title">Who else can use your local AI?</h1>
+      <p class="lede">Many model servers ship with no login. Photophore finds the ones on your network that answer anyone, shows you the fix, and tells you when something changes.</p>
+      <p class="hero-line">Free, open source and self-hosted. Your data stays on hardware you own.</p>
       <div class="hero-actions">
-        <a href="https://docs.photophore.dev/QUICKSTART/">Read the quickstart</a>
-        <a href="https://docs.photophore.dev/DEPLOYMENT-MODELS/">Deployment models</a>
+        <a class="cta" href="https://docs.photophore.dev/QUICKSTART/">Install Photophore</a>
+        <a href="https://docs.photophore.dev/SECURE-AI/">Secure your AI servers</a>
+        <a href="https://github.com/Phrourios/photophore">Star on GitHub</a>
       </div>
+      <figure class="check-shot"><img src="/assets/check.svg" width="960" height="506" alt="The quick check in a terminal. It finds an Ollama server that answers without a login and gives the fix." decoding="async"></figure>
     </div>
     <div class="hero-install">
       <div class="install-tabs" data-tabs>
-        <p class="command-caption">Install Photophore</p>
+        <p class="command-caption">Check your network, or install Photophore</p>
         <div class="tab-list" role="tablist" aria-label="Install paths">
 
-          <button class="tab-button" type="button" role="tab" id="tab-source" aria-controls="panel-source" aria-selected="true" tabindex="0" data-tab="source">Source clone</button>
+          <button class="tab-button" type="button" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="true" tabindex="0" data-tab="check">Quick check</button>
+
+          <button class="tab-button" type="button" role="tab" id="tab-source" aria-controls="panel-source" aria-selected="false" tabindex="-1" data-tab="source">Source clone</button>
 
           <button class="tab-button" type="button" role="tab" id="tab-compose" aria-controls="panel-compose" aria-selected="false" tabindex="-1" data-tab="compose">Compose</button>
 
@@ -258,7 +262,15 @@
 
         </div>
 
-        <div class="tab-panel" id="panel-source" role="tabpanel" aria-labelledby="tab-source" data-tab-panel="source">
+        <div class="tab-panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" data-tab-panel="check">
+          <div class="command">
+            <code id="cmd-check">curl -fsSLO https://photophore.dev/check.py && python3 check.py</code>
+            <button class="copy" type="button" data-copy="#cmd-check">Copy</button>
+          </div>
+          <p class="tab-note">Nothing to install. One Python file for Linux, macOS and Windows that you can read first. It asks before it starts and sends the result nowhere.</p>
+        </div>
+
+        <div class="tab-panel" id="panel-source" role="tabpanel" aria-labelledby="tab-source" data-tab-panel="source" hidden>
           <div class="command">
             <code id="cmd-source">git clone https://github.com/Phrourios/photophore.git ~/photophore && cd ~/photophore</code>
             <button class="copy" type="button" data-copy="#cmd-source">Copy</button>
@@ -271,7 +283,7 @@
             <code id="cmd-compose">docker compose -f deploy/docker/compose.published.yaml up -d</code>
             <button class="copy" type="button" data-copy="#cmd-compose">Copy</button>
           </div>
-          <p class="tab-note">From the source checkout. Pulls the published 0.3.0 image (amd64 and arm64) and starts the hub and ingest on loopback.</p>
+          <p class="tab-note">From the source checkout. Pulls the published 0.4.0 image (amd64 and arm64) and starts the hub and ingest on loopback.</p>
         </div>
 
         <div class="tab-panel" id="panel-debian" role="tabpanel" aria-labelledby="tab-debian" data-tab-panel="debian" hidden>
@@ -285,7 +297,7 @@
         </div>
 
       </div>
-      <p class="platform-note"><strong>Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
+      <p class="platform-note"><strong>The hub is Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
     </div>
   </div>
   <div class="wrap">
@@ -314,7 +326,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="screens-title">Inside the console</h2>
-      <p class="lead">Every image is the real console on a fictional network. It shows the 0.4 release candidate; the published 0.3.0 image has fewer pages. Open the same demo on your machine with <code>python scripts/demo.py</code>.</p>
+      <p class="lead">Every image is the real console on a fictional network. It shows 0.4.0. Open the same demo on your machine with <code>python scripts/demo.py</code>.</p>
     </div>
     <div class="screens-grid">
       <figure class="screenshot">
@@ -762,13 +774,13 @@
           <tr>
             <th scope="row">Intermediate</th>
             <td class="meta">Small team with coding and security staff</td>
-            <td>ExploitGraph, plus Repograph code nodes and alert channels <span class="rc-tag">0.4 rc</span>.</td>
+            <td>ExploitGraph, plus Repograph code nodes and alert channels.</td>
           </tr>
 
           <tr>
             <th scope="row">Advanced (SOC)</th>
             <td class="meta">Internal SOC</td>
-            <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes. Cases, MCP profiles and Strix import are <span class="rc-tag">0.4 rc</span>. Advanced view.</td>
+            <td>Scanner and honeypot sensors (optional, for experienced users), fleet nodes. Cases, MCP profiles and Strix import. Advanced view.</td>
           </tr>
 
         </tbody>
@@ -1043,7 +1055,7 @@
       </div>
 
       <div class="stat">
-        <p class="value">1598</p>
+        <p class="value">1663</p>
         <p class="label">tests in the suite</p>
       </div>
 
@@ -1052,7 +1064,7 @@
     <div class="proof-body">
       <p class="proof-note"><strong>What the soak does not prove.</strong> Its seeded network does not change, so it says nothing about alert volume on a real one. That gate is open: 3.2 alerts per day in the last replay (2026-12-21, after 3 days of learning), against a limit of 1. <a href="https://docs.photophore.dev/PRODUCTION-READINESS/">Every gate and its evidence</a>.</p>
       <p class="proof-note"><strong>The smoke test passes 6 of 6.</strong> <a href="https://github.com/Phrourios/photophore/blob/master/scripts/smoke.py">scripts/smoke.py</a> starts the real hub and ingest, six seeded AI services with auth off, pushes signed events, and checks the findings page. The exposure suite is <a href="https://github.com/Phrourios/photophore/blob/master/tests/test_exposure_suite.py">tests/test_exposure_suite.py</a>.</p>
-      <p class="proof-note">The full suite collects <strong>1598 tests</strong> (2026-12-23). Breaking the scope deny list or the event signature check makes tests fail.</p>
+      <p class="proof-note">The full suite collects <strong>1663 tests</strong> (2026-12-23). Breaking the scope deny list or the event signature check makes tests fail.</p>
       <p class="license-note"><strong>No paid tier, no hosted control plane, no vendor account.</strong> The code, the tests and the dated run records are in the public repository.</p>
     </div>
   </div>
@@ -1096,7 +1108,7 @@
           <tr>
             <th scope="row">Analyst workflow</th>
             <td class="meta onion-side">Alerts, Hunt, Cases, PCAP pivot, CyberChef, ATT&CK</td>
-            <td>Findings with evidence links; cases and timeline in 0.4 rc.</td>
+            <td>Findings with evidence links; cases and one timeline.</td>
           </tr>
 
           <tr>
@@ -1131,13 +1143,13 @@
       <p class="lead">Run the hub from the source checkout. It binds loopback, stores everything in SQLite, and keeps sensors one-way.</p>
     </div>
     <p class="platform-note"><strong>Linux only.</strong> Docker Compose requires Docker Engine with host networking. Docker Desktop on macOS or Windows is not supported.</p>
-    <p class="status"><strong>v0.3.0 is released (2026-12-14). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
+    <p class="status"><strong>v0.4.0 is released (2026-12-23). The Proxmox VE helper script is not available yet. Debian, Docker Compose and the manual path work today.</strong></p>
     <p class="status">Add-ons exist: the scanner and honeypot are optional add-ons, not part of the core hub install. Vulnerability feeds are opt-in and come from NIST NVD, the CVE List and CISA KEV.</p>
     <ul class="options">
 
       <li class="option-card">
         <h3>Docker Compose (published image)</h3>
-        <p>From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.3.0 image for amd64 or arm64, with health checks and a data volume.</p>
+        <p>From the source checkout on Linux with Docker Engine and host networking. Pulls the published 0.4.0 image for amd64 or arm64, with health checks and a data volume.</p>
         <pre class="option-command">docker compose -f deploy/docker/compose.published.yaml up -d</pre>
         <a class="option-link" href=""></a>
       </li>
@@ -1171,17 +1183,22 @@
 
       <div class="status-row">
         <dt>Released<span class="rc-tag"></span></dt>
-        <dd>v0.3.0 (2026-12-14). The published Docker image is this version.</dd>
+        <dd>v0.4.0 (2026-12-23). The published Docker image is this version.</dd>
       </div>
 
       <div class="status-row">
         <dt>Soak tested<span class="rc-tag"></span></dt>
-        <dd>v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0rc3 (2026-12-23) has not been soaked. The final 0.4.0 waits for the alert-rate gate: 1 or fewer alerts per day on a real network. The last replay gave 3.2.</dd>
+        <dd>v0.4.0rc1 passed a 7-day soak that started 2026-12-16. v0.4.0 has later changes and has not been soaked.</dd>
       </div>
 
       <div class="status-row">
-        <dt>In review<span class="rc-tag">0.4 rc</span></dt>
-        <dd>Live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import, fleet code nodes, learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap. None is in the public 0.3.0 release yet.</dd>
+        <dt>New in 0.4<span class="rc-tag"></span></dt>
+        <dd>Quick check, live feed, cases, MCP profiles, alert channels, web exposure checks, Strix import, fleet code nodes, learning mode, hypervisors, TOTP, recovery codes, scoped API tokens and the AI activity sensor for llama-swap.</dd>
+      </div>
+
+      <div class="status-row">
+        <dt>Known limits<span class="rc-tag"></span></dt>
+        <dd>3.2 alerts per day on a real network at the last measurement, after 3 days of learning. The goal is 1 or fewer.</dd>
       </div>
 
       <div class="status-row">

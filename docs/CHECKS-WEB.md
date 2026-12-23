@@ -1,37 +1,39 @@
 # Web exposure checks
 
-The scanner runs read-only GET checks from `sensors/scanner/checks/web.toml`
-against every HTTP and HTTPS service it finds. This page lists each check,
-the requests it makes, the content proof that confirms a hit, its severity
-and its fix. The scanner sensor README is at
+The scanner sensor looks for common mistakes on every HTTP and HTTPS service it
+finds: a readable `.env` file, an admin page with no login, a debug page left on.
+The checks run with each scan and are on by default. To install the scanner, see
 [Scanner sensor](sensors/scanner.md).
+
+## What you get
+
+Each hit is a `web.exposure` event, and the hub turns it into a finding with the
+path, the evidence, a severity and a fix. A later scan updates the same finding.
+A 200 response alone is not a hit: each check needs proof in the content.
+
+## Settings
+
+Set these in the `[scan]` section of the scanner config.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `web_checks` | `true` | Set `false` to turn the web checks off |
+| `web_opt_out` | Empty | Targets to skip, as `192.168.1.20` or `192.168.1.20:8080` |
+| `web_rate_per_host` | 4 | Requests per second per host, 1 to 4 |
+| `web_max_requests_per_host` | 60 | Requests per host per scan, 1 to 500 |
 
 ## Safety rules
 
-- The scanner only sends GET requests. No payloads, no login attempts, no
-  brute force and no write paths.
-- Each check makes at most two requests. One shared random-path probe is
-  sent per service first, to detect SPA catch-all responses.
-- A hit needs a content proof. A 200 status alone is not a finding.
-- A host gets at most 4 requests per second and a total request cap per
-  scan (`scan.web_max_requests_per_host`, default 60).
-- Every request uses `scope.may_probe`: `scope.deny` wins, addresses outside
-  `scope.include` are never contacted, and `no_probe` ports are skipped.
-- `scan.web_opt_out` lists targets to skip, as an IP (`192.168.1.20`) or an
-  IP and port (`192.168.1.20:8080`). Set `scan.web_checks = false` to turn
-  the lane off.
-- Evidence is capped at 200 bytes. The scanner never stores file contents
-  in an event; for `.env` it stores variable names only.
-- Backup and dump checks send `Range: bytes=0-511` and read at most 512
-  bytes. The actuator check reads only `/actuator` and never downloads a
-  heapdump.
-
-## Events
-
-Each hit is one `web.exposure` event from the scanner sensor. The data
-carries `code`, `path` (also written as `url_path`), `evidence`,
-`severity` and `fix`. The hub turns the event into a finding with the same
-kind and code. A later sighting updates the same finding.
+- The scanner sends GET requests only. It sends no payload, tries no login and
+  writes nothing.
+- It stays inside your scope file. An address in `scope.deny` or outside
+  `scope.include` gets no request, and neither does a `no_probe` port.
+- A check makes at most 2 requests. The scanner also requests one random path per
+  service, to detect sites that answer 200 for any path.
+- Evidence is at most 200 bytes. The scanner does not store file contents; for a
+  `.env` file it stores the variable names only.
+- Backup checks read at most 512 bytes. The actuator check does not download a
+  heap dump.
 
 ## Checks
 
@@ -61,13 +63,12 @@ kind and code. A later sighting updates the same finding.
 | `debug-werkzeug` | GET `/` and the random probe | Werkzeug debugger marker and console marker | high | Turn off the Werkzeug debugger. |
 | `cors-echo` | GET `/` with `Origin: https://photophore.invalid` | `Access-Control-Allow-Origin` echoes the origin and `Access-Control-Allow-Credentials` is `true` | medium | Use an explicit origin allowlist and disable credentialed requests. |
 | `headers-login` | GET `/login`, `/admin/login` | Login form with no `X-Frame-Options` and no `Content-Security-Policy` | low | Send frame protection and CSP with `frame-ancestors`. |
-| `tls-facts` | No HTTP request; reads the native TLS summary | Certificate expired, or subject equals issuer (self-signed is info only) | low, info | Replace the certificate or use a trusted CA. |
+| `tls-facts` | No HTTP request; reads the native TLS summary | Certificate expired, or subject equals issuer | low (expired), info (self-signed) | Replace the certificate or use a trusted CA. |
 
 ## Version fingerprints
 
-The `[[version]]` blocks in `web.toml` match known default pages and put the
-product and version into the existing service fields, so ExploitGraph can
-match advisories. No finding is raised by itself.
+The scanner also reads the product and version from known default pages. It
+raises no finding for these; ExploitGraph uses them to match advisories.
 
 | Name | Page | Product |
 |---|---|---|
@@ -76,10 +77,14 @@ match advisories. No finding is raised by itself.
 | `tomcat-default` | `Apache Tomcat/<version>` in the body | Apache Tomcat |
 | `lighttpd-default` | lighttpd page with a `Server: lighttpd/<version>` header | lighttpd |
 
-## Tests
+## Limits
 
-`tests/test_scanner_web.py` runs every check against a positive and a
-negative fixture in `tests/fixtures/web/`. It also covers the SPA catch-all
-false positive, the `.env` help page case, secret redaction in events, the
-scope and opt-out rules, the request cap and rate limit, and the findings
-rule.
+- The checks request the paths in the table and nothing else. They do not crawl a
+  site.
+- A service behind a host name that the scanner does not send, such as a virtual
+  host on a shared proxy, can hide an exposed page.
+
+## Next steps
+
+- [Scanner sensor](sensors/scanner.md)
+- [Export findings as SARIF](SARIF.md)

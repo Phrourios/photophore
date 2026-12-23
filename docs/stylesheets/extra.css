@@ -1,11 +1,27 @@
 /* Photophore brand for MkDocs Material. Palette from docs/brand/BRAND.md.
-   No remote fonts, no gradients on text, no shadows. Dark is the brand
+   Both fonts are served from this site. No gradients on text, no shadows. Dark is the brand
    theme; the light scheme keeps the same ramp for daylight reading. */
 
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../fonts/SpaceGrotesk-latin-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/GeistMono-latin-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
-  --md-text-font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  --md-text-font: "Space Grotesk";
+  --md-code-font: "Geist Mono";
+  --md-text-font-family: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
-  --md-code-font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas,
+  --md-code-font-family: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas,
     "Liberation Mono", monospace;
 }
 
@@ -623,7 +639,7 @@
 }
 
 .ph-table-scroll table {
-  min-width: 36rem;
+  min-width: 30rem;
   margin: 0;
 }
 
@@ -631,4 +647,178 @@
   .md-sidebar--primary .md-nav--primary > .md-nav__title {
     display: none;
   }
+}
+
+/* Header tabs */
+
+.md-tabs__link {
+  font-size: 0.76rem;
+  opacity: 1;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-tabs__link:hover,
+.md-tabs__item--active .md-tabs__link {
+  color: var(--md-default-fg-color);
+}
+
+.md-tabs__item--active {
+  box-shadow: inset 0 -2px 0 var(--ph-accent-text);
+}
+
+.ph-banner__links {
+  display: flex;
+  gap: 1rem;
+}
+
+/* Documentation home */
+
+.ph-home h1 {
+  max-width: 14ch;
+  margin: 0.4rem 0 1rem;
+  padding: 0;
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  border: 0;
+}
+
+.ph-home .ph-lede {
+  max-width: 58ch;
+  font-size: 1.02rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.ph-terminal {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.4rem 0;
+}
+
+.md-typeset .grid.cards > ul > li {
+  background: var(--ph-surface);
+  border: 1px solid var(--ph-line);
+  border-radius: 8px;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--ph-accent-text);
+  box-shadow: none;
+  transform: translateY(-2px);
+}
+
+.md-typeset .grid.cards .twemoji {
+  color: var(--ph-accent-text);
+}
+
+/* Tabbed blocks */
+
+.md-typeset .tabbed-labels > label {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.cards > ul > li {
+    transition: none;
+  }
+
+  .md-typeset .grid.cards > ul > li:hover {
+    transform: none;
+  }
+}
+
+/* Home: headline beside the terminal */
+
+.ph-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 1rem 2.4rem;
+  margin-bottom: 1.6rem;
+}
+
+.ph-hero .ph-terminal {
+  margin: 0;
+}
+
+.ph-hero p {
+  max-width: none;
+}
+
+.md-typeset .ph-home .grid.cards.ph-four > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+@media (max-width: 60em) {
+  .ph-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Full-width parts inside a page with a reading measure */
+
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary,
+.md-typeset .grid.cards p {
+  max-width: none;
+}
+
+.md-typeset .md-typeset__scrollwrap {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.md-typeset .md-typeset__table {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.md-typeset .ph-table-scroll {
+  margin: 1rem 0 1.4rem;
+  overflow-x: auto;
+}
+
+.md-typeset .ph-table-scroll > table:not([class]) {
+  display: table;
+  margin: 0;
+}
+
+.md-typeset .tabbed-labels > label > :first-child {
+  text-decoration: none;
+}
+
+.md-typeset .ph-home .ph-four > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+}
+
+.ph-hero pre > code {
+  padding-right: 3rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ph-hero .md-button {
+  margin: 0 0.4rem 0.6rem 0;
+}
+
+.md-typeset .ph-table-scroll,
+.md-typeset .md-typeset__scrollwrap,
+.md-typeset .md-typeset__table {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.md-typeset .ph-table-scroll > table:not([class]) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.md-typeset .md-code__button,
+.md-typeset .md-clipboard {
+  color: var(--md-default-fg-color--light);
 }

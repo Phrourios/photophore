@@ -310,7 +310,7 @@ def test_scan_uses_the_native_engine_and_emits_evidence(tmp_path, http_server):
     assert snap["native"]["127.0.0.1"]["ports"][str(http_server)]["http"]["status"] == 200
     runs = [e for e in events if e["kind"] == "scan.run"]
     assert {r["data"]["check"]: r["data"]["engine"] for r in runs} == {
-        "discovery": "native", "service-detection": "native", "ai-services": "native"}
+        "discovery": "native", "service-detection": "native", "ai-services": "native", "web-exposure": "native"}
     # the inventory event carries capped native evidence in a raw_* field
     host_events = [e for e in changes(None, snap) if e[0] == "scan.host"]
     assert host_events and "raw_native" in host_events[0][4]

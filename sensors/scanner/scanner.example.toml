@@ -30,7 +30,7 @@ deny = []
 [scan]
 top_ports = 1000        # most common TCP ports, plus extra_ports
                         # (nmap engine; the native engine has its own list)
-extra_ports = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 11434]
+extra_ports = [1234, 3000, 5000, 5001, 7860, 8000, 8080, 8188, 8888, 9090, 9931, 11434]
 timing = 3              # nmap -T, 1 to 4
 max_rate = 300          # packets per second, 10 to 2000
 http_timeout = 4.0

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Read docs/INDEX.md and SUPPORT.md first. Do not include keys, tokens,
+        Read https://docs.photophore.dev and SUPPORT.md first. Do not include keys, tokens,
         private addresses or security problems. Follow SECURITY.md for a
         vulnerability.
   - type: input
@@ -13,7 +13,7 @@ body:
     attributes:
       label: Version or commit
       description: The Photophore version or commit you run.
-      placeholder: 0.3.0 or a commit sha
+      placeholder: 0.4.0 or a commit sha
   - type: textarea
     id: question
     attributes:

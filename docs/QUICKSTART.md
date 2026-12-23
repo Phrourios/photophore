@@ -1,256 +1,172 @@
-# Quickstart: one box in 15 minutes
+# Quickstart
 
-This guide installs the Photophore hub, the ingest app and the scanner on
-one Linux machine. It uses only addresses from documentation ranges. Put
-your own network in the scanner scope.
+Install the hub and run your first scan on one Linux machine. Allow 15 minutes.
 
-What you need:
+!!! tip "Want an answer first?"
+    The [quick check](CHECK.md) lists open AI services on your network in about a minute, with nothing to install.
 
-- Linux with Python 3.12 or newer and its `venv` module, or Podman or
-  Docker. Debian 13, Ubuntu 24.04, Fedora 45 and Rocky Linux 10 ship 3.12
-  or newer; Debian 12 ships 3.11, so use Option A there.
-- `git` and `nmap`.
+## Before you start
 
-Install them on a fresh machine (tested 2026-12-14 on clean cloud images of
-each distro):
+| You need | Details |
+|---|---|
+| A Linux machine | Debian, Ubuntu, Fedora, Rocky Linux or Raspberry Pi OS, with 1 GB of free memory |
+| Your network range | For example `192.168.1.0/24` |
+| Permission | Scan networks you own or have permission to test |
 
-```sh
-sudo apt install git nmap python3-venv     # Debian, Ubuntu
-sudo dnf install git nmap python3          # Fedora, Rocky Linux
-```
+Install the tools for your system:
 
-- About 2 GB of free memory as a starting point. The idle target is under
-  1 GB.
-- Your home network range, for example `192.168.1.0/24`.
+=== "Debian 13"
 
-!!! warning "Scope"
-    Only scan networks you own or may assess.
+    ```sh
+    sudo apt install git nmap python3-venv docker.io docker-compose
+    sudo usermod -aG docker "$USER"    # then log out and in
+    ```
 
-## 1. Hub (5 minutes)
+=== "Ubuntu 24.04"
 
-Clone the repo:
+    ```sh
+    sudo apt install git nmap python3-venv docker.io docker-compose-v2
+    sudo usermod -aG docker "$USER"    # then log out and in
+    ```
+
+=== "Fedora, Rocky Linux"
+
+    ```sh
+    sudo dnf install git nmap python3
+    ```
+
+    Use the installer in step 1, or add Docker Engine from Docker's own repository.
+
+## 1. Start the hub
 
 ```sh
 git clone https://github.com/Phrourios/photophore.git ~/photophore
 cd ~/photophore
 ```
 
-### Option A: Docker Compose
+=== "Docker Compose"
 
-Install Docker and let your user reach it (log out and in after `usermod`),
-or run the compose commands with `sudo`:
+    ```sh
+    docker compose -f deploy/docker/compose.published.yaml up -d
+    ```
 
-```sh
-sudo apt install docker.io docker-compose-v2    # Ubuntu 24.04
-sudo apt install docker.io docker-compose       # Debian 13
-sudo usermod -aG docker "$USER"
-```
+    This pulls `ttindall/photophore:0.4.0` for amd64 or arm64, and starts the hub and the ingest app. You need Docker Engine on Linux. Docker Desktop does not support the host networking Photophore uses. More options are in the [Docker guide](https://github.com/Phrourios/photophore/blob/master/deploy/docker/README.md).
 
-On Fedora and Rocky Linux, use Podman (`sudo dnf install podman
-podman-compose`) or Docker's own repository.
+=== "Installer, no Docker"
 
-```sh
-docker compose -f deploy/docker/compose.published.yaml up -d
-```
+    You need Python 3.12 or newer. Debian 12 ships 3.11, so use Docker there. The installer uses no sudo and downloads nothing, so you install the pinned packages between its two runs:
 
-This pulls the published image (`ttindall/photophore:0.3.0`, amd64 and
-arm64) and starts the hub and ingest. `deploy/docker/README.md` has the
-options; `compose.yaml` at the repository root builds from source instead.
+    ```sh
+    ./scripts/install.sh --port 8420    # creates the venv, then stops with "the venv is missing" (expected)
+    ~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
+    ./scripts/install.sh --port 8420    # finishes
+    ```
 
-### Option B: installer
+    Start the hub and the ingest app, each in its own terminal:
 
-The installer creates a venv in the XDG data directory, writes the data
-directory and two small launchers, and prints the next three commands. It
-uses no sudo and it never downloads, so a first install has two steps:
-download the pinned dependencies with their hashes, then run the installer.
+    ```sh
+    ~/.local/share/photophore/bin/photophore
+    ~/.local/share/photophore/bin/photophore-ingest
+    ```
 
-```sh
-./scripts/install.sh --port 8420    # creates the venv, then stops: dependencies missing
-~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
-./scripts/install.sh --port 8420    # finishes and prints the next three commands
-```
+    To keep them running after you log out, use the user units in [Install and operate](DEPLOY.md#run-as-a-service).
 
-The first run prints the exact `pip` command for your paths.
+## 2. Create your account
 
-It honours `XDG_DATA_HOME` and `XDG_CONFIG_HOME`. The default data
-directory is `~/.local/share/photophore/data`; use `--data-dir` to put it
-elsewhere. Running it again is safe.
+=== "Docker Compose"
 
-For an offline host, put the wheels in `wheelhouse/` or set
-`PHOTOPHORE_WHEELHOUSE=/path/to/wheels`; the installer then installs from
-that directory and downloads nothing.
+    1. Copy the one-time setup token from the log:
 
-Start the hub with the launcher the installer printed:
+        ```sh
+        docker compose -f deploy/docker/compose.published.yaml logs hub
+        ```
 
-```sh
-~/.local/share/photophore/bin/photophore
-```
+    2. Open `http://127.0.0.1:8420/setup`.
+    3. Paste the token and choose a password of 15 characters or more.
 
-`--port` and the default data directory are recorded in
-`~/.config/photophore/env`; the launchers read that file. The installer
-generates a local CA and hub certificate under `<data dir>/tls` and starts
-the hub with TLS 1.3. Trust `ca.crt.pem` on the client before you open the
-hub.
+=== "Installer, no Docker"
 
-Both options bind the hub to `127.0.0.1:8420`. With Option A (Docker
-Compose), open `http://127.0.0.1:8420/setup`. With Option B (installer),
-trust `~/.local/share/photophore/data/tls/ca.crt.pem` and open
-`https://127.0.0.1:8420/setup`. Create the admin account there. New
-passwords need at least 15 characters.
+    1. Copy the one-time setup token from the terminal that runs `photophore`.
+    2. Trust the hub's own certificate authority in your browser: `~/.local/share/photophore/data/tls/ca.crt.pem`.
+    3. Open `https://127.0.0.1:8420/setup`, paste the token and choose a password of 15 characters or more.
 
-The hub prints a one-time setup token in its log each time it starts while
-no admin exists. Paste it into the setup page. With the installer, the token
-is in the terminal where the `photophore` launcher runs; the installer makes
-no systemd unit. With Compose, read it with
-`docker compose -f deploy/docker/compose.published.yaml logs hub`. Only the token hash is stored, and
-the token is deleted after setup. A restart before setup prints a fresh
-token.
+The hub makes a new token each time it starts, until an account exists.
 
-## 2. Ingest app (1 minute)
+## 3. Add the scanner
 
-The ingest app listens on `127.0.0.1:8421`. That is enough for sensors on
-this box. With the installer, it serves TLS 1.3 using the same local
-certificate; use `https://127.0.0.1:8421` and give each sensor the CA file
-as `sensor.ca_file`. With Docker Compose it serves plain HTTP on loopback,
-so use `http://127.0.0.1:8421` there.
+1. In the console, open **Sensors** and register a sensor named `scanner-1` with kind `scanner`. Enter `127.0.0.1` as its allowed source.
+2. Copy the key. The page shows it once. Save it, then create the config:
+
+    ```sh
+    sudo mkdir -p /etc/photophore-scanner
+    sudo install -m 600 /dev/null /etc/photophore-scanner/key
+    sudo nano /etc/photophore-scanner/key    # paste the key and save
+    sudo cp sensors/scanner/scanner.example.toml /etc/photophore-scanner/scanner.toml
+    sudo nano /etc/photophore-scanner/scanner.toml
+    ```
+
+3. Set these values:
+
+    | Setting | Docker Compose | Installer |
+    |---|---|---|
+    | `hub_url` | `http://127.0.0.1:8421` | `https://127.0.0.1:8421` |
+    | `ca_file` | leave it out | the full path of `~/.local/share/photophore/data/tls/ca.crt.pem` |
+    | `include` | your range, such as `["192.168.1.0/24"]` | the same |
+    | `deny` | devices the scanner must leave alone | the same |
+    | `top_ports` | `100` for a quick first run | the same |
+
+    `deny` wins over `include`. The scanner refuses an address outside `include`.
+
+## 4. Run your first scan
 
 ```sh
-podman compose up -d ingest                 # Compose
-~/.local/share/photophore/bin/photophore-ingest   # installer
-python scripts/run_ingest.py                # checkout venv, run with .venv/bin/python
+cd ~/photophore/sensors/scanner
+sudo python3 -B -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.10
+sudo python3 -B -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
 ```
 
-To keep either app running after logout, use the user units in
-`docs/DEPLOY.md`.
+The first command tells you if an address is in scope. The second scans your range and sends signed events to the hub. The nmap scan needs `sudo`. A full home network can take several minutes.
 
-## 3. Register the scanner (3 minutes)
+Open **Findings** in the console. An AI service that answers without a login is at the top, with the fix. [Secure your self-hosted AI](SECURE-AI.md) has the steps for each service.
 
-1. Open the Sensors page and register a sensor with kind `scanner`.
-2. Put `127.0.0.1` in its allowed source list.
-3. The page shows the key once. Save it as `/etc/photophore-scanner/key`
-   with mode `600`.
+## What happens next
 
-## 4. Scanner config (3 minutes)
+The first scan becomes your baseline. For 14 days the hub learns what is normal: it records everything and alerts you about serious events, such as an AI server with no login or a call to a decoy. After that you review the list and switch to production, and the hub alerts on changes too. [Learning period](LEARNING.md) explains the switch.
 
-```sh
-sudo mkdir -p /etc/photophore-scanner
-sudo cp sensors/scanner/scanner.example.toml /etc/photophore-scanner/scanner.toml
-sudo install -m 600 -o root -g root /path/to/key /etc/photophore-scanner/key
-```
+To scan on a timer as a user without root, follow [Install the scanner as a service](sensors/scanner.md#install-on-debian-13).
 
-Edit the file:
+??? question "Something did not work?"
 
-- `hub_url = "http://127.0.0.1:8421"` for Docker Compose. For the installer,
-  use `https://127.0.0.1:8421` and set `ca_file` to the absolute path of
-  `tls/ca.crt.pem` in the installer data directory.
-- `include = ["192.168.1.0/24"]` with your own range.
-- `deny` wins over `include`. Add any device you must not touch.
-- Start with `top_ports = 100` and `timing = 3`.
+    **The setup page does not open.** Check the hub with `docker compose -f deploy/docker/compose.published.yaml ps`. The hub listens on `127.0.0.1` of its own machine. From another device, use an SSH tunnel: `ssh -N -L 8420:127.0.0.1:8420 user@hub-machine`.
 
-Check the scope before the first run:
+    **The scan runs and the hub shows nothing.** The scanner keeps events it could not send and tries again on the next run. Check `hub_url`, and check that the allowed source on the Sensors page is `127.0.0.1`.
 
-```sh
-python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.10
-```
+    **You want to test the whole path without your network.** With the installer, run `~/.local/share/photophore/venv/bin/python scripts/smoke.py` from the checkout. It starts six fake AI servers on loopback and uses a temporary data folder.
 
-## 5. First run (3 minutes)
+    Still stuck? Ask in [Discussions](https://github.com/Phrourios/photophore/discussions).
 
-```sh
-python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
-```
+??? note "Install with an AI agent"
 
-The first run is the scanner's own baseline. It scans, checks AI services
-and pushes signed events to the ingest app. Later runs raise drift events.
+    This section is for operators who want an agent to drive the install. The
+    manual path above is the recommended path. Run the commands yourself and
+    keep the secrets in your own hands.
 
-Use the install steps in `sensors/scanner/README.md` to run the scanner as
-a systemd timer and as a non-root user with `CAP_NET_RAW`.
+    !!! warning "An agent must not handle secrets"
+        Do not give an AI agent the setup token, sensor keys, `env` files,
+        `.env` values, alert channel secrets or private keys. An agent must not
+        read the setup token from the hub log, write `/etc/photophore/*`, or
+        paste a key into a file or chat. If an agent needs a command run, you
+        type the secret step.
 
-## Learning period (14 days by default)
-
-The hub starts in learning mode. Every event and finding is stored and shown,
-but only never-normal events alert: internet exposure, exposed secrets or
-`.env` or `.git` files, an AI endpoint or MCP server without auth on the LAN,
-a honeypot hit, a validated proof, a sensor key failure or tamper, and a
-broken audit chain. Other alerts stay in the inbox as `learning only`.
-
-While learning, every admin page shows the learning banner. Open
-`/learning` for the status, the review table and the settings. Near or at the
-end of the period you can extend it, end it early, or review the baseline.
-Review the counts per class and each high and medium finding, choose accept as
-normal, keep as a finding, or fix later for each row, then press
-`Start production`. The site stays in learning until you do.
-
-In production, a change from the baseline alerts: a new host, a new port or
-service, a new listener, a version change, a new finding, a learned finding
-whose severity changes, or any never-normal event. The full rules, the
-never-normal table and the re-learn steps are in
-[LEARNING.md](LEARNING.md).
-
-## Prove it works (1 minute)
-
-The smoke script starts six fake AI servers on loopback, runs the scanner's
-AI checks, pushes signed events to a real ingest app and checks the hub's
-findings page. It needs no nmap and no network, and it uses a temporary
-data directory, so it does not touch your own data.
-
-Run it from the checkout with the installer's venv (use the path the
-installer printed when `XDG_DATA_HOME` is set):
-
-```sh
-~/.local/share/photophore/venv/bin/python scripts/smoke.py
-```
-
-Each line is one check. Exit 0 means the full exposure path works: six
-services found, events signed and accepted, and six services tracked on
-the findings page.
-
-
-## Host sensor (optional)
-
-The scanner can run on the hub box, as above, so no second machine is
-needed. A separate small container is cleaner: the scanner needs `nmap` and
-raw sockets, and the hub does not. Register the scanner with the container
-address in that case, and set `hub_url` to the hub's private LAN address.
-
-## First findings
-
-- Sensors page: the scanner shows as seen, with its last check-in.
-- Events page: `scan.run` for each phase, `scan.host` for hosts found on
-  the first run, and `ai.exposure` for AI services that answer without
-  authentication.
-- Findings page: open findings with severity, evidence and a resolve or
-  suppress action.
-- Scan ledger: every probe run, with target, ports, check and end time.
-
-Any AI service on the LAN that answers without auth is worth a look. Move
-it to loopback, add auth, or put it behind a private overlay.
+    What an agent may do safely: clone the repository, create the virtual
+    environment, run `pip install --require-hashes -r requirements.lock.txt`,
+    start the hub on loopback, and run `scripts/smoke.py` against a temporary
+    `PHOTOPHORE_DATA` directory. It must stop before account creation and
+    sensor registration. You do those steps in the browser and at the terminal.
 
 ## Next steps
 
-- Add the honeypot sensor (`sensors/honeypot/README.md`) on an address
-  nothing should talk to. Any session is worth a look. Read
-  [Deployment models](DEPLOYMENT-MODELS.md#who-should-not-install-the-scanner-or-the-honeypot)
-  before you install it.
-- Plant one decoy key in an old `.env` file and point its base URL at the
-  honeypot. A request with that key raises a high event.
-- Back up `data/`. It holds accounts, keys and drop ciphertext.
-- Check the [sizing ladder](HARDWARE.md) before you add more sources.
-
-## Install with an AI agent (secondary)
-
-This section is for operators who want an agent to drive the install. The
-manual path above is the recommended path. Run the commands yourself and
-keep the secrets in your own hands.
-
-!!! warning "An agent must not handle secrets"
-    Do not give an AI agent the setup token, sensor keys, `env` files,
-    `.env` values, alert channel secrets or private keys. An agent must not
-    read the setup token from the hub log, write `/etc/photophore/*`, or
-    paste a key into a file or chat. If an agent needs a command run, you
-    type the secret step.
-
-What an agent may do safely: clone the repository, create the virtual
-environment, run `pip install --require-hashes -r requirements.lock.txt`,
-start the hub on loopback, and run `scripts/smoke.py` against a temporary
-`PHOTOPHORE_DATA` directory. It must stop before account creation and
-sensor registration. You do those steps in the browser and at the terminal.
+- [Send alerts](ALERTS.md) to chat, email or a webhook.
+- [Add a sensor](sensors/host.md) to the machine that runs your models.
+- [Set a decoy](sensors/honeypot.md) on an address nobody should use.
+- [Back up the hub](DEPLOY.md#backups). Its data folder holds your accounts and keys.

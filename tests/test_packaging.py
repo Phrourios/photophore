@@ -71,11 +71,9 @@ def test_readme_has_scope_rule_status_and_license():
     assert "Only scan networks you own or may assess" in text
     assert "sensors/scanner/README.md" in text
     assert "Apache-2.0" in text
-    # honest status for each pillar
-    for pillar in ("Exposure", "Deception", "Evidence", "Privacy", "Extensions", "Analyst"):
-        assert f"| **{pillar}** |" in text
-    assert "Built" in text
-    assert "Planned" in text
+    # The README states what is unfinished, not only what works.
+    for gap in ("has not had that run", "alerts per day", "Nobody outside the project"):
+        assert gap in text
 
 
 def test_security_and_readme_share_the_official_domain():

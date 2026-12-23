@@ -6,6 +6,55 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Everything in the three release candidates below, plus a one-minute check that
+needs no install.
+
+### Known limits
+
+- Alert volume: 3.2 alerts per day on a real network at the last measurement,
+  after 3 days of learning. The goal is 1 or fewer. A new hub learns for 14 days,
+  and most alerts are not sent during that time.
+- This build has not been soaked. `0.4.0rc1` passed a 7-day soak.
+
+### Upgrade notes
+
+- From 0.3.0: make a backup, change the tag to `0.4.0` and restart. The database
+  upgrades itself. Then open Findings and run **Rebuild findings now**. The
+  notes under `0.4.0rc3` apply too.
+
+### Added
+
+- `scripts/check.py`, also at `https://photophore.dev/check.py`: one Python file
+  that lists the AI services on a private network that answer without a login.
+  It uses the scanner's fingerprints and needs no install. See `docs/CHECK.md`.
+
+- Signed releases: GitHub Actions builds the image from the tag, signs it
+  without a stored key and starts it once. `docs/VERIFY.md` shows how to check
+  the image, `check.py` and the source archive.
+- Documentation: a new structure with a shorter quickstart, a guide to securing
+  self-hosted AI, and the quick check.
+
+### Changed
+
+- The Compose files and the install scripts use `0.4.0`.
+
+### Fixed
+
+- A web exposure finding closes when a later scan checks the service in full and
+  the problem is gone. Before, it stayed open after the fix. Update the scanner
+  and the hub.
+- The scanner and the host sensor include port 9931, the llama.cpp server default
+  since October 2026. Add it to `extra_ports` and `ai_ports` in an existing
+  config.
+- Adding a finding to a case that already had it left the database locked, so
+  sensors could not save events until the same worker ran again.
+- The scanner named KoboldCpp as Ollama, and called it open when it had a
+  password. It now reads the server's own `protected` flag.
+- The scanner called an OpenAI-compatible server open when only its model list
+  was public and the API needed a key, as llama.cpp server did before August 2026.
+
 ## [0.4.0rc3] - 2026-12-23
 
 Third release candidate. It has not been soaked; `0.4.0rc1` was. The final 0.4.0
@@ -259,8 +308,8 @@ never-normal, and the limit is 1. See `docs/PRODUCTION-READINESS.md`.
   ignored. `GET /api/v1/cases?entity=finding:<id>` lists the cases that link
   that entity, and findings returned by the API carry `confidence` and
   `coverage`.
-- `contrib/hadal/` holds the HADAL drop-in that exposes the MCP tools as a
-  read-only tool and case handling as a second tool, plus the setup steps.
+- `contrib/pi/` has the setup for the Pi coding agent and an extension for case
+  handling.
 - Case writes over `/api/v1` with `write:cases`: `POST /api/v1/cases/{id}/state`
   (with optional note), `/notes` (`text`) and `/items` (`kind` finding or event,
   `ref_id`, optional note). `POST /api/v1/cases` also accepts optional

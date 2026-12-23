@@ -376,7 +376,7 @@ def test_full_run_lands_in_the_hub(tmp_path, ingest):
     conn = dbmod.get_conn()
     kinds = {r[0] for r in conn.execute("SELECT kind FROM events")}
     assert {"scan.run", "scan.host", "ai.exposure", "sensor.health"} <= kinds
-    assert conn.execute("SELECT COUNT(*) FROM scan_ledger").fetchone()[0] == 3
+    assert conn.execute("SELECT COUNT(*) FROM scan_ledger").fetchone()[0] == 4
     assert "192.168.1.66" not in json.dumps([dict(r) for r in conn.execute("SELECT target, data FROM events WHERE kind!='scan.run'")])
 
     # second run, nothing changed: inventory, scan.run rows and health, no diff noise
