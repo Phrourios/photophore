@@ -5,7 +5,7 @@
 <div class="pagehead">
   <div>
     <h1>Findings</h1>
-    <p class="sub">One row per problem. It closes when a sensor sees that the problem is gone.</p>
+    <p class="sub">One row per problem. It closes when a sensor sees that the problem is gone. <a href="/findings?state=resolved">{{ closed_7d }} closed in the last 7 days</a>.</p>
   </div>
   <nav class="viewswitch" aria-label="State">
     {% for s in states %}<a href="{{ query_url('/findings', state=s, q=q) }}"{% if s == state %} aria-current="page"{% endif %}>{{ s | capitalize }} <span class="tab-count">{{ state_counts[s] }}</span></a>{% endfor %}

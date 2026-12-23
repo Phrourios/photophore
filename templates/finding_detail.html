@@ -18,6 +18,20 @@
       <p>{{ f.fix }}</p>
     </section>
 
+    <section class="panel" id="closing" aria-labelledby="closing-title">
+      {% if f.state == "resolved" %}
+      <h2 id="closing-title">Why it closed</h2>
+      <p>{{ closing.reason or "Closed before this hub kept the reason." }}{% if closing.event_present %} <a href="#event-{{ closing.event_id }}">See the event that proves it</a>.{% elif closing.event_id %} <span class="muted">The proving event is older than the retention window and was deleted.</span>{% endif %}</p>
+      {% if closing.resolved_at %}<p class="muted">Closed <time datetime="{{ closing.resolved_at }}">{{ closing.resolved_at | utc_stamp }}</time> UTC</p>{% endif %}
+      {% else %}
+      <h2 id="closing-title">Closes when</h2>
+      <p>{{ closing.closes_when }}</p>
+      {% if closing.how == "decision" %}<p class="muted">No sensor closes this one. It needs a person.</p>
+      {% elif closing.last_checked_at %}<p class="muted">Last check <time datetime="{{ closing.last_checked_at }}" title="{{ closing.last_checked_at | utc_stamp }} UTC">{{ closing.last_checked_at | age_compact }}</time>, by {{ closing.checked_by }}.</p>
+      {% else %}<p class="muted">Not checked again yet. It is the job of {{ closing.checked_by }}.</p>{% endif %}
+      {% endif %}
+    </section>
+
     {% if f.members | length > 1 %}
     <section id="items" aria-labelledby="items-title">
       <div class="section-head"><h2 id="items-title">{{ f.members | length }} {{ 'advisories' if f.kind == 'vuln.match' else 'items' }}</h2><span class="quiet-note">One fix covers all of them</span></div>
@@ -40,7 +54,7 @@
       {% if events %}
       <ol class="evidence">
         {% for e in events %}
-        <li class="edge-{{ e.severity }}">
+        <li class="edge-{{ e.severity }}" id="event-{{ e.id }}">
           <p class="evidence-line"><time class="mono" datetime="{{ e.ts }}" title="{{ e.ts | utc_stamp }} UTC">{{ e.ts | utc_stamp }}</time><span class="mono">{{ e.sensor_name }}</span><span class="tag-chip mono">{{ e.kind }}</span></p>
           <p>{{ e.summary }}</p>
           {% if e.data != '{}' %}<details{% if loop.first and events | length == 1 %} open{% endif %}><summary>Event data</summary><pre class="mono">{{ e.data_pretty }}</pre></details>{% endif %}

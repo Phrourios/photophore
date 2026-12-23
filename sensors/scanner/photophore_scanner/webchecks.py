@@ -139,10 +139,10 @@ class WebChecker:
         return resp
 
     def _get(self, result, *args, **kwargs):
-        """One check request. No answer (a timeout, or the request cap) means
-        that this service was not fully checked."""
+        """One check request. No answer (a timeout, a stalled body, a busy
+        server or the request cap) means that this service was not fully checked."""
         resp = self._fetch(*args, **kwargs)
-        if resp is None:
+        if resp is None or resp.status in (429, 502, 503, 504) or resp.cut:
             result.complete = False
         return resp
 

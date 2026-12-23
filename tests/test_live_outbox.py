@@ -136,7 +136,7 @@ def test_resolve_and_reopen_emit_finding_rows(admin_client):
     )])
     findings.derive(conn)
     store.ingest_batch(conn, sensor, [_event(
-        sensor, "scan.diff", "info", data={"change": "ai-gone"},
+        sensor, "scan.diff", "info", data={"change": "ai-gone", "proof": "checked"},
     )])
     findings.derive(conn)
     finding_rows = [r for r in _outbox(conn) if r["topic"] == "finding"]

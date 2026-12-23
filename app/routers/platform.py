@@ -15,6 +15,7 @@ from .. import audit as audit_mod
 from .. import config, console_views
 from .. import findings as findings_mod
 from .. import platform_store as store
+from .. import recheck
 from .. import ui as ui_mod
 from ..auth import Auth, check_csrf, client_ip
 from ..main import TEMPLATES
@@ -170,7 +171,8 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
         "auth": auth, "csrf": auth.csrf(),
         "items": ui_mod.finding_targets(auth.conn, found[pages["offset"]:pages["offset"] + pages["size"]]),
         "pages": pages, "kind": kind, "kinds": kinds, "q": query, "counts": counts,
-        "state_counts": console_views.state_counts(auth.conn), "capped": len(found) >= 500,
+        "state_counts": console_views.state_counts(auth.conn),
+        "closed_7d": recheck.closed_since(auth.conn), "capped": len(found) >= 500,
         "retention_days": store.retention_days(auth.conn),
         "severities": findings_mod.SEVERITIES, "states": findings_mod.STATES,
         "severity": sev, "state": st,

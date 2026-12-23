@@ -168,6 +168,10 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         exposures["docker-wildcard-publish"] = []
     if ufw_result["state"] in ("active", "inactive"):
         exposures["ufw-ai-allow"] = []
+    if cfg.agent_watch and not agent_error:
+        exposures["agent-watch-capped"] = []
+        if not any(issue["kind"] == "count" for issue in agent_issues):  # the walk saw every file
+            exposures.update({"agent-file-too-large": [], "agent-link-not-followed": []})
 
     # ---- inventory
     raw_listeners = _raw_lines([

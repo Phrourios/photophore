@@ -5,6 +5,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from . import findings as findings_mod
+from . import recheck
 from . import platform_store as store
 
 PAGE_SIZE = 50
@@ -96,7 +97,7 @@ def finding_detail(conn, finding_id: int) -> dict | None:
         "SELECT c.id, c.title, c.state FROM case_items i JOIN cases c ON c.id=i.case_id "
         "WHERE i.entity_id=? ORDER BY c.id DESC", (f"finding:{finding_id}",))]
     return {"finding": finding, "events": events, "history": history, "cases": cases,
-            "pruned": len(wanted) - len(events)}
+            "pruned": len(wanted) - len(events), "closing": recheck.describe(conn, row)}
 
 
 def events_page(conn, kind: str = "", severity: str = "", target: str = "", page: int = 1,

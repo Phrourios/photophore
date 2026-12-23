@@ -5,6 +5,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .probe import MAX_BODY
+
 _MISSING = object()
 
 
@@ -185,22 +187,65 @@ def mcp_tools(prober, scheme: str, ip: str, port: int) -> tuple[dict, dict, str]
     return dict(sorted(found.items())), {k: fields[k] for k in sorted(fields)}, protocol
 
 
+# A busy or restarting service gives these. They say nothing about its settings.
+NO_ANSWER_STATUSES = (429, 500, 502, 503, 504)
+
+
+class _Recorder:
+    """Passes requests to the prober and notes one that got no usable answer."""
+
+    def __init__(self, prober):
+        self.prober = prober
+        self.missed = False
+        self.refused = False
+
+    def note(self, resp):
+        stream = resp is not None and "event-stream" in (resp.content_type or "")
+        if resp is None or resp.status in NO_ANSWER_STATUSES or (resp.cut and not stream) \
+                or len(resp.body or b"") >= MAX_BODY:
+            self.missed = True
+        elif resp.status in (401, 403):
+            self.refused = True
+        return resp
+
+    def post_json(self, *args, **kwargs):
+        return self.note(self.prober.post_json(*args, **kwargs))
+
+
 class Checker:
+    """`complete` maps each port that answered every request of a run to the
+    codes that stay open there. A port that is not in it was not checked in
+    full, so nobody may read a missing finding on it as a fix."""
+
     def __init__(self, prober, checks: list[dict]):
         self.prober = prober
         self.checks = checks
+        self.complete: dict[str, list[str]] = {}
         self._cache: dict = {}
+        self._seen = _Recorder(prober)
 
     def _get(self, scheme, ip, port, path):
         key = (scheme, ip, port, path)
         if key not in self._cache:
             self._cache[key] = self.prober.get(scheme, ip, port, path)
-        return self._cache[key]
+        return self._seen.note(self._cache[key])
 
     def inspect(self, ip: str, port: int, tunnel: str = "") -> AIService | None:
+        self._seen = _Recorder(self.prober)
+        self._undecided: set[str] = set()
+        self.complete.pop(f"{ip}:{port}", None)
+        self._spoke_http = False
+        svc = self._inspect(ip, port, tunnel)
+        if self._spoke_http and not self._seen.missed:
+            found = {f.code for f in svc.findings} if svc else set()
+            self.complete[f"{ip}:{port}"] = sorted(found | self._undecided)
+        return svc
+
+    def _inspect(self, ip: str, port: int, tunnel: str) -> AIService | None:
         scheme = self.prober.scheme_for(ip, port, tunnel)
         if scheme is None:
             return None
+        self._spoke_http = True
         for check in self.checks:
             ident = check["identify"]
             if not _identified(ident, self._get(scheme, ip, port, ident["path"])):
@@ -240,6 +285,10 @@ class Checker:
                     "medium", f"{check['name']} answers {check['auth']['path']} without authentication", "no-auth"))
             elif r is not None and r.status in (401, 403):
                 svc.auth = "required"
+            else:
+                self._undecided.add("no-auth")
+        if svc.auth != "required":
+            self._undecided.add("auth-lost")
         if "models" in check and svc.auth != "required":
             m = check["models"]
             r = self._get(scheme, ip, port, m["path"])
@@ -270,11 +319,16 @@ class Checker:
             if hit:
                 svc.findings.append(Finding(flag["severity"], flag["summary"], f"flag:{flag['json_path']}"))
         if check["name"] == "mcp-http" and svc.auth != "required":
+            self._seen.refused = False
             svc.mcp_tools, svc.mcp_tool_fields, svc.mcp_protocol = mcp_tools(
-                self.prober, scheme, ip, port)
+                self._seen, scheme, ip, port)
+            if not svc.mcp_tools and not self._seen.refused:
+                self._undecided.add("mcp-no-auth")
             if svc.mcp_tools:
                 svc.findings.append(Finding(
                     "high",
                     f"{check['name']} answered tools/list without authentication",
                     "mcp-no-auth"))
+        if check["name"] == "mcp-http" and not svc.mcp_tools:
+            self._undecided.add("mcp-tools-empty")
         return svc

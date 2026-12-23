@@ -120,8 +120,10 @@ The hub keeps one finding per agent file. If you suppress it, you accept the
 changes seen so far, and the next change opens it again.
 
 `host.inventory` carries `data.exposures`, the targets each check found. The hub
-closes a listener, Docker or UFW finding when its check ran and no longer lists
-the target. A check that did not run closes nothing. `data.raw_listeners` and
+closes a listener, Docker, UFW, file size, link or file cap finding when its
+check ran and no longer lists the target. A check that did not run closes
+nothing: when the walk stops at `agent_watch_max`, the size and link checks are
+left out. `data.raw_listeners` and
 `data.raw_processes` hold local process text, 4096 characters each at most.
 
 ## Why it runs as root
@@ -144,7 +146,8 @@ hub.
   bypass UFW, so the sensor checks both.
 - The sensor reports secret variable names. It cannot tell if a key still works.
 - The sensor does not hash files over 256 KiB. It reports them.
-- An agent file finding stays open until you resolve or suppress it.
+- An agent file finding closes by itself when the file has the hash again that it
+  had before the first change. After a change that you made, resolve it yourself.
 
 ## Next steps
 
