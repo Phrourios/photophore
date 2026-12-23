@@ -120,6 +120,52 @@ def snapshot(hosts: dict, ai: dict) -> dict:
     }
 
 
+def port_gone(cur: dict, ip: str, port) -> bool:
+    """This run proves that the port is not open: the host answered, the run
+    looked at the port, and it is not in the list. A snapshot without `checked`
+    is older and makes no such difference."""
+    host = cur["hosts"].get(ip)
+    if host is None or str(port) in host["ports"]:
+        return False
+    checked = cur.get("checked")
+    return checked is None or (ip in checked["hosts"] and int(port) in checked["ports"]
+                               and int(port) not in checked["skipped"].get(ip, []))
+
+
+def _gone_proof(cur: dict, key: str) -> str:
+    """Why the AI service at `key` is gone, or "" when this run cannot tell."""
+    ip, _, port = key.rpartition(":")
+    if key in cur["checked"]["ai"]:
+        return "checked"  # the port answered every check and is no AI service now
+    return "port-closed" if port_gone(cur, ip, port) else ""
+
+
+def carry_forward(prev: dict | None, cur: dict) -> None:
+    """Keep what this run could not check, so that the next complete run compares
+    with the last known state and not with a gap."""
+    if prev is None or cur.get("checked") is None:
+        return
+    for ip in set(prev["hosts"]) & set(cur["hosts"]):
+        ports = cur["hosts"][ip]["ports"]
+        for port, entry in prev["hosts"][ip]["ports"].items():
+            if port not in ports and not port_gone(cur, ip, port):
+                ports[port] = entry
+    for key, old in prev["ai"].items():
+        now = cur["ai"].get(key)
+        if now is None:
+            missed = old.get("carried", 0) + 1
+            if not _gone_proof(cur, key) and missed <= KEEP_SNAPSHOTS:
+                cur["ai"][key] = {**old, "carried": missed}
+            continue
+        if now["auth"] == "unknown":
+            now["auth"] = old["auth"]
+        if key not in cur["checked"]["ai"]:
+            now["findings"] = {**old["findings"], **now["findings"]}
+            for name in ("models", "model_digests", "mcp_tools", "mcp_tool_fields"):
+                if old.get(name) and not now.get(name):
+                    now[name] = old[name]
+
+
 def changes(prev: dict | None, cur: dict) -> list[tuple]:
     """Events as (kind, severity, target, summary, data).
 
@@ -148,6 +194,8 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
                         {"change": "port-open", "service": cp[port]["service"],
                          "raw_product": cp[port]["product"], "raw_version": cp[port]["version"]}))
         for port in sorted(set(pp) - set(cp), key=int):
+            if not port_gone(cur, ip, port):
+                continue
             out.append(("scan.diff", "info", f"{ip}:{port}", f"port {port}/tcp closed", {"change": "port-closed"}))
         for port in sorted(set(pp) & set(cp), key=int):
             a, b = pp[port], cp[port]
@@ -160,10 +208,21 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
     for key in sorted(set(ca) - set(pa)):
         out.extend(_ai_new(key, ca[key], baseline=False))
     for key in sorted(set(pa) - set(ca)):
-        out.append(("scan.diff", "info", key, f"{pa[key]['service']} no longer found", {"change": "ai-gone"}))
+        # A service that timed out is not gone. The hub closes findings on this
+        # event, so it goes out only with the proof.
+        data = {"change": "ai-gone"}
+        if cur.get("checked") is not None:
+            data["proof"] = _gone_proof(cur, key)
+            if not data["proof"]:
+                continue
+        out.append(("scan.diff", "info", key, f"{pa[key]['service']} no longer found", data))
     for key in sorted(set(pa) & set(ca)):
         a, b = pa[key], ca[key]
         name = b["service"]
+        # None: an older snapshot. Otherwise the codes that a complete check
+        # leaves open, or no entry when a request of this run got no answer.
+        full = cur.get("checked") is None or key in cur["checked"]["ai"]
+        undecided = (cur.get("checked") or {"ai": {}})["ai"].get(key, [])
         if a["auth"] == "required" and b["auth"] == "none":
             out.append(("scan.diff", "high", key, f"{name} stopped asking for authentication",
                         {"change": "auth-lost"}))
@@ -173,7 +232,9 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         for code in sorted(set(b["findings"]) - set(a["findings"])):
             f = b["findings"][code]
             out.append(("ai.exposure", f["severity"], key, f["summary"], {"service": name, "finding": code}))
-        for code in sorted(set(a["findings"]) - set(b["findings"])):
+        for code in sorted(set(a["findings"]) - set(b["findings"])) if full else ():
+            if code in undecided:
+                continue
             out.append(("scan.diff", "info", key, f"resolved: {a['findings'][code]['summary']}",
                         {"change": "finding-resolved", "finding": code}))
         if "model_digests" in a and a["model_digests"] != b.get("model_digests") and b.get("model_digests"):
@@ -184,7 +245,7 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
                             {"change": "model-digest-changed", "raw_models": "\n".join(changed)[:4096]}))
         if "mcp_tools" in a and a["mcp_tools"] != b.get("mcp_tools"):
             a_tools, b_tools = a["mcp_tools"], b.get("mcp_tools") or {}
-            if a_tools and not b_tools:
+            if a_tools and not b_tools and full:
                 out.append(("scan.diff", "medium", key, f"{name} MCP tool list is now empty",
                             {"change": "mcp-tools-empty", "tools": 0, "old_tools": len(a_tools)}))
             elif b_tools:
@@ -201,7 +262,7 @@ def changes(prev: dict | None, cur: dict) -> list[tuple]:
         if added:
             out.append(("scan.diff", "low", key, f"{name} serves {len(added)} new model(s)",
                         {"change": "models-added", "raw_models": "\n".join(added)[:4096]}))
-        if removed:
+        if removed and full:
             out.append(("scan.diff", "info", key, f"{name} dropped {len(removed)} model(s)",
                         {"change": "models-removed", "raw_models": "\n".join(removed)[:4096]}))
         if a["version"] != b["version"]:
@@ -234,6 +295,7 @@ def inventory(cur: dict, baseline: bool) -> list[tuple]:
     out = []
     label = "baseline: " if baseline else ""
     native = cur.get("native", {})
+    checked = cur.get("checked")
     for ip, h in sorted(cur["hosts"].items()):
         lines = []
         for port in sorted(h["ports"], key=int):
@@ -245,6 +307,11 @@ def inventory(cur: dict, baseline: bool) -> list[tuple]:
         ai_ports = sorted(int(k.rsplit(":", 1)[1]) for k in cur["ai"] if k.rsplit(":", 1)[0] == ip)
         data = {"mac": h["mac"], "vendor": h["vendor"], "ports": sorted(int(p) for p in h["ports"]),
                 "ai_ports": ai_ports, "raw_services": "\n".join(lines)[:4000]}
+        if checked is not None:
+            # True: a scanned port that is not in `ports` is not open.
+            data["complete"] = ip in checked["hosts"]
+            if checked["skipped"].get(ip):
+                data["skipped_ports"] = checked["skipped"][ip]
         if ip in native:
             data["raw_native"] = json.dumps(native[ip], sort_keys=True)[:4000]
         out.append(("scan.host", "info", ip, f"{label}host up with {len(h['ports'])} open TCP ports", data))

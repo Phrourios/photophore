@@ -49,7 +49,23 @@ class Config:
     # in. load() turns it on for a real sensor unless the TOML says no.
     agent_watch: bool = False
     agent_homes: tuple = ("/home/*", "/root")
-    agent_watch_max: int = 1000
+    agent_watch_max: int = 8000
+    # More project folders, as globs under a home. The common ones are built in.
+    agent_projects: tuple = ()
+    # Machine-wide agent settings. None in tests, /etc in load().
+    agent_etc: Path | None = None
+    agent_units: bool = False
+    systemd_root: Path = Path("/")
+    # "off", or "fanotify" together with the systemd drop-in.
+    agent_writer: str = "off"
+
+
+def _project_globs(value) -> tuple:
+    globs = tuple(str(p) for p in value)
+    for item in globs:
+        if item.startswith("/") or ".." in item.split("/") or "**" in item or item.count("/") > 5 or not item:
+            raise ValueError("agent_projects must be globs under a home, without .. or **, at most 6 levels")
+    return globs
 
 
 def load(path: str | Path) -> Config:
@@ -66,9 +82,12 @@ def load(path: str | Path) -> Config:
     if not ports or any(p < 1 or p > 65535 for p in ports):
         raise ValueError("ai_ports must be port numbers")
     homes = tuple(str(p) for p in host.get("agent_homes", ["/home/*", "/root"]))
-    watch_max = int(host.get("agent_watch_max", 1000))
-    if not 1 <= watch_max <= 2000:
-        raise ValueError("agent_watch_max must be 1 to 2000")
+    watch_max = int(host.get("agent_watch_max", 8000))
+    if not 1 <= watch_max <= 20_000:
+        raise ValueError("agent_watch_max must be 1 to 20000")
+    writer = str(host.get("agent_writer", "off"))
+    if writer not in ("off", "fanotify"):
+        raise ValueError('agent_writer must be "off" or "fanotify"')
     hub_url = sensor["hub_url"].rstrip("/")
     allow_plaintext = bool(sensor.get("allow_plaintext", False))
     tlsclient.check_hub_url(hub_url, allow_plaintext)
@@ -95,4 +114,8 @@ def load(path: str | Path) -> Config:
         agent_watch=bool(host.get("agent_watch", True)),
         agent_homes=homes,
         agent_watch_max=watch_max,
+        agent_projects=_project_globs(host.get("agent_projects", ())),
+        agent_etc=Path("/etc"),
+        agent_units=bool(host.get("agent_units", True)),
+        agent_writer=writer,
     )

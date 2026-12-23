@@ -1,0 +1,37 @@
+[Unit]
+Description=Photophore vulnerability lists (CISA KEV, EPSS, nuclei templates)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=photophore
+Group=photophore
+WorkingDirectory=/opt/photophore
+EnvironmentFile=/etc/photophore/photophore.env
+ExecStart=/opt/photophore/.venv/bin/python scripts/update_intel.py
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# This unit downloads public lists. It reads no database, so the database, the
+# keys and the drops are hidden from it.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ProtectProc=invisible
+UMask=0022
+ReadWritePaths=/var/lib/photophore
+InaccessiblePaths=-/var/lib/photophore/photophore.db -/var/lib/photophore/photophore.db-wal
+InaccessiblePaths=-/var/lib/photophore/.config -/var/lib/photophore/tls -/var/lib/photophore/drops
+MemoryMax=512M

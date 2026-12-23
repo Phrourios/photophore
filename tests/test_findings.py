@@ -40,7 +40,7 @@ def test_derive_resolves_on_ai_gone(admin_client):
         "vllm found, auth none", {"service": "vllm", "auth": "none", "finding": "no-auth"})
     findings.derive(conn)
     add(conn, scanner, "scan.diff", "info", "192.168.1.10:8000",
-        "vllm no longer found", {"change": "ai-gone"})
+        "vllm no longer found", {"change": "ai-gone", "proof": "checked"})
     findings.derive(conn)
     row = conn.execute("SELECT * FROM findings").fetchone()
     assert row["state"] == "resolved"
@@ -135,7 +135,8 @@ def test_page_shows_finding_and_suppress_needs_csrf(admin_client):
     assert "scanner-1" in admin_client.get(f"/findings/{pk}").text  # the evidence event
     assert admin_client.post("/findings/suppress",
                              data={"csrf": "nope", "finding_pk": pk}).status_code == 403
-    r = admin_client.post("/findings/suppress", data={"csrf": csrf_of(admin_client), "finding_pk": pk},
+    r = admin_client.post("/findings/suppress", data={"csrf": csrf_of(admin_client), "finding_pk": pk,
+                                                      "reason": "behind the proxy"},
                           follow_redirects=False)
     assert r.status_code == 303 and "state=suppressed" in r.headers["location"]
     assert conn.execute("SELECT state FROM findings").fetchone()[0] == "suppressed"

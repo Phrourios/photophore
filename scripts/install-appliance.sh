@@ -195,6 +195,9 @@ install -m 0644 /opt/photophore/deploy/appliance/photophore-backup.service /etc/
 install -m 0644 /opt/photophore/deploy/appliance/photophore-backup.timer /etc/systemd/system/
 install -m 0644 /opt/photophore/deploy/appliance/photophore-integrations.service /etc/systemd/system/
 install -m 0644 /opt/photophore/deploy/appliance/photophore-integrations.timer /etc/systemd/system/
+# Installed, not enabled: it is the only unit that downloads public lists.
+install -m 0644 /opt/photophore/deploy/appliance/photophore-intel.service /etc/systemd/system/
+install -m 0644 /opt/photophore/deploy/appliance/photophore-intel.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now photophore.service photophore-ingest.service >/dev/null
 # On an upgrade the services are already running the old code, and enable

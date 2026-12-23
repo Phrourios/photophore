@@ -66,7 +66,8 @@ def repograph_store(tmp: Path, targets: dict, vulns=()) -> Path:
       CREATE TABLE IF NOT EXISTS observations (run_id INTEGER, target TEXT, name TEXT, node TEXT, address TEXT,
         port INTEGER, protocol TEXT DEFAULT 'tcp', state TEXT, latency_ms REAL, detail TEXT, observed_at TEXT);""")
     run = (o.execute("SELECT COALESCE(MAX(id), 0) FROM runs").fetchone()[0]) + 1
-    o.execute("INSERT INTO runs VALUES (?, '2026-12-12T17:00:00Z', '2026-12-12T17:00:01Z', ?)", (run, len(targets)))
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # an old list is not compared
+    o.execute("INSERT INTO runs VALUES (?, ?, ?, ?)", (run, now, now, len(targets)))
     for addr, (name, state) in targets.items():
         o.execute("INSERT INTO observations (run_id, target, name, address, port, state, observed_at) "
                   "VALUES (?,?,?,?,22,?,'x')", (run, addr, name, addr, state))
@@ -114,7 +115,7 @@ def test_repograph_status_and_sync(client, tmp_path, monkeypatch):
 
     st = rg.status(conn, integ.settings_for(conn, "repograph"))
     assert st["available"] and st["graph"]["advisories"] == 1 and st["observations"] == {
-        "run": st["observations"]["run"], "targets": 2, "up": 1}
+        "run": st["observations"]["run"], "targets": 2, "up": 1, "source": "local", "note": ""}
 
     out = integ.run(conn, "repograph")
     assert out["status"] == "ok" and out["events"] == 3
@@ -286,6 +287,39 @@ def test_fake_runner_matches_become_events(client, tmp_path):
     assert {s["name"]: s["up"] for s in store.sensor_status(conn)}["integ-exploitgraph"] is True
 
 
+def test_a_match_from_an_older_hub_gets_its_cve_once(client, tmp_path):
+    from app import findings
+
+    conn = dbmod.get_conn()
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    osv = tmp_path / "osv.json"
+    osv.write_text('{"vulns": []}')
+    cfg = {"osv_path": str(osv), "command": "exploit-graph"}
+
+    def runner(args, **kw):
+        return subprocess.CompletedProcess(args, 0, json.dumps({"counts": {}, "findings": [
+            {"classification": "reachable", "severity": "medium", "vuln_id": "GO-1", "summary": "x",
+             "package": "github.com/ollama/ollama", "installed_version": "0.12.6",
+             "entry_points": ["http://192.168.1.20:11434"]}]}), "")
+
+    def run():
+        out = eg.sync(conn, cfg, runner=with_map(runner))
+        store.record_integration_run(conn, "exploitgraph", store.now_iso(), "ok", out)
+        findings.derive(conn)
+        return out["events"]
+
+    assert (run(), run()) == (1, 0)
+    osv.write_text(json.dumps({"vulns": [{"id": "GO-1", "aliases": ["CVE-2024-0001"], "affected": []}]}))
+    assert (run(), run()) == (1, 0)
+    key = conn.execute("SELECT key FROM findings").fetchone()["key"]
+    assert findings.members_of(conn, [key])[key][0]["aliases"] == ["CVE-2024-0001"]
+    # Another host with the same advisory and no aliases of its own.
+    conn.execute("INSERT INTO finding_members SELECT 'other', member, severity, '{}', event_id, first_seen, last_seen "
+                 "FROM finding_members")
+    assert findings.members_of(conn, ["other"])["other"][0]["aliases"] == ["CVE-2024-0001"]
+    assert findings._member_rows(conn, "other")[0]["detail"]["aliases"] == ["CVE-2024-0001"]
+
+
 def test_match_trace_is_copied_into_the_event_and_clipped(client, tmp_path):
     conn = dbmod.get_conn()
     scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
@@ -386,12 +420,13 @@ def test_reach_document_adds_code_evidence(client, tmp_path):
     assert json.loads(row[0])["code_evidence"] == "called-from-endpoint"
 
 
-def test_status_reports_the_reach_document(tmp_path):
+def test_status_reports_the_reach_document(client, tmp_path):
+    conn = dbmod.get_conn()
     reach = tmp_path / "reach.json"
     reach.write_text("{}")
-    status = eg.status(None, {"reach_path": str(reach)})
+    status = eg.status(conn, {"reach_path": str(reach)})
     assert status["reach_present"] is True and status["reach_path"] == str(reach)
-    assert eg.status(None, {})["reach_present"] is False
+    assert eg.status(conn, {})["reach_present"] is False
 
 
 @pytest.mark.skipif(not (EG_SRC / "src" / "exploitgraph").is_dir(), reason="ExploitGraph source not present")
@@ -496,7 +531,7 @@ def test_pairs_are_active_only_on_evidence():
     rg_st = {"available": True, "export_present": True}
     eg_st = {"available": True, "osv_present": True, "reach_present": True, "record_present": True,
              "evidence_chain": 3, "record_sha256": "ab" * 32}
-    rg_run = {"status": "ok", "summary": {"export": {"hosts": 59}}}
+    rg_run = {"status": "ok", "summary": {"export": {"hosts": 59}, "observations": {"targets": 34}}}
     eg_run = {"status": "ok", "summary": {
         "matches": ["a", "b"], "reach": True,
         "counts": {"code_evidence": {"called-from-endpoint": 2, "not-covered": 1}}}}
@@ -504,7 +539,7 @@ def test_pairs_are_active_only_on_evidence():
     assert [e["id"] for e in out] == ["photophore+repograph", "photophore+exploitgraph",
                                       "repograph+exploitgraph", "all-three"]
     assert all(e["state"] == "active" for e in out)
-    assert [e["number"] for e in out] == [59, 2, 2, 3]
+    assert [e["number"] for e in out] == [34, 2, 2, 3]
     assert out[2]["next_step"] == ("2 of 2 have a code path from an endpoint. 1 advisory was not checked "
                                    "against code: the reach document does not cover their language.")
     assert out[0]["feature"] == "Observed inventory and asset drift"

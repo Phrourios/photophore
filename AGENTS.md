@@ -178,7 +178,11 @@ may be refused; it is not a promise.
 
 ## Current state, 2026-12-23
 
-- `v0.4.0` is the public release. It adds `scripts/check.py`, the one-file quick
+- `v0.4.1` closes findings with a rule for each code (`app/recheck.py`), keeps a
+  person's decisions (`app/decisions.py`), ranks CVEs from public lists
+  (`app/intel.py`) and watches agent settings. Finding rules are version 7, the
+  schema is version 8. A new finding code needs a rule in `app/recheck.py`.
+- `v0.4.0` is the first signed release. It adds `scripts/check.py`, the one-file quick
   check. `scripts/sync_check_rules.py` copies the scanner's AI rules into it and
   the file into `web/`; run it after a change to `checks/ai.toml`.
 - `v0.4.0rc3` adds grouped findings, a page for each finding and ExploitGraph

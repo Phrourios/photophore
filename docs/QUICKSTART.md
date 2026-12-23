@@ -50,7 +50,7 @@ cd ~/photophore
     docker compose -f deploy/docker/compose.published.yaml up -d
     ```
 
-    This pulls `ttindall/photophore:0.4.0` for amd64 or arm64, and starts the hub and the ingest app. You need Docker Engine on Linux. Docker Desktop does not support the host networking Photophore uses. More options are in the [Docker guide](https://github.com/Phrourios/photophore/blob/master/deploy/docker/README.md).
+    This pulls `ttindall/photophore:0.4.1` for amd64 or arm64, and starts the hub and the ingest app. You need Docker Engine on Linux. Docker Desktop does not support the host networking Photophore uses. More options are in the [Docker guide](https://github.com/Phrourios/photophore/blob/master/deploy/docker/README.md).
 
 === "Installer, no Docker"
 

@@ -114,7 +114,8 @@ BASE_SPECS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "list_findings",
         "Findings the hub derived from sensor events, highest severity first. "
-        "status: open (default), resolved, suppressed or all.",
+        "status: open (default), resolved, suppressed or all. decision is what a person already "
+        "decided about the finding and why, or null: do not report a decided finding again as new.",
         (
             ArgSpec("status", "string", "Finding state filter. Default open.",
                     enum=("open", "resolved", "suppressed", "all")),
@@ -128,10 +129,19 @@ BASE_SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "get_finding",
-        "One finding with its evidence events.",
+        "One finding with its evidence events and the decision a person made about it, or null.",
         (ArgSpec("id", "integer", "Finding id.", required=True, minimum=1),),
         "read", 1 + 20, 128 * 1024, None,
         ("findings", "events", "sensors"),
+    ),
+    ToolSpec(
+        "decision_queue",
+        "Open medium and high findings that wait for a person's decision, high first, then the "
+        "longest wait. overdue is true after the hub's limit for that severity. Read only: a person "
+        "decides in the console.",
+        (_limit_arg(), _offset_arg()),
+        "read", MAX_LIMIT, 128 * 1024, _LIST_PAGINATION,
+        ("findings", "finding_decisions"),
     ),
     ToolSpec(
         "list_sensors",
@@ -502,9 +512,9 @@ def count_rows(name: str, payload: dict) -> int:
     """The number of data rows in one answer, for row caps and audit."""
     if not isinstance(payload, dict) or "error" in payload:
         return 0
-    if name in ("list_findings", "list_sensors", "list_events", "inventory",
+    if name in ("list_findings", "decision_queue", "list_sensors", "list_events", "inventory",
                 "network_advisories", "code_evidence"):
-        key = {"list_findings": "findings", "list_sensors": "sensors", "list_events": "events",
+        key = {"list_findings": "findings", "decision_queue": "findings", "list_sensors": "sensors", "list_events": "events",
                "inventory": "hosts", "network_advisories": "advisories",
                "code_evidence": "advisories"}[name]
         value = payload.get(key)
@@ -642,7 +652,8 @@ def list_tools() -> list[dict]:
 
 # ------------------------------------------------------------------ base tools
 
-_FINDING_COLS = ("id", "kind", "severity", "target", "title", "fix", "state", "first_seen", "last_seen")
+_FINDING_COLS = ("id", "kind", "severity", "target", "title", "fix", "state", "first_seen", "last_seen",
+                 "last_checked_at", "resolved_at", "resolved_event_id", "resolved_reason")
 
 
 def _finding(row) -> dict:
@@ -679,6 +690,7 @@ FINDINGS_NOT_CHECKED = [
 
 def tool_list_findings(conn, args: dict) -> dict:
     from . import findings as fmod
+    from . import recheck
     limit = _limit(args)
     offset = _offset(args)
     status = args.get("status") or "open"
@@ -697,22 +709,60 @@ def tool_list_findings(conn, args: dict) -> dict:
     rows = conn.execute(sql, params).fetchall()
     rows = sorted(rows, key=lambda r: (fmod.RANK.get(r["severity"], 0), r["last_seen"]), reverse=True)
     page = rows[offset:offset + limit]
-    items = [_finding(r) for r in page]
+    items = _with_decisions(conn, page, [_finding(r) for r in page])
+    # by_state is the whole table. With the filter applied, status=open always
+    # said "resolved: 0", which reads as "nothing ever closed".
     counts = {
-        "by_severity": {sev: 0 for sev in fmod.SEVERITIES},
         "by_state": {state: 0 for state in fmod.STATES},
+        "closed_last_7_days": recheck.closed_since(conn),
+        "filtered_by_state": {state: 0 for state in fmod.STATES},
+        "by_severity": {sev: 0 for sev in fmod.SEVERITIES},
+        "note": "by_state and closed_last_7_days count every finding. filtered_by_state and by_severity "
+                "count only the findings that match status and severity.",
     }
+    for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
+        counts["by_state"][r["state"]] = r["n"]
     for r in rows:
         if r["severity"] in counts["by_severity"]:
             counts["by_severity"][r["severity"]] += 1
-        if r["state"] in counts["by_state"]:
-            counts["by_state"][r["state"]] += 1
+        if r["state"] in counts["filtered_by_state"]:
+            counts["filtered_by_state"][r["state"]] += 1
     return _result({"status": status, "severity": severity or None, "total": len(rows),
                     "returned": len(items), "offset": offset,
                     "truncated": offset + len(items) < len(rows), "counts": counts,
                     "findings": items, "pending_events": _pending_events(conn)},
                    age=_age(*(r["last_seen"] for r in rows)), not_checked=FINDINGS_NOT_CHECKED,
                    tool="list_findings")
+
+
+def _with_decisions(conn, rows, items: list[dict]) -> list[dict]:
+    from . import decisions
+    found = decisions.get(conn, [r["key"] for r in rows])
+    for row, item in zip(rows, items):
+        item["decision"] = _safe(found.get(row["key"]))
+    return items
+
+
+def tool_decision_queue(conn, args: dict) -> dict:
+    from . import decisions
+    limit = _limit(args)
+    offset = _offset(args)
+    rows = decisions.queue(conn)
+    items = []
+    for r in rows[offset:offset + limit]:
+        item = _finding(r)
+        item.update(waiting_since=r["waiting_since"], age_hours=r["age_hours"], overdue=r["overdue"],
+                    decision_note=_safe(r["decision_note"]))
+        items.append(item)
+    counts = {"by_severity": {sev: sum(r["severity"] == sev for r in rows)
+                              for sev in decisions.QUEUE_SEVERITIES},
+              "overdue": sum(r["overdue"] for r in rows)}
+    return _result({"total": len(rows), "returned": len(items), "offset": offset,
+                    "truncated": offset + len(items) < len(rows), "counts": counts,
+                    "overdue_after_hours": decisions.hours(conn), "findings": items},
+                   age=_age(*(r["last_seen"] for r in rows)),
+                   not_checked=["low and info findings, which do not wait for a decision",
+                                *FINDINGS_NOT_CHECKED], tool="decision_queue")
 
 
 def _event(row) -> dict:
@@ -732,7 +782,7 @@ def tool_get_finding(conn, args: dict) -> dict:
     row = conn.execute("SELECT * FROM findings WHERE id=?", (fid,)).fetchone()
     if row is None:
         raise ToolError(f"no finding with id {fid}")
-    finding = _finding(row)
+    finding = _with_decisions(conn, [row], [_finding(row)])[0]
     ids = finding["evidence_event_ids"]
     events = []
     if ids:
@@ -744,14 +794,48 @@ def tool_get_finding(conn, args: dict) -> dict:
     if missing:
         not_checked.append(f"evidence events {missing} are gone (retention pruned them)")
     from . import findings as fmod
+    from . import recheck
+    closing = recheck.describe(conn, row)
+    finding["code"] = _safe(closing["code"])
+    finding["closes_by"], finding["closes_when"] = closing["how"], closing["closes_when"]
     members = fmod.members_of(conn, [row["key"]]).get(row["key"], [])
     if members:
         finding["member_count"] = len(members)
-        finding["members"] = [{k: _safe(v) for k, v in m.items()} for m in members[:100]]
+        finding["members"] = [{k: _safe(v) for k, v in m.items() if k != "aliases"} for m in members[:100]]
         if len(members) > 100:
             not_checked.append(f"{len(members) - 100} members are not listed here")
-    return _result({"finding": finding, "evidence": events}, age=_age(row["last_seen"]),
-                   not_checked=not_checked, tool="get_finding")
+    payload = {"finding": finding, "evidence": events}
+    more, gaps = _finding_advice(conn, row, members)
+    try:
+        return _result({**payload, **more}, age=_age(row["last_seen"]),
+                       not_checked=not_checked + gaps, tool="get_finding")
+    except ToolError:
+        # Large evidence must not hide the finding: the advice goes first.
+        not_checked.append("the ranked CVE list and the detection rules did not fit; open the finding page")
+        return _result(payload, age=_age(row["last_seen"]), not_checked=not_checked, tool="get_finding")
+
+
+MAX_RANKED = 10  # CVEs with their facts in one answer; the page shows all
+
+
+def _finding_advice(conn, row, members: list[dict]) -> tuple[dict, list[str]]:
+    """The ranked CVEs and the detection rules of one finding, and what is missing."""
+    from . import detections, intel
+    with _bound_data_dir():
+        found = intel.enrich(conn, dict(row), members)
+    gaps: list[str] = []
+    if str(row["kind"]) in intel.KINDS and not found:
+        gaps.append("KEV, EPSS and nuclei templates (no files; run scripts/update_intel.py)")
+    for part in found.get("sources", []):
+        if not part["checked"]:
+            gaps.append(f"{part['label']} is {part['state']}: {part['why']}")
+    items = found.get("items", [])
+    if len(items) > MAX_RANKED:
+        found["items"] = items[:MAX_RANKED]
+        gaps.append(f"{len(items) - MAX_RANKED} less urgent CVEs are not listed here")
+    rules = [{k: v for k, v in rule.items() if k != "text"} for rule in detections.for_row(row)]
+    return {"intel": _safe(found), "detections": _safe(rules),
+            "detection_note": "" if rules else detections.NONE}, gaps
 
 
 _SENSOR_COLS = ("id", "name", "kind", "label", "interval_s", "created_at", "revoked_at", "last_seen",
@@ -921,14 +1005,10 @@ def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
     live = set(_inventory_map(conn))
     not_checked = ["hosts neither the scanner nor the Repograph ping map ever saw",
                    "service versions (asset_drift compares hosts only)"]
-    obs_db = Path(cfgs["repograph"]["store_dir"]) / "observations.db"
-    targets: dict = {}
-    obs_run = None
-    if obs_db.is_file():
-        obs = rg.latest_observations(obs_db)
-        targets, obs_run = obs["targets"], obs["run"]
-    else:
-        not_checked.append("Repograph observations.db is missing, so its host list was not read")
+    obs = rg.host_list(conn, cfgs["repograph"])
+    targets, obs_run = obs["targets"], obs["run"]
+    if not targets:
+        not_checked.append(f"hosts against a list: {obs['note']}")
 
     def cap(values):
         values = sorted(values)
@@ -956,7 +1036,7 @@ def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
         "declared_port_drift": ports,
         "export": {"observed_at": export.get("observed_at"), "hosts": len(exported),
                    "sha256": _sha256(_export_file())},
-        "repograph_observations": {"run": _safe(obs_run), "targets": len(listed)},
+        "repograph_observations": {"run": _safe(obs_run), "targets": len(listed), "source": _safe(obs["source"])},
         "in_both": len(exported & listed),
         "observed_not_in_repograph": unlisted, "observed_not_in_repograph_total": n_unlisted,
         "repograph_not_observed": unobserved, "repograph_not_observed_total": n_unobserved,
@@ -1152,6 +1232,7 @@ def tool_evidence_chain(conn, args: dict, gate: tuple) -> dict:
 TOOL_FUNCS: dict[str, Callable[..., dict]] = {
     "list_findings": tool_list_findings,
     "get_finding": tool_get_finding,
+    "decision_queue": tool_decision_queue,
     "list_sensors": tool_list_sensors,
     "list_events": tool_list_events,
     "inventory": tool_inventory,

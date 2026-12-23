@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
+from . import decisions, detections, engagements, intel
 from . import findings as findings_mod
+from . import recheck
 from . import platform_store as store
 
 PAGE_SIZE = 50
@@ -95,8 +97,14 @@ def finding_detail(conn, finding_id: int) -> dict | None:
     cases = [dict(r) for r in conn.execute(
         "SELECT c.id, c.title, c.state FROM case_items i JOIN cases c ON c.id=i.case_id "
         "WHERE i.entity_id=? ORDER BY c.id DESC", (f"finding:{finding_id}",))]
-    return {"finding": finding, "events": events, "history": history, "cases": cases,
-            "pruned": len(wanted) - len(events)}
+    engagements.annotate(conn, [finding])
+    names = decisions.hosts_of(conn, [finding])[finding["key"]]
+    return {"finding": finding, "address": names[0] if names else "",
+            "proposal": decisions.proposals(conn, [finding]).get(finding["key"]),
+            "events": events, "history": history, "cases": cases,
+            "pruned": len(wanted) - len(events), "closing": recheck.describe(conn, row),
+            "intel": intel.enrich(conn, dict(row), finding["members"]),
+            "detections": detections.for_row(row), "no_detection": detections.NONE}
 
 
 def events_page(conn, kind: str = "", severity: str = "", target: str = "", page: int = 1,

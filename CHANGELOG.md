@@ -6,6 +6,71 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+Findings close by themselves, and the ones that stay open say what to do.
+
+### Known limits
+
+- This build has not been soaked, and the alert volume has not been measured
+  again since 0.4.0.
+- The hub does not use NVD. Its data is a 261 MB download.
+- The host sensor names the program that changed an agent file only when it runs
+  with the optional `agent-writer.conf`. A program that ends at once stays unknown.
+- It does not watch cron or shell profiles.
+
+### Upgrade notes
+
+- From 0.4.0: make a backup, change the tag to `0.4.1` and restart. The database
+  upgrades itself to schema 8. Then open Findings and run **Rebuild findings
+  now**: the finding rules are version 7.
+- Update the scanner and the host sensor too. The hub closes less with an older
+  one, because an older sensor does not say what it checked.
+- On a code node, update `photophore_sdk` and `code-node-sync.sh` together. The
+  new script sends the host list with the new SDK.
+- `list_findings` changed: `by_state` now counts every finding. The count for
+  your filter is in `filtered_by_state`.
+
+### Added
+
+- Each finding says when it closes, when it was last checked, and which event
+  proved that it is over. `docs/FINDINGS-LIFECYCLE.md` lists the rule for every
+  finding.
+- Decisions: mark a finding as reviewed, accepted or a known device, once, with a
+  reason and an optional end date. A page lists what waits for you, and the hub
+  reminds you at most once a day.
+- Vulnerability findings rank their CVEs by CISA KEV, EPSS and severity, with a
+  safe check command where a nuclei template allows one.
+  `scripts/update_intel.py` downloads the public lists. Its timer is off.
+- Your own verdicts: the hub reads vulnerability notes from any tool that writes
+  the open export format in `docs/INTELLIGENCE.md`.
+- Findings show detection rules in Sigma form, so you can see an attack as well as
+  close the hole.
+- Mark an authorised test with a scope file, and its events get a label.
+- `scripts/export_finding.py` and a button write a finding as Markdown.
+- The host sensor watches the settings, hooks, MCP servers, skills and projects of
+  19 coding agents, and the systemd units that start them.
+- A code node can send its host list, so asset drift works when Repograph runs on
+  another machine.
+- MCP: `decision_queue`, a read-only list of what waits for a person.
+
+### Changed
+
+- Suppressing a finding needs a reason.
+- An agent that changes its own settings gives a low finding and no alert.
+- Counters and history in `.claude.json` open no finding.
+- Asset drift is active only when it compared something. Before, the page said
+  active when the hub had no host list at all.
+
+### Fixed
+
+- Findings for closed ports, changed service versions and agent files close.
+- A match that a hub before 0.4.0 stored without its CVE id gets the id at the next
+  ExploitGraph run, so it can be ranked.
+- Rebuilding the findings keeps what you closed by hand. Before, it opened again.
+- A scanner timeout no longer closes an AI finding, and an unreadable certificate
+  no longer closes a certificate finding.
+
 ## [0.4.0] - 2026-12-23
 
 Everything in the three release candidates below, plus a one-minute check that

@@ -152,6 +152,9 @@ def create_app() -> FastAPI:
     from .alerts import inbox_summary as _inbox_summary
     TEMPLATES.env.globals["alerts_summary"] = _inbox_summary
 
+    from . import decisions as _decisions
+    TEMPLATES.env.globals["decision_queue"] = _decisions.queue
+    from .routers import decisions as decision_routes
     from .routers import (activity, api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
                           learning as learning_routes, live, optout, pages, platform,
                           sanitize, scorecard, security as security_routes, watch)
@@ -171,6 +174,7 @@ def create_app() -> FastAPI:
     app.include_router(optout.router)
     app.include_router(watch.router)
     app.include_router(platform.router)
+    app.include_router(decision_routes.router)
     app.include_router(learning_routes.router)
     app.include_router(fleet.router)
     app.include_router(integrations.router)

@@ -1,0 +1,31 @@
+title: Proxmox API Token Created Or Changed Through The API
+id: eda487e9-11d4-4644-b20c-32755f0e6f0f
+status: experimental
+description: |
+    Detects a request that creates or changes an API token on a Proxmox VE node. The
+    access log has no request body, so it cannot show if privilege separation is off.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098
+logsource:
+    category: webserver
+    definition: 'The Proxmox VE access log, /var/log/pveproxy/access.log.'
+detection:
+    selection:
+        cs-method:
+            - 'POST'
+            - 'PUT'
+        cs-uri-stem|contains|all:
+            - '/access/users/'
+            - '/token/'
+        sc-status: 200
+    condition: selection
+falsepositives:
+    - An administrator who makes a token for a backup or a monitoring tool
+level: medium

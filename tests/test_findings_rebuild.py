@@ -79,16 +79,18 @@ def test_rebuild_keeps_suppressions(admin_client):
     assert row["state"] == "suppressed"
 
 
-def test_rebuild_reopens_a_hand_resolution(admin_client):
+@pytest.mark.parametrize("before, after", [("high", "resolved"), ("info", "open")])
+def test_rebuild_keeps_a_hand_resolution_unless_the_rules_rate_it_higher(admin_client, before, after):
     conn = dbmod.get_conn()
     _event(conn)
     findings.derive(conn)
     finding = findings.list_findings(conn)[0]
     findings.set_state(conn, finding["id"], findings.STATE_RESOLVED)
+    conn.execute("UPDATE findings SET severity=?", (before,))
     _old_rules(conn)
 
     findings.rebuild(conn)
-    assert conn.execute("SELECT state FROM findings").fetchone()[0] == "open"
+    assert conn.execute("SELECT state FROM findings").fetchone()[0] == after
 
 
 def test_a_failed_rebuild_rolls_back_and_keeps_the_stale_banner(admin_client, monkeypatch):

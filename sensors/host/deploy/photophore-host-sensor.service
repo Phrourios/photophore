@@ -15,7 +15,7 @@ Restart=on-failure
 RestartSec=30
 Nice=10
 CPUQuota=25%
-MemoryMax=128M
+MemoryMax=256M
 TasksMax=64
 # Root is needed for /proc of other users and ufw. The three capabilities
 # cover it: ptrace access (environ), DAC read (fd links of another uid) and

@@ -69,6 +69,29 @@ The hub writes these under the sensor `integ-repograph`:
 | `graph.db` | Fallback without the declared inventory: node and edge counts, and `vulnerability` nodes. Read only |
 | `observations.db` | The newest ping map run, when present. A target is up when any port is `open` or `closed`. Read only |
 
+### The host list for asset drift
+
+Asset drift compares the hosts that the scanner saw with a list of the hosts
+that should exist. The hub takes the list from `observations.db` in its own
+store folder. If Repograph runs on another machine, that machine sends the list:
+`deploy/code-node/code-node-sync.sh` pushes it at each run when the store
+folder has an `observations.db`.
+
+Any tool can send the same document with
+`python3 -m photophore_sdk node push --kind host-list --name office hosts.json`:
+
+```json
+{
+  "schema": "photophore.host-list",
+  "schema_version": "1.0",
+  "observed_at": "2026-12-23T20:04:13Z",
+  "hosts": [{"address": "192.168.1.10", "name": "nas", "up": true}]
+}
+```
+
+The hub does not use a list that is more than 24 hours old. Without a current
+list, asset drift is not active, and the Integrations page gives the next step.
+
 ### Declared inventory
 
 The schema is `phrour-repograph.declared-inventory` 1.0.

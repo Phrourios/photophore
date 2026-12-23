@@ -217,6 +217,32 @@ def test_updating_the_service_closes_its_finding(client, tmp_path):
     assert rows(conn) == []
 
 
+def test_the_old_version_that_comes_back_is_news_again(client, tmp_path):
+    conn = dbmod.get_conn()
+    cfg = _cfg(tmp_path)
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    run = _assess([[_hit("192.168.1.20")]] * 3)
+    _sync(conn, cfg, run)
+    for version, state in (("0.13.2", "resolved"), ("0.12.6", "resolved")):
+        scan(conn, {"192.168.1.20": [(11434, "http", "ollama", version)]})
+        findings.derive(conn)
+        assert [r["state"] for r in conn.execute("SELECT state FROM findings")] == [state]
+    assert _sync(conn, cfg, run)["events"] == 1  # the last run had this match too
+    assert len(rows(conn)) == 1
+    assert _sync(conn, cfg, run)["events"] == 0
+
+
+def test_another_scheme_on_the_same_port_is_not_a_fix(client, tmp_path):
+    conn = dbmod.get_conn()
+    cfg = _cfg(tmp_path)
+    scan(conn, {"192.168.1.20": [(11434, "http", "ollama", "0.12.6")]})
+    run = _assess([[_hit("192.168.1.20")], []])
+    _sync(conn, cfg, run)
+    scan(conn, {"192.168.1.20": [(11434, "https", "", "")]})
+    assert _sync(conn, cfg, run)["cleared"] == 0
+    assert len(rows(conn)) == 1
+
+
 def test_a_host_that_did_not_answer_closes_nothing(client, tmp_path):
     conn = dbmod.get_conn()
     cfg = _cfg(tmp_path)

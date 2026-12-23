@@ -41,6 +41,7 @@ MODERN_META = {
 BASE_TOOLS = {
     "list_findings",
     "get_finding",
+    "decision_queue",
     "list_sensors",
     "list_events",
     "inventory",

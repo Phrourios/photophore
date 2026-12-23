@@ -41,12 +41,21 @@ def _read_capped(resp, deadline: float, max_body: int = MAX_BODY) -> bytes:
     return b"".join(chunks)
 
 
+def _is_cut(body: bytes, headers, deadline: float, max_body: int) -> bool:
+    """The host stalled or closed early. A body at the cap was cut by us."""
+    if len(body) >= max_body:
+        return False
+    length = str((headers.get("content-length") if headers else "") or "")
+    return time.monotonic() >= deadline or (length.isdigit() and len(body) < min(int(length), max_body))
+
+
 @dataclass
 class Response:
     status: int
     body: bytes
     content_type: str = ""
     headers: dict = field(default_factory=dict)  # lower-case names, for header rules
+    cut: bool = False  # the body stopped early, so a missing marker proves nothing
 
     def json(self):
         try:
@@ -85,15 +94,17 @@ class Prober:
         cap = MAX_BODY if max_bytes is None else max(1, min(int(max_bytes), MAX_BODY))
         try:
             with opener.open(req, timeout=self.timeout) as r:
+                cut = False
                 if method == "HEAD":
                     body = b""
                 else:
                     try:
                         body = _read_capped(r, deadline, cap)
+                        cut = _is_cut(body, r.headers, deadline, cap)
                     except Exception:
-                        body = b""  # a stream that never closes still answers with status and headers
+                        body, cut = b"", True  # a stream that never closes still answers with status and headers
                 return Response(r.status, body, r.headers.get("content-type", ""),
-                                {k.lower(): v for k, v in r.headers.items()})
+                                {k.lower(): v for k, v in r.headers.items()}, cut)
         except urllib.error.HTTPError as e:
             try:
                 body = b"" if method == "HEAD" else _read_capped(e, deadline, cap)
@@ -127,10 +138,11 @@ class Prober:
             with opener.open(req, timeout=self.timeout) as r:
                 try:
                     data = _read_capped(r, deadline)
+                    cut = _is_cut(data, r.headers, deadline, MAX_BODY)
                 except Exception:
-                    data = b""
+                    data, cut = b"", True
                 return Response(r.status, data, r.headers.get("content-type", ""),
-                                {k.lower(): v for k, v in r.headers.items()})
+                                {k.lower(): v for k, v in r.headers.items()}, cut)
         except urllib.error.HTTPError as e:
             try:
                 data = _read_capped(e, deadline)

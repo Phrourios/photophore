@@ -31,7 +31,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 
 PORTS = [
     80, 443, 1234, 1337, 3000, 3001, 4000, 5000, 5001, 7860, 7861, 8000, 8001, 8008,

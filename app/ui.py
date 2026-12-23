@@ -100,7 +100,7 @@ KIND_LABELS = {
     "web.exposure": "Web exposure", "host.exposure": "Host exposure", "scan.diff": "Network change",
     "vuln.match": "Vulnerable version", "vuln.validated": "Validated vulnerability", "pot.hit": "Decoy activity",
     "hv.posture": "Hypervisor posture", "hub.tls": "Hub certificate", "hub.findings": "Hub state",
-    "ext": "External finding",
+    "ext": "External finding", "hub.decisions": "Decision reminder",
 }
 
 

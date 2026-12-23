@@ -22,7 +22,7 @@ from tests.conftest import setup_token
 from tests.test_integrations import repograph_store, scan
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = {"list_findings", "get_finding", "list_sensors", "list_events", "inventory", "audit_status",
+BASE = {"list_findings", "get_finding", "decision_queue", "list_sensors", "list_events", "inventory", "audit_status",
         "integration_status"}
 PAIRS = {"asset_drift", "network_advisories", "code_evidence", "evidence_chain"}
 WEBHOOK = "https://hooks.example.test/services/T000/B000/webhooksecretpath"
@@ -346,6 +346,10 @@ def test_one_active_pair_lists_only_its_tool(bare, tmp_path, monkeypatch):
     conn = bare
     scan(conn, {"192.168.1.20": [(22, "ssh", "OpenSSH", "9.6p1")]})
     monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(repograph_store(tmp_path, {})))
+    with mcp._bound_data_dir():
+        assert integ.run(conn, "repograph")["status"] == "ok"
+    assert listed() == BASE  # an empty ping map: nothing to compare, so no drift tool
+    repograph_store(tmp_path, {"192.168.1.20": ("nas", "open")})
     with mcp._bound_data_dir():
         assert integ.run(conn, "repograph")["status"] == "ok"
     assert listed() == BASE | {"asset_drift"}

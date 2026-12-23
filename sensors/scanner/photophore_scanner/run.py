@@ -9,10 +9,10 @@ from datetime import datetime, timezone
 from . import native, nmapscan, signing, tlsclient
 from .checks import Checker, load_checks
 from .probe import Prober
-from .state import State, changes, snapshot, tool_diff
+from .state import State, carry_forward, changes, snapshot, tool_diff
 from .webchecks import WebChecker, load_web_checks
 
-WEB_STATE_BATCH = 400  # services per event, well under the hub's 64 KB event limit
+STATE_BATCH = 400  # services per event, well under the hub's 64 KB event limit
 PUSH_BATCH = 200
 MAX_BODY = 900_000  # under the ingest app's 1 MiB cap
 
@@ -61,7 +61,7 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
     ev("scan.run", "info", ",".join(cfg.scope.nmap_targets()), f"discovery: {len(hosts)} hosts up",
        {"target": ",".join(cfg.scope.nmap_targets()), "ports": port_label,
         "check": "discovery", "started_at": started, "ended_at": disc_end, "result_count": len(hosts),
-        "excluded": cfg.scope.nmap_excludes(), "engine": engine})
+        "checked_ports": nmapscan.port_ranges(ports), "excluded": cfg.scope.nmap_excludes(), "engine": engine})
 
     svc_start, n_services, n_skipped = now_iso(), 0, 0
     if native_mode:
@@ -144,8 +144,8 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
     # open web findings on that service. A service with an unanswered request is
     # left out, so a timeout never looks like a fix.
     checked = sorted(web_keep)
-    for start in range(0, len(checked), WEB_STATE_BATCH):
-        part = {t: web_keep[t] for t in checked[start:start + WEB_STATE_BATCH]}
+    for start in range(0, len(checked), STATE_BATCH):
+        part = {t: web_keep[t] for t in checked[start:start + STATE_BATCH]}
         ev("scan.run", "info", f"{len(part)} services", f"web exposure checks: {len(part)} services checked in full",
            {"target": f"{len(part)} services", "ports": "http-like and AI ports", "check": "web-exposure",
             "started_at": web_start, "ended_at": now_iso(), "result_count": len(part), "web_state": part,
@@ -154,8 +154,49 @@ def scan(cfg, run_nmap=None, prober=None, log=print, discover=None) -> tuple[lis
     snap = snapshot(hosts, ai)
     if native_details:
         snap["native"] = native_details
-    snap["_meta"] = {"started_at": started, "ended_at": now_iso(), "engine": engine}
+    # What this run can prove. A host or service that is not in here was not
+    # checked in full, and nothing about it may be reported as gone.
+    snap["checked"] = {
+        "ports": ports, "ai": checker.complete,
+        "hosts": sorted(ip for ip, h in hosts.items() if h.complete),
+        # The native engine connects, so it skips no_probe ports. nmap sees them.
+        "skipped": {ip: skipped for ip in hosts if native_mode and (
+            skipped := [p for p in ports if not cfg.scope.may_probe(ip, p)])}}
+    snap["_meta"] = {"started_at": started, "ended_at": now_iso(), "engine": engine, "ai_start": ai_start}
     return events, snap
+
+
+def _pin_diff(pin: dict, service: dict) -> tuple[list, list, dict]:
+    """(added, removed, changed) between an approved pin and the tools now."""
+    body = pin.get("tools") or {}
+    old = body.get("tools") if isinstance(body, dict) and "tools" in body else body
+    old_fields = body.get("fields") if isinstance(body, dict) else {}
+    return tool_diff(old or {}, service.get("mcp_tools") or {}, old_fields or {},
+                     service.get("mcp_tool_fields") or {})
+
+
+def ai_state_events(cfg, state: State, snap: dict, meta: dict) -> list[dict]:
+    """The state of each service that answered every AI check, as scan.run events.
+
+    `ai_state` maps a service to the codes that stay open: found again, or not
+    decidable on this run. `mcp_pin_ok` lists the servers whose tools equal the
+    approved pin. The hub closes findings from these; a service that is missing
+    here keeps its findings."""
+    checked = snap["checked"]["ai"]
+    pins = state.mcp_pins()
+    out = []
+    keys = sorted(checked)
+    for start in range(0, len(keys), STATE_BATCH):
+        part = {k: checked[k] for k in keys[start:start + STATE_BATCH]}
+        pin_ok = [k for k in part if k in pins and (snap["ai"].get(k) or {}).get("mcp_tools")
+                  and not any(_pin_diff(pins[k], snap["ai"][k]))]
+        out.append(make_event(
+            cfg.sensor_name, "scan.run", "info", f"{len(part)} services",
+            f"AI service state: {len(part)} services checked in full",
+            {"target": f"{len(part)} services", "ports": "http-like and AI ports", "check": "ai-state",
+             "started_at": meta["ai_start"], "ended_at": now_iso(), "result_count": len(part),
+             "ai_state": part, "mcp_pin_ok": pin_ok, "engine": meta["engine"]}))
+    return out
 
 
 def pin_changes(state: State, ai: dict) -> list[tuple]:
@@ -172,11 +213,7 @@ def pin_changes(state: State, ai: dict) -> list[tuple]:
         pin = pins.get(key)
         if pin is None or not tools:
             continue
-        body = pin.get("tools") or {}
-        old = body.get("tools") if isinstance(body, dict) and "tools" in body else body
-        old_fields = body.get("fields") if isinstance(body, dict) else {}
-        added, removed, changed = tool_diff(
-            old or {}, tools, old_fields or {}, s.get("mcp_tool_fields") or {})
+        added, removed, changed = _pin_diff(pin, s)
         if not (added or removed or changed):
             continue
         lines = list(added) + [f"{n}: {', '.join(f)}" for n, f in changed.items()]
@@ -200,15 +237,20 @@ def run(cfg, run_nmap=None, prober=None, sender=None, log=print, discover=None) 
         events.append(make_event(cfg.sensor_name, kind, severity, target, summary, data))
     for kind, severity, target, summary, data in pin_changes(state, snap["ai"]):
         events.append(make_event(cfg.sensor_name, kind, severity, target, summary, data))
+    # Last, so that the hub links a finding to the change event when there is one.
+    events += ai_state_events(cfg, state, snap, meta)
+    ai_found = len(snap["ai"])
+    carry_forward(prev, snap)
+    snap.pop("checked")
     state.save_snapshot(meta["started_at"], meta["ended_at"], snap)
     events.append(make_event(cfg.sensor_name, "sensor.health", "info", cfg.sensor_name,
-                             f"run done: {len(snap['hosts'])} hosts, {len(snap['ai'])} AI services",
+                             f"run done: {len(snap['hosts'])} hosts, {ai_found} AI services",
                              {"seconds": round(time.monotonic() - t0, 1), "baseline": prev is None,
                               "events": len(events), "engine": meta.get("engine", "nmap")}))
     state.enqueue(events)
     pushed = push(cfg, state, sender, log)
     return {"events": len(events), "pushed": pushed, "outbox": state.outbox_size(),
-            "hosts": len(snap["hosts"]), "ai": len(snap["ai"]), "engine": meta.get("engine", "nmap")}
+            "hosts": len(snap["hosts"]), "ai": ai_found, "engine": meta.get("engine", "nmap")}
 
 
 def _http_send(url: str, body: bytes, headers: dict, timeout: float = 20.0,

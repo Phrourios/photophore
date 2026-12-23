@@ -255,6 +255,10 @@ def _aggregate(tool: str, payload: dict, conn: sqlite3.Connection | None,
             "total": payload.get("total"), "returned": 0, "truncated": False,
             "findings": [], "pending_events": payload.get("pending_events"), "counts": counts,
         })
+    elif tool == "decision_queue":
+        out.update({"total": payload.get("total"), "returned": 0, "truncated": False, "findings": [],
+                    "counts": payload.get("counts"),
+                    "overdue_after_hours": payload.get("overdue_after_hours")})
     elif tool == "list_sensors":
         sensors = payload.get("sensors") or []
         health = payload.get("health_counts")

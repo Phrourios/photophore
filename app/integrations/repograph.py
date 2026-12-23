@@ -3,14 +3,17 @@
 Reads Repograph's declared inventory (declared-inventory.json, schema
 phrour-repograph.declared-inventory 1.x) when the store folder holds one, and
 then never opens graph.db. Without that file it falls back to reading the
-store read-only (graph.db). observations.db, the frozen ping map, is read
-when present. It writes one file Repograph can import: the observed inventory
+store read-only (graph.db). The list of hosts that should exist comes from
+observations.db, the ping map, or from a code node that pushed its list
+(photophore.host-list 1.0). It writes one file Repograph can import: the observed inventory
 (schema photophore.observed-inventory 1.0, see docs/integrations/repograph.md).
 Photophore never imports Repograph code; the two meet only in these files.
 """
+import ipaddress
 import json
 import os
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import config
@@ -43,6 +46,8 @@ MAX_DECLARED_BYTES = 16 * 1024 * 1024
 WILDCARD_ADDRESSES = ("0.0.0.0", "::", "", "*")  # noqa: S104
 MAX_DRIFT_EVENTS = 100  # per sync; the summary keeps the full count
 MAX_DRIFT_LIST = 1000
+MAX_LISTED_HOSTS = 5000
+HOST_LIST_MAX_AGE_H = 24
 
 
 def _ro(path: Path) -> sqlite3.Connection:
@@ -220,6 +225,66 @@ def latest_observations(obs_db: Path) -> dict:
     return {"run": {"id": run["id"], "started": run["started"], "finished": run["finished"]}, "targets": targets}
 
 
+def _age_hours(stamp) -> float | None:
+    try:
+        at = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - at).total_seconds() / 3600
+
+
+def _fleet_hosts(doc: dict) -> dict:
+    """The hosts of a pushed list. An entry without a valid address is skipped."""
+    targets: dict = {}
+    for host in (doc.get("hosts") if isinstance(doc.get("hosts"), list) else [])[:MAX_LISTED_HOSTS]:
+        if not isinstance(host, dict):
+            continue
+        try:
+            address = str(ipaddress.ip_address(str(host.get("address"))))
+        except ValueError:
+            continue
+        targets[address] = {"name": str(host.get("name") or "")[:120], "up": host.get("up") is True, "ports": {}}
+    return targets
+
+
+def host_list(conn, cfg: dict) -> dict:
+    """The hosts that should exist: {"targets", "run", "source", "note"}.
+
+    The local ping map, else the lists that code nodes pushed. A list that is
+    too old says nothing about today, so it is not used and the note says why.
+    """
+    out: dict = {"targets": {}, "run": None, "source": "", "note": ""}
+    _, obs_db = _paths(cfg)
+    if obs_db.is_file():
+        obs = latest_observations(obs_db)
+        run = obs["run"]
+        if run is not None:
+            age = _age_hours(run["finished"] or run["started"])
+            if age is not None and age <= HOST_LIST_MAX_AGE_H:
+                return {**out, "targets": obs["targets"], "run": run, "source": "local"}
+            out["note"] = f"the Repograph ping map is older than {HOST_LIST_MAX_AGE_H} hours"
+    nodes, newest = [], ""
+    for item in store.artifact_documents(conn, "host-list"):
+        stamp = str(item["doc"].get("observed_at") or "")
+        age = _age_hours(stamp)
+        if age is None or age > HOST_LIST_MAX_AGE_H:
+            out["note"] = f"the host list from {item['node']} is older than {HOST_LIST_MAX_AGE_H} hours"
+            continue
+        nodes.append(item["node"])
+        newest = max(newest, stamp)
+        for address, target in _fleet_hosts(item["doc"]).items():
+            known = out["targets"].setdefault(address, target)
+            known["up"] = known["up"] or target["up"]
+    if nodes:
+        out.update(run={"id": None, "started": None, "finished": newest}, note="",
+                   source="node " + ", ".join(sorted(nodes)))
+    elif not out["note"]:
+        out["note"] = "no Repograph ping map here, and no code node has pushed a host list"
+    return out
+
+
 def advisories(graph_db: Path) -> dict:
     with _ro(graph_db) as g:
         return {r["key"]: r["name"] for r in g.execute("SELECT key, name FROM nodes WHERE kind='vulnerability'")}
@@ -277,10 +342,10 @@ def status(conn, cfg: dict) -> dict:
         out["declared"] = _declared_summary(doc)
     else:
         out["graph"] = graph_stats(graph_db)
-    if obs_db.exists():
-        obs = latest_observations(obs_db)
-        out["observations"] = {"run": obs["run"], "targets": len(obs["targets"]),
-                               "up": sum(1 for t in obs["targets"].values() if t["up"])}
+    hosts = host_list(conn, cfg)
+    out["observations"] = {"run": hosts["run"], "targets": len(hosts["targets"]),
+                           "up": sum(1 for t in hosts["targets"].values() if t["up"]),
+                           "source": hosts["source"], "note": hosts["note"]}
     return out
 
 
@@ -301,10 +366,11 @@ def sync(conn, cfg: dict) -> dict:
         summary["declared_note"] = note
 
     # Hosts the ping map says stopped answering, or came back.
-    down: list[str] = []
+    # Without a current list the last answer stays: silence is not a change.
+    down: list[str] = list(prev.get("down", []))
     listed: set[str] = set()
-    if obs_db.exists():
-        obs = latest_observations(obs_db)
+    obs = host_list(conn, cfg)
+    if obs["targets"]:
         listed = set(obs["targets"])
         down = sorted(a for a, t in obs["targets"].items() if not t["up"])
         was_down = set(prev.get("down", []))
@@ -316,12 +382,15 @@ def sync(conn, cfg: dict) -> dict:
             if a in listed:
                 events.append(("asset.down", "info", a, "Repograph ping map: host answers again",
                                {"name": names.get(a, ""), "state": "up"}))
-        summary["observations"] = {"run": obs["run"], "targets": len(listed), "up": len(listed) - len(down)}
+        summary["observations"] = {"run": obs["run"], "targets": len(listed), "up": len(listed) - len(down),
+                                   "source": obs["source"]}
+    else:
+        summary["host_list_note"] = obs["note"]
     summary["down"] = down
 
     # Hosts the scanner found that Repograph's inventory does not list.
     seen = {h["address"] for h in store.current_inventory(conn)}
-    unlisted = sorted(seen - listed) if listed else []
+    unlisted = sorted(seen - listed) if listed else list(prev.get("unlisted", []))
     for a in sorted(set(unlisted) - set(prev.get("unlisted", []))):
         events.append(("asset.unlisted", "low", a, "scanner found a host that the Repograph inventory does not list",
                        {"source": "scanner"}))

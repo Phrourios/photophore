@@ -1,0 +1,37 @@
+title: Agent Instruction Or Configuration File Written
+id: 79b84952-bf30-4cd5-a071-163f6775e11b
+status: experimental
+description: |
+    Detects a write to a file that tells an AI agent what to do or which tools to load.
+    The event names the program that wrote the file, which a file hash cannot do.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+logsource:
+    category: file_event
+    product: linux
+    definition: 'File write events. Sysmon for Linux reports a created file only, so an edit in place needs auditd watches on these paths.'
+detection:
+    selection:
+        TargetFilename|endswith:
+            - '/AGENTS.md'
+            - '/CLAUDE.md'
+            - '/GEMINI.md'
+            - '/.mcp.json'
+            - '/.claude.json'
+            - '/.claude/settings.json'
+            - '/.claude/settings.local.json'
+            - '/.codex/config.toml'
+            - '/.cursor/mcp.json'
+            - '/.gemini/settings.json'
+            - '/.config/opencode/opencode.json'
+            - '/.config/openclaw/config.toml'
+            - '/.config/openclaw/config.json'
+            - '/SKILL.md'
+    condition: selection
+falsepositives:
+    - You or your editor changed the file
+    - A git checkout or an agent update wrote the file
+level: low

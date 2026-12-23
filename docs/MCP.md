@@ -72,6 +72,7 @@ page. A value out of range or an unknown argument gives an error result.
 |---|---|---|
 | `list_findings` | `status` (`open` by default, `resolved`, `suppressed`, `all`), `severity` (`info`, `low`, `medium`, `high`), `limit`, `offset` | Findings, highest severity first, with `total`, `returned` and `pending_events` (events not yet folded into findings) |
 | `get_finding` | `id` (required, integer) | One finding with its evidence events, and its members when it is a group |
+| `decision_queue` | `limit`, `offset` | Open medium and high findings that wait for a person, with how long and which are overdue |
 | `list_sensors` | `include_revoked` (boolean), `limit`, `offset` | Sensors with `health` (`up`, `stale`, `never-seen`, `revoked`), `last_seen`, `accepted` and `rejected` batch counts and the last error. Never key material |
 | `list_events` | `kind` (an event kind), `since` (ISO 8601 UTC, such as `2026-12-12T00:00:00Z`), `limit`, `offset` | Events, newest first, with `truncated` when more exist |
 | `inventory` | `limit`, `offset` | Observed hosts and their open services from the latest scanner discovery run |
@@ -101,7 +102,7 @@ Example: `list_findings` with `{"severity": "high", "limit": 1}`.
       "evidence_event_ids": [4410, 4502]
     }
   ],
-  "engine": {"name": "photophore", "version": "0.4.0"},
+  "engine": {"name": "photophore", "version": "0.4.1"},
   "data_age_seconds": 412,
   "not_checked": [
     "hosts and services no sensor reported",
@@ -131,7 +132,7 @@ state and the next step:
   "pair": "photophore+exploitgraph",
   "state": "missing",
   "next_step": "Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND.",
-  "engine": {"name": "photophore", "version": "0.4.0"},
+  "engine": {"name": "photophore", "version": "0.4.1"},
   "not_checked": ["the tool did not run, so nothing was checked"]
 }
 ```

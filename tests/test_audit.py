@@ -204,7 +204,7 @@ def test_every_listed_action_writes_one_row(admin_client, tmp_path, monkeypatch)
                         ("finding.reopened", "/findings/reopen"),
                         ("finding.unsuppressed", "/findings/unsuppress")):
         before = _count(conn, action)
-        r = admin_client.post(url, data={"csrf": csrf, "finding_pk": finding_pk},
+        r = admin_client.post(url, data={"csrf": csrf, "finding_pk": finding_pk, "reason": "lab decoy"},
                               follow_redirects=False)
         assert r.status_code == 303
         assert _count(conn, action) == before + 1

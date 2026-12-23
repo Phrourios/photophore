@@ -2,7 +2,7 @@
 
 The host sensor reports AI exposure that a network scan cannot see: which
 process listens on all interfaces, which ports Docker publishes, what UFW
-allows, and which agent instruction files changed. Install it on the machine
+allows, and which files and systemd units that agents obey changed. Install it on the machine
 that runs your AI stack. It needs Python 3.11 or later and no other package.
 
 ## Install
@@ -65,7 +65,10 @@ journalctl -u photophore-host-sensor
 | `ai_ports` | 10 common AI ports | Ports that count as AI services |
 | `agent_watch` | `true` | Watch agent files |
 | `agent_homes` | `["/home/*", "/root"]` | Home folders to watch |
-| `agent_watch_max` | `1000` | Stop after this many files |
+| `agent_watch_max` | `8000` | Stop after this many files |
+| `agent_projects` | `["clients/*/*"]` | More project folders, as globs under a home |
+| `agent_units` | `true` | Watch systemd units |
+| `agent_writer` | `"off"` | `"fanotify"` records who wrote a file. Needs the drop-in |
 | `max_outbox` | `20000` | Events kept while the hub is away |
 
 ## What a pass reads
@@ -77,16 +80,117 @@ journalctl -u photophore-host-sensor
 | Process environments | Variable names that contain `KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. Never the values |
 | Docker socket | Running containers and their published ports |
 | `ufw status` | If UFW is active, and which rules allow AI ports |
-| Agent files under each home | A hash, a size and a modified time. Never the contents |
+| Agent files under each home and in `/etc` | A hash, a size and a modified time. Never the contents |
+| systemd unit files | A hash, the unit name and the path of the program. Never arguments |
 
-The agent files are `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.mcp.json`, the
-Claude, Codex, Cursor, Gemini, OpenCode and OpenClaw configs, project
-instruction files under `projects/*` and `src/*`, and skill files. The first
-pass writes a baseline.
+## Agent files
+
+The list is in [`agentpaths.py`](https://github.com/Phrourios/photophore/blob/master/sensors/host/photophore_host/agentpaths.py).
+It covers instructions, settings, hooks, MCP servers, commands, sub-agents,
+rules, plugins, extensions and skills of Claude Code, Codex, Gemini CLI, Cursor,
+OpenCode, Pi, Windsurf, VS Code, Copilot, Zed, Goose, OpenClaw, Qwen Code, Kiro,
+Crush, Factory, Continue, Cline and Roo Code.
+
+The sensor looks in each home, in `/etc`, and in project folders. It does not
+search a whole home. It finds a project in three ways:
+
+- The folder is directly in `projects`, `src`, `code`, `dev`, `repos`, `git` or
+  `workspace`.
+- Claude Code, Codex, Gemini CLI or Pi lists the folder in its own file.
+- You name it in `agent_projects`.
+
+The first pass writes a baseline. After an upgrade, files that the old version
+did not watch join the baseline and open no finding. The example config of 0.4.0
+set `agent_watch_max = 1000`. Delete that line or raise it if the sensor reports
+that it reached the cap.
+
+Files such as `.claude.json` also hold counters and history. For these the
+sensor hashes only MCP servers, hooks, permissions and project trust.
+`data.hash_of` is then `selected`. To name a risk, the sensor compares the parts
+of a settings file on this machine. It sends counts, never a name or a value.
 
 The sensor follows a link to an agent file, as an agent does. It does not read a
 private file of another owner through a link. It reports that link as a low
 finding.
+
+## Severity of a change
+
+| Severity | Change |
+|---|---|
+| high | An agent can now act without asking, for example `bypassPermissions` |
+| medium | A new hook, MCP server, plugin, permission or trusted project, with any writer |
+| medium | A change to instructions, a skill, a command or a hook script |
+| medium | A settings change by an unknown program |
+| low | An agent changed its own settings and gained nothing from it |
+| low | A project folder with agent files appeared or was deleted |
+
+A hook in a new project makes that finding medium. A new skill, or more than five
+changed files in one skill, is one finding.
+
+## systemd units
+
+A timer can start an agent again after a session ends. On a machine with agent
+files, the sensor also reads unit files:
+
+| Units | Added or changed | Removed |
+|---|---|---|
+| All services, timers, paths and sockets in a user's unit folders | medium | low |
+| Units in `/etc` and `/usr/local` that start an agent | medium | low |
+| Units in `/usr/lib` that start an agent | low | No event |
+| Timers from `systemd-run` | medium when added | No event |
+| Services from `systemd-run` that start an agent | low when added | No event |
+
+A user can write to the user folders without root, so every change there counts.
+Package updates write to `/usr/lib`, so those are low. The sensor ignores a system
+unit that starts no agent. It finds an agent in the command, or in a script of up
+to 64 KiB that the command names. Turning a user unit on or off is low.
+
+## Which program wrote the file
+
+The writer is `unknown` unless you turn this on. Linux tells a program who
+writes a file only if it holds `CAP_SYS_ADMIN`, the widest capability. With the
+drop-in, someone who takes over the sensor gets more power than without it.
+Decide if the answer is worth that.
+
+It needs Linux 5.15 or later. Set `agent_writer = "fanotify"` in `host.toml`, then:
+
+```sh
+cp -r /opt/photophore-host-sensor/deploy/photophore-host-sensor.service.d /etc/systemd/system/
+systemctl daemon-reload && systemctl restart photophore-host-sensor
+```
+
+`data.writer` then holds the executable, the uid, the executables of the parents,
+and the agent that started it, if one did. It never holds arguments.
+`agent_writer` in `host.inventory` says if the source works.
+
+What the record does not tell you:
+
+- **A short program is `unknown`.** `cp`, `mv` or a one-line shell script ends
+  before the sensor can read it. In a test, 0 of 25 one-line writes had a name.
+- **A name is not proof.** Anyone can copy a program to `~/.local/share/claude`.
+  An agent that follows a hostile prompt is still the real agent. So a known
+  writer lowers a finding only when the change gives no new power.
+- **An agent inside Node or Python has a weaker name.** It comes from the script
+  path, which the process can change. The event says `agent_via: script`, and the
+  finding stays medium. Gemini CLI and Pi are examples.
+- A write in a folder made since the last pass is `unknown`.
+
+The audit log can also name a writer, but only with `auditd` and your own rules.
+The sensor does not read it.
+
+## Cost
+
+Measured on 2026-12-23 on a workstation with one home, 73 projects, 3,657 agent
+files (100 MB) and 71 units, without the writer source:
+
+| | First pass | Later passes |
+|---|---|---|
+| Time | 1.2 to 2.0 s | 0.3 to 0.5 s |
+| CPU | 0.6 to 1.2 s | 0.3 to 0.5 s |
+
+Peak memory was 36 MB and the state file 0.8 MB. A `.claude.json` of 6 MB raised a
+pass to 85 MB in another test, so the limit for such a file is 4 MiB. The unit's
+`CPUQuota=25%` makes a pass take up to four times as long.
 
 ## Events
 
@@ -96,7 +200,7 @@ finding.
 | `host.exposure` | high | A wildcard listener (`0.0.0.0`, `::`) on an AI port or owned by an AI process |
 | `host.exposure` | high | Docker publishes an AI port on all interfaces |
 | `host.exposure` | medium | UFW allows an AI port |
-| `host.exposure` | medium | An agent file was added, changed or removed |
+| `host.exposure` | low to high | An agent file or unit was added, changed or removed. See [severity](#severity-of-a-change) |
 | `host.exposure` | medium | An agent file is too large to hash, or the watch reached `agent_watch_max` |
 | `host.exposure` | low | An agent file links to a private file of another owner |
 
@@ -112,16 +216,27 @@ Each `host.exposure` event carries a plain-text `data.fix` and a `data.code`:
 | `ufw-ai-allow` | UFW rule for an AI port |
 | `agent-config-changed-<hash>` | Agent file added or changed |
 | `agent-config-removed-<hash>` | Agent file removed |
-| `agent-file-too-large` | Agent file over 256 KiB |
+| `agent-folder-changed` | New skill, or many changes in one folder |
+| `agent-folder-removed` | Folder with agent files deleted |
+| `agent-project-new` | First sight of a project with agent files |
+| `agent-unit-changed` | Unit added, changed, enabled or disabled |
+| `agent-unit-removed` | Unit removed |
+| `agent-file-too-large` | Agent file over 2 MiB, or 4 MiB for a file with history |
 | `agent-link-not-followed` | Link to another owner's private file |
-| `agent-watch-capped` | File limit reached |
+| `agent-watch-capped` | Limit of files, 500 projects or 1,000 units reached |
+
+An agent file event also carries `sha256`, `previous_sha256`, `change`, `agent`,
+`role`, `risks`, `power` and `writer`. When a file has its earlier contents again,
+`sha256` equals the `previous_sha256` of the first change.
 
 The hub keeps one finding per agent file. If you suppress it, you accept the
 changes seen so far, and the next change opens it again.
 
 `host.inventory` carries `data.exposures`, the targets each check found. The hub
-closes a listener, Docker or UFW finding when its check ran and no longer lists
-the target. A check that did not run closes nothing. `data.raw_listeners` and
+closes a listener, Docker, UFW, file size, link or file cap finding when its
+check ran and no longer lists the target. A check that did not run closes
+nothing: when the walk stops at `agent_watch_max`, the size and link checks are
+left out. `data.raw_listeners` and
 `data.raw_processes` hold local process text, 4096 characters each at most.
 
 ## Why it runs as root
@@ -143,8 +258,15 @@ hub.
 - UFW rules do not prove that a port is closed. A published Docker port can
   bypass UFW, so the sensor checks both.
 - The sensor reports secret variable names. It cannot tell if a key still works.
-- The sensor does not hash files over 256 KiB. It reports them.
-- An agent file finding stays open until you resolve or suppress it.
+- The sensor does not hash an agent file over 2 MiB. It reports it.
+- It misses agent files in a project that it does not know, and in `node_modules`,
+  virtual environments and `models` folders.
+- It does not watch cron, shell profiles or a program that a hook or unit runs.
+- It compares states between passes. A change that is undone within one
+  `interval_s` leaves no event.
+- A finding about a changed file or unit closes by itself when the file has the
+  hash again that it had before the first change. After a change that you made,
+  resolve it yourself.
 
 ## Next steps
 

@@ -89,8 +89,9 @@ MAX_HEARTBEAT_VERSIONS = 20
 ARTIFACT_SCHEMAS = {
     "declared-inventory": ("phrour-repograph.declared-inventory", "1"),
     "reach": ("phrour-repograph.reach", "1"),
+    "host-list": ("photophore.host-list", "1"),
 }
-ARTIFACTS_BY_ROLE = {"code": ("declared-inventory", "reach")}
+ARTIFACTS_BY_ROLE = {"code": ("declared-inventory", "reach", "host-list")}
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
 MAX_ARTIFACT_BODY_BYTES = MAX_ARTIFACT_BYTES + 4096
 MAX_ARTIFACTS_PER_NODE = 64

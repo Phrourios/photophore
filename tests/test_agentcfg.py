@@ -351,3 +351,20 @@ def test_a_fifo_or_a_broken_link_does_not_stop_the_scan(tmp_path):
     files, error, issues = agentcfg.scan(_cfg(tmp_path, home))
     assert str(home / "AGENTS.md") in files and len(files) == 2
     assert (error, issues) == ("", [])
+
+
+def test_the_state_map_lists_the_file_checks_that_saw_every_file(tmp_path):
+    home = _home(tmp_path)
+    big = home / "AGENTS.md"
+    big.write_text("x" * (agentcfg.MAX_FILE_BYTES + 1))
+    cfg = _cfg(tmp_path, home)
+    exposures = lambda c: collectmod.collect(c)[0]["data"]["exposures"]  # noqa: E731
+    found = exposures(cfg)
+    assert found["agent-file-too-large"] == [str(big)]
+    assert found["agent-link-not-followed"] == [] and found["agent-watch-capped"] == []
+    # The walk stopped early, so a large file behind the cap was not looked at.
+    capped = exposures(dataclasses.replace(cfg, agent_watch_max=1))
+    assert capped["agent-watch-capped"] == [str(home)]
+    assert "agent-file-too-large" not in capped and "agent-link-not-followed" not in capped
+    off = exposures(dataclasses.replace(cfg, agent_watch=False))
+    assert not [code for code in off if code.startswith("agent-")]

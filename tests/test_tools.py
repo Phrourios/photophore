@@ -44,7 +44,7 @@ def tool_hub(tmp_path, monkeypatch):
 
 def test_registry_has_one_typed_entry_per_tool():
     assert set(tools.TOOL_SPECS) == {
-        "list_findings", "get_finding", "list_sensors", "list_events", "inventory",
+        "list_findings", "get_finding", "decision_queue", "list_sensors", "list_events", "inventory",
         "audit_status", "integration_status", "asset_drift", "network_advisories",
         "code_evidence", "evidence_chain",
     } == set(tools.TOOL_FUNCS)
@@ -195,6 +195,8 @@ def test_pending_events_counts_every_kind_that_derive_folds(tool_hub, kind, data
     from app import findings
 
     conn, _ = tool_hub
+    assert tools._pending_events(conn) == 300  # scan.host closes findings, so it counts too
+    findings.derive(conn)
     conn.execute(
         "INSERT INTO events (site_id, sensor_pk, event_id, ts, received_at, kind, severity, "
         "target, summary, data) VALUES (1, 1, ?, '2026-12-12T17:00:00Z', "

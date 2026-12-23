@@ -125,6 +125,11 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
         <span>Findings</span>{% if nav_high %}<span class="nav-badge is-high">{{ nav_high }} high</span>{% endif %}
       </a>
+      {% set nav_wait = decision_queue(auth.conn) %}
+      <a href="/decisions"{% if path.startswith(('/decisions', '/engagements')) %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-audit"></use></svg>
+        <span>Decisions</span>{% if nav_wait %}<span class="nav-badge{% if nav_wait[0].severity == 'high' and nav_wait[0].overdue %} is-high{% endif %}">{{ nav_wait | length }}</span>{% endif %}
+      </a>
       <a href="/cases"{% if path.startswith('/cases') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-cases"></use></svg>
         <span>Cases</span>

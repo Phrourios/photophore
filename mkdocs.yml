@@ -101,6 +101,10 @@ nav:
           - Install as an app: PWA.md
           - Onion service: ONION.md
       - Use it:
+          - How findings close: FINDINGS-LIFECYCLE.md
+          - Decisions: DECISIONS.md
+          - Which vulnerability first: INTELLIGENCE.md
+          - Detection rules: DETECTIONS.md
           - Learning period: LEARNING.md
           - Live feed: LIVE.md
           - Cases: CASES.md

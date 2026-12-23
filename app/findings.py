@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-from . import alerts, finding_groups, learning, outbox
+from . import alerts, decisions, engagements, finding_groups, intel, learning, outbox, recheck
 from . import platform_store as store
 
 STATE_OPEN = "open"
@@ -181,9 +181,7 @@ def scoped_target(kind: str, sensor: str, target: str) -> str:
     return f"{sensor} {target}"[:store.MAX_TARGET] if kind == "host.exposure" and sensor else target
 
 
-# Exposures a host sensor reads as state on every pass. When a later pass ran
-# the same check and no longer lists the target, the exposure is gone.
-HOST_STATE_CODES = ("wildcard-bind", "docker-wildcard-publish", "ufw-ai-allow")
+HOST_STATE_CODES = recheck.HOST_STATE_CODES
 
 
 def fix_for(kind: str, code: str, service: str = "") -> str:
@@ -232,13 +230,15 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     key = key_for(kind, target, code)
     row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
     wrote = False
+    # A report is a check too, except for something that only happened once.
+    checked = "" if recheck.rule_for(kind, code).how == recheck.DECISION else ts
     if row is None:
         try:
             cur = conn.execute(
                 "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
-                "state, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                "state, first_seen, last_seen, last_checked_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (key, kind, severity, target, title, fix, json.dumps([event_pk]),
-                 STATE_OPEN, ts, ts),
+                 STATE_OPEN, ts, ts, checked),
             )
             finding_pk = int(cur.lastrowid or 0)
             learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
@@ -273,8 +273,8 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     last_seen = max(row["last_seen"], ts)
     conn.execute(
         "UPDATE findings SET severity=?, title=?, fix=?, evidence_event_ids=?, state=?, "
-        "last_seen=? WHERE key=?",
-        (severity, title, fix, json.dumps(ids), state, last_seen, key),
+        f"last_seen=?, last_checked_at=MAX(last_checked_at, ?), {NOT_RESOLVED} WHERE key=?",
+        (severity, title, fix, json.dumps(ids), state, last_seen, checked, key),
     )
     learning.note_finding(conn, key, kind, code, target, ts, exposure=exposure)
     if emit:
@@ -291,7 +291,11 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     return wrote
 
 
-def _resolve_rows(conn, rows, event_pk, ts, emit=True) -> bool:
+NOT_RESOLVED = "resolved_at='', resolved_event_id=NULL, resolved_reason=''"
+
+
+def _resolve_rows(conn, rows, event_pk, ts, reason, emit=True) -> bool:
+    """Close open findings. `event_pk` is the event that proves it."""
     wrote = False
     for row in rows:
         if row["state"] != STATE_OPEN:
@@ -300,61 +304,31 @@ def _resolve_rows(conn, rows, event_pk, ts, emit=True) -> bool:
         if event_pk not in ids:
             ids.append(event_pk)
         conn.execute(
-            "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=? WHERE id=?",
-            (STATE_RESOLVED, json.dumps(ids[-MAX_EVIDENCE:]), max(row["last_seen"], ts), row["id"]),
+            "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=?, resolved_at=?, "
+            "resolved_event_id=?, resolved_reason=?, last_checked_at=MAX(last_checked_at, ?) WHERE id=?",
+            (STATE_RESOLVED, json.dumps(ids[-MAX_EVIDENCE:]), max(row["last_seen"], ts), ts,
+             event_pk, reason, ts, row["id"]),
         )
         if emit:
             wrote = _emit(conn, row, "resolved", STATE_RESOLVED, ts) or wrote
     return wrote
 
 
-def _resolve(conn, target, code, event_pk, ts, kinds=("ai.exposure", "scan.diff"),
+def _resolve(conn, target, code, event_pk, ts, reason, kinds=("ai.exposure", "scan.diff"),
              emit=True) -> bool:
     keys = [key_for(kind, target, code) for kind in kinds]
     marks = ",".join("?" * len(keys))
     rows = conn.execute(f"SELECT * FROM findings WHERE key IN ({marks})", keys).fetchall()
-    return _resolve_rows(conn, rows, event_pk, ts, emit=emit)
+    return _resolve_rows(conn, rows, event_pk, ts, reason, emit=emit)
 
 
-def _resolve_web_state(conn, checked, event_pk, ts, emit=True) -> bool:
-    """Resolve web findings that a completed check no longer reports.
-
-    `checked` maps each service that got every web check to the codes that stay
-    open: found again, or not checkable on this run. Other services keep theirs.
-    """
-    if not isinstance(checked, dict) or not checked:
-        return False
-    gone = []
-    for row in conn.execute(
-        "SELECT * FROM findings WHERE kind='web.exposure' AND state=?", (STATE_OPEN,)
-    ).fetchall():
-        keep = checked.get(row["target"])
-        if isinstance(keep, list) and row["key"] not in {
-                key_for("web.exposure", row["target"], _clean(code)) for code in keep}:
-            gone.append(row)
-    return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
-
-
-def _resolve_host_state(conn, sensor: str, exposures, event_pk, ts, emit=True) -> bool:
-    """Resolve host findings that a completed check no longer reports.
-
-    `exposures` maps a check's code to the targets it found. A check that did
-    not run is absent from the map, and its findings stay open.
-    """
-    if not isinstance(exposures, dict):
-        return False
-    prefix = f"{sensor} "
-    gone = []
-    for row in conn.execute(
-        "SELECT * FROM findings WHERE kind='host.exposure' AND state=? AND substr(target,1,?)=?",
-        (STATE_OPEN, len(prefix), prefix),
-    ).fetchall():
-        for code in HOST_STATE_CODES:
-            present = exposures.get(code)
-            if isinstance(present, list) and row["key"] == key_for("host.exposure", row["target"], code) \
-                    and row["target"][len(prefix):] not in present:
-                gone.append(row)
-    return _resolve_rows(conn, gone, event_pk, ts, emit=emit)
+def _resolve_keys(conn, closed, event_pk, ts, emit=True) -> bool:
+    """Close what a state check no longer reports: (finding key, reason) pairs."""
+    wrote = False
+    for key, reason in closed:
+        rows = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchall()
+        wrote = _resolve_rows(conn, rows, event_pk, ts, reason, emit=emit) or wrote
+    return wrote
 
 
 # ---------------------------------------------------------------- grouped findings
@@ -365,6 +339,28 @@ def _member_rows(conn, key: str) -> list[dict]:
         item = dict(r)
         item["detail"] = _json_dict(r["detail"])
         out.append(item)
+    known = _known_aliases(conn, [m["member"] for m in out if not m["detail"].get("aliases")])
+    for item in out:
+        if item["member"] in known:
+            item["detail"]["aliases"] = known[item["member"]]
+    return out
+
+
+def _known_aliases(conn, members: list[str]) -> dict[str, list[str]]:
+    """{advisory id: aliases}, from another finding with the same advisory.
+
+    A hub from before 0.4.0 stored a match without aliases. Without the CVE id
+    there is nothing to look up in KEV or EPSS. An advisory has the same aliases
+    on every host."""
+    if not members:
+        return {}
+    out: dict[str, list[str]] = {}
+    for r in conn.execute(
+        "SELECT member, detail FROM finding_members WHERE member IN (SELECT value FROM json_each(?)) "
+        "AND detail LIKE '%CVE-%'", (json.dumps(members),)):
+        aliases = _json_dict(r["detail"]).get("aliases")
+        if isinstance(aliases, list) and aliases:
+            out.setdefault(r["member"], aliases)
     return out
 
 
@@ -381,11 +377,11 @@ def group_key(group: finding_groups.Group) -> str:
 
 
 def _fold_member(conn, touched: dict, group: finding_groups.Group, severity: str, event_pk: int,
-                 ts: str, clear: bool = False) -> None:
+                 ts: str, clear: bool = False, reason: str = "") -> None:
     """Add, refresh or remove one member. The finding is written by _flush_groups."""
     key = group_key(group)
     entry = touched.setdefault(key, {"group": group, "new_high": 0, "new": False})
-    entry.update(group=group, event_pk=event_pk, ts=ts)
+    entry.update(group=group, event_pk=event_pk, ts=ts, reason=reason, added=not clear)
     if clear:
         conn.execute("DELETE FROM finding_members WHERE finding_key=? AND member=?", (key, group.member))
         return
@@ -402,29 +398,35 @@ def _fold_member(conn, touched: dict, group: finding_groups.Group, severity: str
 
 
 def _flush_groups(conn, touched: dict, decoys: set, notify: bool, emit: bool,
-                  kind: str = "") -> bool:
+                  kind: str = "", only: str = "") -> bool:
     """Write one finding for each group whose members changed in this batch."""
     wrote = False
-    for key in [k for k, e in touched.items() if not kind or e["group"].kind == kind]:
+    for key in [k for k, e in touched.items() if (not kind or e["group"].kind == kind)
+                and (not only or k == only)]:
         entry = touched.pop(key)
         group, event_pk, ts = entry["group"], entry["event_pk"], entry["ts"]
         row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
         members = _member_rows(conn, key)
         if not members:
-            wrote = _resolve_rows(conn, [row] if row else [], event_pk, ts, emit=emit) or wrote
+            wrote = _resolve_rows(conn, [row] if row else [], event_pk, ts, entry["reason"], emit=emit) or wrote
             continue
         decoy = group.kind == "vuln.match" and _is_decoy(decoys, group.target)
-        severity = "info" if decoy else max((m["severity"] for m in members), key=lambda s: RANK.get(s, 0))
-        base_code = str(group.detail.get("code") or group.code)
-        title, fix = finding_groups.describe(
-            group.kind, group.target, members, fix_for(group.kind, base_code), decoy=decoy)
+        severity, title, fix = _group_view(
+            group.kind, group.target, members, str(group.detail.get("code") or group.code), decoy)
         exposure = "internet" if any(m["detail"].get("exposure") == "internet" for m in members) else ""
         wrote = _upsert(conn, group.kind, group.target, group.code, severity, _clean(title), fix[:500],
                         event_pk, ts, notify=notify, emit=emit, exposure=exposure,
                         suppress_once=entry["new"], exact_severity=True) or wrote
         now_row = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchone()
-        ids = sorted({m["event_id"] for m in members} | {event_pk})[-MAX_EVIDENCE:]
+        # A suppressed finding keeps its newest event: a rebuild replays the older
+        # ones, and they must not look like news.
+        keep = {max(_evidence(row["evidence_event_ids"]), default=event_pk)} \
+            if row is not None and row["state"] == STATE_SUPPRESSED else set()
+        ids = sorted({m["event_id"] for m in members} | {event_pk} | keep)[-MAX_EVIDENCE:]
         conn.execute("UPDATE findings SET evidence_event_ids=? WHERE key=?", (json.dumps(ids), key))
+        if row is None:
+            conn.execute("UPDATE findings SET first_seen=? WHERE key=?",
+                         (min(m["first_seen"] for m in members), key))
         # The finding was already open and high, so neither a new finding nor a
         # severity change tells the person about a new high advisory.
         if notify and entry["new_high"] and not decoy and row is not None \
@@ -433,6 +435,62 @@ def _flush_groups(conn, touched: dict, decoys: set, notify: bool, emit: bool,
             count = entry["new_high"]
             alerts.record_alert(conn, kind=group.kind, severity="high", target=group.target,
                                 title=_clean(f"{count} new high: {title}"), finding_id=int(now_row["id"]))
+    return wrote
+
+
+def _group_view(kind: str, target: str, members: list[dict], base_code: str, decoy: bool) -> tuple[str, str, str]:
+    """(severity, title, fix) of a group now. Every path that writes a group
+    calls this, so a new event, a new public file and a rebuild agree."""
+    title, fix = finding_groups.describe(kind, target, members, fix_for(kind, base_code), decoy=decoy)
+    severities, lead = [m["severity"] for m in members], ""
+    if kind == "vuln.match" and not decoy:
+        severities, lead = intel.judge_members(members)
+    severity = "info" if decoy else max(severities, key=lambda s: RANK.get(s, 0))
+    return severity, _clean(title)[:MAX_TITLE - len(lead)] + lead, fix
+
+
+INTEL_SETTING = "findings.intel_signature"
+
+
+def _refresh_intel(conn, decoys: set, notify: bool, emit: bool) -> bool:
+    """Judge vulnerability findings again when the public files or a ledger changed.
+
+    A CVE can enter KEV on a day when no sensor sends an event, so the events
+    alone would leave the finding at its old severity. A finding that a person
+    or a check closed stays closed."""
+    intel.record_downloads(conn)
+    signature = intel.signature()
+    row = conn.execute("SELECT value FROM settings WHERE key=?", (INTEL_SETTING,)).fetchone()
+    if row is not None and row["value"] == signature:
+        return False
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (INTEL_SETTING, signature))
+    wrote, ts = False, store.now_iso()
+    for old in conn.execute(
+        "SELECT * FROM findings WHERE kind IN ('vuln.match','vuln.validated') AND state IN (?,?)",
+        (STATE_OPEN, STATE_SUPPRESSED),
+    ).fetchall():
+        decoy = _is_decoy(decoys, old["target"])
+        members = _member_rows(conn, old["key"])
+        severity, title = old["severity"], old["title"]
+        if members:
+            severity, title, _ = _group_view(old["kind"], old["target"], members, "vuln", decoy)
+        elif not decoy and intel.kev_lists(intel.cves_in(title, old["target"])):
+            severity = "high"  # one advisory without a package: its own severity is not kept, so it only goes up
+        if (severity, title) == (old["severity"], old["title"]):
+            continue
+        conn.execute("UPDATE findings SET severity=?, title=? WHERE id=?", (severity, title, old["id"]))
+        if emit:
+            wrote = _emit(conn, {**dict(old), "severity": severity, "title": title},
+                          "updated", old["state"], ts) or wrote
+        # learning.tick tells a person about a severity change. It has nothing to
+        # say when a finding that is already high enters KEV.
+        news = severity == old["severity"] and intel.KEV_MARK in title and intel.KEV_MARK not in old["title"]
+        if notify and news and old["state"] == STATE_OPEN and learning.mode_of(conn) == learning.MODE_PRODUCTION:
+            alerts.record_alert(conn, kind=old["kind"], severity=severity, target=old["target"],
+                                title=title, finding_id=int(old["id"]))
+            wrote = True
     return wrote
 
 
@@ -445,8 +503,12 @@ def members_of(conn, keys: list[str]) -> dict[str, list[dict]]:
         detail = _json_dict(r["detail"])
         out.setdefault(r["finding_key"], []).append({
             "id": r["member"], "severity": r["severity"], "label": detail.get("label") or "",
-            "first_seen": r["first_seen"], "fixed": detail.get("fixed") or ""})
+            "first_seen": r["first_seen"], "fixed": detail.get("fixed") or "",
+            "aliases": detail.get("aliases") or []})
+    known = _known_aliases(conn, [m["id"] for rows in out.values() for m in rows if not m["aliases"]])
     for rows in out.values():
+        for m in rows:
+            m["aliases"] = m["aliases"] or known.get(m["id"], [])
         rows.sort(key=lambda m: -RANK.get(m["severity"], 0))
     return out
 
@@ -567,14 +629,20 @@ RULES_SETTING = "findings.rules_version"
 # Bump when a change in this module changes how events map to findings.
 # The watermark is not replayed silently: an admin sees the banner and runs
 # the rebuild, which keeps suppressions and re-derives everything else.
-RULES_VERSION = 6  # 6: one finding per outdated service and per guest bridge, decoys as information (2026-12-22)
+# 7 (2026-12-23): an ai-gone event without proof no longer closes a finding, because
+# older scanners sent it for a timeout. An agent file that has its first hash again
+# closes. A scan that reads another version closes an outdated service. A finding
+# that another active scanner reported is no longer closed by a web check. The
+# replay also fills the resolved columns.
+RULES_VERSION = 7
 # Event kinds derive() folds into findings. The MCP pending_events count
 # reads this same tuple so it cannot drift from the query.
 DERIVE_EVENT_KINDS = (
     "scan.diff", "scan.run", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
-    "hv.posture", "ai.request", "ai.model_event",
+    "hv.posture", "ai.request", "ai.model_event", "scan.host",
 )
+DERIVE_CHUNK = 5000  # events in memory at once: a rebuild reads the whole log
 # Kinds that rank above another kind at the same severity. A validated
 # external proof outranks a version-only match on the same asset.
 KIND_RANK = {"vuln.validated": 1}
@@ -655,6 +723,25 @@ def _note_rules_stale(conn, notify: bool = True, emit: bool = True) -> None:
         outbox.publish()
 
 
+def _new_events(conn, last: int):
+    """The events after `last` that derive() folds, in order and in chunks.
+
+    The body of a scan.host event stays out: it is large and rarely needed."""
+    kinds = ",".join("?" * len(DERIVE_EVENT_KINDS))
+    while True:
+        rows = conn.execute(
+            "SELECT e.id, e.kind, e.severity, e.target, e.summary, e.ts, e.sensor_pk, s.name AS sensor_name, "
+            "CASE WHEN e.kind='scan.host' THEN '' ELSE e.data END AS data "
+            "FROM events e JOIN sensors s ON s.id=e.sensor_pk "
+            f"WHERE e.site_id=? AND e.id>? AND +e.kind IN ({kinds}) ORDER BY e.id LIMIT ?",
+            (store.SITE_ID, last, *DERIVE_EVENT_KINDS, DERIVE_CHUNK),
+        ).fetchall()
+        yield from rows
+        if len(rows) < DERIVE_CHUNK:
+            return
+        last = rows[-1]["id"]
+
+
 def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
            emit: bool = True) -> dict:
     """Upsert findings from the events not seen yet. Returns counts by state.
@@ -679,42 +766,76 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         counts["stale"] = True
         return counts
     last = _watermark(conn)
-    kinds = ",".join("?" * len(DERIVE_EVENT_KINDS))
-    rows = conn.execute(
-        "SELECT e.id, e.kind, e.severity, e.target, e.summary, e.data, e.ts, s.name AS sensor_name "
-        "FROM events e JOIN sensors s ON s.id=e.sensor_pk "
-        f"WHERE e.site_id=? AND e.id>? AND e.kind IN ({kinds}) ORDER BY e.id",
-        (store.SITE_ID, last, *DERIVE_EVENT_KINDS),
-    ).fetchall()
-    newest = max((r["id"] for r in rows), default=0)
+    newest = 0
     decoys = _decoy_hosts(conn)
+    # A rebuild replays old events, which change no decision.
+    decided = {} if force else decisions.snapshot(conn)
     learned = learning.state(conn)
     production_from = learned["production_started_at"] if learned["mode"] == learning.MODE_PRODUCTION else ""
-    wrote_outbox = False
+    wrote_outbox = _refresh_intel(conn, decoys, notify, emit)
     touched: dict = {}
-    for row in rows:
-        data = _data(row)
+    board = recheck.Board(conn, key_for)
+    files = recheck.AgentFiles(conn, from_start=last == 0)
+
+    def settle(group, ts: str, clear: bool) -> bool:
+        """Write a group before an event that would hide what it was. A clear in
+        the same batch as the match must still leave a closed finding, and a
+        rebuild replays months in one batch."""
+        key = group_key(group)
+        entry = touched.get(key)
+        later = entry is not None and entry["ts"] != ts
+        if entry is None or not (entry["added"] and clear or later and (force or not entry["added"])):
+            return False
+        return _flush_groups(conn, touched, decoys, notify, emit, only=key)
+
+    for row in _new_events(conn, last):
+        newest = row["id"]
         kind, target, sev, ts, pk = row["kind"], row["target"], _severity(row["severity"]), row["ts"], row["id"]
+
+        if kind == "scan.host":
+            # One for each host on each run: read the body only when it matters.
+            if not board.watches(target):
+                continue
+            body = _data(conn.execute("SELECT data FROM events WHERE id=?", (pk,)).fetchone())
+            closed, advisories = board.host_scanned(row, body)
+            wrote_outbox = _resolve_keys(conn, closed, pk, ts, emit=emit) or wrote_outbox
+            for where, member, reason in advisories:
+                detail = _json_dict(member["detail"])
+                group = finding_groups.Group(
+                    "vuln.match", where, f"package\x1f{detail.get('package') or ''}", member["member"], detail)
+                wrote_outbox = settle(group, ts, True) or wrote_outbox
+                _fold_member(conn, touched, group, sev, pk, ts, clear=True, reason=reason)
+            continue
+        data = _data(row)
 
         if kind == "scan.diff":
             change = _clean(data.get("change"))
             if change == "finding-resolved":
                 code = _clean(data.get("finding"))
                 if code:
-                    wrote_outbox = _resolve(conn, target, code, pk, ts, emit=emit) or wrote_outbox
+                    wrote_outbox = _resolve(
+                        conn, target, code, pk, ts, "The scanner checked the service again and no longer finds it.",
+                        emit=emit) or wrote_outbox
                 continue
             if change == "ai-gone":
+                proof = board.gone_proof(row, data)
+                if not proof:
+                    continue  # it can be a timeout: the finding stays open
                 open_rows = conn.execute(
                     "SELECT * FROM findings WHERE kind='ai.exposure' AND target=? AND state=?",
                     (target, STATE_OPEN),
                 ).fetchall()
-                wrote_outbox = _resolve_rows(conn, open_rows, pk, ts, emit=emit) or wrote_outbox
+                wrote_outbox = _resolve_rows(conn, open_rows, pk, ts, proof, emit=emit) or wrote_outbox
                 continue
             if change == "auth-back":
-                wrote_outbox = _resolve(conn, target, "auth-lost", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
+                wrote_outbox = _resolve(
+                    conn, target, "auth-lost", pk, ts, "The service asks for authentication again.",
+                    kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             if change == "port-closed":
-                wrote_outbox = _resolve(conn, target, "port-open", pk, ts, kinds=("scan.diff",), emit=emit) or wrote_outbox
+                wrote_outbox = _resolve(
+                    conn, target, "port-open", pk, ts, "The scanner reported that the port closed.",
+                    kinds=("scan.diff",), emit=emit) or wrote_outbox
                 continue
             code = _clean(data.get("finding")) or change
             if not code:
@@ -726,6 +847,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             wrote_outbox = _upsert(conn, "scan.diff", target, code, sev, _clean(title),
                     fix_for("scan.diff", code, service), pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
+            board.note(kind, target, key_for(kind, target, code), row["sensor_pk"])
             continue
 
         if kind == "ai.exposure":
@@ -740,6 +862,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             wrote_outbox = _upsert(conn, "ai.exposure", target, code, sev, _clean(title),
                     fix_for("ai.exposure", code, service), pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
+            board.note(kind, target, key_for(kind, target, code), row["sensor_pk"])
             continue
 
         if kind == "web.exposure":
@@ -751,26 +874,50 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             wrote_outbox = _upsert(conn, "web.exposure", target, code, sev, _clean(title),
                     fix, pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
+            board.note(kind, target, key_for(kind, target, code), row["sensor_pk"])
             continue
 
         if kind == "scan.run":
-            wrote_outbox = _resolve_web_state(conn, data.get("web_state"), pk, ts, emit=emit) or wrote_outbox
+            board.run_started(row["sensor_pk"], data)
+            wrote_outbox = _resolve_keys(conn, board.services_checked(row, data), pk, ts, emit=emit) or wrote_outbox
             continue
 
         if kind == "host.exposure":
             raw_code = _clean(data.get("code"))
             code = stable_code(kind, raw_code) or "host-exposure"
             target = scoped_target(kind, row["sensor_name"], target)
+            if code in files.FAMILIES:
+                changed, removed = files.FAMILIES[code]
+                keys = [key_for(kind, target, c) for c in (changed, removed)]
+                open_rows = conn.execute(
+                    "SELECT * FROM findings WHERE key IN (?,?) AND state=? ORDER BY first_seen",
+                    (*keys, STATE_OPEN)).fetchall()
+                if files.returned(row, raw_code, data, open_rows[0]["first_seen"] if open_rows else "") and open_rows:
+                    wrote_outbox = _resolve_rows(
+                        conn, open_rows, pk, ts, "The file has the hash again that it had before the first change.",
+                        emit=emit) or wrote_outbox
+                    continue
+                if code == changed:
+                    wrote_outbox = _resolve(
+                        conn, target, removed, pk, ts, "The file is there again.",
+                        kinds=(kind,), emit=emit) or wrote_outbox
+            if code in ("agent-folder-changed", "agent-project-new"):
+                wrote_outbox = _resolve(
+                    conn, target, "agent-folder-removed", pk, ts, "The folder is there again.",
+                    kinds=(kind,), emit=emit) or wrote_outbox
             title = row["summary"] or "Host exposure"
             fix = _clean(data.get("fix")) or GENERIC_FIX
             wrote_outbox = _upsert(conn, "host.exposure", target, code, sev, title, fix, pk, ts,
                     notify=notify, emit=emit, exposure=str(data.get("exposure") or ""),
                     suppress_once=code != raw_code and bool(raw_code)) or wrote_outbox
+            board.note(kind, target, key_for(kind, target, code), row["sensor_pk"])
             continue
 
         if kind == "host.inventory":
-            wrote_outbox = _resolve_host_state(
-                conn, row["sensor_name"], data.get("exposures"), pk, ts, emit=emit) or wrote_outbox
+            sensor = row["sensor_name"]
+            closed = board.host_checked(row, sensor, data.get("exposures"),
+                                        lambda found, name=sensor: scoped_target("host.exposure", name, found))
+            wrote_outbox = _resolve_keys(conn, closed, pk, ts, emit=emit) or wrote_outbox
             continue
 
         if kind in ("ai.request", "ai.model_event"):
@@ -789,7 +936,11 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind in ("vuln.match", "vuln.clear"):
             group = finding_groups.group_of("vuln.match", row["sensor_name"], target, row["summary"], data)
             if group is not None:
-                _fold_member(conn, touched, group, sev, pk, ts, clear=kind == "vuln.clear")
+                clear = kind == "vuln.clear"
+                wrote_outbox = settle(group, ts, clear) or wrote_outbox
+                _fold_member(conn, touched, group, sev, pk, ts, clear=clear,
+                             reason="ExploitGraph reports that no advisory matches the service any more.")
+                board.note("vuln.match", target, group_key(group), row["sensor_pk"])
                 continue
             if kind == "vuln.clear":
                 continue
@@ -804,6 +955,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             if _is_decoy(decoys, target):
                 finding_sev = "info"
                 title = f"Decoy advertises a vulnerable version: {code}"
+            elif intel.kev_lists(intel.cves_in(title, target, code)):
+                finding_sev = "high"
             wrote_outbox = _upsert(conn, "vuln.match", target, code, finding_sev, _clean(title),
                     fix_for("vuln.match", code), pk, ts, notify=notify, emit=emit,
                     exposure=str(data.get("exposure") or "")) or wrote_outbox
@@ -817,7 +970,7 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             title = _clean(row["summary"]) or f"Strix finding: {code}"
             raw_sev = _clean(data.get("severity")).lower()
             finding_sev = sev
-            if raw_sev in ("high", "critical"):
+            if raw_sev in ("high", "critical") or intel.kev_lists(intel.cves_in(title, target, code)):
                 finding_sev = "high"
             host = _asset_host(target)
             for match in conn.execute(
@@ -842,11 +995,14 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             if not code:
                 continue
             group = finding_groups.group_of(kind, row["sensor_name"], target, row["summary"], data)
+            cleared = "The hypervisor sync read the setting again and no longer finds it."
             if group is not None:
-                _fold_member(conn, touched, group, sev, pk, ts, clear=bool(data.get("clear")))
+                clear = bool(data.get("clear"))
+                wrote_outbox = settle(group, ts, clear) or wrote_outbox
+                _fold_member(conn, touched, group, sev, pk, ts, clear=clear, reason=cleared)
                 continue
             if data.get("clear"):
-                wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("hv.posture",),
+                wrote_outbox = _resolve(conn, target, code, pk, ts, cleared, kinds=("hv.posture",),
                                         emit=emit) or wrote_outbox
                 continue
             title = _clean(row["summary"]) or "Hypervisor posture"
@@ -867,7 +1023,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "ext.clear":
             code = _clean(data.get("code"))
             if code:
-                wrote_outbox = _resolve(conn, target, code, pk, ts, kinds=("ext",), emit=emit) or wrote_outbox
+                wrote_outbox = _resolve(
+                    conn, target, code, pk, ts, "The connector that reported it cleared it.",
+                    kinds=("ext",), emit=emit) or wrote_outbox
             continue
 
         if kind == "hub.tls":
@@ -875,19 +1033,24 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             if not code:
                 continue
             if data.get("clear"):
-                wrote_outbox = _resolve(conn, target, code, pk, ts,
-                                        kinds=("hub.tls",), emit=emit) or wrote_outbox
+                wrote_outbox = _resolve(conn, target, code, pk, ts, "The hub read its certificates again and the "
+                                        "problem is gone.", kinds=("hub.tls",), emit=emit) or wrote_outbox
                 continue
             title = row["summary"] or "Hub TLS certificate"
             wrote_outbox = _upsert(conn, "hub.tls", target, code, sev, _clean(title),
                     fix_for("hub.tls", code), pk, ts, notify=notify, emit=emit) or wrote_outbox
             continue
     wrote_outbox = _flush_groups(conn, touched, decoys, notify, emit) or wrote_outbox
+    board.flush()
+    ended = decisions.supersede(conn, decided)
     if newest:
         _set_watermark(conn, newest)
     conn.commit()
     if wrote_outbox:
         outbox.publish()
+    if not force:
+        decisions.settle(conn, ended, notify=notify)
+        engagements.sync(conn)
     learning.tick(conn, notify=notify)
 
     counts = {state: 0 for state in STATES}
@@ -927,8 +1090,9 @@ def _finding_for_events(conn, event_ids: list) -> int | None:
 def rebuild(conn) -> dict:
     """Re-derive every finding under the current rules.
 
-    Suppressed findings stay suppressed. Manual resolutions are not kept:
-    a finding whose event is still in the log opens again. No alerts are
+    Suppressed findings stay suppressed, and a finding that a person closed
+    stays closed when no newer event reports it and the rules do not rate it
+    higher than before. No alerts are
     sent for the replay. Case items and alerts follow a finding to its new row,
     matched by key, or by a shared evidence event when a rule change gave the
     finding a new key."""
@@ -939,9 +1103,10 @@ def rebuild(conn) -> dict:
     conn.execute("BEGIN IMMEDIATE")
     try:
         old_rows = conn.execute(
-            "SELECT key, id, evidence_event_ids FROM findings WHERE state != ?",
+            "SELECT * FROM findings WHERE state != ?",
             (STATE_SUPPRESSED,),
         ).fetchall()
+        by_hand = {old["key"]: (old, closed) for old in old_rows if (closed := _closed_by_hand(conn, old))}
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         conn.execute("DELETE FROM finding_members")
         _set_watermark(conn, 0)
@@ -972,13 +1137,21 @@ def rebuild(conn) -> dict:
                     old["key"] == key_for("host.exposure", old["target"], code)
                     for code in HOST_STATE_CODES):
                 continue
-            conn.execute("UPDATE findings SET state=? WHERE id=?", (STATE_SUPPRESSED, new_id))
+            conn.execute(f"UPDATE findings SET state=?, {NOT_RESOLVED} WHERE id=?", (STATE_SUPPRESSED, new_id))
+            decisions.move(conn, old["key"], conn.execute(
+                "SELECT key FROM findings WHERE id=?", (new_id,)).fetchone()["key"])
             conn.execute(
                 "UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
                 (f"finding:{new_id}", f"finding:{old['id']}"))
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old["id"]))
             conn.execute("DELETE FROM findings WHERE id=?", (old["id"],))
         _carry_group_suppressions(conn)
+        for key, (old, closed) in by_hand.items():
+            new = conn.execute("SELECT * FROM findings WHERE key=? AND state=?", (key, STATE_OPEN)).fetchone()
+            if new is not None and RANK.get(new["severity"], 0) <= RANK.get(old["severity"], 0) and max(_evidence(new["evidence_event_ids"]), default=0) <= max(
+                    _evidence(old["evidence_event_ids"]), default=0):
+                conn.execute("UPDATE findings SET state=?, resolved_at=?, resolved_reason=? WHERE id=?",
+                             (STATE_RESOLVED, closed, BY_HAND, new["id"]))
         for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
             result[r["state"]] = r["n"]
         conn.commit()
@@ -986,6 +1159,21 @@ def rebuild(conn) -> dict:
     except Exception:
         conn.rollback()
         raise
+
+
+def _closed_by_hand(conn, row) -> str:
+    """When a person closed this finding, or "". Before 0.4.1 only the audit log says so."""
+    if row["state"] != STATE_RESOLVED:
+        return ""
+    if row["resolved_reason"]:
+        return row["resolved_at"] if row["resolved_reason"] == BY_HAND else ""
+    last = conn.execute(
+        "SELECT ts, action FROM audit_log WHERE target=? AND action IN "
+        "('finding.resolved','finding.reopened','finding.suppressed','finding.unsuppressed') "
+        "ORDER BY id DESC LIMIT 1", (row["key"],)).fetchone()
+    stamp = str(last["ts"])[:19] + "Z" if last is not None and last["action"] == "finding.resolved" else ""
+    # A later event opened it again, and then something else closed it.
+    return stamp if stamp >= row["last_seen"][:19] else ""
 
 
 def _carry_group_suppressions(conn) -> None:
@@ -1019,8 +1207,10 @@ def _carry_group_suppressions(conn) -> None:
             "SELECT member FROM finding_members WHERE finding_key=?", (key,))}
         if row is None or not members or not members <= entry["members"]:
             continue
-        conn.execute("UPDATE findings SET state=? WHERE id=?", (STATE_SUPPRESSED, row["id"]))
+        conn.execute(f"UPDATE findings SET state=?, {NOT_RESOLVED} WHERE id=?", (STATE_SUPPRESSED, row["id"]))
         for old_id in entry["old"]:
+            decisions.move(conn, conn.execute(
+                "SELECT key FROM findings WHERE id=?", (old_id,)).fetchone()["key"], key)
             conn.execute("UPDATE OR IGNORE case_items SET entity_id=? WHERE entity_id=?",
                          (f"finding:{row['id']}", f"finding:{old_id}"))
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (row["id"], old_id))
@@ -1028,7 +1218,7 @@ def _carry_group_suppressions(conn) -> None:
 
 
 def decorate(conn, rows: list[dict]) -> list[dict]:
-    """Add members, evidence ids, the learned mark and the dimensions."""
+    """Add members, evidence ids, the decision, the learned mark and the dimensions."""
     marks = learning.learned_keys(conn)
     members = members_of(conn, [r["key"] for r in rows])
     for row in rows:
@@ -1036,7 +1226,7 @@ def decorate(conn, rows: list[dict]) -> list[dict]:
         row["evidence"] = _evidence(row["evidence_event_ids"])
         row["learned"] = row["key"] in marks
         row.update(dimensions(str(row["kind"])))
-    return rows
+    return decisions.annotate(conn, rows)
 
 
 def list_findings(conn, severity: str = "", state: str = STATE_OPEN, kind: str = "",
@@ -1080,6 +1270,9 @@ def list_findings(conn, severity: str = "", state: str = STATE_OPEN, kind: str =
     return rows
 
 
+BY_HAND = "A person closed it."
+
+
 def set_state(conn, finding_pk: int, state: str) -> dict:
     """Change one finding's state. Raises ValueError when it does not exist."""
     if state not in STATES:
@@ -1087,8 +1280,11 @@ def set_state(conn, finding_pk: int, state: str) -> dict:
     row = conn.execute("SELECT * FROM findings WHERE id=?", (finding_pk,)).fetchone()
     if row is None:
         raise ValueError("no such finding")
-    conn.execute("UPDATE findings SET state=? WHERE id=?", (state, finding_pk))
     if row["state"] != state:
+        conn.execute(f"UPDATE findings SET state=?, {NOT_RESOLVED} WHERE id=?", (state, finding_pk))
+        if state == STATE_RESOLVED:
+            conn.execute("UPDATE findings SET resolved_at=?, resolved_reason=? WHERE id=?",
+                         (store.now_iso(), BY_HAND, finding_pk))
         outbox.write(conn, "finding", f"finding:{finding_pk}", {
             "finding_id": finding_pk, "action": "state", "kind": row["kind"],
             "severity": row["severity"], "target": row["target"], "title": row["title"],

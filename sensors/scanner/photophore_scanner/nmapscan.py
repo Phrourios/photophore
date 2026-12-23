@@ -38,6 +38,7 @@ class Host:
     vendor: str = ""
     hostname: str = ""
     ports: dict = field(default_factory=dict)  # port number -> Port
+    complete: bool = True  # the scan of this host ended and one port gave an answer
 
 
 def top_tcp_ports(services_file: Path, n: int) -> list[int]:
@@ -59,6 +60,18 @@ def top_tcp_ports(services_file: Path, n: int) -> list[int]:
 
 def port_spec(ports: list[int]) -> str:
     return ",".join(str(p) for p in sorted(set(ports)))
+
+
+def port_ranges(ports) -> str:
+    """The ports as short ranges, such as "22,80-81". The hub reads it to know
+    which ports a run looked at."""
+    out: list[list[int]] = []
+    for port in sorted(set(ports)):
+        if out and out[-1][1] == port - 1:
+            out[-1][1] = port
+        else:
+            out.append([port, port])
+    return ",".join(str(a) if a == b else f"{a}-{b}" for a, b in out)
 
 
 def discovery_cmd(cfg, ports: list[int]) -> list[str]:
@@ -122,5 +135,11 @@ def parse(xml_text: str) -> dict:
                 port.version = svc.get("version") or ""
                 port.tunnel = svc.get("tunnel") or ""
             host.ports[port.port] = port
+        # nmap lists a host that hit --host-timeout without its ports. A sleep
+        # proxy or a firewall can also make a host look up while every port is
+        # silent. Neither says that a port is closed.
+        refused = any(s.get("state") == "closed" for s in h.findall("ports/extraports")) or any(
+            s.get("state") == "closed" for s in h.findall("ports/port/state"))
+        host.complete = h.get("timedout") != "true" and bool(host.ports or refused)
         hosts[host.ip] = host
     return hosts

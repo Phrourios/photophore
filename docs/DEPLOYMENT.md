@@ -113,7 +113,7 @@ One compose file for the hub and the ingest app. Sensors stay native.
 Build locally with `docker compose build`, or pull the published image
 `docker.io/ttindall/photophore` by tag. The published-image file is
 `deploy/docker/compose.published.yaml`; it has no build section and defaults
-to tag `0.4.0`. Host networking, ports, backup and rollback are documented in
+to tag `0.4.1`. Host networking, ports, backup and rollback are documented in
 `deploy/docker/README.md`. Health checks cover the login page and the ingest
 port.
 
@@ -131,15 +131,15 @@ host networking on Linux. On a Mac or Windows host, only the UI is supported.
 Registry decision, 2026-12-12: images are on Docker Hub under
 `docker.io/ttindall/photophore`. That replaces the GHCR option in D4 below.
 
-The current image is 0.4.0 (2026-12-23):
+The current image is 0.4.1 (2026-12-23):
 
 ```sh
-sudo docker pull docker.io/ttindall/photophore:0.4.0
-sudo PHOTOPHORE_TAG=0.4.0 docker compose -f deploy/docker/compose.published.yaml up -d
+sudo docker pull docker.io/ttindall/photophore:0.4.1
+sudo PHOTOPHORE_TAG=0.4.1 docker compose -f deploy/docker/compose.published.yaml up -d
 ```
 
 The index digest (linux/amd64 and linux/arm64) is on the
-[release page](https://github.com/Phrourios/photophore/releases/tag/v0.4.0).
+[release page](https://github.com/Phrourios/photophore/releases/tag/v0.4.1).
 SBOM and provenance attestations are attached. [Verify a release](VERIFY.md)
 shows how to check the signature. Use a version tag, not `latest`, for a
 real deployment. The 0.1.0 to 0.3.0 digests and status notes are in

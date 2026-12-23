@@ -1,9 +1,10 @@
 """Build the host.inventory and host.exposure events from local state."""
 import uuid
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 
-from . import agentcfg, docker, net, procs, ufw
+from . import agentwatch, docker, net, procs, ufw
 
 
 MAX_EXPOSURE_TARGETS = 200
@@ -41,7 +42,7 @@ def _listen_map(listeners, ai_pids: set[int]) -> dict[int, list[int]]:
 
 
 def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
-            docker_list: list[dict] | None = None, ufw_runner=None) -> list[dict]:
+            docker_list: list[dict] | None = None, ufw_runner=None, writer=None) -> list[dict]:
     """One read-only pass. Return events, inventory first, then findings."""
     proc_root = Path(proc_root) if proc_root is not None else Path(cfg.proc_root)
     listeners = net.listeners(proc_root)
@@ -77,87 +78,11 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
     # ---- secret variable names, never values
     names = [name[:64] for name in procs.harvest_secret_names(proc_root)[:100]]
 
-    # ---- agent instruction and configuration files: hash only
-    agent_files: dict = {}
-    agent_error = ""
-    agent_findings: list[dict] = []
-    agent_delta = {"added": 0, "changed": 0, "removed": 0}
-    agent_rebaselined = 0
+    # ---- agent files and the units that start agents: hash only
+    agents = agentwatch.Result()
     if cfg.agent_watch:
-        agent_files, agent_error, agent_issues = agentcfg.scan(cfg)
-        for issue in agent_issues:
-            if issue["kind"] == "size":
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "medium", issue["path"],
-                    f"Agent skill file is too large to hash: {issue['path']}",
-                    {"code": "agent-file-too-large", "path": issue["path"],
-                     "size": issue["size"], "limit": issue["limit"],
-                     "fix": "Move the file out of the skill directory or reduce it below "
-                            "the limit, then review the skill."},
-                ))
-            elif issue["kind"] == "link":
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "low", issue["path"],
-                    f"Agent file links to a private file of another owner: {issue['path']}",
-                    {"code": "agent-link-not-followed", "path": issue["path"],
-                     "fix": "Check where the link leads. The sensor does not read the file. "
-                            "Replace the link with a file, or remove it."},
-                ))
-            elif issue["kind"] == "count":
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "medium", issue["path"],
-                    f"Agent watch stopped at the file cap: {issue['path']}",
-                    {"code": "agent-watch-capped", "path": issue["path"],
-                     "limit": issue["limit"],
-                     "fix": "Raise agent_watch_max or reduce the number of watched "
-                            "skill files."},
-                ))
-        previous = agentcfg.load(Path(cfg.state_dir))
-        if previous is not None:
-            old_files, old_scope = previous
-            delta = agentcfg.diff(old_files, agent_files)
-            if old_scope != agentcfg.scope(cfg):
-                # The sensor now watches other files than at the last run (an
-                # upgrade or a new cap). Files it had not watched before are
-                # the new baseline, not additions. Changes still report.
-                agent_rebaselined = len(delta["added"])
-                delta["added"] = []
-            agent_delta = {key: len(value) for key, value in delta.items()}
-            fix = ("Review the change. If you did not make it, restore the file "
-                   "from a known copy and review the agent's last session.")
-            for key in delta["added"]:
-                record = agent_files[key]
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "medium", key,
-                    f"Agent instruction or config file added: {key}",
-                    {"code": f"agent-config-changed-{record['sha256'][:12]}",
-                     "path": key, "sha256": record["sha256"],
-                     "size": record["size"], "fix": fix},
-                ))
-            for key in delta["changed"]:
-                record = agent_files[key]
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "medium", key,
-                    f"Agent instruction or config file changed: {key}",
-                    {"code": f"agent-config-changed-{record['sha256'][:12]}",
-                     "path": key, "sha256": record["sha256"],
-                     "previous_sha256": old_files[key].get("sha256", ""),
-                     "size": record["size"], "fix": fix},
-                ))
-            for key in delta["removed"]:
-                old = old_files[key].get("sha256", "")
-                agent_findings.append(make_event(
-                    cfg.sensor_name, "host.exposure", "medium", key,
-                    f"Agent instruction or config file removed: {key}",
-                    {"code": f"agent-config-removed-{old[:12]}", "path": key,
-                     "previous_sha256": old,
-                     "fix": "Restore the file unless the removal was planned, then "
-                            "review the agent's last session."},
-                ))
-        try:
-            agentcfg.save(Path(cfg.state_dir), agent_files, agentcfg.scope(cfg))
-        except OSError as exc:
-            agent_error = str(exc)[:120]
+        agents = agentwatch.observe(cfg, partial(make_event, cfg.sensor_name, "host.exposure"), writer)
+    agent_findings = agents.events
 
     # ---- which targets each state check found. A check that could not run is
     # left out, so the hub never reads "not checked" as "fixed".
@@ -168,6 +93,10 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         exposures["docker-wildcard-publish"] = []
     if ufw_result["state"] in ("active", "inactive"):
         exposures["ufw-ai-allow"] = []
+    if cfg.agent_watch and not agents.error and not agents.away:
+        exposures["agent-watch-capped"] = []
+        if not any(e["data"]["code"] == "agent-watch-capped" for e in agents.events):  # the walk saw every file
+            exposures.update({"agent-file-too-large": [], "agent-link-not-followed": []})
 
     # ---- inventory
     raw_listeners = _raw_lines([
@@ -194,10 +123,13 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "raw_listeners": raw_listeners,
             "raw_processes": raw_processes,
             "agent_watch": cfg.agent_watch,
-            "agent_files": len(agent_files),
-            "agent_watch_error": agent_error,
-            "agent_changes": agent_delta,
-            "agent_rebaselined": agent_rebaselined,
+            "agent_files": len(agents.files),
+            "agent_projects": agents.projects,
+            "agent_units": agents.units,
+            "agent_watch_error": agents.error,
+            "agent_changes": agents.delta,
+            "agent_rebaselined": agents.rebaselined,
+            "agent_writer": agents.writer,
             "exposures": exposures,
         },
     )

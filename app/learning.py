@@ -799,6 +799,7 @@ def relearn(conn, actor: str, now: float | None = None, ip: str = "") -> dict:
 def decide(conn, key: str, action: str, reason: str, actor: str,
            now: float | None = None, ip: str = "") -> dict:
     """Record one review decision: accept as normal (suppress), keep or later."""
+    from . import decisions as decisions_mod
     from . import findings as findings_mod
 
     current = _now(now)
@@ -821,6 +822,13 @@ def decide(conn, key: str, action: str, reason: str, actor: str,
     decisions[key] = {"decision": action, "reason": note, "by": actor or "system",
                       "ts": _iso(current)}
     _put_json(conn, SET_DECISIONS, decisions)
+    # The queue and the agents read one table, so a review here is not asked again.
+    if action == "accept":
+        decisions_mod.note(conn, key, decisions_mod.ACCEPTED, note, actor, current)
+    elif row["state"] != findings_mod.STATE_RESOLVED:
+        decisions_mod.note(conn, key, decisions_mod.REVIEWED, note or (
+            "Kept as a finding in the learning review" if action == "keep"
+            else "Marked to fix later in the learning review"), actor, current)
     conn.commit()
     _audit(conn, actor, "learning.decision", key,
            {"decision": action, "finding_pk": int(row["id"]), "reason": note}, ip)
@@ -1188,13 +1196,16 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         same = digest and any(
             digest in e.get("hashes", []) and now - float(e.get("alerted") or 0) < AGENT_FILE_ALERT_GAP_S
             for k, e in files.items() if k.startswith(f"{sensor}|"))
-        if (notify and not known and not same and not entry.get("routine")
+        # An agent that writes its own settings is a low event: a finding, no alert.
+        severity = findings_mod._severity(row["severity"])
+        if (notify and severity != "low" and not known and not same and not entry.get("routine")
                 and now - float(entry.get("alerted") or 0) >= AGENT_FILE_ALERT_GAP_S):
             finding = conn.execute(
                 "SELECT id FROM findings WHERE key=?",
                 (finding_key,)).fetchone()
             entry["alerted"] = now
-            wrote = _alert(conn, kind, "medium", target, str(row["summary"] or "Agent file changed"),
+            wrote = _alert(conn, kind, "high" if severity == "high" else "medium", target,
+                           str(row["summary"] or "Agent file changed"),
                            finding_id=int(finding["id"]) if finding else None) or wrote
         return wrote
 
@@ -1237,8 +1248,8 @@ def _production_findings(conn, mem: dict, handled: set[str], notify: bool) -> bo
                 "severity": sev, "target": str(f["target"]), "title": str(f["title"]),
                 "state": str(f["state"]), "learned": key in marks,
             }
-            if key in handled or never.get(key):
-                continue
+            if key in handled or never.get(key) or f["state"] == "suppressed":
+                continue  # suppressed here: a decision for the whole address covers it
             if sev in ("medium", "high") and notify:
                 wrote = _alert(conn, str(f["kind"]), sev, str(f["target"]),
                                f"New finding: {f['title']}", finding_id=int(f["id"])) or wrote
