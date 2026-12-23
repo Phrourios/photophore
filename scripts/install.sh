@@ -96,7 +96,7 @@ command -v "$PY" >/dev/null 2>&1 || die "python3 was not found"
     || die "Python 3.12 or newer is needed; $PY is $("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])').
 Install a newer python3 (Debian 13, Ubuntu 24.04, Fedora and Rocky 10 ship one),
 set PYTHON=/path/to/python3.12, or use Docker Compose instead:
-docs/QUICKSTART.md, Option A."
+docs/QUICKSTART.md, Docker Compose tab."
 
 mkdir -p "$PREFIX" "$DATA_DIR" "$CONF_DIR" "$BIN_DIR"
 

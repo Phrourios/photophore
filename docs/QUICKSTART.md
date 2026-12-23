@@ -57,7 +57,7 @@ cd ~/photophore
     You need Python 3.12 or newer. Debian 12 ships 3.11, so use Docker there. The installer uses no sudo and downloads nothing, so you install the pinned packages between its two runs:
 
     ```sh
-    ./scripts/install.sh --port 8420    # creates the venv, then stops
+    ./scripts/install.sh --port 8420    # creates the venv, then stops with "the venv is missing" (expected)
     ~/.local/share/photophore/venv/bin/pip install --require-hashes -r requirements.lock.txt
     ./scripts/install.sh --port 8420    # finishes
     ```
@@ -121,8 +121,8 @@ The hub makes a new token each time it starts, until an account exists.
 
 ```sh
 cd ~/photophore/sensors/scanner
-sudo python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.10
-sudo python3 -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
+sudo python3 -B -m photophore_scanner --config /etc/photophore-scanner/scanner.toml scope-check 192.168.1.10
+sudo python3 -B -m photophore_scanner --config /etc/photophore-scanner/scanner.toml run
 ```
 
 The first command tells you if an address is in scope. The second scans your range and sends signed events to the hub. The nmap scan needs `sudo`. A full home network can take several minutes.
