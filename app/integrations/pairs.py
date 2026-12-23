@@ -63,11 +63,17 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
     rg_sum = _summary(repograph_run)
     eg_sum = _summary(exploitgraph_run)
 
-    # Photophore + Repograph: the observed inventory is exported and imported.
-    hosts = int((rg_sum.get("export") or {}).get("hosts", 0) or 0)
-    drift_exported = _ok(repograph_run) and repograph_status.get("export_present") is True
-    if drift_exported:
+    # Photophore + Repograph: something was compared. An export alone is not
+    # drift: a hub showed "active" for a week with no list to compare against.
+    exported = _ok(repograph_run) and repograph_status.get("export_present") is True
+    listed = int((rg_sum.get("observations") or {}).get("targets", 0) or 0)
+    ports_compared = "undeclared_total" in rg_sum
+    if exported and (listed or ports_compared):
         pr_state, pr_next = ACTIVE, ""
+    elif exported:
+        pr_state = READY
+        pr_next = ("Send a host list to this hub: run deploy/code-node/code-node-sync.sh on the machine "
+                   "that has the Repograph ping map.")
     elif not repograph_status.get("available"):
         pr_state = MISSING
         pr_next = "Install PhrourRepograph and set PHOTOPHORE_REPOGRAPH_STORE_DIR to its store folder."
@@ -75,8 +81,8 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
         pr_state = READY
         pr_next = "Run the Repograph sync. It writes observed-inventory.json."
     pr = _entry("photophore+repograph", "Photophore + Repograph",
-                "Observed inventory and asset drift", pr_state, hosts,
-                "observed hosts exported", pr_next)
+                "Observed inventory and asset drift", pr_state, listed,
+                "listed hosts compared", pr_next)
 
     # Photophore + ExploitGraph: observed versions match advisories.
     matched = len(eg_sum.get("matches") or [])

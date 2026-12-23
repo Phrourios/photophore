@@ -921,14 +921,10 @@ def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
     live = set(_inventory_map(conn))
     not_checked = ["hosts neither the scanner nor the Repograph ping map ever saw",
                    "service versions (asset_drift compares hosts only)"]
-    obs_db = Path(cfgs["repograph"]["store_dir"]) / "observations.db"
-    targets: dict = {}
-    obs_run = None
-    if obs_db.is_file():
-        obs = rg.latest_observations(obs_db)
-        targets, obs_run = obs["targets"], obs["run"]
-    else:
-        not_checked.append("Repograph observations.db is missing, so its host list was not read")
+    obs = rg.host_list(conn, cfgs["repograph"])
+    targets, obs_run = obs["targets"], obs["run"]
+    if not targets:
+        not_checked.append(f"hosts against a list: {obs['note']}")
 
     def cap(values):
         values = sorted(values)
@@ -956,7 +952,7 @@ def tool_asset_drift(conn, args: dict, gate: tuple) -> dict:
         "declared_port_drift": ports,
         "export": {"observed_at": export.get("observed_at"), "hosts": len(exported),
                    "sha256": _sha256(_export_file())},
-        "repograph_observations": {"run": _safe(obs_run), "targets": len(listed)},
+        "repograph_observations": {"run": _safe(obs_run), "targets": len(listed), "source": _safe(obs["source"])},
         "in_both": len(exported & listed),
         "observed_not_in_repograph": unlisted, "observed_not_in_repograph_total": n_unlisted,
         "repograph_not_observed": unobserved, "repograph_not_observed_total": n_unobserved,

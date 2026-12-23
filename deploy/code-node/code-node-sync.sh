@@ -74,7 +74,18 @@ while IFS= read -r repo; do
     fi
 done <<< "$repo_list"
 
-# 3. The heartbeat, last, so the hub sees the node's tool versions.
+# 3. The ping map, when there is one: which hosts should be on the network. The
+# hub compares it with its scan. Without it, asset drift compares nothing.
+if [ -f "$store/observations.db" ]; then
+    if "$py" -m photophore_sdk.hostlist "$store/observations.db" "$work/hosts.json"; then
+        "${sdk[@]}" push --config-dir "$node_dir" --kind host-list --name "$node_name" "$work/hosts.json" >/dev/null \
+            || { log "host list push failed"; status=1; }
+    else
+        log "host list failed"; status=1
+    fi
+fi
+
+# 4. The heartbeat, last, so the hub sees the node's tool versions.
 "${sdk[@]}" heartbeat --config-dir "$node_dir" >/dev/null || { log "heartbeat failed"; status=1; }
 
 exit $status

@@ -149,7 +149,7 @@ def heartbeat(config_dir=None, versions: dict | None = None, sender=None) -> dic
     return client.send(sender=sender)
 
 
-ARTIFACT_KINDS = ("declared-inventory", "reach")
+ARTIFACT_KINDS = ("declared-inventory", "reach", "host-list")
 PATH_KEYS = ("path", "file")
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024  # the hub's cap
 
@@ -181,7 +181,7 @@ def artifact_body(kind: str, name: str | None, doc: dict, hide_paths: bool = Fal
             raise NodeError("a reach artifact is named after its repo; leave --name out")
         name = repo
     if not isinstance(name, str) or not name:
-        raise NodeError("a declared inventory needs --name (for example the node name)")
+        raise NodeError(f"a {kind} needs --name (for example the node name)")
     if hide_paths:
         doc = drop_paths(doc)
     content = json.dumps(doc, sort_keys=True, separators=(",", ":"))

@@ -60,9 +60,23 @@ def _seed_every_table(conn) -> None:
     conn.commit()
 
 
+# Columns a later migration adds to a table that already existed. The rows
+# compare without them; a new column must hold its default.
+ADDED_COLUMNS = {"findings": {"resolved_at": "", "resolved_event_id": None, "resolved_reason": "",
+                              "last_checked_at": ""}}
+
+
 def _snapshot(conn, tables) -> dict:
-    return {t: sorted(tuple(r) for r in conn.execute(f"SELECT * FROM {t}"))  # noqa: S608
-            for t in tables}
+    out = {}
+    for t in tables:
+        added = ADDED_COLUMNS.get(t, {})
+        cols = [r[1] for r in conn.execute(f"PRAGMA table_info({t})")]
+        for col in added:
+            if col in cols:
+                assert {r[0] for r in conn.execute(f"SELECT {col} FROM {t}")} <= {added[col]}  # noqa: S608
+        keep = ",".join(c for c in cols if c not in added)
+        out[t] = sorted(tuple(r) for r in conn.execute(f"SELECT {keep} FROM {t}"))  # noqa: S608
+    return out
 
 
 def _make_v030_db(path: Path) -> None:
@@ -119,7 +133,8 @@ def test_fresh_database_gets_every_migration(tmp_path):
     assert set(_tables(conn)) == V030_TABLES | {"fleet_artifacts", "outbox", "assets", "cases",
                                                  "case_items", "case_notes", "alert_deliveries",
                                                  "api_tokens", "api_token_failures", "user_totp",
-                                                 "user_recovery_codes", "login_challenges", "finding_members"}
+                                                 "user_recovery_codes", "login_challenges", "finding_members",
+                                                 "finding_decisions", "decision_reminders", "engagements"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.
@@ -168,6 +183,7 @@ def test_v020_database_is_adopted_and_every_row_survives(tmp_path):
         "fleet_artifacts", "outbox", "assets", "cases", "case_items", "case_notes",
         "alert_deliveries", "api_tokens", "api_token_failures", "user_totp",
         "user_recovery_codes", "login_challenges", "finding_members", "fleet_join_tokens", "fleet_nodes",
+        "finding_decisions", "decision_reminders", "engagements",
     }
     assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 

@@ -75,6 +75,7 @@ It pushes two kinds of document. Your source code stays on the machine.
 |---|---|---|
 | `declared-inventory` | `phrour-repograph declared --out FILE` | The node name, one per node |
 | `reach` | `phrour-repograph reach --repo R --out FILE` | The repo, one per repo |
+| `host-list` | `python3 -m photophore_sdk.hostlist observations.db FILE` | The node |
 
 ### Push on a timer
 

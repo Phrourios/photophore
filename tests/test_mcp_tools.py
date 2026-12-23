@@ -348,6 +348,10 @@ def test_one_active_pair_lists_only_its_tool(bare, tmp_path, monkeypatch):
     monkeypatch.setenv("PHOTOPHORE_REPOGRAPH_STORE_DIR", str(repograph_store(tmp_path, {})))
     with mcp._bound_data_dir():
         assert integ.run(conn, "repograph")["status"] == "ok"
+    assert listed() == BASE  # an empty ping map: nothing to compare, so no drift tool
+    repograph_store(tmp_path, {"192.168.1.20": ("nas", "open")})
+    with mcp._bound_data_dir():
+        assert integ.run(conn, "repograph")["status"] == "ok"
     assert listed() == BASE | {"asset_drift"}
     assert ok("asset_drift")["export"]["hosts"] == 1
     refused = call("network_advisories")["structuredContent"]
