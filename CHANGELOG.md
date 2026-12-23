@@ -6,6 +6,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0rc3] - 2026-12-23
+
+Third release candidate. It has not been soaked; `0.4.0rc1` was. The final 0.4.0
+still waits for the alert-rate gate in `docs/PRODUCTION-READINESS.md`.
+
 The 7-day soak opened 224 findings, and 217 of them were two outdated services
 with one finding per advisory. The same events now give 9 findings: the six
 planted exposures, one opened port and the two services.
@@ -43,6 +48,8 @@ planted exposures, one opened port and the two services.
 
 ### Fixed
 
+- Scanner: the missing-HSTS check is gone. The scanner reaches services by IP
+  address, where browsers ignore HSTS, so every result was noise.
 - The Sanitizer page did nothing: its script had a syntax error. A test now
   parses every console script.
 - The hub did not stop while a live stream page was open. It now waits 5
@@ -70,6 +77,9 @@ planted exposures, one opened port and the two services.
   files taken into the new baseline.
 - Host sensor: a file that leaves the watched set but is still on disk is no
   longer reported as removed.
+- Connectors: advisories that were not checked against code were shown as
+  checked with no code path found. The page and the MCP tools now say that they
+  were not checked, and why. The evidence chain no longer counts them.
 - Host sensor: an instruction or config file that is a link, for example into a
   dotfiles repository, is watched. It was skipped without a word. A link to a
   private file of another owner is not read; it gives a low finding.
@@ -82,6 +92,10 @@ planted exposures, one opened port and the two services.
 
 ### Changed
 
+- `scripts/publish-image.sh` tags a prerelease with its version only, never
+  `latest`.
+- The image carries ExploitGraph 0.4.0 instead of 0.3.0. When two hosts run
+  different versions of one service, an advisory names only the affected one.
 - The console uses the two self-hosted fonts of the website. Findings, cases,
   sensors and the live stream have a new layout for desktop and phone.
 - Change password is on Access & TLS for admins, and the list of hosts the hub

@@ -217,13 +217,9 @@ def test_request_cap_and_rate_limit():
     assert len(prober.calls) == 2
 
 
-def test_headers_hsts_only_on_https():
-    rules = load_web_checks(CHECKS)
-    hsts = [c for c in rules["checks"] if c["name"] == "headers-hsts"]
-    prober = WebFixtureProber([{"path": "/", "body": "ok"}], scheme="http")
-    result = WebChecker(prober, {"checks": hsts, "versions": []}, throttle=False).inspect(
-        "192.168.1.10", 80)
-    assert result.findings == []
+def test_no_hsts_check_because_browsers_ignore_it_on_an_ip_address():
+    # The scanner reaches services by IP address (RFC 6797 section 8.1.1).
+    assert "missing-hsts" not in {c["code"] for c in load_web_checks(CHECKS)["checks"] if "code" in c}
 
 
 def test_nginx_and_python_directory_listing_markers():

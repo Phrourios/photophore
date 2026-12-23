@@ -187,11 +187,13 @@ may be refused; it is not a promise.
 7. Stop any server you start. Do not run a long build in the main session
    when a subagent or a scheduled job can own it.
 
-## Current state, 2026-12-21
+## Current state, 2026-12-23
 
+- `v0.4.0rc3` adds grouped findings, a page for each finding and ExploitGraph
+  0.4.0 in the image. Finding rules are version 6, the schema is version 7.
 - `v0.4.0rc2` holds everything after `v0.4.0rc1`: production-mode alert fixes,
   host findings scoped to one host, `scripts/preview_production.py` and the
-  `ai-activity` sensor. Finding rules are version 5.
+  `ai-activity` sensor.
 - A detection is done when it has run on a real event log, not when its
   seeded case passes. Run `scripts/preview_production.py` before a release.
 - Working notes live in the private research repository, not here. A design

@@ -125,3 +125,11 @@ exit 2
     assert f"publish-image: signed example.invalid/photophore@{digest}" in run.stdout
     assert f"sign --yes --key {key} example.invalid/photophore@{digest}" in log.read_text()
     assert "--metadata-file" in docker_log.read_text()
+
+
+def test_a_prerelease_image_never_moves_latest():
+    def plan(version):
+        return subprocess.run(["bash", str(PUBLISH), "--dry-run", version], check=True,
+                              capture_output=True, text=True, env={**os.environ, "DOCKER": "true"}).stdout
+    assert ":0.4.0rc3" in plan("0.4.0rc3") and ":latest" not in plan("0.4.0rc3")
+    assert ":0.4.0 " in plan("0.4.0") and ":latest" in plan("0.4.0")

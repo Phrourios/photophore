@@ -38,8 +38,8 @@ Photophore is pre-1.0 and is not called production ready yet.
 | | |
 |---|---|
 | **Released** | `0.3.0` (2026-12-14). The published Docker image is this version |
-| **Release candidate** | `0.4.0rc2` (2026-12-22). It adds cases, alert channels, a live feed, learning mode, two-factor sign-in, scoped API tokens, hypervisor checks and the AI activity sensor for llama-swap |
-| **Tested** | `0.4.0rc1` passed a 7-day soak (2026-12-16 to 2026-12-22). `0.4.0rc2` has not been soaked |
+| **Release candidate** | `0.4.0rc3` (2026-12-23). It adds cases, alert channels, a live feed, learning mode, two-factor sign-in, scoped API tokens, hypervisor checks and the AI activity sensor for llama-swap |
+| **Tested** | `0.4.0rc1` passed a 7-day soak (2026-12-16 to 2026-12-22). `0.4.0rc3` has not been soaked |
 | **Open before 0.4.0** | The alert-rate gate: 1 or fewer alerts per day that are not never-normal, measured on a real network. The last replay gave 3.2, after 3 days of learning |
 | **Open before 1.0** | An independent external security review. None has been done yet |
 

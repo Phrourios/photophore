@@ -15,7 +15,7 @@
 #            html_marker with require_no_password)
 #   cors     one GET with Origin; a finding when the origin is echoed and
 #            credentials are allowed
-#   headers  hsts on https, or missing frame protection and CSP on a login page
+#   headers  missing frame protection and CSP on a login page
 #   tls      reads the TLS summary the native probe already made; no request
 #
 # version blocks detect a known default page and feed product and version
@@ -303,17 +303,6 @@ summary = "CORS reflects arbitrary origins with credentials at {path}"
 fix = "Replace the reflected origin with an explicit allowlist and disable credentialed cross-origin requests."
 
 # ---------------------------------------------------------------- headers and TLS
-
-[[check]]
-name = "headers-hsts"
-type = "headers"
-code = "missing-hsts"
-severity = "low"
-proof = "hsts"
-paths = ["/"]
-only_scheme = "https"
-summary = "HSTS header is missing on an HTTPS service at {path}"
-fix = "Send Strict-Transport-Security on HTTPS responses with a 6-month max-age."
 
 [[check]]
 name = "headers-login"

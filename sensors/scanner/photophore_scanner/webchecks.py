@@ -381,16 +381,6 @@ class WebChecker:
     def _run_headers(self, check: dict, result: WebResult, ip: str, port: int, scheme: str) -> None:
         proof = check.get("proof", "")
         max_bytes = check.get("max_bytes")
-        if proof == "hsts":
-            if scheme != check.get("only_scheme", "https"):
-                return
-            for path in check.get("paths", ["/"]):
-                resp = self._fetch(ip, port, scheme, path, max_bytes=max_bytes)
-                if resp is None:
-                    continue
-                if not (resp.headers or {}).get("strict-transport-security"):
-                    self._add(result, check, path, "no Strict-Transport-Security header")
-                return
         if proof == "login_headers":
             for path in check.get("paths", []):
                 resp = self._fetch(ip, port, scheme, path, max_bytes=max_bytes or 65536)

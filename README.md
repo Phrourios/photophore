@@ -122,11 +122,11 @@ The hub never executes third-party code. Scanner probes are read-only GET reques
 
 ## Proof
 
-- `0.4.0rc1` passed a 7-day soak on 2026-12-22: 6 of 6 seeded exposures found and 0 false high alerts on every day, 130 to 143 MB for hub and ingest. The seeded network does not change, so the soak says nothing about alert volume on a real one. That gate is open, and `0.4.0rc2` has not been soaked. See [production readiness](docs/PRODUCTION-READINESS.md).
+- `0.4.0rc1` passed a 7-day soak on 2026-12-22: 6 of 6 seeded exposures found and 0 false high alerts on every day, 130 to 143 MB for hub and ingest. The seeded network does not change, so the soak says nothing about alert volume on a real one. That gate is open, and `0.4.0rc3` has not been soaked. See [production readiness](docs/PRODUCTION-READINESS.md).
 - `scripts/smoke.py` starts the real hub and ingest, six seeded AI services with authentication off, pushes signed events and checks the findings page. It passes 6 of 6.
 - A Debian 13 LXC installed from `scripts/install-appliance.sh` serves the setup page with HTTP 200, listens on one LAN address for ingest, and used 41 MB for the hub process, idle, with no sensors (2026-12-12). Since 2026-12-16 the installers generate a local CA and start the hub and ingest with TLS 1.3.
 - The decoy runs behind nftables: internet blocked, hub reachable, decoy still answering.
-- The full suite collects 1598 tests (2026-12-22). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
+- The full suite collects 1598 tests (2026-12-23). CI runs Python 3.12 and 3.13, pip-audit on the lock, Ruff bandit rules and gitleaks over the full history.
 - Every scanner check ships with a positive and a negative fixture; the fixture verifier fails a check that lacks either.
 - Breaking the scope deny list or the event signature check makes tests fail.
 
@@ -198,7 +198,7 @@ Photophore is pre-1.0. APIs and the schema can change between minor releases, an
 | | |
 |---|---|
 | **Latest release** | `0.3.0` (2026-12-14) |
-| **Release candidate** | `0.4.0rc2` (2026-12-22). `0.4.0rc1` passed a 7-day soak; `0.4.0rc2` has not been soaked |
+| **Release candidate** | `0.4.0rc3` (2026-12-23). `0.4.0rc1` passed a 7-day soak; `0.4.0rc3` has not been soaked |
 | **Before 0.4.0** | The alert-rate gate: 1 or fewer alerts per day that are not never-normal, measured on a real network. It is at 3.2 |
 | **Before 1.0** | An independent external security review |
 | **Planned** | Model integrity checks, more model runtimes, the analyst, a TrueNAS app and a Synology package |

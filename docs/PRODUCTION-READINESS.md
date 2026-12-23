@@ -229,5 +229,6 @@ with 2 cores and a 2 GB limit, 3 sensors, 1 integration and 6 seeded exposures.
   during the measurement.
 - **What it does not show:** nothing on the soak network changes, so 0 alerts
   says nothing about daily use. Load was about 300 events per day.
-- **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` has changes to findings,
-  learning, the scanner and the host sensor, and has not been soaked.
+- **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` and `0.4.0rc3` have changes
+  to findings, learning, the scanner and the host sensor, and have not been
+  soaked.
