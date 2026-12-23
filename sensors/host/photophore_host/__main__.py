@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import config as configmod
+from . import writer as writermod
 from .collect import run
 from .outbox import Outbox, push
 
@@ -27,9 +28,11 @@ def main(argv=None) -> int:
         print(f"photophore-host-sensor: {result['events']} events, {result['pushed']} pushed, "
               f"{result['outbox']} waiting")
         return 0
+    # Only the loop sees who writes: one pass ends before anything is written.
+    writer = writermod.start(cfg) if cfg.agent_watch else None
     while True:
         try:
-            result = run(cfg, outbox)
+            result = run(cfg, outbox, writer=writer)
             print(f"photophore-host-sensor: {result['events']} events, {result['pushed']} pushed, "
                   f"{result['outbox']} waiting", flush=True)
         except Exception as exc:  # keep the loop alive; the next run may work
