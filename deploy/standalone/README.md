@@ -20,7 +20,7 @@ matrix row stays "not tested" until it has.
 | Hub UI | container `hub` | `127.0.0.1:8420` on the host (host networking) |
 | Ingest | container `ingest` | `127.0.0.1:8421` or one private LAN address |
 | Alert delivery | container `alerts` | `run_alerts.py` once a minute |
-| ExploitGraph 0.3.0 | inside the image | vendored wheel, hash-pinned (`vendor/wheels/`) |
+| ExploitGraph 0.4.0 | inside the image | vendored wheel, hash-pinned (`vendor/wheels/`) |
 | PhrourRepograph | host | its own install and store; Photophore never bundles it |
 | Trio sync | host | `node-sync.sh` from a user timer, every 15 minutes |
 | Sensors | host or other boxes | native systemd units, as before |
