@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import alerts as alerts_mod
 from .. import audit as audit_mod
-from .. import config, console_views
+from .. import config, console_views, decisions, engagements
 from .. import findings as findings_mod
 from .. import platform_store as store
 from .. import ui as ui_mod
@@ -176,6 +176,7 @@ def _findings_page(request, auth, status: int = 200, severity: str = "",
         "severity": sev, "state": st,
         "rules_stale": findings_mod.rules_stale(auth.conn),
     }
+    engagements.annotate(auth.conn, ctx["items"])
     ctx.update(extra)
     return TEMPLATES.TemplateResponse(request, "findings.html", ctx, status_code=status)
 
@@ -273,13 +274,17 @@ def finding_page(request: Request, finding_pk: int):
     if deny:
         return deny
     findings_mod.derive(auth.conn)
+    return _finding_response(request, auth, finding_pk)
+
+
+def _finding_response(request, auth, finding_pk: int, status: int = 200, **extra):
     detail = console_views.finding_detail(auth.conn, finding_pk)
     if detail is None:
         return Response(status_code=404)
     ui_mod.finding_targets(auth.conn, [detail["finding"]])
     return TEMPLATES.TemplateResponse(request, "finding_detail.html", {
-        "auth": auth, "csrf": auth.csrf(), "f": detail["finding"], **detail,
-    })
+        "auth": auth, "csrf": auth.csrf(), "f": detail["finding"], **detail, **extra,
+    }, status_code=status)
 
 
 @router.post("/findings/rebuild")
@@ -294,18 +299,20 @@ def findings_rebuild(request: Request, csrf: str = Form("")):
 
 
 @router.post("/findings/suppress")
-def findings_suppress(request: Request, finding_pk: int = Form(...), csrf: str = Form("")):
+def findings_suppress(request: Request, finding_pk: int = Form(...), reason: str = Form(""),
+                      csrf: str = Form("")):
     auth, deny = _admin(request)
     if deny:
         return deny
     if not check_csrf(auth.conn, auth.session["session_id"], csrf):
         return Response("CSRF check failed.", status_code=403)
     try:
-        findings_mod.suppress(auth.conn, finding_pk)
-    except ValueError:
+        decisions.decide(auth.conn, finding_pk, decisions.ACCEPTED, reason, auth.username,
+                         ip=client_ip(request))
+    except LookupError:
         return Response(status_code=404)
-    audit_mod.record(auth.conn, auth.username, "finding.suppressed",
-                     _finding_key(auth.conn, finding_pk), None, client_ip(request))
+    except ValueError as exc:
+        return _finding_response(request, auth, finding_pk, status=400, error=str(exc))
     return RedirectResponse("/findings?state=suppressed", status_code=303)
 
 
@@ -320,6 +327,7 @@ def findings_resolve(request: Request, finding_pk: int = Form(...), csrf: str = 
         findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_RESOLVED)
     except ValueError:
         return Response(status_code=404)
+    decisions.forget(auth.conn, _finding_key(auth.conn, finding_pk))
     audit_mod.record(auth.conn, auth.username, "finding.resolved",
                      _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
@@ -336,6 +344,7 @@ def findings_reopen(request: Request, finding_pk: int = Form(...), csrf: str = F
         findings_mod.set_state(auth.conn, finding_pk, findings_mod.STATE_OPEN)
     except ValueError:
         return Response(status_code=404)
+    decisions.release(auth.conn, _finding_key(auth.conn, finding_pk), auth.username)
     audit_mod.record(auth.conn, auth.username, "finding.reopened",
                      _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings", status_code=303)
@@ -352,6 +361,7 @@ def findings_unsuppress(request: Request, finding_pk: int = Form(...), csrf: str
         findings_mod.unsuppress(auth.conn, finding_pk)
     except ValueError:
         return Response(status_code=404)
+    decisions.release(auth.conn, _finding_key(auth.conn, finding_pk), auth.username)
     audit_mod.record(auth.conn, auth.username, "finding.unsuppressed",
                      _finding_key(auth.conn, finding_pk), None, client_ip(request))
     return RedirectResponse("/findings?state=open", status_code=303)

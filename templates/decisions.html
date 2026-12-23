@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Decisions{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Decisions</h1>
+    <p class="sub">Open medium and high findings that nobody has decided on. High first, then the longest wait.</p>
+  </div>
+  <a class="link-action" href="/engagements">Authorised tests</a>
+</div>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if queue %}
+<p class="muted queue-count">{{ total }} wait{{ 's' if total == 1 else '' }}, {{ overdue }} overdue.{% if total > queue | length %} The first {{ queue | length }} are listed.{% endif %}</p>
+<ul class="finding-list">
+  {% for f in queue %}
+  <li class="finding-row edge-{{ f.severity }}" data-triage-row tabindex="-1">
+    <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+    <div class="finding-main">
+      <a class="finding-title" href="/findings/{{ f.id }}">{{ f.title | strip_target(f.target) }}</a>
+      <p class="finding-meta"><span class="mono" title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span><span>{{ f.kind | kind_label }}</span></p>
+      <p class="finding-fix">{{ f.decision_note or f.fix }}</p>
+    </div>
+    <div class="finding-side">
+      <time class="mono{% if f.overdue %} is-alert{% endif %}" datetime="{{ f.waiting_since }}" title="Waits since {{ f.waiting_since | utc_stamp }} UTC">{{ f.waiting_since | age_compact }}{% if f.overdue %}, overdue{% endif %}</time>
+      <div class="row-actions">{% include "_decide_form.html" %}</div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="empty">Nothing waits for a decision.</div>{% endif %}
+
+{% for l in ledgers %}
+{% set rows = l.rows[:listed] %}
+<section aria-label="Proposals of {{ l.source }}">
+<div class="section-head"><h2>{{ l.source }} proposes {{ l.rows | length }} decision{{ '' if l.rows | length == 1 else 's' }}</h2><span class="quiet-note">Nothing is suppressed until you accept it</span></div>
+<ul class="finding-list">
+  {% for f in rows %}
+  <li class="finding-row edge-{{ f.severity }}">
+    <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+    <div class="finding-main">
+      <a class="finding-title" href="/findings/{{ f.id }}">{{ f.title | strip_target(f.target) }}</a>
+      <p class="finding-meta"><span class="mono">{{ f.target | short_path }}</span><span>{{ f.kind | kind_label }}</span></p>
+      <p class="finding-fix">{{ f.proposal.label | capitalize }}, declared by {{ f.proposal.author }}: {{ f.proposal.reason }}{% if f.proposal.disagrees %} The ledgers disagree: {{ f.proposal.disagrees | join(", ") }}. This is the newer record.{% endif %}</p>
+    </div>
+    <div class="finding-side"><span>{% if f.proposal.expires_at %}Ends {{ f.proposal.expires_at[:10] }}{% else %}No end date{% endif %}</span></div>
+  </li>
+  {% endfor %}
+</ul>
+<form method="post" action="/decisions/accept-ledger" class="accept-all">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for f in rows %}<input type="hidden" name="item" value="{{ f.id }}:{{ f.proposal.token }}">{% endfor %}
+  <button type="submit" class="secondary">Accept and suppress {{ 'this' if rows | length == 1 else 'these ' ~ rows | length }}</button>
+  {% if l.rows | length > rows | length %}<span class="muted">{{ l.rows | length - rows | length }} more follow after this.</span>{% endif %}
+</form>
+</section>
+{% endfor %}
+
+{% if rules %}
+<div class="section-head"><h2>Known devices</h2><span class="quiet-note">A new high finding on one of these still opens</span></div>
+<ul class="finding-list">
+  {% for r in rules %}
+  <li class="finding-row">
+    <span class="mono">{{ r.findings }} finding{{ '' if r.findings == 1 else 's' }}</span>
+    <div class="finding-main"><span class="finding-title mono">{{ r.address }}</span><p class="finding-fix">{{ r.reason }}</p></div>
+    <div class="finding-side"><span>{{ r.author }}, {% if r.expires_at %}until {{ r.expires_at[:10] }}{% else %}no end date{% endif %}</span>
+      <form method="post" action="/decisions/end-address" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="address" value="{{ r.address }}">
+        <button class="ghost-btn" type="submit">End</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+<details class="settings-block">
+  <summary>Overdue after {{ hours.high }} hours for high, {{ hours.medium }} hours for medium</summary>
+  <p class="muted">An overdue high finding sends one alert, then one every 7 days. All overdue findings share one alert, and the hub sends at most one a day. Medium findings send none.{% if learning %} The same holds during the learning period.{% endif %}</p>
+  <form method="post" action="/decisions/hours" class="filters">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>High (hours)<input type="number" name="high" min="1" max="2160" value="{{ hours.high }}"></label>
+    <label>Medium (hours)<input type="number" name="medium" min="1" max="2160" value="{{ hours.medium }}"></label>
+    <button type="submit" class="secondary">Save</button>
+  </form>
+</details>
+{% endblock %}

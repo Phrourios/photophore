@@ -1,0 +1,29 @@
+<details class="tag-form decide-form">
+  <summary class="ghost-btn">Decide</summary>
+  <form method="post" action="/findings/decide" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="finding_pk" value="{{ f.id }}">
+    <label>Decision
+      <select name="decision" required>
+        <option value="">Choose one</option>
+        <option value="reviewed">Reviewed, keep it open</option>
+        <option value="accepted">Accepted, suppress it</option>
+        <option value="known-device">Known device, suppress it</option>
+        {% if address is defined and address %}<option value="known-address">Known device, suppress all on {{ address }}</option>{% endif %}
+      </select>
+    </label>
+    <label>Reason
+      <input type="text" name="reason" maxlength="500" required placeholder="Why this is right">
+    </label>
+    <label>Ask again
+      <select name="expires_days">
+        <option value="">Never</option>
+        <option value="7">After 7 days</option>
+        <option value="30">After 30 days</option>
+        <option value="90">After 90 days</option>
+        <option value="365">After 1 year</option>
+      </select>
+    </label>
+    <button class="small" type="submit">Save decision</button>
+  </form>
+</details>

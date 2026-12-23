@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
+from . import decisions, engagements
 from . import findings as findings_mod
 from . import platform_store as store
 
@@ -95,7 +96,10 @@ def finding_detail(conn, finding_id: int) -> dict | None:
     cases = [dict(r) for r in conn.execute(
         "SELECT c.id, c.title, c.state FROM case_items i JOIN cases c ON c.id=i.case_id "
         "WHERE i.entity_id=? ORDER BY c.id DESC", (f"finding:{finding_id}",))]
-    return {"finding": finding, "events": events, "history": history, "cases": cases,
+    engagements.annotate(conn, [finding])
+    names = decisions.hosts_of(conn, [finding])[finding["key"]]
+    return {"finding": finding, "address": names[0] if names else "",
+            "proposal": decisions.proposals(conn, [finding]).get(finding["key"]), "events": events, "history": history, "cases": cases,
             "pruned": len(wanted) - len(events)}
 
 

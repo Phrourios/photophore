@@ -72,7 +72,8 @@ def api_findings(request: Request, state: str = "open", severity: str = "",
         "truncated": offset + len(page) < total,
         "findings": [
             {k: f.get(k) for k in ("id", "key", "kind", "severity", "state", "target", "title",
-                                   "fix", "confidence", "coverage", "first_seen", "last_seen")}
+                                   "fix", "confidence", "coverage", "first_seen", "last_seen",
+                                   "decision")}
             for f in page
         ],
     })

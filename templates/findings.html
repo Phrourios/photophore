@@ -6,6 +6,8 @@
   <div>
     <h1>Findings</h1>
     <p class="sub">One row per problem. It closes when a sensor sees that the problem is gone.</p>
+    {% set waiting = decision_queue(auth.conn) | length %}
+    {% if waiting %}<p class="sub"><a href="/decisions">{{ waiting }} finding{{ '' if waiting == 1 else 's' }} wait{{ 's' if waiting == 1 else '' }} for a decision</a></p>{% endif %}
   </div>
   <nav class="viewswitch" aria-label="State">
     {% for s in states %}<a href="{{ query_url('/findings', state=s, q=q) }}"{% if s == state %} aria-current="page"{% endif %}>{{ s | capitalize }} <span class="tab-count">{{ state_counts[s] }}</span></a>{% endfor %}
@@ -53,6 +55,7 @@
       <a class="finding-title" href="/findings/{{ f.id }}">{{ f.title | strip_target(f.target) }}</a>
       <p class="finding-meta"><span class="mono" title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}</span>{% if f.target_code %} <span class="mono">{{ f.target_code }}</span>{% endif %}<span>{{ f.kind | kind_label }}</span>{% if f.members | length > 1 %}<a href="/findings/{{ f.id }}#items">{{ f.members | length }} items</a>{% endif %}{% if f.learned %}<span>learned as normal</span>{% endif %}</p>
       <p class="finding-fix">{{ f.fix }}</p>
+      {% if f.decision or f.decision_note or f.engagements %}<p class="finding-meta finding-decision">{% include "_decision.html" %}</p>{% endif %}
     </div>
     <div class="finding-side">
       <time class="mono" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>

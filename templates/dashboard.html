@@ -9,7 +9,7 @@
 <div class="pagehead">
   <div class="pagehead-copy">
     <h1>Overview</h1>
-    <p class="sub">{% if finding_sev.high %}{{ finding_sev.high }} high finding{{ '' if finding_sev.high == 1 else 's' }} need{{ 's' if finding_sev.high == 1 else '' }} a person.{% elif finding_total %}No high findings are open.{% elif sensor_count %}Nothing is open.{% else %}Register a sensor to start.{% endif %}
+    <p class="sub">{% set waiting_high = queue | selectattr("severity", "equalto", "high") | list | length %}{% if waiting_high %}{{ waiting_high }} high finding{{ '' if waiting_high == 1 else 's' }} need{{ 's' if waiting_high == 1 else '' }} a person.{% elif finding_sev.high %}No high finding waits for a person.{% elif finding_total %}No high findings are open.{% elif sensor_count %}Nothing is open.{% else %}Register a sensor to start.{% endif %}
       {% if sensor_count %}{{ sensors_up }} of {{ sensor_count }} sensors report on time.{% endif %}</p>
   </div>
 </div>
@@ -72,13 +72,13 @@
 </div>
 
 <div class="section-head">
-  <span class="section-head-left"><h2>Needs attention</h2>
-    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high</a>{% endif %}</span>
-  <a class="link-action" href="/findings">All findings</a>
+  <span class="section-head-left"><h2>Waits for a decision</h2>
+    {% if finding_sev.high %}<a class="section-count sev-high" href="/findings?severity=high&amp;state=open">{{ finding_sev.high }} high open</a>{% endif %}</span>
+  <a class="link-action" href="/decisions">{% if queue | length > 6 %}All {{ queue | length }}{% else %}Decisions{% endif %}</a>
 </div>
-{% if findings %}
+{% if queue %}
 <div class="queue">
-  {% for f in findings[:6] %}
+  {% for f in queue[:6] %}
   <a class="queue-row" href="/findings/{{ f.id }}">
     <span class="badge queue-sev sev-{{ f.severity }}">{{ f.severity }}</span>
     <span class="queue-main">
@@ -86,10 +86,11 @@
       <span class="queue-fix">{{ f.fix }}</span>
     </span>
     <span class="queue-target" title="{{ f.target }}">{{ (f.target_label or f.target) | short_path }}<span class="queue-kind">{{ f.kind | kind_label }}</span></span>
-    <time class="queue-time" datetime="{{ f.last_seen }}" title="{{ f.last_seen | utc_stamp }} UTC">{{ f.last_seen | age_compact }}</time>
+    <time class="queue-time{% if f.overdue %} is-alert{% endif %}" datetime="{{ f.waiting_since }}" title="Waits since {{ f.waiting_since | utc_stamp }} UTC">{{ f.waiting_since | age_compact }}</time>
   </a>
   {% endfor %}
 </div>
+{% elif findings %}<div class="empty">No finding waits for a decision. <a href="/findings">{{ finding_total }} open</a>.</div>
 {% else %}<div class="empty">No open findings.</div>{% endif %}
 
 {% if truths %}

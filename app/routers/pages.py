@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from .. import config, console_views, db as dbmod
+from .. import config, console_views, db as dbmod, decisions
 from .. import audit as audit_mod
 from .. import mfa
 from .. import platform_store as store
@@ -248,6 +248,7 @@ def dashboard(request: Request):
         "ledger_rows": conn.execute("SELECT COUNT(*) c FROM ledger WHERE user_id=?", (auth.user_id,)).fetchone()["c"],
     }
     overview = findings = truths = trend = None
+    queue: list[dict] = []
     finding_sev = {"high": 0, "medium": 0, "low": 0, "info": 0}
     if auth.is_admin:
         store.maybe_prune(conn)  # at most once per hour, see platform_store
@@ -260,6 +261,8 @@ def dashboard(request: Request):
         ):
             finding_sev[row["severity"]] = row["n"]
         ui_mod.finding_targets(conn, findings)
+        queue = decisions.queue(conn)
+        ui_mod.finding_targets(conn, queue[:6])
         truths = _truths(conn)
         trend = console_views.trend(conn)
     return TEMPLATES.TemplateResponse(
@@ -272,6 +275,7 @@ def dashboard(request: Request):
             "counts": counts,
             "overview": overview,
             "findings": findings,
+            "queue": queue,
             "finding_total": sum(finding_sev.values()),
             "finding_sev": finding_sev,
             "truths": truths,
