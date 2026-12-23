@@ -188,7 +188,9 @@ files (100 MB) and 71 units, without the writer source:
 | Time | 1.2 to 2.0 s | 0.3 to 0.5 s |
 | CPU | 0.6 to 1.2 s | 0.3 to 0.5 s |
 
-Peak memory was 36 MB and the state file 0.8 MB. The unit's `CPUQuota=25%` makes a pass take up to four times as long.
+Peak memory was 36 MB and the state file 0.8 MB. A `.claude.json` of 6 MB raised a
+pass to 85 MB in another test, so the limit for such a file is 4 MiB. The unit's
+`CPUQuota=25%` makes a pass take up to four times as long.
 
 ## Events
 
@@ -219,7 +221,7 @@ Each `host.exposure` event carries a plain-text `data.fix` and a `data.code`:
 | `agent-project-new` | First sight of a project with agent files |
 | `agent-unit-changed` | Unit added, changed, enabled or disabled |
 | `agent-unit-removed` | Unit removed |
-| `agent-file-too-large` | Agent file over 2 MiB, or 8 MiB for a file with history |
+| `agent-file-too-large` | Agent file over 2 MiB, or 4 MiB for a file with history |
 | `agent-link-not-followed` | Link to another owner's private file |
 | `agent-watch-capped` | Limit of files, 500 projects or 1,000 units reached |
 

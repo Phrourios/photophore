@@ -27,8 +27,9 @@ TRASH_DIR = ".trash"
 # Folders inside a hooks folder that a hook writes to while it runs.
 HOOK_OUTPUT_DIRS = {"state", "logs"}
 MAX_FILE_BYTES = 2 * 1024 * 1024
-# A settings file that also holds history grows with use.
-MAX_STATE_BYTES = 8 * 1024 * 1024
+# A settings file that also holds history grows with use. Parsed JSON takes 10 to
+# 25 times its size in memory, and the unit has a memory limit.
+MAX_STATE_BYTES = 4 * 1024 * 1024
 MAX_PROJECTS = 500
 MAX_WALK_DIRS = 2000
 ROLES = ("settings", "instructions", "trees", "skills")

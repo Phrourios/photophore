@@ -302,9 +302,9 @@ class Fanotify(Recorder):
                 elif place is not None and self.wants(*place):
                     # An agent saves a file with several events: one look is enough.
                     if pid not in known:
-                        known[pid] = describe(pid, self.proc_root) if _alive(pidfd) else None
-                        if not _alive(pidfd):  # the PID can belong to another process by now
-                            known[pid] = None
+                        found = describe(pid, self.proc_root)
+                        # Checked after the read: a dead PID can belong to another process.
+                        known[pid] = found if _alive(pidfd) else None
                     self.note(*place, known[pid])
             finally:
                 if pidfd >= 0:
