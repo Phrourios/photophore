@@ -40,7 +40,7 @@ Add these for each sensor:
 | Debian 13 LXC with 2 cores and a 2 GB limit, 3 sensors, 1 integration, about 300 events per day. A 7-day soak of 0.4.0rc1, started 2026-12-16 | Hub and ingest used 130 to 143 MB of RAM. The database grew from 5.5 to 7.7 MB |
 | Appliance LXC with 1 core, 512 MB of RAM and 4 GB of disk, no sensors | The hub used 41 MB, the whole container 89 MB |
 
-This is a light load. The automated suite has 1663 tests; none of them is a load
+This is a light load. The automated suite has 2116 tests; none of them is a load
 test.
 
 ## Disk use

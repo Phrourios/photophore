@@ -16,9 +16,9 @@ def index():
 
 def test_landing_header_shows_the_released_version():
     data = site()
-    assert data["version"] == "v0.4.0"
+    assert data["version"] == "v0.4.1"
     html = index()
-    assert '<span class="version-tag">v0.4.0</span>' in html
+    assert '<span class="version-tag">v0.4.1</span>' in html
     assert '<span class="version-tag">v0.4.0rc' not in html
 
 
