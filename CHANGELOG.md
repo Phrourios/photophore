@@ -43,6 +43,8 @@ planted exposures, one opened port and the two services.
 
 ### Fixed
 
+- Scanner: the missing-HSTS check is gone. The scanner reaches services by IP
+  address, where browsers ignore HSTS, so every result was noise.
 - The Sanitizer page did nothing: its script had a syntax error. A test now
   parses every console script.
 - The hub did not stop while a live stream page was open. It now waits 5
