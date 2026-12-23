@@ -149,5 +149,6 @@ nmap sends up to three probes. The native engine tries twice.
   you accept a change by hand, a return to the accepted version does not close a
   later one.
 - `python3 scripts/rebuild_findings.py` replays the event log. It gives the same
-  result as the live hub, except that findings you closed by hand open again and
-  events past the retention window are gone.
+  result as the live hub, except that events past the retention window are gone.
+  A finding you closed by hand stays closed, unless a newer event reports it or
+  the new rules rate it higher.

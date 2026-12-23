@@ -1065,8 +1065,9 @@ def _finding_for_events(conn, event_ids: list) -> int | None:
 def rebuild(conn) -> dict:
     """Re-derive every finding under the current rules.
 
-    Suppressed findings stay suppressed. Manual resolutions are not kept:
-    a finding whose event is still in the log opens again. No alerts are
+    Suppressed findings stay suppressed, and a finding that a person closed
+    stays closed when no newer event reports it and the rules do not rate it
+    higher than before. No alerts are
     sent for the replay. Case items and alerts follow a finding to its new row,
     matched by key, or by a shared evidence event when a rule change gave the
     finding a new key."""
@@ -1077,9 +1078,10 @@ def rebuild(conn) -> dict:
     conn.execute("BEGIN IMMEDIATE")
     try:
         old_rows = conn.execute(
-            "SELECT key, id, evidence_event_ids FROM findings WHERE state != ?",
+            "SELECT * FROM findings WHERE state != ?",
             (STATE_SUPPRESSED,),
         ).fetchall()
+        by_hand = {old["key"]: (old, closed) for old in old_rows if (closed := _closed_by_hand(conn, old))}
         conn.execute("DELETE FROM findings WHERE state != ?", (STATE_SUPPRESSED,))
         conn.execute("DELETE FROM finding_members")
         _set_watermark(conn, 0)
@@ -1119,6 +1121,12 @@ def rebuild(conn) -> dict:
             conn.execute("UPDATE alerts SET finding_id=? WHERE finding_id=?", (new_id, old["id"]))
             conn.execute("DELETE FROM findings WHERE id=?", (old["id"],))
         _carry_group_suppressions(conn)
+        for key, (old, closed) in by_hand.items():
+            new = conn.execute("SELECT * FROM findings WHERE key=? AND state=?", (key, STATE_OPEN)).fetchone()
+            if new is not None and RANK.get(new["severity"], 0) <= RANK.get(old["severity"], 0) and max(_evidence(new["evidence_event_ids"]), default=0) <= max(
+                    _evidence(old["evidence_event_ids"]), default=0):
+                conn.execute("UPDATE findings SET state=?, resolved_at=?, resolved_reason=? WHERE id=?",
+                             (STATE_RESOLVED, closed, BY_HAND, new["id"]))
         for r in conn.execute("SELECT state, COUNT(*) AS n FROM findings GROUP BY state"):
             result[r["state"]] = r["n"]
         conn.commit()
@@ -1126,6 +1134,21 @@ def rebuild(conn) -> dict:
     except Exception:
         conn.rollback()
         raise
+
+
+def _closed_by_hand(conn, row) -> str:
+    """When a person closed this finding, or "". Before 0.4.1 only the audit log says so."""
+    if row["state"] != STATE_RESOLVED:
+        return ""
+    if row["resolved_reason"]:
+        return row["resolved_at"] if row["resolved_reason"] == BY_HAND else ""
+    last = conn.execute(
+        "SELECT ts, action FROM audit_log WHERE target=? AND action IN "
+        "('finding.resolved','finding.reopened','finding.suppressed','finding.unsuppressed') "
+        "ORDER BY id DESC LIMIT 1", (row["key"],)).fetchone()
+    stamp = str(last["ts"])[:19] + "Z" if last is not None and last["action"] == "finding.resolved" else ""
+    # A later event opened it again, and then something else closed it.
+    return stamp if stamp >= row["last_seen"][:19] else ""
 
 
 def _carry_group_suppressions(conn) -> None:

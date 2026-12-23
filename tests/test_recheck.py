@@ -633,3 +633,31 @@ def test_a_folder_that_comes_back_closes_only_its_removal(client):
     findings.derive(conn)
     states = {recheck.code_of(conn, r): r["state"] for r in conn.execute("SELECT * FROM findings")}
     assert states == {"agent-folder-removed": "resolved", "agent-folder-changed": "open"}
+
+
+@pytest.mark.parametrize("from_0_4_0", [False, True])
+def test_a_rebuild_keeps_what_a_person_closed_until_it_is_reported_again(client, from_0_4_0):
+    from app import audit
+
+    conn = dbmod.get_conn()
+    sensor = make_sensor(conn, "host-a", "host")
+    host_event(conn, sensor, "agent-project-new", "/home/u/projects/x")
+    host_event(conn, sensor, "agent-project-new", "/home/u/projects/y")
+    findings.derive(conn)
+    row = conn.execute("SELECT * FROM findings WHERE target LIKE '%/x'").fetchone()
+    findings.set_state(conn, row["id"], "resolved")
+    audit.record(conn, "owner", "finding.resolved", row["key"], None, "")
+    if from_0_4_0:  # that version kept no reason and no time
+        conn.execute("UPDATE findings SET resolved_at='', resolved_reason=''")
+        conn.commit()
+
+    def states():
+        return {r["target"][-1]: r["state"] for r in conn.execute("SELECT * FROM findings")}
+
+    findings.rebuild(conn)
+    findings.rebuild(conn)
+    assert states() == {"x": "resolved", "y": "open"}
+    host_event(conn, sensor, "agent-project-new", "/home/u/projects/x")
+    findings.derive(conn)
+    findings.rebuild(conn)
+    assert states() == {"x": "open", "y": "open"}

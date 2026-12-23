@@ -63,6 +63,7 @@ Findings close by themselves, and the ones that stay open say what to do.
 ### Fixed
 
 - Findings for closed ports, changed service versions and agent files close.
+- Rebuilding the findings keeps what you closed by hand. Before, it opened again.
 - A scanner timeout no longer closes an AI finding, and an unreadable certificate
   no longer closes a certificate finding.
 
