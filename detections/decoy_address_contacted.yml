@@ -1,0 +1,25 @@
+title: Connection To A Decoy Address
+id: 351d70dd-3888-4f6e-8054-1d3218fe77df
+status: experimental
+description: |
+    Detects a connection to an address that only a decoy uses. No real client has a
+    reason to go there. Fill the placeholder decoy_addresses with your decoys.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    category: firewall
+    definition: 'Firewall or flow logs that include traffic between devices on the same network. Many home routers log only traffic to the internet.'
+detection:
+    selection:
+        dst_ip|expand: '%decoy_addresses%'
+    condition: selection
+falsepositives:
+    - Your own network scanner or monitoring
+    - Broadcast and discovery traffic from printers and phones
+level: high

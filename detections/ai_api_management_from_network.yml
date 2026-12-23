@@ -1,0 +1,38 @@
+title: AI Model Management Call From The Network
+id: dbca5ecd-d707-4507-936d-2252afa2738e
+status: experimental
+description: |
+    Detects a call from another device that pulls, creates, copies, pushes or deletes
+    a model on an Ollama API. A client that only chats has no need for these calls.
+    It shows use of an open API. It does not prove that a certain CVE was exploited.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+    definition: 'An access log of the reverse proxy in front of the service, with the real client address. The AI servers themselves write no complete access log.'
+detection:
+    selection:
+        cs-method:
+            - 'POST'
+            - 'DELETE'
+        cs-uri-stem|endswith:
+            - '/api/pull'
+            - '/api/push'
+            - '/api/create'
+            - '/api/copy'
+            - '/api/delete'
+    filter_local:
+        c-ip|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    condition: selection and not filter_local
+falsepositives:
+    - An administrator who manages models from another device
+    - A web interface on another host that manages the models
+level: medium

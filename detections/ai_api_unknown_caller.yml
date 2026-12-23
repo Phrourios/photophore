@@ -1,0 +1,40 @@
+title: AI Inference Call From An Unknown Address
+id: b6b2c948-f0e5-4692-97e1-f4ef33bca8e5
+status: experimental
+description: |
+    Detects an inference call from an address that is not in the list of known callers.
+    Fill the placeholder known_ai_callers with the addresses that may use the model
+    server. Without that list the rule cannot run.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.impact
+    - attack.t1496
+logsource:
+    category: webserver
+    definition: 'An access log of the reverse proxy in front of the service, with the real client address. The AI servers themselves write no complete access log.'
+detection:
+    selection:
+        cs-method: 'POST'
+        cs-uri-stem|endswith:
+            - '/api/chat'
+            - '/api/generate'
+            - '/api/embed'
+            - '/v1/chat/completions'
+            - '/v1/completions'
+            - '/v1/embeddings'
+            - '/v1/responses'
+    filter_local:
+        c-ip|cidr:
+            - '127.0.0.0/8'
+            - '::1/128'
+    filter_known:
+        c-ip|expand: '%known_ai_callers%'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - A new device or container of your own that is not in the list yet
+    - A caller whose address changed
+level: low

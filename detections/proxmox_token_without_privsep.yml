@@ -1,0 +1,33 @@
+title: Proxmox API Token Without Privilege Separation
+id: 80565dfb-3c4f-4fc3-971d-bcdd68fcfd1a
+status: experimental
+description: |
+    Detects a pveum command that creates or changes an API token with privilege
+    separation off. Such a token has every right of its user. A token from the web
+    interface starts no command: use the API rule for that.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098
+logsource:
+    category: process_creation
+    product: linux
+    definition: 'Process start events with the full command line, for example from auditd execve records or Sysmon for Linux.'
+detection:
+    selection_tool:
+        CommandLine|contains|all:
+            - 'pveum'
+            - 'token'
+    selection_privsep:
+        CommandLine|contains:
+            - '-privsep 0'
+            - '-privsep=0'
+    condition: all of selection_*
+falsepositives:
+    - An administrator who follows a guide that turns privilege separation off
+level: high

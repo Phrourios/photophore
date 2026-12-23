@@ -1,0 +1,33 @@
+title: Web Server Served A Private File
+id: 3d7f6ec2-8655-41e7-9d03-7b6d26882888
+status: experimental
+description: |
+    Detects a successful answer for a Git folder, an environment file or a dump. A
+    scanner asks for these names on every web server. Status 200 means it got one.
+license: Apache-2.0
+references:
+    - https://docs.photophore.dev/DETECTIONS/
+author: Photophore contributors
+date: 2026-12-23
+tags:
+    - attack.credential-access
+    - attack.t1552.001
+logsource:
+    category: webserver
+    definition: 'An access log of the web server.'
+detection:
+    selection_path:
+        - cs-uri-stem|contains: '/.git/'
+        - cs-uri-stem|endswith:
+            - '/.env'
+            - '.sql'
+            - '.sql.gz'
+            - '.bak'
+            - '/backup.zip'
+    selection_status:
+        sc-status: 200
+    condition: all of selection_*
+falsepositives:
+    - A server that answers every path with status 200 and its start page
+    - A download page that offers such files on purpose
+level: high
