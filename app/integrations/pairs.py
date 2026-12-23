@@ -17,20 +17,38 @@ def _summary(run: dict | None) -> dict:
     return (run or {}).get("summary") or {}
 
 
-def _code_evidence(run_summary: dict) -> tuple[int, int]:
-    """(findings with any code evidence level, findings with a code path).
+PATH_LEVELS = ("called-from-", "imported-from-")
 
-    'not-covered' is an answer: Repograph read the code and found no path from
-    an endpoint. It counts as evidence that the pair ran, not as a code path.
+
+def _code_evidence(run_summary: dict) -> tuple[int, int, int]:
+    """(findings checked against code, findings with a code path, findings not checked).
+
+    'not-covered' is not a clean result: the reach document does not cover the
+    ecosystem of the package, so nobody looked.
     """
     counts = run_summary.get("counts") or {}
     levels = counts.get("code_evidence")
     if not isinstance(levels, dict):
-        return 0, 0
-    total = sum(int(n or 0) for level, n in levels.items() if level)
-    paths = sum(int(n or 0) for level, n in levels.items()
-                if level and str(level).lower() != "not-covered")
-    return total, paths
+        return 0, 0, 0
+    checked = paths = unchecked = 0
+    for level, n in levels.items():
+        level, n = str(level or "").lower(), int(n or 0)
+        if level == "not-covered":
+            unchecked += n
+        elif level:
+            checked += n
+            paths += n if level.startswith(PATH_LEVELS) else 0
+    return checked, paths, unchecked
+
+
+def _not_checked(run_summary: dict, unchecked: int) -> str:
+    source = run_summary.get("reach_source") or {}
+    text = (f"{unchecked} {'advisory was' if unchecked == 1 else 'advisories were'} not checked against code: "
+            "the reach document does not cover their language.")
+    left_out = int(source.get("not_used") or 0)
+    if left_out:
+        text += f" It is from {source.get('repo') or 'one repository'}; {left_out} other documents were not read."
+    return text
 
 
 def _entry(id, pair, feature, state, number, unit, next_step=""):
@@ -79,12 +97,14 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
                 "advisories matched", pe_next)
 
     # Repograph + ExploitGraph: the reach document adds code evidence.
-    code_evidence, code_paths = _code_evidence(eg_sum)
+    code_evidence, code_paths, unchecked = _code_evidence(eg_sum)
     reach_read = _ok(exploitgraph_run) and eg_sum.get("reach") is True
     if reach_read and code_evidence > 0 and exploitgraph_status.get("record_present") is True:
         re_state = ACTIVE
         re_next = (f"{code_paths} of {code_evidence} have a code path from an endpoint."
-                   if code_paths else "Repograph found no code path from an endpoint for these advisories.")
+                   if code_paths else f"Repograph checked {code_evidence} and found no code path from an endpoint.")
+        if unchecked:
+            re_next += " " + _not_checked(eg_sum, unchecked)
     elif not exploitgraph_status.get("available"):
         re_state = MISSING
         re_next = "Install ExploitGraph or set PHOTOPHORE_EXPLOITGRAPH_COMMAND."
@@ -95,12 +115,14 @@ def evaluate(repograph_status: dict, exploitgraph_status: dict,
     elif not reach_read:
         re_state = READY
         re_next = "Run the ExploitGraph sync with the reach file in place."
+    elif unchecked:
+        re_state, re_next = READY, _not_checked(eg_sum, unchecked)
     else:
         re_state = READY
         re_next = "ExploitGraph read the reach file but returned no code evidence levels."
     re = _entry("repograph+exploitgraph", "Repograph + ExploitGraph",
                 "Code evidence on advisories", re_state, code_evidence,
-                "advisories with code evidence", re_next)
+                "advisories checked against code", re_next)
 
     # All three: one event carries the network classification, the code
     # evidence level and the SEF record hash.

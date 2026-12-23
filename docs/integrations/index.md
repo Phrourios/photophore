@@ -23,14 +23,15 @@ alone never turns a feature on.
 |---|---|---|---|
 | Photophore + Repograph | Observed inventory and asset drift | A successful Repograph sync wrote `observed-inventory.json`; the same sync raises `asset.down` and `asset.unlisted` events | Observed hosts exported |
 | Photophore + ExploitGraph | Network advisory matching | A successful ExploitGraph sync wrote `assess.json` and the SEF record; matches arrive as `vuln.match` events | Advisories matched |
-| Repograph + ExploitGraph | Code evidence on advisories | The run read the reach document (`--repograph reach.json`) and at least 1 finding carries a positive `code_evidence` level | Findings with code evidence |
+| Repograph + ExploitGraph | Code evidence on advisories | The run read the reach document (`--repograph reach.json`) and at least 1 finding carries a `code_evidence` level other than `not-covered` | Findings checked against code |
 | All three | Evidence chain | A `vuln.match` event carries the network classification, a positive code evidence level and the SEF record hash (`record_sha256`) | Events with the full evidence chain |
 
 Each entry is `active`, `ready` or `missing`. `missing` means a tool or a
 configured file is absent, such as `PHOTOPHORE_EXPLOITGRAPH_REACH_PATH`.
 `ready` means the parts are in place but no run has produced the evidence yet,
-or the reach document reports no call path from an endpoint
-(`code_evidence` is `not-covered`). The entry then names the next step.
+or the reach document does not cover the language of the packages
+(`code_evidence` is `not-covered`), so the code was not checked. The entry then
+names the next step.
 
 The contracts:
 
