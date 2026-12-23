@@ -40,7 +40,7 @@ def test_derive_resolves_on_ai_gone(admin_client):
         "vllm found, auth none", {"service": "vllm", "auth": "none", "finding": "no-auth"})
     findings.derive(conn)
     add(conn, scanner, "scan.diff", "info", "192.168.1.10:8000",
-        "vllm no longer found", {"change": "ai-gone"})
+        "vllm no longer found", {"change": "ai-gone", "proof": "checked"})
     findings.derive(conn)
     row = conn.execute("SELECT * FROM findings").fetchone()
     assert row["state"] == "resolved"
