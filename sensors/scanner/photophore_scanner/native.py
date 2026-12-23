@@ -89,6 +89,13 @@ def discover(cfg, ports: list[int], log=print, connect=None, prober=None, greeti
                     open_by_ip.setdefault(ip, []).append(port)
             except Exception:  # a failed probe is a closed port, never a failed run
                 continue
+        # One lost packet must not look like a closed port, so a host that is up
+        # gets a second try. nmap does the same with --max-retries.
+        again = {pool.submit(connect_scan, ip, [port], cfg.native_timeout * 2, connect): (ip, port)
+                 for ip, port in jobs if ip in open_by_ip and port not in open_by_ip[ip]}
+        for future, (ip, port) in again.items():
+            if future.exception() is None and future.result():
+                open_by_ip[ip].append(port)
     prober = prober or Prober(cfg.scope, cfg.http_timeout)
     hosts: dict[str, Host] = {}
     details: dict[str, dict] = {}
@@ -110,6 +117,6 @@ def discover(cfg, ports: list[int], log=print, connect=None, prober=None, greeti
             host.ports[number] = entry
         hosts[ip] = host
         details[ip] = evidence
-    log(f"native: {len(jobs)} connect attempts, {len(hosts)} hosts with open ports, "
+    log(f"native: {len(jobs) + len(again)} connect attempts, {len(hosts)} hosts with open ports, "
         f"{sum(len(h.ports) for h in hosts.values())} open ports")
     return hosts, details
