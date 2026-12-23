@@ -66,6 +66,10 @@ EVENT_KINDS = EVENT_KINDS + WEB_EVENT_KINDS + EXPOSURE_EVENT_KINDS
 # load displaced. Metadata only; see docs/design/local-ai-activity.md.
 AI_ACTIVITY_EVENT_KINDS = ("ai.request", "ai.model_event", "ai.request.rollup")
 EVENT_KINDS = EVENT_KINDS + AI_ACTIVITY_EVENT_KINDS
+# Automation lane (additive, 2026-12-23): one job that starts by itself and
+# whether its code needs a model. See docs/AUTOMATIONS.md.
+AUTOMATION_EVENT_KINDS = ("host.automation",)
+EVENT_KINDS = EVENT_KINDS + AUTOMATION_EVENT_KINDS
 AI_ACTIVITY_SENSOR_KIND = "ai-activity"
 # A key that would hold what a person or a model wrote. The sensor never sends
 # one; the hub refuses the event anyway, so a changed sensor cannot store it.
@@ -105,7 +109,7 @@ ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 KINDS_BY_SENSOR = {
     "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
-    "host": ("host.inventory", "host.exposure", "sensor.health"),
+    "host": ("host.inventory", "host.exposure", "host.automation", "sensor.health"),
     "dns": ("sensor.health",),
     "ai-audit": ("ai.exposure", "sensor.health"),
     # An external plugin reports findings the hub cannot see by itself. A

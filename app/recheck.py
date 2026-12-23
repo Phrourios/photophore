@@ -102,6 +102,9 @@ RULES: dict[tuple[str, str], Rule] = {
         STATE, "The sensor walks all watched agent files and this link is gone or leads to a file it may read.", _HOST),
     ("host.exposure", "agent-watch-capped"): Rule(
         STATE, "The sensor walks all watched agent files and stays under its file cap.", _HOST),
+    ("host.exposure", "ai-automation"): Rule(
+        STATE, "The sensor reads all services, timers and cron jobs, and this one is off, gone or shows no use of a "
+               "model.", _HOST),
     ("host.exposure", "agent-config-changed"): Rule(
         EVENT, "The file has the hash again that it had before the first change. If you made the change, close it "
                "yourself.", _HOST),
@@ -145,7 +148,7 @@ PORT_CODES = ("port-open", "no-auth", "auth-lost", "mcp-tools-empty")
 AI_CODES = ("no-auth", "auth-lost", "mcp-tools-empty")
 # Exposures a host sensor reads as state on every pass. When a later pass ran
 # the same check and no longer lists the target, the exposure is gone.
-HOST_STATE_CODES = ("wildcard-bind", "docker-wildcard-publish", "ufw-ai-allow", "agent-file-too-large",
+HOST_STATE_CODES = ("ai-automation", "wildcard-bind", "docker-wildcard-publish", "ufw-ai-allow", "agent-file-too-large",
                     "agent-link-not-followed", "agent-watch-capped")
 MAX_PORT_SPEC = 60_000
 # How far back a scan.host event may lie to show what a match was made from.

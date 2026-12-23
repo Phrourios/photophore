@@ -125,6 +125,11 @@ the host sensor. Report the template hash, quant and adapter first: they need a
 header read only. Hash whole weight files after that, once per file and at idle
 priority, because a 50 GB read is work an owner notices.
 
+**Added on 2026-12-23: AI automations.** The operator put this lane ahead of the
+scope guard. It lists what starts by itself and whether it needs a model. Step 1
+(hosts) is built. The git server is next. The plan is in
+[ai-automations.md](design/ai-automations.md).
+
 **What stays out.** No prompt or answer capture, no blocking by default, no
 verdict from a language model, and no claim that an unchanged model is a safe
 one.

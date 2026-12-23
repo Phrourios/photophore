@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Automations{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Automations</h1>
+    <p class="sub">What starts by itself on your machines, and whether its code needs an AI model. The sensor reads schedules and code on the machine and sends names, paths and line numbers. It never sends code, prompts or values.</p>
+  </div>
+</div>
+
+{% set reporting = hosts | selectattr("reports") | list %}
+{% if not reporting %}
+<div class="card">
+  <h2>No machine reports its automations yet</h2>
+  <p>This page needs the host sensor from version 0.5.0 on each machine that runs jobs. Install it from the <a href="/sensors">Sensors page</a>, or update the one you have.</p>
+  <p class="muted">Empty does not mean that nothing runs.</p>
+</div>
+{% else %}
+<p class="queue-count"><strong>{{ counts.needs }}</strong> of {{ counts.all }} active jobs may need a model when they run.
+  <strong>{{ counts.alone }}</strong> of those start{{ 's' if counts.alone == 1 else '' }} on a schedule or an event, with no person present.
+  {% if counts.undecided %}<a href="/findings?kind=host.exposure">{{ counts.undecided }} wait{{ 's' if counts.undecided == 1 else '' }} for an owner</a>.{% endif %}
+  {% if counts.unknown %}For {{ counts.unknown }}, the sensor could not tell.{% endif %}</p>
+
+{% for use, text in uses.items() %}
+{% set rows = jobs | selectattr("use", "equalto", use) | list %}
+{% if rows %}
+{% set quiet = use in ("unknown", "none") %}
+{% if quiet %}<details class="card"><summary>{{ text[0] }}: {{ rows | length }}</summary>
+{% else %}<div class="section-head"><h2>{{ text[0] }}</h2></div>{% endif %}
+<p class="muted">{{ text[1] }}</p>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Job</th><th>Starts</th><th>Model route</th><th>Built with</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for j in rows %}
+    <tr>
+      <td data-label="Job"><strong>{{ j.name }}</strong>{% if not j.enabled %} <span class="tag-chip">off</span>{% endif %}
+        {% if j.open_permissions %}<br><span class="badge sev-high">permission prompts off</span>{% endif %}
+        <br><span class="muted">{{ j.host }}{% if j.owner %}, runs for {{ j.owner }}{% endif %}{% if j.stale %}, sensor is silent{% endif %}</span>
+        <details><summary>evidence</summary>
+          {% if j.program %}<p class="mono">{{ j.program }}</p>{% endif %}
+          <p class="muted">started from <span class="mono">{{ j.source }}</span></p>
+          {% for s in j.signs %}<p class="muted">{{ s.name }}: <span class="mono">{{ s.file | short_path }}{% if s.line %}:{{ s.line }}{% endif %}</span></p>{% endfor %}
+          {% for u in j.unread %}<p class="muted">not read: <span class="mono">{{ u.file | short_path }}</span> ({{ u.why }})</p>{% endfor %}
+          <p class="muted">{{ j.files_read }} file{{ '' if j.files_read == 1 else 's' }} read. First seen {{ j.first_seen | utc_stamp }}{% if j.changed %}, code changed {{ j.changed | utc_stamp }}{% endif %}.</p>
+        </details></td>
+      <td data-label="Starts">{{ j.trigger }}{% if j.schedule %}<br><span class="mono muted">{{ j.schedule }}</span>{% endif %}</td>
+      <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}
+        {% if j.seen_calling %}<br><span class="badge warn">seen calling</span> <span class="mono">{{ j.seen_calling.model }}</span> <span class="muted">{{ j.seen_calling.ts | age_compact }}</span>{% endif %}</td>
+      <td data-label="Built with">{% if j.built_with %}<span title="{{ j.built_with | join(', ') }}">AI agent files in its repository</span>{% else %}<span class="muted">no record</span>{% endif %}</td>
+      <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if quiet %}</details>{% endif %}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+<div class="section-head"><h2>Where nobody is watching</h2></div>
+<ul>
+  <li>{{ reporting | length }} machine{{ '' if reporting | length == 1 else 's' }} report{{ 's' if reporting | length == 1 else '' }} automations. {{ network }} address{{ '' if network == 1 else 'es' }} answered a scan in the last {{ days }} days. On a machine without a host sensor, jobs are not visible.</li>
+  {% for h in hosts %}
+  {% if not h.reports %}<li><span class="mono">{{ h.name }}</span> sends no automations: {{ h.error or "its sensor is older than 0.5.0, or the check is off" }}.</li>
+  {% elif h.stale %}<li><span class="mono">{{ h.name }}</span> was last heard {{ h.ts | age_compact }} ago.</li>{% endif %}
+  {% if h.capped %}<li><span class="mono">{{ h.name }}</span> has more jobs than the sensor lists.</li>{% endif %}
+  {% endfor %}
+  {% set gaps = {} %}
+  {% for h in reporting %}{% for n in h.not_checked %}{% set _ = gaps.update({n.source: n.why}) %}{% endfor %}{% endfor %}
+  {% for source, why in gaps.items() %}<li>{{ source | capitalize }}: {{ why }}.</li>{% endfor %}
+  <li>"No record" of an agent does not mean that a person wrote the code.</li>
+</ul>
+
+{% if cloud %}
+<div class="section-head"><h2>Machines that talk to a cloud AI, last {{ days }} days</h2></div>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Machine</th><th>Provider</th><th>Hours with traffic</th><th>Last (UTC)</th></tr></thead>
+  <tbody>
+  {% for c in cloud %}<tr><td class="mono" data-label="Machine">{{ c.client }}</td><td class="mono" data-label="Provider">{{ c.dest }}</td><td data-label="Hours">{{ c.hours }}</td><td class="mono nowrap" data-label="Last">{{ c.last | utc_stamp }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

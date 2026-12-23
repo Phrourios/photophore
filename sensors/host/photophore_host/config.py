@@ -56,6 +56,8 @@ class Config:
     agent_etc: Path | None = None
     agent_units: bool = False
     systemd_root: Path = Path("/")
+    # Jobs that start by themselves, and whether their code needs a model.
+    automations: bool = False
     # "off", or "fanotify" together with the systemd drop-in.
     agent_writer: str = "off"
 
@@ -117,5 +119,6 @@ def load(path: str | Path) -> Config:
         agent_projects=_project_globs(host.get("agent_projects", ())),
         agent_etc=Path("/etc"),
         agent_units=bool(host.get("agent_units", True)),
+        automations=bool(host.get("automations", True)),
         agent_writer=writer,
     )
