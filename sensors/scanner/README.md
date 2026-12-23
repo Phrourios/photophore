@@ -191,7 +191,7 @@ identify shape, not only a version string.
 | `ollama` | Ollama |
 | `comfyui` | ComfyUI |
 | `lm-studio` | LM Studio |
-| `koboldcpp` | koboldcpp |
+| `koboldcpp` | koboldcpp, with its own password flag |
 | `localai` | LocalAI |
 | `text-generation-webui` | text-generation-webui |
 | `llama.cpp-server` | llama.cpp server |

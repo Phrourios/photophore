@@ -230,7 +230,11 @@ class Checker:
                 svc.version = str(value)[:64]
         if "auth" in check:
             r = self._get(scheme, ip, port, check["auth"]["path"])
-            if r is not None and r.status == 200:
+            flag = check["auth"].get("json_path")
+            protected = json_get(r.json(), flag) if flag and r is not None and r.status == 200 else False
+            if protected is True:
+                svc.auth = "required"
+            elif r is not None and r.status == 200 and protected is False:
                 svc.auth = "none"
                 svc.findings.append(Finding(
                     "medium", f"{check['name']} answers {check['auth']['path']} without authentication", "no-auth"))

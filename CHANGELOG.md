@@ -35,6 +35,13 @@ needs no install.
 
 - The Compose files and the install scripts use `0.4.0`.
 
+### Fixed
+
+- The scanner named KoboldCpp as Ollama, and called it open when it had a
+  password. It now reads the server's own `protected` flag.
+- The scanner called an OpenAI-compatible server open when only its model list
+  was public and the API needed a key, as llama.cpp server did before August 2026.
+
 ## [0.4.0rc3] - 2026-12-23
 
 Third release candidate. It has not been soaked; `0.4.0rc1` was. The final 0.4.0

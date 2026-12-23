@@ -8,16 +8,16 @@
         "status": 200,
         "json": {
           "result": "KoboldCpp",
-          "version": "1.90"
+          "version": "1.90",
+          "protected": false
         }
       },
       {
         "method": "GET",
-        "path": "/api/v1/info",
+        "path": "/api/v1/info/version",
         "status": 200,
         "json": {
-          "result": "KoboldCpp",
-          "version": "1.90"
+          "result": "1.2.5"
         }
       }
     ],
@@ -45,11 +45,10 @@
       },
       {
         "method": "GET",
-        "path": "/api/v1/info",
+        "path": "/api/v1/info/version",
         "status": 200,
         "json": {
-          "result": "Other Server",
-          "version": "1.90"
+          "result": "1.2.5"
         }
       }
     ],

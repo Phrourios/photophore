@@ -1,0 +1,57 @@
+{
+  "check": "openai-compatible-key",
+  "positive": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/props",
+        "status": 401,
+        "json": {
+          "error": "key"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 200,
+        "json": {
+          "object": "list",
+          "data": [
+            {
+              "id": "m"
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "service": "openai-compatible",
+      "version": "",
+      "auth": "required",
+      "models": [],
+      "findings": [],
+      "mcp_tools": []
+    }
+  },
+  "negative": {
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/props",
+        "status": 401,
+        "json": {
+          "error": "key"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/v1/models",
+        "status": 401,
+        "json": {
+          "error": "key"
+        }
+      }
+    ],
+    "expect": null
+  }
+}

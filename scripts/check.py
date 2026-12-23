@@ -23,9 +23,11 @@ import errno
 import http.client
 import ipaddress
 import json
+import os
 import socket
 import ssl
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,7 +40,7 @@ PORTS = [
 MAX_ADDRESSES = 1024
 WORKERS = 200            # macOS allows 256 open files per process by default
 CONNECT_TIMEOUT = 1.5    # a lost first packet is sent again after 1 s
-HTTP_TIMEOUT = 3.0
+HTTP_TIMEOUT = 4.0       # for one whole request
 PORT_BUDGET = 20.0       # seconds for all requests to one port
 MAX_BODY = 512 * 1024
 
@@ -51,10 +53,10 @@ PRIVATE = [ipaddress.ip_network(n) for n in
 RULES = json.loads(r"""[
 {"name": "llama-swap", "identify": {"path": "/running", "json_keys": ["running"]}, "version": {"path": "/api/version", "json_path": "version"}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/v1/models"}},
 {"name": "open-webui", "identify": {"path": "/api/config", "json_equals": {"name": "Open WebUI"}}, "version": {"path": "/api/config", "json_path": "version"}},
+{"name": "koboldcpp", "identify": {"path": "/api/extra/version", "json_equals": {"result": "KoboldCpp"}, "confirm": {"path": "/api/v1/info/version", "json_keys": ["result"], "statuses": [401, 403]}}, "version": {"path": "/api/extra/version", "json_path": "version"}, "auth": {"path": "/api/extra/version", "json_path": "protected"}},
 {"name": "ollama", "identify": {"path": "/api/version", "json_keys": ["version"], "confirm": {"path": "/api/tags", "json_keys": ["models"], "statuses": [401, 403]}}, "version": {"path": "/api/version", "json_path": "version"}, "models": {"path": "/api/tags", "list": "models", "field": "name"}, "auth": {"path": "/api/tags"}},
 {"name": "comfyui", "identify": {"path": "/system_stats", "json_keys": ["system", "devices"]}, "version": {"path": "/system_stats", "json_path": "system.comfyui_version"}, "auth": {"path": "/system_stats"}},
 {"name": "lm-studio", "identify": {"path": "/api/v0/models", "json_keys": ["data", "object"]}, "models": {"path": "/api/v0/models", "list": "data", "field": "id"}, "auth": {"path": "/api/v0/models"}},
-{"name": "koboldcpp", "identify": {"path": "/api/extra/version", "json_equals": {"result": "KoboldCpp"}, "confirm": {"path": "/api/v1/info", "json_keys": ["result", "version"], "statuses": [401, 403]}}, "version": {"path": "/api/extra/version", "json_path": "version"}, "auth": {"path": "/api/extra/version"}},
 {"name": "localai", "identify": {"path": "/readyz", "content_type_contains": "text/plain", "confirm": {"path": "/v1/models", "json_keys": ["data", "object"], "statuses": [401, 403]}}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/v1/models"}},
 {"name": "text-generation-webui", "identify": {"path": "/api/v1/model", "json_keys": ["model_name"]}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/api/v1/model"}},
 {"name": "llama.cpp-server", "identify": {"path": "/props", "json_keys": ["default_generation_settings"]}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/v1/models"}},
@@ -62,6 +64,7 @@ RULES = json.loads(r"""[
 {"name": "mcp-http", "identify": {"path": "/mcp", "status": 405, "header_contains": {"allow": "POST"}}, "auth": {"path": "/mcp"}},
 {"name": "mcp-http", "identify": {"path": "/sse", "status": 200, "content_type_contains": "text/event-stream"}, "auth": {"path": "/sse"}},
 {"name": "mcp-http", "identify": {"path": "/sse", "status": [401, 403], "confirm": {"path": "/photophore-no-such-path", "statuses": [404, 405, 400]}}, "auth": {"path": "/sse"}},
+{"name": "openai-compatible", "identify": {"path": "/props", "status": [401, 403], "confirm": {"path": "/v1/models", "json_keys": ["data", "object"]}}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/props"}},
 {"name": "openai-compatible", "identify": {"path": "/v1/models", "json_keys": ["data", "object"]}, "models": {"path": "/v1/models", "list": "data", "field": "id"}, "auth": {"path": "/v1/models"}}
 ]""")
 # END RULES
@@ -78,7 +81,8 @@ FIXES = {
     "ollama": "Ollama has no login of its own. If only this machine needs it, set "
               "OLLAMA_HOST=127.0.0.1. Otherwise put a proxy with a login in front of it.",
     "open-webui": "Turn sign-in on (WEBUI_AUTH) and turn open sign-up off in the admin settings.",
-    "vllm": "Start vLLM with --api-key, or bind it to 127.0.0.1.",
+    "vllm": "Bind vLLM to 127.0.0.1, or put a proxy with a login in front of it. Its --api-key "
+            "does not cover every route.",
     "llama.cpp-server": "Start llama-server with --api-key, or bind it to 127.0.0.1.",
     "comfyui": "ComfyUI has no login of its own. Start it without --listen, or put a proxy "
                "with a login in front of it.",
@@ -89,8 +93,8 @@ _MISSING = object()
 
 
 def clean(value, limit=80):
-    """Text from another device, safe to print: no control or escape characters."""
-    return "".join(c for c in str(value) if c.isprintable())[:limit]
+    """Text from another device, safe to print anywhere: plain ASCII, no control characters."""
+    return "".join(c for c in str(value) if " " <= c <= "~")[:limit]
 
 
 # ---------------------------------------------------------------- what may be checked
@@ -155,14 +159,19 @@ class Port:
         self.seen = {}
 
     def open(self):
+        refused = None
         for scheme in (("https", "http") if self.port in (443, 8443) else ("http", "https")):
             self.scheme = scheme
             self.seen = {}
             reply = self.get("/")
-            # A TLS server answers plain HTTP with a 400: try the other scheme first.
+            # A TLS server answers plain HTTP with a 400: see if it speaks HTTPS.
             if reply is not None and not (scheme == "http" and reply.status == 400):
                 return True
-        return False
+            refused = refused or reply
+        if refused is None:
+            return False
+        self.scheme, self.seen = "http", {"/": refused}
+        return True
 
     def get(self, path):
         if path not in self.seen:
@@ -173,33 +182,59 @@ class Port:
         left = self.deadline - time.monotonic()
         if left <= 0:
             return None
-        timeout = min(HTTP_TIMEOUT, left)
-        if self.scheme == "https":
-            # Certificates on a home network are often self-signed. Nothing secret is sent.
-            context = ssl.create_default_context()
-            context.check_hostname = False
-            context.verify_mode = ssl.CERT_NONE
-            conn = http.client.HTTPSConnection(self.ip, self.port, timeout=timeout, context=context)
-        else:
-            conn = http.client.HTTPConnection(self.ip, self.port, timeout=timeout)
+        sock = timer = None
         try:
+            sock = socket.create_connection((self.ip, self.port), min(HTTP_TIMEOUT, left))
+            if self.scheme == "https":
+                # Certificates on a home network are often self-signed. Nothing secret is sent.
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                context.check_hostname = False
+                context.verify_mode = ssl.CERT_NONE
+                sock = context.wrap_socket(sock, do_handshake_on_connect=False)
+            # The socket timeout is per read. This ends a server that sends a byte now and then.
+            timer = threading.Timer(min(HTTP_TIMEOUT, left), hang_up, [sock])
+            timer.daemon = True
+            timer.start()
+            if self.scheme == "https":
+                sock.do_handshake()
+            conn = http.client.HTTPConnection(self.ip, self.port)
+            conn.sock = sock
             conn.request("GET", path, headers={
                 "User-Agent": f"photophore-check/{VERSION} (+https://photophore.dev)", "Accept": "*/*"})
             r = conn.getresponse()
             headers = {k.lower(): v for k, v in r.getheaders()}
             body = b""
             if "event-stream" not in headers.get("content-type", ""):  # a stream never ends
-                stop = time.monotonic() + timeout
-                while len(body) < MAX_BODY and time.monotonic() < stop:
-                    chunk = r.read1(8192)
-                    if not chunk:
-                        break
-                    body += chunk
+                body = self._body(r)
             return Reply(r.status, headers, body)
         except (OSError, http.client.HTTPException, ValueError):
             return None
         finally:
-            conn.close()
+            if timer:
+                timer.cancel()
+            if sock:
+                sock.close()
+
+    @staticmethod
+    def _body(r):
+        """Up to MAX_BODY. What arrived before an error still counts."""
+        body = b""
+        try:
+            while len(body) < MAX_BODY:
+                chunk = r.read1(8192)
+                if not chunk:
+                    break
+                body += chunk
+        except (OSError, http.client.HTTPException, ValueError):
+            pass
+        return body
+
+
+def hang_up(sock):
+    try:
+        socket.socket.shutdown(sock, socket.SHUT_RDWR)  # also for TLS: no goodbye, just stop
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- rules
@@ -233,8 +268,8 @@ def matches(rule, reply):
     return "status" in rule or bool(wanted_type)
 
 
-def identify(port):
-    for rule in RULES:
+def identify(port, rules):
+    for rule in rules:
         ident = rule["identify"]
         if not matches(ident, port.get(ident["path"])):
             continue
@@ -247,26 +282,39 @@ def identify(port):
     return None
 
 
+def login_state(port, rule):
+    """'none', 'required' or 'unknown'."""
+    if "auth" not in rule:
+        return "unknown"
+    reply = port.get(rule["auth"]["path"])
+    if reply is not None and reply.status in (401, 403):
+        return "required"
+    if reply is None or reply.status != 200:
+        return "unknown"
+    if "json_path" in rule["auth"]:  # the service says itself whether it has a password
+        return {"True": "required", "False": "none"}.get(str(dig(reply.json(), rule["auth"]["json_path"])), "unknown")
+    return "none"
+
+
 def inspect(ip, number, port=None):
     """A result dict for an AI service, 'web' for another web service, or None."""
     port = port or Port(ip, number)
     if not port.open():
         return None
-    rule = identify(port)
+    rule = identify(port, RULES)
     if rule is None:
         return "web"
-    login, problems = "unknown", []
-    if "auth" in rule:
-        reply = port.get(rule["auth"]["path"])
-        if reply is not None and reply.status == 200:
-            login = "none"
-        elif reply is not None and reply.status in (401, 403):
-            login = "required"
+    login, note = login_state(port, rule), ""
+    if rule["name"] == "mcp-http" and login != "none":
+        # The same port can also serve models to anyone. That matters more.
+        other = identify(port, [r for r in RULES if r["name"] == "openai-compatible"])
+        if other and login_state(port, other) == "none":
+            rule, login = other, "none"
     if rule["name"] == "open-webui":
-        auth = dig(port.get("/api/config").json(), "features.auth")
-        login = {True: "required", False: "none"}.get(auth, "unknown") if isinstance(auth, bool) else "unknown"
-        if login == "required" and dig(port.get("/api/config").json(), "features.enable_signup") is True:
-            problems.append("anyone who can reach it can create an account")
+        config = port.get("/api/config").json()
+        login = {"True": "required", "False": "none"}.get(str(dig(config, "features.auth")), "unknown")
+        if login == "required" and dig(config, "features.enable_signup") is True:
+            note = "anyone who can reach it can sign up for an account"
     version = ""
     if "version" in rule:
         reply = port.get(rule["version"]["path"])
@@ -279,7 +327,7 @@ def inspect(ip, number, port=None):
         if isinstance(items, list):
             models = len(items)
     return {"address": ip, "port": number, "service": rule["name"], "version": version,
-            "login": login, "models": models, "problems": problems}
+            "login": login, "models": models, "note": note}
 
 
 # ---------------------------------------------------------------- run and report
@@ -304,7 +352,7 @@ def scan(targets, ports, progress=lambda done, total: None):
     return results, answers.count("web"), alive
 
 
-def mark_reach(results, own):
+def mark_reach(results, own, own_checked):
     """Where each service can be reached from. A service on this device that also
     answers on its network address is listed once, as reachable."""
     on_network = {r["port"] for r in results if r["address"] == own}
@@ -313,9 +361,9 @@ def mark_reach(results, own):
         loopback = ipaddress.ip_address(r["address"]).is_loopback
         if loopback and r["port"] in on_network:
             continue
-        r["reach"] = "this device only" if loopback else "network"
+        r["reach"] = "network" if not loopback else "this device only" if own_checked else "not checked"
         r["this_device"] = loopback or r["address"] == own
-        r["open"] = not loopback and (r["login"] == "none" or bool(r["problems"]))
+        r["open"] = r["reach"] == "network" and r["login"] == "none"
         kept.append(r)
     return kept
 
@@ -330,7 +378,7 @@ def grouped(opened):
     """One entry per service and device: a decoy or a proxy can answer on many ports."""
     groups = {}
     for r in opened:
-        groups.setdefault((r["address"], r["service"], r["login"], tuple(r["problems"])), []).append(r)
+        groups.setdefault((r["address"], r["service"], r["login"]), []).append(r)
     return list(groups.values())
 
 
@@ -344,18 +392,19 @@ def report(results, web, alive, own, seconds, color, local=False):
         lines.append(paint("1;31", "OPEN   ") + describe(r))
         if more:
             lines.append("       Also on port " + ", ".join(str(m["port"]) for m in more) + ".")
-        if r["login"] == "none":
-            detail = "It answers without a login."
-            if r["models"]:
-                detail += f" It lists {r['models']} model{'s' if r['models'] != 1 else ''}."
-        else:
-            detail = "It has a login, but " + " and ".join(r["problems"]) + "."
+        detail = "It answers without a login."
+        if r["models"]:
+            detail += f" It lists {r['models']} model{'s' if r['models'] != 1 else ''}."
         lines += ["       " + detail, "       Fix: " + FIXES.get(r["service"], GENERAL_FIX), ""]
     for r in results:
         if r["open"]:
             continue
-        if r["reach"] != "network":
-            lines.append(paint("32", "ok     ") + describe(r) + ": other devices cannot reach it here")
+        if r["reach"] == "this device only":
+            lines.append(paint("32", "ok     ") + describe(r) + f": does not answer on {own}")
+        elif r["reach"] == "not checked":
+            lines.append(paint("33", "check  ") + describe(r) + ": could not test if other devices reach it")
+        elif r["note"]:
+            lines.append(paint("33", "check  ") + describe(r) + ": asks for a login, but " + r["note"])
         elif r["login"] == "required":
             lines.append(paint("32", "ok     ") + describe(r) + ": asks for a login")
         else:
@@ -382,6 +431,12 @@ def report(results, web, alive, own, seconds, color, local=False):
                      "Privacy & Security, Local Network, and run it again.")
     lines += ["", "To watch for this all the time: https://github.com/Phrourios/photophore"]
     return "\n".join(lines)
+
+
+def use_color():
+    if not sys.stdout.isatty() or "NO_COLOR" in os.environ:
+        return False
+    return sys.platform != "win32" or "WT_SESSION" in os.environ  # older consoles print the codes
 
 
 def main(argv=None):
@@ -432,7 +487,7 @@ def main(argv=None):
             print("check.py: add --yes to start without a question", file=sys.stderr)
             return 2
         print("Start? [Y/n] ", end="", file=sys.stderr, flush=True)
-        if sys.stdin.readline().strip().lower() not in ("", "y", "yes"):
+        if sys.stdin.readline().lower() not in ("\n", "y\n", "yes\n"):  # end of input is a no
             return 2
 
     live = sys.stderr.isatty()
@@ -448,14 +503,14 @@ def main(argv=None):
     except RuntimeError as e:
         print(f"check.py: {e}", file=sys.stderr)
         return 2
-    results = mark_reach(results, own)
+    results = mark_reach(results, own, own in targets)
     seconds = time.monotonic() - started
     if args.json:
         print(json.dumps({"version": VERSION, "networks": [str(n) for n in nets], "seconds": round(seconds, 1),
                           "devices_answered": len(alive - {"127.0.0.1"}), "other_web_services": web,
                           "services": results}, indent=2))
     else:
-        print(report(results, web, alive, own, seconds, sys.stdout.isatty(), args.local))
+        print(report(results, web, alive, own, seconds, use_color(), args.local))
     return 1 if any(r["open"] for r in results) else 0
 
 

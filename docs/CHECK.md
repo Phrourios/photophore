@@ -57,8 +57,10 @@ or connects to a public address. It sends the result nowhere.
 - It looks from inside your network. It cannot see what your router or a tunnel
   exposes to the internet.
 - A service on a port that is not on its list.
-- An MCP server is listed as `check`, because a read-only GET cannot show if
-  its tools need a login.
+- An MCP server that only takes POST is listed as `check`, because a read-only
+  GET cannot show if its tools need a login.
+- A service that refuses every request without a key cannot be recognised. It is
+  counted as another web service.
 - For the device it runs on, a firewall can still block others. Run it from a
   second device to be sure.
 - A web interface can show a login page and have an open API on another port.
