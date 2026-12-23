@@ -176,8 +176,6 @@ class WebChecker:
                 self._run_headers(check, result, ip, port, scheme)
             elif kind == "tls":
                 self._run_tls(check, result, tls)
-                if not tls:
-                    result.not_checked.add(str(check.get("code", "")))
         return result
 
     # ------------------------------------------------------------------ version
@@ -410,10 +408,10 @@ class WebChecker:
     # ------------------------------------------------------------------ tls
 
     def _run_tls(self, check: dict, result: WebResult, tls: dict | None) -> None:
-        if not tls:
-            return
         cert = tls.get("certificate") if isinstance(tls, dict) else None
         if not isinstance(cert, dict):
+            result.not_checked |= {str(check.get("code_expired", "tls-expired")),
+                                   str(check.get("code_selfsigned", "tls-self-signed"))}
             return
         path = check.get("path", "/")
         if cert.get("expired"):

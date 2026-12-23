@@ -286,7 +286,7 @@ def test_a_fixed_web_problem_closes_its_finding(admin_client):
     def checked(state):
         add(conn, scanner, "scan.run", "info", "2 services", "web exposure checks",
             {"check": "web-exposure", "target": "2 services", "ports": "80", "started_at": "2026-12-23T10:00:00Z",
-             "ended_at": "2026-12-23T10:01:00Z", "web_state": state})
+             "ended_at": "2026-12-23T10:01:00Z", "result_count": 2, "web_state": state})
         findings.derive(conn)
         return {(f["target"], f["title"].split()[0]) for f in findings.list_findings(conn)
                 if f["kind"] == "web.exposure" and f["state"] == "open"}
@@ -319,4 +319,4 @@ def test_an_unanswered_request_is_not_a_clean_check():
     assert inspect(answers).complete is False
     clean = inspect(lambda url, timeout: Response(404, b"no", "text/plain", {}))
     assert clean.complete is True
-    assert {c for c in clean.not_checked if c.startswith("tls-")}  # no TLS data on this run
+    assert clean.not_checked == {"tls-expired", "tls-self-signed"}  # no TLS data on this run
