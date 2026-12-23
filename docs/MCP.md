@@ -418,6 +418,5 @@ before an agent session; these traps cost time.
   header. Over SSH, forward to the hub's loopback port only.
 - Do not trigger failed token attempts in a loop: 20 failures in 5 minutes
   answer 429 for the whole client address.
-- The HADAL drop-in in `contrib/hadal/` provides a read-only `photophore`
-  tool, a `photophore_case` tool and `/photophore-status`, and shows the
-  setup steps.
+- For the Pi coding agent, `contrib/pi/` shows the MCP setup and has an
+  extension with a `photophore_case` tool.

@@ -264,7 +264,7 @@ Beta shape:
   bundle container. The plan recommends separate.
 - D3. Beta hardware order: Proxmox and Pi first, Docker next, or all three
   together.
-- D4. Image registry: GHCR under Phrourios-Labs, or local builds only for the
+- D4. Image registry: GHCR, or local builds only for the
   beta.
 
 Dated note 2026-12-14: the standalone stack (`deploy/standalone/`) is the

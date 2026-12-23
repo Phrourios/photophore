@@ -333,7 +333,7 @@ def inspect(ip, number, port=None):
 # ---------------------------------------------------------------- run and report
 
 def scan(targets, ports, progress=lambda done, total: None):
-    """(results, other web services, devices that answered)."""
+    """(results, number of other web services, devices that answered, open (address, port) pairs)."""
     jobs = [(ip, p) for p in ports for ip in targets]
     found, alive = [], set()
     with ThreadPoolExecutor(WORKERS) as pool:
@@ -349,10 +349,10 @@ def scan(targets, ports, progress=lambda done, total: None):
         answers = list(pool.map(lambda job: inspect(*job), found))
     results = [a for a in answers if isinstance(a, dict)]
     results.sort(key=lambda r: (ipaddress.ip_address(r["address"]), r["port"]))
-    return results, answers.count("web"), alive
+    return results, answers.count("web"), alive, set(found)
 
 
-def mark_reach(results, own, own_checked):
+def mark_reach(results, own, own_checked, opened=frozenset()):
     """Where each service can be reached from. A service on this device that also
     answers on its network address is listed once, as reachable."""
     on_network = {r["port"] for r in results if r["address"] == own}
@@ -361,7 +361,9 @@ def mark_reach(results, own, own_checked):
         loopback = ipaddress.ip_address(r["address"]).is_loopback
         if loopback and r["port"] in on_network:
             continue
-        r["reach"] = "network" if not loopback else "this device only" if own_checked else "not checked"
+        r["reach"] = "network" if not loopback else "not checked"
+        if loopback and own_checked and (own, r["port"]) not in opened:
+            r["reach"] = "this device only"
         r["this_device"] = loopback or r["address"] == own
         r["open"] = r["reach"] == "network" and r["login"] == "none"
         kept.append(r)
@@ -499,11 +501,11 @@ def main(argv=None):
 
     started = time.monotonic()
     try:
-        results, web, alive = scan(targets, PORTS, progress)
+        results, web, alive, opened = scan(targets, PORTS, progress)
     except RuntimeError as e:
         print(f"check.py: {e}", file=sys.stderr)
         return 2
-    results = mark_reach(results, own, own in targets)
+    results = mark_reach(results, own, own in targets, opened)
     seconds = time.monotonic() - started
     if args.json:
         print(json.dumps({"version": VERSION, "networks": [str(n) for n in nets], "seconds": round(seconds, 1),

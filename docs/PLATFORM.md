@@ -7,7 +7,7 @@ adds the network, deception and local AI parts and the rules they follow.
 ## Decisions (2026-12-12)
 
 - Photophore becomes the platform, an independent open-source project offered by
-  Phrourios Security. It is not part of MalCap.
+  Phrourios Security.
 - Primary user: a prosumer or homelabber. Raw detail is visible; a simple
   view comes later.
 - Shape: one Photophore hub plus separate sensors. Sensors push events one way.

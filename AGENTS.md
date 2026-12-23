@@ -15,15 +15,13 @@ gives one console for network, endpoint and evidence products. It observes
 and alerts; it does not exploit targets. Use the message set in
 `docs/brand/BRAND.md` for every description of the product.
 
-Photophore is the hub. MalCap is a separate open-source project, the endpoint
-EDR/MDR product. They share contracts and evidence, never a mandatory cloud.
+Photophore is the hub. Repograph and ExploitGraph are its optional companion
+projects. They share contracts and evidence, never a mandatory cloud.
 
 ## Hard rules
 
 - The hub must keep working with no third-party security product installed.
-  Repograph and ExploitGraph are first-party and optional. TelemetryTrust,
-  DetectionForge, FirmwareSentinel and the other Phrourios projects are
-  optional evidence sources, not core dependencies.
+  Repograph and ExploitGraph are first-party and optional.
 - The hub never imports or executes third-party code. External connectors
   run as their own process under their own user and send signed `ext` events.
   First-party integrations run in the hub only when they are part of this
@@ -42,7 +40,7 @@ EDR/MDR product. They share contracts and evidence, never a mandatory cloud.
   compatibility. Do not claim production support for a deployment target
   before its gate passes.
 - Do not copy code between Phrourios repositories. Meet through files, CLIs,
-  SEF records or signed events. MalCap stays in its own domain.
+  SEF records or signed events.
 - Every finding and every published measurement carries what was tested, what
   was not tested, and the engine and version that produced it.
 
@@ -71,25 +69,16 @@ The official extension path is:
 
 Repograph and ExploitGraph stay first-class in-process integrations. Do not
 change their file contracts or module behaviour without a migration note and
-tests. A future TelemetryTrust, DetectionForge or MalCap bridge is a separate
-integration, not a rewrite of these two.
+tests. Another bridge is a separate integration, not a rewrite of these two.
 
 ## In-house stack
 
 The default path is the Phrourios projects:
 
-- PhrourRepograph / CyberGraph: code and infrastructure graph. Already
+- PhrourRepograph: code and infrastructure graph. Already
   integrated through the observed inventory and reach file.
 - ExploitGraph: advisory reachability. Already integrated through files and a
   fixed subprocess.
-- TelemetryTrust: evidence integrity for the telemetry pipeline. First tie-in
-  for the telemetry lane; starts with a canary contract and a SEF report.
-- DetectionForge: detection rule validation against fixtures.
-- FirmwareSentinel, HardwareTrust, Continuity Fabric, CipherBench, PatchScope,
-  ProtocolForge, MissionLoom, PNTGuard: optional evidence and check sources.
-- Lure and LureLab: deception research and isolation tests.
-- MalCap: endpoint EDR/MDR. It emits scan verdicts, detections and quarantine
-  events to the hub through a contract. Do not move MalCap code here.
 
 Every tie-in must name its contract and its current maturity. A v0.1
 scaffold is not a production dependency. Report it as unavailable when it is
@@ -149,8 +138,8 @@ against the local inventory. It is not a licence to run exploit scanners.
   run without a per-target authorization record and a scope check.
 - External scanner output is evidence imported from an isolated run. The hub
   does not execute the scanner.
-- MalCap and the honeypot are local intelligence sources. They push signed
-  events under their own sensor rows. Honeypot text is attacker-controlled:
+- The honeypot is a local intelligence source. It pushes signed events under
+  its own sensor row. Honeypot text is attacker-controlled:
   cap it, escape it and never follow a URL or command from it. A local signal
   can add confidence but cannot mark a CVE confirmed.
 - Do not promise to be first. Publish feed freshness and latency instead.
@@ -232,7 +221,6 @@ may be refused; it is not a promise.
   `photophore_sdk node push`, `deploy/code-node/`) is on `master`,
   Unreleased. Cosign signing and the backup and restore drills are still
   pending.
-- The public source repository is `Phrourios/photophore` on GitHub. Forgejo
-  remains the source of truth.
+- The public source repository is `Phrourios/photophore` on GitHub.
 - The Proxmox helper, Synology package and TrueNAS app are not supported
   targets yet.

@@ -155,6 +155,7 @@ def add_item(
             (case_id, canonical, added_by or "system", ts, clean_note),
         )
     except sqlite3.IntegrityError as exc:
+        conn.rollback()  # the failed insert opened a transaction, which locks out every other writer
         raise ValueError("entity is already in the case") from exc
     conn.execute("UPDATE cases SET updated_at=? WHERE id=?", (ts, case_id))
     conn.commit()

@@ -37,6 +37,8 @@ needs no install.
 
 ### Fixed
 
+- Adding a finding to a case that already had it left the database locked, so
+  sensors could not save events until the same worker ran again.
 - The scanner named KoboldCpp as Ollama, and called it open when it had a
   password. It now reads the server's own `protected` flag.
 - The scanner called an OpenAI-compatible server open when only its model list
@@ -295,8 +297,8 @@ never-normal, and the limit is 1. See `docs/PRODUCTION-READINESS.md`.
   ignored. `GET /api/v1/cases?entity=finding:<id>` lists the cases that link
   that entity, and findings returned by the API carry `confidence` and
   `coverage`.
-- `contrib/hadal/` holds the HADAL drop-in that exposes the MCP tools as a
-  read-only tool and case handling as a second tool, plus the setup steps.
+- `contrib/pi/` has the setup for the Pi coding agent and an extension for case
+  handling.
 - Case writes over `/api/v1` with `write:cases`: `POST /api/v1/cases/{id}/state`
   (with optional note), `/notes` (`text`) and `/items` (`kind` finding or event,
   `ref_id`, optional note). `POST /api/v1/cases` also accepts optional

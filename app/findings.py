@@ -619,6 +619,7 @@ def _note_rules_stale(conn, notify: bool = True, emit: bool = True) -> None:
         )
         finding_pk = int(cur.lastrowid or 0)
     except sqlite3.IntegrityError:
+        conn.commit()  # nothing was added, but the insert opened a transaction: release the lock
         return
     conn.commit()
     wrote = False

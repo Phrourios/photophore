@@ -105,7 +105,7 @@ def test_it_does_not_start_without_consent(monkeypatch, capsys):
 
 def test_skip_removes_addresses(monkeypatch):
     seen = []
-    monkeypatch.setattr(check, "scan", lambda targets, *a: seen.extend(targets) or ([], 0, set()))
+    monkeypatch.setattr(check, "scan", lambda targets, *a: seen.extend(targets) or ([], 0, set(), set()))
     assert check.main(["192.168.1.0/29", "--yes", "--skip", "192.168.1.2", "--skip", "192.168.1.4/31"]) == 0
     assert seen == ["192.168.1.1", "192.168.1.3", "192.168.1.6"]
 
@@ -115,6 +115,12 @@ def test_loopback_only_is_not_open_and_a_service_is_listed_once():
                              result(address="192.168.1.9", port=1234)], "192.168.1.9", True)
     assert [(r["port"], r["reach"], r["open"]) for r in rows] == [
         (11434, "this device only", False), (1234, "network", True)]
+
+
+def test_a_port_that_answers_on_the_network_is_never_ok():
+    # It is open there, but it refused the check: it may still serve other devices.
+    row = check.mark_reach([result(address="127.0.0.1")], "192.168.1.9", True, {("192.168.1.9", 11434)})[0]
+    assert (row["reach"], row["open"]) == ("not checked", False)
 
 
 def test_one_service_on_many_ports_is_one_entry():
