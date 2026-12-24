@@ -21,6 +21,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 - The host sensor skipped a systemd unit that is a link into a project's own
   `systemd/` folder. It now watches that unit, so expect new findings for those.
+- The ExploitGraph integration records the RFC 8785 canonical SHA-256 of the
+  SEF record in `record_sha256`, so record formatting does not change the hash.
 
 ## [0.4.1] - 2026-12-23
 
