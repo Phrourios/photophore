@@ -19,6 +19,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A guest that is gone from Proxmox, libvirt or Incus is reported once. Each sync
+  reported it again, and a guest that came back was not reported as new.
+- A new caller that runs in Python, Node or a shell shows its script in the
+  finding title, such as "python3 needle.py".
 - The host sensor skipped a systemd unit that is a link into a project's own
   `systemd/` folder. It now watches that unit, so expect new findings for those.
 - The ExploitGraph integration records the RFC 8785 canonical SHA-256 of the

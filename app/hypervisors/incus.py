@@ -226,6 +226,7 @@ def _sync(conn, endpoint, client, summary, not_checked):
         for name in sorted(set(prev_instances) - {i["name"] for i in instances}):
             events.append(common.event("hv.change", "medium", name, "Instance removed from Incus",
                                        {"change": "guest-removed", "guest": name}))
+            del prev_instances[name]  # said once, and new if it comes back
     events.append(common.event(
         "hv.inventory", "info", endpoint.label,
         f"{len(instances)} instance(s), {len(networks)} network(s), {len(profiles)} profile(s) read",

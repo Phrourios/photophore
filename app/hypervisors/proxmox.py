@@ -439,6 +439,7 @@ def _sync(conn, endpoint, client, summary, not_checked, now):
                 f"{g['node']}/{g['type']}/{int(g['vmid'])}" for g in guests)):
             events.append(common.event("hv.change", "medium", gkey, "Guest removed from the hypervisor",
                                        {"change": "guest-removed", "guest": gkey}))
+            del prev_guests[gkey]  # said once, and new if it comes back
 
     # users, tokens and TFA
     try:

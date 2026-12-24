@@ -519,13 +519,32 @@ def _part(value, *names) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+_INTERPRETER_RE = re.compile(r"(?:python[\d.]*|node|ruby|perl|php|bash|sh)")
+_SCRIPT_RE = re.compile(r"[\w.-]{1,80}\.(?:py|js|mjs|cjs|ts|rb|pl|php|sh)")
+
+
+def _script_of(process: dict) -> str:
+    """"needle.py" of "python3 needle.py model". "python3" names nobody."""
+    argv = process.get("argv")
+    if not isinstance(argv, list) or not _INTERPRETER_RE.fullmatch(str(process.get("comm") or "")):
+        return ""
+    for word in argv[1:6]:
+        if not isinstance(word, str) or word in ("-c", "-e", "-m"):
+            return ""  # what follows is code, or not a file
+        if not word.startswith("-"):
+            name = word.rsplit("/", 1)[-1]
+            return name if _SCRIPT_RE.fullmatch(name) else ""
+    return ""
+
+
 def origin_name(origin: dict) -> str:
-    """A caller's name for a title: unit, program, address or candidates.
-    Never a header claim, which any local process can write."""
+    """A caller's name for a title: unit, program and script, address or
+    candidates. Never a header claim, which any local process can write."""
     process = _part(origin, "process")
     unit = str(process.get("systemd_unit") or "")
     if process:
-        return _clean(unit if unit.endswith(".service") else process.get("comm")) or "a process"
+        program = " ".join(filter(None, (_clean(process.get("comm")), _script_of(process))))
+        return (_clean(unit) if unit.endswith(".service") else program) or "a process"
     if _part(origin, "remote"):
         return _clean(origin["remote"].get("addr")) or "a remote address"
     if origin.get("candidates"):

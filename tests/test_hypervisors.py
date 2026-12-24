@@ -515,6 +515,27 @@ def libvirt_runner(mapping, seen):
     return run
 
 
+def test_a_removed_guest_is_reported_once_and_is_new_when_it_returns(client, tmp_path):
+    conn = dbmod.get_conn()
+    ep = hv.endpoints(str(pve_config(tmp_path)))[0][0]
+    without = fixture("pve_resources.json")
+    without["data"] = [g for g in without["data"] if g["vmid"] != 101]
+
+    def sync(overrides=None):
+        before = conn.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+        out = hv.sync_endpoint(conn, ep, _uid(conn), client_factory=make_factory(PVE_PATHS, [], overrides or {}),
+                               sleep=lambda _s: None, now=1765800000)
+        assert out["status"] == "ok"
+        return [data_of(r)["change"] for r in conn.execute(
+            "SELECT data FROM events WHERE id>? AND kind='hv.change' AND target='pve1/lxc/101'", (before,))]
+
+    gone = {"/api2/json/cluster/resources": without}
+    assert sync() == []
+    assert sync(gone) == ["guest-removed"]
+    assert sync(gone) == []
+    assert sync() == ["guest-created"]
+
+
 def test_libvirt_sync_is_read_only_and_tracks_changes(client, tmp_path):
     conn = dbmod.get_conn()
     ep = hv.endpoints(str(libvirt_config(tmp_path)))[0][0]
@@ -541,6 +562,8 @@ def test_libvirt_sync_is_read_only_and_tracks_changes(client, tmp_path):
     hv.sync_endpoint(conn, ep, _uid(conn), runner=libvirt_runner(slim, []))
     changes = [data_of(r) for r in all_events(conn) if r["kind"] == "hv.change"]
     assert any(c["change"] == "guest-removed" and c["guest"] == "web" for c in changes)
+    hv.sync_endpoint(conn, ep, _uid(conn), runner=libvirt_runner(slim, []))
+    assert len([r for r in all_events(conn) if r["kind"] == "hv.change"]) == len(changes)  # said once
 
 
 def test_libvirt_parse_helpers_and_missing_virsh(client, tmp_path, monkeypatch):
@@ -585,6 +608,21 @@ def test_incus_sync_privileged_container_assets_and_unix(client, tmp_path):
     ).fetchall()
     assert rows and all(r["status"] == "ok" for r in rows)
     assert any(r["url"].endswith("/1.0") for r in rows)
+
+
+def test_incus_reports_a_removed_instance_once(client, tmp_path):
+    conn = dbmod.get_conn()
+    ep = hv.endpoints(str(incus_config(tmp_path)))[0][0]
+    path = next(p for p in INCUS_PATHS if "/instances" in p)
+
+    def sync(overrides):
+        hv.sync_endpoint(conn, ep, _uid(conn), client_factory=make_factory(INCUS_PATHS, [], overrides),
+                         sleep=lambda _s: None)
+        return sum(data_of(r)["change"] == "guest-removed" for r in all_events(conn) if r["kind"] == "hv.change")
+
+    assert sync({}) == 0
+    first = sync({path: {"metadata": []}})
+    assert first >= 1 and sync({path: {"metadata": []}}) == first
 
 
 # ------------------------------------------------------------------ page

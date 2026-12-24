@@ -179,6 +179,7 @@ def sync(conn, endpoint: hvconfig.Endpoint, user_id: int = 0, *,
             for name in sorted(set(prev_guests) - set(names)):
                 events.append(common.event("hv.change", "medium", name, "Domain removed from libvirt",
                                            {"change": "guest-removed", "guest": name}))
+                del prev_guests[name]  # said once, and new if it comes back
         net_names = [line.strip() for line in _run(runner, base + ["net-list", "--all", "--name"]).splitlines()
                      if line.strip()][:MAX_NETWORKS]
         networks = []
