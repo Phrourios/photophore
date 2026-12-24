@@ -13,6 +13,7 @@ import pytest
 
 from app import db as dbmod
 from app import integrations as integ
+from app import sef
 from app import platform_store as store
 from app.integrations import exploitgraph as eg
 from app.integrations import repograph as rg
@@ -601,7 +602,7 @@ def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_
     reach = tmp_path / "reach.json"
     reach.write_text("{}")
     cfg = {"osv_path": str(osv), "command": "exploit-graph", "reach_path": str(reach)}
-    record_body = '{"schema":"sef","version":"1.0"}'
+    record_body = '{\n  "version": "1.0",\n  "schema": "sef"\n}\n'
 
     def runner(args, **kw):
         Path(args[args.index("--record") + 1]).write_text(record_body)
@@ -618,7 +619,7 @@ def test_evidence_chain_event_carries_code_evidence_and_record_hash(client, tmp_
 
     out = eg.sync(conn, cfg, runner=with_map(runner))
     assert out["evidence_chain"] == 1  # not-covered carries no code evidence
-    assert out["record_sha256"] == hashlib.sha256(record_body.encode()).hexdigest()
+    assert out["record_sha256"] == sef.record_sha256(json.loads(record_body))
     rows = [json.loads(r[0]) for r in conn.execute(
         "SELECT data FROM events WHERE kind='vuln.match' ORDER BY id")]
     by_vuln = {r["raw_vuln_id"]: r for r in rows}

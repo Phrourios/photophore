@@ -46,7 +46,7 @@ Each combination turns on one feature:
 | Photophore + Repograph | Observed inventory and asset drift | A Repograph sync wrote `observed-inventory.json` |
 | Photophore + ExploitGraph | Network advisory matching | An ExploitGraph sync wrote `assess.json` and the SEF record |
 | Repograph + ExploitGraph | Code evidence on advisories | The sync read the reach document, and at least 1 finding has a `code_evidence` level other than `not-covered` |
-| All three | Evidence chain | A `vuln.match` event has the network classification, a positive code evidence level and the SEF record hash (`record_sha256`) |
+| All three | Evidence chain | A `vuln.match` event has the network classification, a positive code evidence level and the canonical SEF record hash (`record_sha256`) |
 
 The Connectors page shows a state for each:
 
