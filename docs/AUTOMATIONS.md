@@ -5,6 +5,9 @@ A job that starts an AI model at 3 a.m. is easy to build and hard to notice. The
 one question for each job: does it need a model when it runs, or did AI only
 help to write it?
 
+This page describes release 0.5.0, which is not published yet. Photophore 0.4.1
+does not have the Automations page.
+
 ## What you see
 
 | Group | Meaning |
