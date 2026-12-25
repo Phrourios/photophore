@@ -232,7 +232,8 @@ def test_a_link_to_a_private_file_sends_no_hash_of_it(home, monkeypatch):
         stat = real(fd)
         if stat.st_ino != inode:
             return stat
-        return os.stat_result((stat.st_mode, stat.st_ino, stat.st_dev, 1, 0, 0, *stat[6:]))  # root owns it
+        other = (home.stat().st_uid + 1) % 2**32  # another owner, also when the tests run as root
+        return os.stat_result((stat.st_mode, stat.st_ino, stat.st_dev, 1, other, 0, *stat[6:]))
 
     monkeypatch.setattr("photophore_host.agentunits.os.fstat", fstat)
     found = signs(home, str(home / "job.py"))
