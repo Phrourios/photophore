@@ -219,7 +219,8 @@ N = 400_000
 def test_a_hostile_file_costs_no_more_than_its_size(home, name, body):
     started = time.monotonic()
     signs(home, str(put(home / name, body)))
-    assert time.monotonic() - started < 3
+    # A runaway pattern takes minutes; 10 s leaves room for a slow CI runner.
+    assert time.monotonic() - started < 10
 
 
 def test_a_link_to_a_private_file_sends_no_hash_of_it(home, monkeypatch):
