@@ -6,6 +6,12 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A sensor batch refused only because its timestamp is outside the window (a
+  host clock out of sync, as after sleep) is still refused and shown on the
+  sensor, but it no longer raises a high "Sensor key failure or tamper" alert.
+
 ### Added
 
 - **Automations page.** It lists the services, timers, cron jobs and agent

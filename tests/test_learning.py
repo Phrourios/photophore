@@ -193,6 +193,22 @@ def test_learning_records_everything_but_sends_only_never_normal(admin_client, m
     assert len(alert_rows(conn)) == before
 
 
+def test_a_refusal_for_clock_skew_is_not_a_tamper_alert(client):
+    conn = dbmod.get_conn()
+    scanner = make_sensor(conn)
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn.execute("UPDATE sensors SET last_error=?, last_error_at=? WHERE id=?",
+                 ("timestamp outside window", stamp, scanner["id"]))
+    conn.commit()
+    learning.tick(conn, notify=True)
+    assert not [a for a in alert_rows(conn) if a["kind"] == "sensor.health"]
+    conn.execute("UPDATE sensors SET last_error=?, last_error_at=? WHERE id=?",
+                 ("bad signature", stamp, scanner["id"]))
+    conn.commit()
+    learning.tick(conn, notify=True)
+    assert [a for a in alert_rows(conn) if a["kind"] == "sensor.health" and "bad signature" in a["title"]]
+
+
 def test_fourteen_day_simulation_review_production_and_relearn(admin_client, monkeypatch):
     monkeypatch.setattr(config, "ALERT_WEBHOOK", "")
     monkeypatch.setattr(config, "ALERT_CHANNELS", "")

@@ -896,9 +896,12 @@ def review(conn, now: float | None = None) -> dict:
 
 # ---------------------------------------------------------------- tick
 
+# A request refused only for its timestamp is a clock out of sync, as after a
+# laptop wakes from sleep. It stays refused and shows as the sensor's last
+# error, but it is not a key failure or tamper and raises no alert.
 _KEY_ERRORS = (
-    "bad signature", "bad timestamp", "bad nonce", "timestamp outside window",
-    "nonce reused", "is not on the allow list",
+    "bad signature", "bad timestamp", "bad nonce", "nonce reused",
+    "is not on the allow list",
 )
 
 
