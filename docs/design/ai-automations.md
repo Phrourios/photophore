@@ -68,3 +68,82 @@ tests: it skipped units that are linked from a project folder, and it reported
 "no sign" for a service whose shell script changed folder before it started
 Python. Most "no sign" results on the second machine were then compared with a
 text search of the job's main script, and they agreed.
+
+## Step 2 plan: the git server
+
+Dated plan, 2026-12-26. The host step is built and runs on our hub. This is the
+plan for the next step, not a promise of scope for 0.5.0.
+
+A workflow file on a git server starts a job that no machine of the team shows:
+a scheduled runner in GitHub or Forgejo, a release job, an agent that opens
+pull requests. This step reads git servers with a read-only token. It never
+clones a repository and never writes to one.
+
+### Where it runs
+
+- An integration in the hub, next to Repograph and ExploitGraph, run from
+  `photophore-integrations.timer`. It reads over HTTPS through `app/egress.py`,
+  so every request has a ledger row and only allowlisted hosts are reached:
+  `api.github.com` and each configured Forgejo origin.
+- One read-only credential per server. A GitHub fine-grained token needs only
+  Metadata and Contents read; a Forgejo token needs `read:repository`. The
+  token is an environment setting of the hub unit, never stored in the
+  database, written to the ledger, a note or a finding.
+- Responses are bounded: the newest repositories first (by push date), an
+  ETag per endpoint so an unchanged repo costs one 304, and a cap per pass.
+  Rate limit headers stop the pass early; it resumes on the next timer tick.
+
+### What it reads and keeps
+
+| Read | Source | Event | Finding |
+|---|---|---|---|
+| Scheduled workflows that call a model | Workflow YAML on the default branch | `git.workflow` | `ai-automation` on the job `owner/repo:workflow` |
+| A workflow with a model call that is added or changed | Workflow file history (newest commit) | `git.workflow` | same, only when the model sign or the schedule changes |
+| New repositories | Repo list, creation date newer than the last pass | `git.repo` | `ai-automation` (low) until someone claims the repository |
+| Agent signs in commits | Commit message trailers and author of the newest commits | `git.commit` | recorded only; never "AI wrote this" |
+| Bot and machine accounts with write access | Org and repo collaborator lists | `git.bot` | low, with the account and its access |
+
+Signs of a model use in a workflow are the same code signs as the host sensor
+(`sensors/host/photophore_host/aisigns.py`): a model SDK import, a provider
+address, or a call to a local model endpoint. A workflow that starts a coding
+agent counts as `agent`, with the same words as the Automations page.
+
+### Data shape
+
+- Every event names `server`, `repository` and `ref` (the default branch). The
+  workflow event adds the file, the cron schedule in the workflow, and the
+  signs with file and line.
+- The Automations page lists git jobs under their own group, with the schedule
+  that is written in the workflow and the last run from the Actions or Runs
+  API when the token can read it. A repository with no workflow stays a
+  repository, not a job.
+- Commit signs are strings taken from the commit as written: agent trailers,
+  known bot authors, `Generated with` footers. No classifier, no score.
+- No commit content, file content or diff is stored, only paths, hashes and
+  sign lines, as the host sensor does.
+
+### What it does not cover
+
+- Self-hosted runners, secrets in workflow files, and jobs outside git
+  (containers, cloud schedulers): each stays on the "Where nobody is watching"
+  list until a later step reads it.
+- GitHub and Forgejo accounts the token cannot see.
+- A workflow that asks a model through a generic HTTP client with no sign is
+  reported as "no sign found", as on hosts.
+
+### First slice and tests
+
+1. Forgejo and GitHub clients with a fake server fixture and the token never
+   in a log, URL or ledger row.
+2. Workflow collection: scheduled triggers, bounded file reads, a changed
+   workflow emits one event, a removed schedule closes the finding.
+3. Repositories: first pass records a baseline and alerts on nothing; a new
+   repository opens a finding; a deleted repository closes it.
+4. Commit and bot signs: recorded strings only; tests with the agent trailer
+   cases and with a message that mentions an agent in prose.
+5. Register and page: git jobs share the Automations page vocabulary, and the
+   `git.repo` finding closes by itself when the repository is removed from the
+   server or accepted with a decision.
+
+The first implementation slice is the workflow read for a scheduled job that
+can call a model, on one server at a time, with the tests above.
