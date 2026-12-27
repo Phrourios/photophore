@@ -103,8 +103,8 @@ RULES: dict[tuple[str, str], Rule] = {
     ("host.exposure", "agent-watch-capped"): Rule(
         STATE, "The sensor walks all watched agent files and stays under its file cap.", _HOST),
     ("host.exposure", "ai-automation"): Rule(
-        STATE, "The sensor reads all services, timers and cron jobs, and this one is off, gone or shows no use of a "
-               "model.", _HOST),
+        STATE, "The sensor reads all services, timers, cron jobs and running containers, and this one is off, gone or "
+               "shows no use of a model.", _HOST),
     ("host.exposure", "agent-config-changed"): Rule(
         EVENT, "The file has the hash again that it had before the first change. If you made the change, close it "
                "yourself.", _HOST),
@@ -162,6 +162,12 @@ EVENT_WINDOW = 50_000
 
 def _base(code: str) -> str:
     return str(code or "").split("\x1f", 1)[0]
+
+
+def _container_target(target: str) -> bool:
+    """True for a scoped host exposure target of a running container."""
+    parts = str(target or "").split(" ", 1)
+    return (parts[1] if len(parts) == 2 else parts[0]).startswith("container/")
 
 
 def has_rule(kind: str, code: str) -> bool:
@@ -510,14 +516,18 @@ class Board:
 
     # .............................................................. one host
 
-    def host_checked(self, event, sensor: str, exposures, scoped) -> list[tuple[str, str]]:
+    def host_checked(self, event, sensor: str, exposures, scoped, summary=None) -> list[tuple[str, str]]:
         """What a host.inventory event closes. `exposures` maps a check's code
         to the targets it found. A check that did not run is absent from the
-        map, and its findings stay open."""
+        map, and its findings stay open. `summary` is data.automations: a
+        container job closes only when the sensor list says containers were read."""
         if not isinstance(exposures, dict):
             return []
         present = {code: {self.key_for("host.exposure", scoped(str(t)), code) for t in exposures[code]}
                    for code in HOST_STATE_CODES if isinstance(exposures.get(code), list)}
+        checked = None
+        if isinstance(summary, dict) and isinstance(summary.get("checked"), list):
+            checked = {s for s in summary["checked"] if isinstance(s, str)}
         # A walk that saw every file also compared each hash with the last one.
         # Had a file changed back, its own event would follow and close it.
         walked = exposures.get("agent-watch-capped") == []
@@ -529,6 +539,9 @@ class Board:
             for code, keys in present.items():
                 if entry.key != self.key_for("host.exposure", entry.target, code):
                     continue
+                if code == "ai-automation" and _container_target(entry.target) \
+                        and checked is not None and "containers" not in checked:
+                    continue  # containers were not read: keep the finding open
                 if entry.key in keys:
                     self._looked(entry, event["ts"])
                 else:

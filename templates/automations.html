@@ -4,7 +4,7 @@
 <div class="pagehead">
   <div class="pagehead-copy">
     <h1>Automations</h1>
-    <p class="sub">What starts by itself on your machines and git servers, and whether its code needs an AI model. The host sensor reads schedules and code on the machine; the git server integration reads scheduled workflows. Both send names, paths and line numbers, never code, prompts or values.</p>
+    <p class="sub">What starts by itself on your machines, running containers and git servers, and whether its code needs an AI model. The host sensor reads schedules and code on the machine and running containers over the Docker socket; the git server integration reads scheduled workflows. Both send names, paths and line numbers, never code, prompts, env values or secrets.</p>
   </div>
 </div>
 
@@ -60,6 +60,37 @@
 {% if quiet %}</details>{% endif %}
 {% endif %}
 {% endfor %}
+{% endif %}
+
+{% if container_jobs %}
+<div class="section-head"><h2>Containers</h2></div>
+<p class="muted">Running containers on the machines with a host sensor. The sensor reads the Docker socket for the name, image, labels, compose project, entrypoint and command signs, and schedule labels or mounted paths. It stores no env values, file contents or secrets.</p>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Container</th><th>Says</th><th>Starts</th><th>Model route</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for j in container_jobs %}
+    <tr>
+      <td data-label="Container"><strong>{{ j.name }}</strong>
+        {% if j.open_permissions %}<br><span class="badge sev-high">permission prompts off</span>{% endif %}
+        <br><span class="muted">{{ j.host }}{% if j.container.compose_project %}, compose project {{ j.container.compose_project }}{% endif %}{% if j.stale %}, sensor is silent{% endif %}</span>
+        <details><summary>evidence</summary>
+          <p class="muted">image <span class="mono">{{ j.container.image }}</span></p>
+          {% if j.container.labels %}<p class="muted">labels: {% for label in j.container.labels %}<span class="mono">{{ label }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+          {% for fact in j.container.schedule_facts %}<p class="muted">{{ fact }}</p>{% endfor %}
+          {% for script in j.container.scripts %}<p class="muted">script <span class="mono">{{ script | short_path }}</span></p>{% endfor %}
+          {% for s in j.signs %}<p class="muted">{{ s.name }}: <span class="mono">{{ s.file | short_path }}{% if s.line %}:{{ s.line }}{% endif %}</span></p>{% endfor %}
+          <p class="muted">First seen {{ j.first_seen | utc_stamp }}{% if j.changed %}, config or signs changed {{ j.changed | utc_stamp }}{% endif %}.</p>
+        </details></td>
+      <td data-label="Says" title="{{ j.why }}">{{ j.label }}</td>
+      <td data-label="Starts">{{ j.trigger }}{% if j.schedule %}<br><span class="mono muted">{{ j.schedule }}</span>{% endif %}</td>
+      <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif j.use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}</td>
+      <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
 {% endif %}
 
 {% if git_jobs %}

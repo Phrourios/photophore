@@ -943,7 +943,8 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "host.inventory":
             sensor = row["sensor_name"]
             closed = board.host_checked(row, sensor, data.get("exposures"),
-                                        lambda found, name=sensor: scoped_target("host.exposure", name, found))
+                                        lambda found, name=sensor: scoped_target("host.exposure", name, found),
+                                        summary=data.get("automations"))
             wrote_outbox = _resolve_keys(conn, closed, pk, ts, emit=emit) or wrote_outbox
             continue
 

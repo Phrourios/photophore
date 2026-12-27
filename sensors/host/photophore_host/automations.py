@@ -17,12 +17,24 @@ import json
 import os
 import pwd
 import re
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agentunits, aisigns
+from . import agentunits, aisigns, docker
 
 MAX_RECORDS = 400
+MAX_CONTAINERS = 100
+MAX_LABELS = 64
+MAX_MOUNTS = 64
+MAX_ENV_NAMES = 200
+MAX_SCHEDULE_FACTS = 12
+MAX_SCRIPTS = 12
+MAX_SCAN_TEXT = 16 * 1024
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+_CONTAINER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_CRON_VALUE = re.compile(r"@\w+|(?:[\d*/,\-A-Za-z?]+[ \t]+){4}[\d*/,\-A-Za-z?#L]+")
+_SCHEDULE_LABEL = re.compile(r"schedule|cron", re.I)
 _CRON_LINE = re.compile(r"^\s*(@\w+|(?:[\d*/,\-A-Za-z]+\s+){4}[\d*/,\-A-Za-z?#L]+)\s+(.+)$")
 _CRON_DIRS = ("hourly", "daily", "weekly", "monthly")
 _AGENT_FILES = ("CLAUDE.md", "AGENTS.md", "GEMINI.md", ".claude", ".codex", ".cursor", ".cursorrules",
@@ -210,7 +222,154 @@ def _agent_schedules(homes: list[Path]) -> list[dict]:
     return out
 
 
-def scan(homes: list[Path], root: Path = Path("/")) -> Result:
+# ---- running containers over the Docker unix socket
+
+def _clean_text(value, limit: int) -> str:
+    return _CONTROL_RE.sub("", value).strip()[:limit] if isinstance(value, str) else ""
+
+
+def _cmd_list(value) -> list[str]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str)]
+    return []
+
+
+def _mount_kind(path: str) -> str:
+    p = path.strip()
+    if not p:
+        return ""
+    if p == "/etc/crontab" or p.startswith(("/etc/cron.", "/var/spool/cron")):
+        return "crontab"
+    if p.startswith(("/etc/systemd/", "/lib/systemd/", "/usr/lib/systemd/", "/usr/local/lib/systemd/",
+                     "/run/systemd/")) or "/.config/systemd/" in p:
+        return "systemd"
+    if p.endswith(aisigns._SCRIPT_SUFFIXES):
+        return "script"
+    return ""
+
+
+def _container_record(raw: dict, info: dict, root: Path) -> dict:
+    """One running container as an automation record. Config strings only:
+    no env value, file content, command line, secret or diff is stored."""
+    config = info.get("Config") if isinstance(info.get("Config"), dict) else {}
+    names = raw.get("Names") if isinstance(raw.get("Names"), list) else []
+    name = ""
+    for candidate in (*names, info.get("Name"), info.get("Id"), raw.get("Id")):
+        if isinstance(candidate, str) and candidate.strip("/"):
+            name = _clean_text(candidate.strip("/"), 128)
+            break
+    image = _clean_text(config.get("Image") or raw.get("Image") or "", 256)
+    labels = config.get("Labels") if isinstance(config.get("Labels"), dict) else raw.get("Labels")
+    labels = labels if isinstance(labels, dict) else {}
+    reader = aisigns.Reader(None, None, root, follow_files=False)
+    label_names = sorted({key for key in (_clean_text(k, 128) for k in labels if isinstance(k, str)) if key})[:MAX_LABELS]
+    compose = ""
+    project = labels.get("com.docker.compose.project")
+    if isinstance(project, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", project.strip()):
+        compose = project.strip()
+    facts: list[str] = []
+    crons: list[str] = []
+    scripts: list[str] = []
+
+    def add_fact(fact: str) -> None:
+        fact = fact[:300]
+        if len(facts) < MAX_SCHEDULE_FACTS and fact not in facts:
+            facts.append(fact)
+
+    for key in sorted(labels, key=str):
+        if not isinstance(key, str):
+            continue
+        key_s = _clean_text(key, 128)
+        if not key_s:
+            continue
+        value = labels.get(key)
+        if not isinstance(value, str):
+            continue
+        if _SCHEDULE_LABEL.search(key_s):
+            cron = value.strip()[:200]
+            if _CRON_VALUE.fullmatch(cron):
+                cron = " ".join(cron.split())[:120]
+                if cron not in crons:
+                    crons.append(cron)
+                add_fact(f"label {key_s}: {cron}")
+        text = _CONTROL_RE.sub(" ", f"{key_s}={value}")[:MAX_SCAN_TEXT]
+        source = f"label:{key_s[:120]}"
+        reader._text(text, source)
+        reader.follow(text, source, 0)
+
+    # Environment variable names only, so a provider key name is a sign and its value never leaves.
+    env_names: list[str] = []
+    for item in config.get("Env") if isinstance(config.get("Env"), list) else []:
+        if isinstance(item, str):
+            key = item.split("=", 1)[0].strip()
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", key) and key not in env_names:
+                env_names.append(key)
+    if env_names:
+        env_text = "\n".join(f"{key}=" for key in sorted(env_names)[:MAX_ENV_NAMES])
+        reader._text(env_text[:MAX_SCAN_TEXT], f"docker:{name}/env")
+
+    for where, parts in (
+        ("entrypoint", _cmd_list(config.get("Entrypoint"))),
+        ("cmd", _cmd_list(config.get("Cmd"))),
+        ("process", _cmd_list(info.get("Path")) + _cmd_list(info.get("Args"))),
+    ):
+        if not parts:
+            continue
+        for token in parts:
+            path = _clean_text(token, 200)
+            if path and path.endswith(aisigns._SCRIPT_SUFFIXES) and path not in scripts and len(scripts) < MAX_SCRIPTS:
+                scripts.append(path)
+        text = shlex.join(parts)[:MAX_SCAN_TEXT]
+        source = f"docker:{name}/{where}"
+        reader._text(text, source)
+        reader.follow(text, source, 0)
+
+    mounts = info.get("Mounts") if isinstance(info.get("Mounts"), list) else []
+    for mount in mounts[:MAX_MOUNTS]:
+        if not isinstance(mount, dict):
+            continue
+        source_path = _clean_text(mount.get("Source"), 240)
+        destination = _clean_text(mount.get("Destination"), 240)
+        kind = _mount_kind(destination) or _mount_kind(source_path)
+        if kind:
+            add_fact(f"{kind} mount: {source_path or '?'} -> {destination or '?'}")
+
+    use = reader.out.use if reader.out.found else "none"
+    schedule = "; ".join(crons)[:120]
+    material = {"image": image, "compose_project": compose, "labels": label_names,
+                "schedule_facts": facts, "scripts": scripts, "signs": reader.out.found,
+                "open_permissions": reader.out.open_permissions}
+    return {
+        "id": hashlib.sha256(f"container\0docker:{name}\0{name}".encode()).hexdigest()[:20],
+        "trigger": "container", "name": name, "source": f"docker:{name}"[:256],
+        "schedule": schedule, "enabled": True, "owner": "",
+        "program": image, "ai_use": use, "routes": reader.out.routes, "signs": reader.out.found,
+        "open_permissions": reader.out.open_permissions, "built_with": [],
+        "files_read": 0, "unread": [], "capped": False,
+        "code_sha256": hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest(),
+        "image": image, "compose_project": compose, "labels": label_names,
+        "schedule_facts": facts, "scripts": scripts,
+    }
+
+
+def _containers(socket_path: Path, root: Path, timeout: float = 5.0) -> tuple[list[dict], bool]:
+    listed = docker.containers(socket_path, timeout)
+    capped = len(listed) > MAX_CONTAINERS
+    records = []
+    for raw in listed[:MAX_CONTAINERS]:
+        if not isinstance(raw, dict):
+            continue
+        container_id = raw.get("Id")
+        if not isinstance(container_id, str) or not _CONTAINER_ID.fullmatch(container_id):
+            continue
+        records.append(_container_record(raw, docker.inspect(socket_path, container_id, timeout), root))
+    return records, capped
+
+
+def scan(homes: list[Path], root: Path = Path("/"), docker_socket: Path | None = None,
+         timeout: float = 5.0) -> Result:
     result = Result()
     for source, read in (("systemd", lambda: _systemd(homes, root)),
                          ("cron", lambda: _cron(homes, root, result)),
@@ -220,8 +379,22 @@ def scan(homes: list[Path], root: Path = Path("/")) -> Result:
             result.checked.append(source)
         except (OSError, ValueError, RecursionError) as exc:
             result.not_checked.append({"source": source, "why": type(exc).__name__})
+    container_gap = {"source": "containers", "why": "schedules and code inside containers are not read"}
+    socket_path = Path(docker_socket) if docker_socket is not None else None
+    if socket_path is not None and docker.socket_usable(socket_path):
+        try:
+            records, capped = _containers(socket_path, root, timeout)
+            result.records.extend(records)
+            result.checked.append("containers")
+            if capped:
+                result.capped = True
+                result.not_checked.append({"source": "containers", "why": f"more than {MAX_CONTAINERS} running containers were not read"})
+        except (OSError, ValueError, RecursionError):
+            result.not_checked.append(container_gap)
+    else:
+        result.not_checked.append(container_gap)
     result.not_checked.extend((
-        {"source": "containers", "why": "schedules and code inside containers are not read"},
+        {"source": "automation platforms", "why": "n8n and other automation platforms are not read"},
         {"source": "CI and git servers", "why": "a workflow runs on another machine"},
         {"source": "cloud agents", "why": "they leave nothing on this host"},
     ))
@@ -246,10 +419,22 @@ def target_of(record: dict) -> str:
     return f"{record['trigger']}/{record['name']}/{record['id'][:6]}"
 
 
+def _container_scheduled(record: dict) -> bool:
+    if record.get("schedule"):
+        return True
+    return any(str(fact).startswith(("label ", "crontab mount:", "systemd mount:"))
+               for fact in record.get("schedule_facts") or [])
+
+
+def _unattended(record: dict) -> bool:
+    return record["trigger"] in _UNATTENDED or (
+        record["trigger"] == "container" and _container_scheduled(record))
+
+
 def _severity(record: dict) -> str:
     if record["ai_use"] == "agent" and record["open_permissions"]:
         return "high"
-    return "medium" if record["trigger"] in _UNATTENDED else "low"
+    return "medium" if _unattended(record) else "low"
 
 
 def _title(record: dict) -> str:
@@ -257,7 +442,8 @@ def _title(record: dict) -> str:
     does = f"can start {' or '.join(names[:2])}" if record["ai_use"] == "agent" else "can call an AI model"
     when = f" ({record['schedule']})" if record["schedule"] and record["trigger"] != "always-on" else ""
     kind = {"always-on": "Always-on service", "connection": "Service started by a connection",
-            "file-change": "Job started by a file change"}.get(record["trigger"], "Scheduled job")
+            "file-change": "Job started by a file change", "container": "Running container"}.get(
+                record["trigger"], "Scheduled job")
     lead = "Agent permission prompts are off: " if _severity(record) == "high" else ""
     return f"{lead}{kind} {record['name']} {does}{when}"
 
@@ -275,7 +461,8 @@ def observe(cfg, make, make_finding, homes: list[Path], now: float) -> tuple[lis
 
     A record is sent when it is new, when it changed and once a day. The third
     value is None when the list is not complete: the hub then closes nothing."""
-    result = scan(homes, Path(cfg.systemd_root))
+    socket_path = Path(cfg.docker_socket) if getattr(cfg, "docker", True) else None
+    result = scan(homes, Path(cfg.systemd_root), docker_socket=socket_path, timeout=getattr(cfg, "timeout_s", 5.0))
     path = Path(cfg.state_dir) / "automations.json"
     sent, kept, events, targets = _load(path), {}, [], []
     for record in result.records:
@@ -293,7 +480,8 @@ def observe(cfg, make, make_finding, homes: list[Path], now: float) -> tuple[lis
                 events.append(make_finding(_severity(record), target, _title(record), {
                     "code": CODE, **{k: record[k] for k in (
                         "trigger", "name", "source", "schedule", "owner", "program", "ai_use", "routes", "signs",
-                        "open_permissions")},
+                        "open_permissions", "image", "compose_project", "labels", "schedule_facts", "scripts")
+                        if k in record},
                     "fix": "Find out who owns this job, which account pays for the model and what the job may "
                            "change. Accept it with that answer as the reason, or turn it off.",
                 }))

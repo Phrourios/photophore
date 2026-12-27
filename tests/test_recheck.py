@@ -661,3 +661,32 @@ def test_a_rebuild_keeps_what_a_person_closed_until_it_is_reported_again(client,
     findings.derive(conn)
     findings.rebuild(conn)
     assert states() == {"x": "open", "y": "open"}
+
+
+def test_a_container_automation_stays_open_until_containers_are_read(client):
+    conn = dbmod.get_conn()
+    sensor = make_sensor(conn, "host-a", "host")
+    host_event(conn, sensor, "ai-automation", "timer/nightly/abcdef", trigger="timer", name="nightly",
+               ai_use="calls", enabled=True)
+    host_event(conn, sensor, "ai-automation", "container/worker/abc123", trigger="container", name="worker",
+               ai_use="calls", enabled=True, image="python:3.12", compose_project="team", labels=[],
+               schedule_facts=[])
+    findings.derive(conn)
+
+    def states():
+        return {r["target"].split(" ", 1)[1]: r["state"] for r in conn.execute("SELECT target, state FROM findings")}
+
+    assert states() == {"timer/nightly/abcdef": "open", "container/worker/abc123": "open"}
+    # Host jobs were checked, but the sensor did not read containers: only the host finding closes.
+    add(conn, sensor, "host.inventory", "info", "host-a", "inventory", {
+        "exposures": {"ai-automation": []},
+        "automations": {"checked": ["systemd", "cron"],
+                        "not_checked": [{"source": "containers", "why": "schedules and code inside containers are not read"}]}})
+    findings.derive(conn)
+    assert states() == {"timer/nightly/abcdef": "resolved", "container/worker/abc123": "open"}
+    # The next pass reads containers and no longer finds the container job.
+    add(conn, sensor, "host.inventory", "info", "host-a", "inventory", {
+        "exposures": {"ai-automation": []},
+        "automations": {"checked": ["systemd", "cron", "containers"], "not_checked": []}})
+    findings.derive(conn)
+    assert states() == {"timer/nightly/abcdef": "resolved", "container/worker/abc123": "resolved"}

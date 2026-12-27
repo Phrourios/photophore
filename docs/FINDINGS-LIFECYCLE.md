@@ -55,7 +55,7 @@ This table comes from `app/recheck.py`. A test compares the two.
 | `host.exposure` | `agent-unit-changed` | event | The unit has the hash again that it had before the first change. If you made the change, close it yourself. | the host sensor, on each pass |
 | `host.exposure` | `agent-unit-removed` | event | The sensor reports that the unit is there again. | the host sensor, on each pass |
 | `host.exposure` | `agent-watch-capped` | state | The sensor walks all watched agent files and stays under its file cap. | the host sensor, on each pass |
-| `host.exposure` | `ai-automation` | state | The sensor reads all services, timers and cron jobs, and this one is off, gone or shows no use of a model. | the host sensor, on each pass |
+| `host.exposure` | `ai-automation` | state | The sensor reads all services, timers, cron jobs and running containers, and this one is off, gone or shows no use of a model. | the host sensor, on each pass |
 | `host.exposure` | `docker-wildcard-publish` | state | The sensor reads Docker's port list on this host and this port is not published on every interface. | the host sensor, on each pass |
 | `host.exposure` | `ufw-ai-allow` | state | The sensor reads the UFW rules of this host and this one is gone. | the host sensor, on each pass |
 | `host.exposure` | `wildcard-bind` | state | The sensor reads the listeners of this host and this one is gone. | the host sensor, on each pass |

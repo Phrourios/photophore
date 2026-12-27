@@ -28,7 +28,7 @@ USES = {
 }
 TRIGGERS = {"timer": "timer", "cron": "cron", "agent-schedule": "agent's own schedule", "always-on": "always on",
             "file-change": "when a file changes", "connection": "on a connection",
-            "schedule": "workflow schedule"}
+            "schedule": "workflow schedule", "container": "running container"}
 UNATTENDED = ("timer", "cron", "agent-schedule", "file-change")
 
 
@@ -50,6 +50,10 @@ def _rows(value) -> list[dict]:
 
 def _names(value) -> list[str]:
     return [v[:64] for v in value if isinstance(v, str)][:20] if isinstance(value, list) else []
+
+
+def _texts(value, limit: int = 20, size: int = 200) -> list[str]:
+    return [v[:size] for v in value if isinstance(v, str)][:limit] if isinstance(value, list) else []
 
 
 def hosts(conn) -> list[dict]:
@@ -112,10 +116,24 @@ def register(conn) -> dict:
             continue
         use = _text(data.get("ai_use")) if _text(data.get("ai_use")) in USES else "unknown"
         trigger = _text(data.get("trigger"))
+        schedule = _text(data.get("schedule"), 120)
+        container = None
+        if trigger == "container":
+            container = {
+                "image": _text(data.get("image"), 256),
+                "compose_project": _text(data.get("compose_project"), 128),
+                "labels": _texts(data.get("labels"), 64, 128),
+                "schedule_facts": _texts(data.get("schedule_facts"), 12, 200),
+                "scripts": _texts(data.get("scripts"), 12, 200),
+            }
+        scheduled = bool(schedule or any(
+            fact.startswith(("label ", "crontab mount:", "systemd mount:"))
+            for fact in (container or {}).get("schedule_facts", [])))
+        unattended = trigger in UNATTENDED or (trigger == "container" and scheduled)
         jobs[key] = {
             "event": row["id"], "host": host["name"], "name": _text(data.get("name"), 128), "target": row["target"],
-            "trigger": TRIGGERS.get(trigger, "unknown"), "schedule": _text(data.get("schedule"), 120),
-            "unattended": trigger in UNATTENDED, "enabled": data.get("enabled") is True,
+            "trigger": TRIGGERS.get(trigger, "unknown"), "schedule": schedule,
+            "unattended": unattended, "enabled": data.get("enabled") is True, "container": container,
             "use": use, "label": USES[use][0], "why": USES[use][1], "owner": _text(data.get("owner"), 64),
             "program": _text(data.get("program")), "source": _text(data.get("source")),
             "routes": [r for r in _names(data.get("routes")) if r != "any"],
@@ -130,11 +148,11 @@ def register(conn) -> dict:
             "seen_calling": None, "finding": None, "stale": host["stale"],
         }
     listed = list(jobs.values())
-    names = [j["name"] for j in listed]
+    names = [j["name"] for j in listed if j["container"] is None]
     observed = _observed(conn)
     for job in listed:
         # The activity sensor does not say which host sensor it sits beside.
-        if job["name"] in observed and names.count(job["name"]) == 1:
+        if job["container"] is None and job["name"] in observed and names.count(job["name"]) == 1:
             job["seen_calling"] = observed[job["name"]]
 
     git_jobs, git_repos, git_servers, git_errors = [], [], [], []
@@ -194,7 +212,9 @@ def register(conn) -> dict:
     active = [j for j in listed if j["enabled"]]
     git_active = [j for j in git_jobs if j["enabled"]]
     needs = [j for j in active + git_active if j["use"] in ("agent", "calls")]
-    return {"jobs": listed, "hosts": list(sensors.values()), "git_jobs": git_jobs,
+    container_jobs = sorted((j for j in listed if j["container"] is not None), key=lambda j: (j["host"], j["name"]))
+    return {"jobs": [j for j in listed if j["container"] is None], "container_jobs": container_jobs,
+            "hosts": list(sensors.values()), "git_jobs": git_jobs,
             "git_repositories": git_repos,
             "git": {"configured": bool(git_servers), "servers": git_servers, "errors": git_errors},
             "counts": {
