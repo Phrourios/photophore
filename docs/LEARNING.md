@@ -92,7 +92,7 @@ their rate limits. The list is `NEVER_NORMAL` in `app/learning.py`.
 | `ai.no-auth` | `ai.exposure` with `no-auth`, `mcp-no-auth` or `flag:features.auth`, or `scan.diff` with `auth-lost` | An AI endpoint or MCP server on the LAN answers without a login |
 | `pot.hit` | `pot.hit` | Someone touched a decoy |
 | `vuln.validated` | `vuln.validated` | A proof confirmed a vulnerability on a real target |
-| `sensor.key-failure` | A `sensor.health` key failure or tamper event, or a batch refused for a key or source failure | A sensor key failed, or a sensor reported tamper |
+| `sensor.key-failure` | A `sensor.health` key failure or tamper event, or a batch refused for a signature, nonce or source failure | A sensor key failed, or a sensor reported tamper. A batch refused only because its timestamp is outside the window (a clock out of sync, as after sleep) is refused and shown on the sensor, and raises no alert |
 | `audit.chain-broken` | The audit log hash chain does not verify | The audit log has changed |
 | `findings.paused` | `hub.findings` | New detection rules need a findings rebuild |
 
