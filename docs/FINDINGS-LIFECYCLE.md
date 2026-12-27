@@ -43,6 +43,8 @@ This table comes from `app/recheck.py`. A test compares the two.
 | `ai.model_event` | `unattributed-load` | decision | It happened once and there is nothing to check again. A person reviews it and closes it. | no sensor |
 | `ai.request` | `origin-new` | decision | A person says whether the caller is known and closes it. | no sensor |
 | `ext` | any | event | The connector that reported it sends a clear event for it. | the connector that reported it |
+| `git.exposure` | `ai-automation` | state | The git server sync reads the workflow or repository again and it is gone, the schedule is removed or it shows no model use, or a person claims the repository. | the git server sync |
+| `git.exposure` | `bot-account` | decision | A person confirms the bot or machine account is expected and closes it. | no sensor |
 | `host.exposure` | `agent-config-changed` | event | The file has the hash again that it had before the first change. If you made the change, close it yourself. | the host sensor, on each pass |
 | `host.exposure` | `agent-config-removed` | event | The sensor reports that the file is there again. | the host sensor, on each pass |
 | `host.exposure` | `agent-file-too-large` | state | The sensor walks all watched agent files and this one is under the size limit or gone. | the host sensor, on each pass |

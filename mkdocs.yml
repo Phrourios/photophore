@@ -129,6 +129,7 @@ nav:
       - ExploitGraph: integrations/exploitgraph.md
       - Hypervisors: integrations/hypervisors.md
       - Strix: integrations/strix.md
+      - Git server: integrations/git-server.md
       - Build your own: SDK.md
   - Security:
       - Security policy: SECURITY.md

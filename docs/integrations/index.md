@@ -13,6 +13,7 @@ console.
 | Match service versions to known advisories | [ExploitGraph](exploitgraph.md) |
 | Read guests and settings from Proxmox VE, Proxmox Backup Server, libvirt or Incus | [Hypervisors](hypervisors.md) |
 | Import finished Strix pentest runs | [Strix](strix.md) |
+| Find scheduled workflows that call a model on GitHub or Forgejo | [Git server](git-server.md) |
 | See Prometheus or Wazuh failures as findings | [Prometheus](../sensors/prometheus.md), [Wazuh](../sensors/wazuh.md) |
 | Send findings from your own tool | [Integration SDK](../SDK.md) |
 
@@ -82,3 +83,4 @@ Photophore inventory --> ExploitGraph assess --> assess.json + SEF
 
 - [ExploitGraph](exploitgraph.md)
 - [PhrourRepograph](repograph.md)
+- [Git server](git-server.md)

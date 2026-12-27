@@ -45,6 +45,7 @@ _CONFIDENCE_BY_KIND = {
     "ai.request": "likely",
     "ai.model_event": "likely",
     "ext": "likely",
+    "git.exposure": "confirmed",
 }
 _COVERAGE_BY_KIND = {
     "ai.exposure": "direct",
@@ -60,6 +61,7 @@ _COVERAGE_BY_KIND = {
     "scan.diff": "derived",
     "vuln.match": "derived",
     "ext": "unverified",
+    "git.exposure": "direct",
 }
 
 
@@ -144,6 +146,11 @@ FIXES = {
     ("hv.posture", "verify-failed"): "Read the failed verify job output and run the verification again.",
     ("hv.posture", "prune-failed"): "Read the failed prune job output and run the prune again.",
     ("hv.posture", "gc-failed"): "Read the failed garbage collection output and run it again.",
+    ("git.exposure", "ai-automation"): "Find out who owns this workflow or repository, which account pays for "
+                                        "the model and what it may change. Accept it with that answer as the reason, "
+                                        "or remove the schedule or repository.",
+    ("git.exposure", "bot-account"): "Confirm the bot or machine account needs access to the repository, and "
+                                      "reduce its permissions if it does not.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -660,6 +667,7 @@ DERIVE_EVENT_KINDS = (
     "scan.diff", "scan.run", "ai.exposure", "web.exposure", "vuln.match", "vuln.clear", "vuln.validated",
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
     "hv.posture", "ai.request", "ai.model_event", "scan.host",
+    "git.workflow", "git.repo", "git.commit", "git.bot",
 )
 DERIVE_CHUNK = 5000  # events in memory at once: a rebuild reads the whole log
 # Kinds that rank above another kind at the same severity. A validated
@@ -1027,6 +1035,65 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             title = _clean(row["summary"]) or "Hypervisor posture"
             fix = _clean(data.get("fix")) or fix_for("hv.posture", code)
             wrote_outbox = _upsert(conn, "hv.posture", target, code, sev, title, fix, pk, ts, notify=notify, emit=emit) or wrote_outbox
+            continue
+
+        if kind == "git.workflow":
+            repository = _clean(data.get("repository"))
+            workflow = _clean(data.get("workflow"))
+            target = row["target"]
+            if not repository or not workflow or not target:
+                continue
+            schedule = _clean(data.get("schedule"))
+            use = _clean(data.get("ai_use"))
+            removed = data.get("removed") is True
+            if removed:
+                reason = "The git server sync read the workflow again and it is gone."
+            elif not schedule:
+                reason = "The git server sync read the workflow again and the schedule is removed."
+            elif use not in ("agent", "calls"):
+                reason = "The git server sync read the workflow again and it shows no model call."
+            else:
+                reason = ""
+            if reason:
+                wrote_outbox = _resolve(conn, target, "ai-automation", pk, ts, reason,
+                                        kinds=("git.exposure",), emit=emit) or wrote_outbox
+                continue
+            severity = "high" if use == "agent" and data.get("open_permissions") is True else "medium"
+            title = _clean(row["summary"]) or f"Scheduled workflow {target} can call a model"
+            wrote_outbox = _upsert(conn, "git.exposure", target, "ai-automation", severity, title,
+                    fix_for("git.exposure", "ai-automation"), pk, ts, notify=notify, emit=emit,
+                    exposure="") or wrote_outbox
+            continue
+
+        if kind == "git.repo":
+            target = row["target"]
+            repository = _clean(data.get("repository")) or target
+            if data.get("removed") is True:
+                wrote_outbox = _resolve(
+                    conn, target, "ai-automation", pk, ts,
+                    "The git server sync read the repository list again and the repository is gone.",
+                    kinds=("git.exposure",), emit=emit) or wrote_outbox
+                continue
+            title = _clean(row["summary"]) or f"New repository {repository} has no owner yet"
+            wrote_outbox = _upsert(conn, "git.exposure", target, "ai-automation", "low", title,
+                    fix_for("git.exposure", "ai-automation"), pk, ts, notify=notify, emit=emit,
+                    exposure="") or wrote_outbox
+            continue
+
+        if kind == "git.bot":
+            target = row["target"]
+            account = _clean(data.get("account"))
+            repository = _clean(data.get("repository"))
+            access = _clean(data.get("access")) or "collaborator"
+            if not account or not repository:
+                continue
+            title = _clean(row["summary"]) or f"Bot account {account} has {access} access to {repository}"
+            wrote_outbox = _upsert(conn, "git.exposure", target, "bot-account", "low", title,
+                    fix_for("git.exposure", "bot-account"), pk, ts, notify=notify, emit=emit,
+                    exposure="") or wrote_outbox
+            continue
+
+        if kind == "git.commit":
             continue
 
         if kind == "ext.finding":

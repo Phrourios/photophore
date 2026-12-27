@@ -12,7 +12,7 @@ from photophore_sdk import manifest as sdk_manifest  # noqa: E402
 
 
 def test_both_builtins_describe_as_valid_in_process_manifests():
-    for name in ("repograph", "exploitgraph"):
+    for name in ("repograph", "exploitgraph", "git"):
         value = manifest.describe(name)
         assert sdk_manifest.validate(value) == [], name
         assert value["id"] == name
@@ -29,7 +29,7 @@ def test_builtin_events_are_the_kinds_the_hub_allows():
     from app import platform_store as store
 
     allowed = set(store.INTEGRATION_EVENT_KINDS)
-    for name in ("repograph", "exploitgraph"):
+    for name in ("repograph", "exploitgraph", "git"):
         assert set(manifest.describe(name)["events"]) <= allowed
 
 

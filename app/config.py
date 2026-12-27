@@ -44,6 +44,7 @@ EGRESS_ALLOWLIST = {
     "haveibeenpwned.com": "HIBP breach API (scorecard email check, watch)",
     "dns.google": "DNS-over-HTTPS resolver (domain posture checks)",
     "api.osv.dev": "OSV advisories for the package versions the scanner saw (ExploitGraph integration)",
+    "api.github.com": "GitHub read-only integration (PHOTOPHORE_GIT_GITHUB_TOKEN)",
 }
 
 def webhook_parts(value: str):

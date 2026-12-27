@@ -52,8 +52,11 @@ def _page(request, auth, hv_view: str = "", **extra):
         cards.append({"name": name, "title": mod.TITLE, "description": mod.DESCRIPTION, "status": status,
                       "manifest": integ_manifest.describe(name),
                       "settings": [(k, cfg[k], d, h) for k, (d, h) in mod.SETTINGS.items()],
-                      "host_settings": [(integ.env_key(name, k), cfg[k], h)
-                                        for k, (d, h) in getattr(mod, "HOST_SETTINGS", {}).items()],
+                      "host_settings": [
+                          (integ.env_key(name, k),
+                           ("set" if cfg[k] else "not set") if k in getattr(mod, "SECRET_SETTINGS", ()) else cfg[k],
+                           h)
+                          for k, (d, h) in getattr(mod, "HOST_SETTINGS", {}).items()],
                       "last": runs[name], "files": files})
     pair_features = pairmod.evaluate(statuses.get("repograph", {}), statuses.get("exploitgraph", {}),
                                      runs.get("repograph"), runs.get("exploitgraph"))
