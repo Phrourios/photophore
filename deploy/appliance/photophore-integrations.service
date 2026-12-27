@@ -21,12 +21,11 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-# Hypervisor integrations call LAN APIs (Proxmox VE, PBS, Incus). Network is
-# allowed to loopback and private ranges only; the hub's egress ledger still
-# records every call. A public address is refused here and in the code.
+# Integrations call configured hosts over the network: hypervisors on the LAN
+# and git servers (GitHub or a configured Forgejo origin). Every call goes
+# through the hub's egress ledger and allowlist; hypervisor URLs stay limited
+# to local addresses in app/hypervisors/config.py.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-IPAddressDeny=any
-IPAddressAllow=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10
 RestrictNamespaces=yes
 LockPersonality=yes
 RestrictSUIDSGID=yes

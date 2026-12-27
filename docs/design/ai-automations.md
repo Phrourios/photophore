@@ -147,3 +147,27 @@ agent counts as `agent`, with the same words as the Automations page.
 
 The first implementation slice is the workflow read for a scheduled job that
 can call a model, on one server at a time, with the tests above.
+
+
+## Implementation note, 2026-12-27
+
+The first git server slice is built in `app/integrations/git_server.py`, next
+to Repograph and ExploitGraph and called from `scripts/run_integrations.py`.
+It reads GitHub and Forgejo over HTTPS through `app/egress.py` with a read-only
+token in the hub environment, keeps an ETag per endpoint, bounds responses and
+stops a pass on rate limit headers or the request cap. It imports the host
+sensor's code signs (`aisigns.py`) for workflow YAML.
+
+The workflow read, repository baseline and removals, commit sign strings and
+bot accounts are included. Events `git.workflow`, `git.repo`, `git.commit` and
+`git.bot` are integration kinds in `app/platform_store.py` and the SDK
+contract. `git.exposure` findings `ai-automation` and `bot-account` have rules
+in `app/recheck.py`. The Automations page lists git jobs under their own group
+and keeps a repository with no workflow as a repository. The appliance
+integrations unit allows network access for this read; the egress allowlist
+still refuses every host other than `api.github.com` and each configured
+Forgejo origin.
+
+Still open from the plan: self-hosted runners, secrets in workflow files and
+jobs outside git stay on the gaps list; the Forgejo Actions runs endpoint is
+read when present and its last run is shown only when the token can read it.

@@ -27,7 +27,8 @@ USES = {
     "none": ("No sign found", "The files that were read show no use of a model."),
 }
 TRIGGERS = {"timer": "timer", "cron": "cron", "agent-schedule": "agent's own schedule", "always-on": "always on",
-            "file-change": "when a file changes", "connection": "on a connection"}
+            "file-change": "when a file changes", "connection": "on a connection",
+            "schedule": "workflow schedule"}
 UNATTENDED = ("timer", "cron", "agent-schedule", "file-change")
 
 
@@ -135,23 +136,73 @@ def register(conn) -> dict:
         # The activity sensor does not say which host sensor it sits beside.
         if job["name"] in observed and names.count(job["name"]) == 1:
             job["seen_calling"] = observed[job["name"]]
+
+    git_jobs, git_repos, git_servers, git_errors = [], [], [], []
+    try:
+        from . import integrations as integ_mod
+        from .integrations import git_server as git_mod
+        raw_jobs = git_mod.jobs(conn)
+        raw_repos = git_mod.repositories(conn)
+        git_servers, git_errors = git_mod.servers_for(integ_mod.settings_for(conn, "git"))
+    except Exception as exc:  # keep the host page working if git state is broken
+        raw_jobs, raw_repos = [], []
+        git_errors = [f"{type(exc).__name__}: {exc}"[:200]]
+    for raw in raw_jobs:
+        use = raw.get("use") if raw.get("use") in USES else "unknown"
+        job = {
+            "event": raw["event"], "host": raw["server"], "server": raw["server"],
+            "repository": raw["repository"], "workflow": raw["workflow"], "file": raw["file"],
+            "ref": raw["ref"], "target": raw["target"], "name": raw["target"],
+            "trigger": TRIGGERS["schedule"], "schedule": raw["schedule"], "unattended": True,
+            "enabled": True, "use": use, "label": USES[use][0], "why": USES[use][1], "owner": "",
+            "program": raw["program"], "source": raw["source"], "routes": raw["routes"],
+            "signs": raw["signs"], "open_permissions": raw["open_permissions"], "built_with": [],
+            "files_read": raw["files_read"], "unread": raw["unread"],
+            "first_seen": raw["first_seen"], "last_seen": raw["last_seen"],
+            "changed": raw["changed"], "seen_calling": None, "finding": None, "stale": False,
+            "last_run": raw.get("last_run"),
+        }
+        git_jobs.append(job)
+    by_repo: dict[tuple, int] = {}
+    for job in git_jobs:
+        key = (job["server"], job["repository"])
+        by_repo[key] = by_repo.get(key, 0) + 1
+    for raw in raw_repos:
+        git_repos.append({
+            "event": raw["event"], "server": raw["server"], "repository": raw["repository"],
+            "target": raw["target"], "ref": raw["ref"], "created_at": raw["created_at"],
+            "first_seen": raw["first_seen"], "last_seen": raw["last_seen"],
+            "workflows": by_repo.get((raw["server"], raw["repository"]), 0), "finding": None,
+        })
+    git_jobs.sort(key=lambda j: (j["server"], j["repository"], j["workflow"]))
     keys = {findings_mod.key_for("host.exposure", findings_mod.scoped_target(
         "host.exposure", j["host"], j["target"]), CODE): j for j in listed}
+    for job in git_jobs:
+        keys[findings_mod.key_for("git.exposure", job["target"], CODE)] = job
+    for repo in git_repos:
+        keys[findings_mod.key_for("git.exposure", repo["target"], CODE)] = repo
     rows = [dict(r) for r in conn.execute(
         "SELECT * FROM findings WHERE key IN (SELECT value FROM json_each(?))", (json.dumps(list(keys)),))]
     for finding in findings_mod.decorate(conn, rows):
         decision = finding.get("decision") if isinstance(finding.get("decision"), dict) else {}
-        keys[finding["key"]]["finding"] = {"id": finding["id"], "state": finding["state"],
-                                           "severity": finding["severity"], "reason": decision.get("reason") or ""}
+        if finding["key"] in keys:
+            keys[finding["key"]]["finding"] = {"id": finding["id"], "state": finding["state"],
+                                               "severity": finding["severity"],
+                                               "reason": decision.get("reason") or ""}
     order = list(USES)
     listed.sort(key=lambda j: (not j["enabled"], order.index(j["use"]), not j["unattended"], j["host"], j["name"]))
     active = [j for j in listed if j["enabled"]]
-    needs = [j for j in active if j["use"] in ("agent", "calls")]
-    return {"jobs": listed, "hosts": list(sensors.values()), "counts": {
-        "all": len(active), "needs": len(needs), "alone": sum(j["unattended"] for j in needs),
-        "unknown": sum(j["use"] == "unknown" for j in active),
-        "undecided": sum(bool(j["finding"]) and j["finding"]["state"] == "open" for j in needs),
-    }}
+    git_active = [j for j in git_jobs if j["enabled"]]
+    needs = [j for j in active + git_active if j["use"] in ("agent", "calls")]
+    return {"jobs": listed, "hosts": list(sensors.values()), "git_jobs": git_jobs,
+            "git_repositories": git_repos,
+            "git": {"configured": bool(git_servers), "servers": git_servers, "errors": git_errors},
+            "counts": {
+                "all": len(active) + len(git_active), "needs": len(needs),
+                "alone": sum(j["unattended"] for j in needs),
+                "unknown": sum(j["use"] == "unknown" for j in active + git_active),
+                "undecided": sum(bool(j["finding"]) and j["finding"]["state"] == "open" for j in needs),
+            }}
 
 
 def cloud_callers(conn) -> list[dict]:

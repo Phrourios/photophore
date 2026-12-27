@@ -13,6 +13,7 @@ EVENTS = {
     "repograph": ("asset.down", "asset.unlisted", "vuln.match"),
     "exploitgraph": ("vuln.match", "vuln.clear", "integ.sync"),
     "strix": ("vuln.validated", "integ.sync"),
+    "git": ("git.workflow", "git.repo", "git.commit", "git.bot", "integ.sync"),
 }
 
 

@@ -16,6 +16,13 @@ follow [Semantic Versioning](https://semver.org/).
 - The page lists what is not covered, and the machines that a gateway sensor saw
   talking to a cloud AI provider.
 - Event kind `host.automation`. Update the hub before the host sensor.
+- **Git server integration.** It reads GitHub and Forgejo repositories with a
+  read-only token: scheduled workflows that can call a model, new and removed
+  repositories, commit sign strings and bot accounts. Every call goes through
+  the egress ledger, the token stays in the hub environment, and no commit or
+  file content is stored. It runs from `photophore-integrations.timer`.
+- Event kinds `git.workflow`, `git.repo`, `git.commit` and `git.bot`, and two
+  finding rules under `git.exposure`. See `docs/integrations/git-server.md`.
 
 ### Fixed
 

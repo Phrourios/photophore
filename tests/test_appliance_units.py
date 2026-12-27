@@ -36,16 +36,16 @@ def test_backup_unit_has_no_ip_network():
     assert "IPAddressDeny=any" in lines
 
 
-def test_integrations_unit_reaches_lan_only():
+def test_integrations_unit_reaches_configured_hosts():
     # Dogfood 2026-12-15: AF_UNIX only blocked every hypervisor sync.
+    # 2026-12-27: the git server integration reads GitHub and Forgejo over
+    # HTTPS, so the unit must reach them; app/egress.py still allowlists hosts.
     unit = (Path(__file__).resolve().parent.parent / "deploy" / "appliance"
             / "photophore-integrations.service").read_text()
     families = [ln for ln in unit.splitlines() if ln.startswith("RestrictAddressFamilies=")]
     assert families and "AF_INET" in families[0] and "AF_INET6" in families[0]
-    assert "IPAddressDeny=any" in unit
-    allow = [ln for ln in unit.splitlines() if ln.startswith("IPAddressAllow=")][0]
-    assert "10.0.0.0/8" in allow and "192.168.0.0/16" in allow
-    assert "0.0.0.0/0" not in allow and "::/0" not in allow
+    assert "IPAddressDeny=any" not in unit
+    assert "0.0.0.0/0" not in unit and "::/0" not in unit
 
 
 def test_etc_photophore_is_group_readable_by_the_service():

@@ -16,7 +16,8 @@ EXT_EVENTS = ("ext.finding", "ext.clear", "sensor.health")
 
 # First-party integrations run inside the hub and may send these kinds.
 INTEGRATION_EVENTS = ("integ.sync", "vuln.match", "vuln.clear", "vuln.validated", "asset.unlisted",
-                      "asset.down", "hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task")
+                      "asset.down", "hv.inventory", "hv.version", "hv.posture", "hv.change", "hv.auth", "hv.task",
+                      "git.workflow", "git.repo", "git.commit", "git.bot")
 
 # Telemetry lane (additive). Out-of-process first-class sensors send
 # pre-aggregated rollups and change-driven inventory. The hub gate is

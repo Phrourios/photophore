@@ -4,7 +4,7 @@
 <div class="pagehead">
   <div class="pagehead-copy">
     <h1>Automations</h1>
-    <p class="sub">What starts by itself on your machines, and whether its code needs an AI model. The sensor reads schedules and code on the machine and sends names, paths and line numbers. It never sends code, prompts or values.</p>
+    <p class="sub">What starts by itself on your machines and git servers, and whether its code needs an AI model. The host sensor reads schedules and code on the machine; the git server integration reads scheduled workflows. Both send names, paths and line numbers, never code, prompts or values.</p>
   </div>
 </div>
 
@@ -15,12 +15,15 @@
   <p>This page needs the host sensor from version 0.5.0 on each machine that runs jobs. Install it from the <a href="/sensors">Sensors page</a>, or update the one you have.</p>
   <p class="muted">Empty does not mean that nothing runs.</p>
 </div>
-{% else %}
+{% endif %}
+{% if reporting or git_jobs %}
 <p class="queue-count"><strong>{{ counts.needs }}</strong> of {{ counts.all }} active jobs may need a model when they run.
   <strong>{{ counts.alone }}</strong> of those start{{ 's' if counts.alone == 1 else '' }} on a schedule or an event, with no person present.
-  {% if counts.undecided %}<a href="/findings?kind=host.exposure">{{ counts.undecided }} wait{{ 's' if counts.undecided == 1 else '' }} for an owner</a>.{% endif %}
+  {% if counts.undecided %}<a href="/findings">{{ counts.undecided }} wait{{ 's' if counts.undecided == 1 else '' }} for an owner</a>.{% endif %}
   {% if counts.unknown %}For {{ counts.unknown }}, the sensor could not tell.{% endif %}</p>
+{% endif %}
 
+{% if reporting %}
 {% for use, text in uses.items() %}
 {% set rows = jobs | selectattr("use", "equalto", use) | list %}
 {% if rows %}
@@ -59,6 +62,55 @@
 {% endfor %}
 {% endif %}
 
+{% if git_jobs %}
+<div class="section-head"><h2>Git server workflows</h2></div>
+<p class="muted">Scheduled workflows on the git servers you configured. The integration reads the workflow file on the default branch and shows the same code signs as the host sensor. It never clones a repository and stores no file content.</p>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Job</th><th>Says</th><th>Starts</th><th>Model route</th><th>Last run</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for j in git_jobs %}
+    <tr>
+      <td data-label="Job"><strong>{{ j.name }}</strong>
+        {% if j.open_permissions %}<br><span class="badge sev-high">permission prompts off</span>{% endif %}
+        <br><span class="muted">{{ j.server }}, {{ j.file }}{% if j.ref %} at {{ j.ref }}{% endif %}</span>
+        <details><summary>evidence</summary>
+          <p class="muted">workflow file <span class="mono">{{ j.file }}</span></p>
+          {% for s in j.signs %}<p class="muted">{{ s.name }}: <span class="mono">{{ s.file | short_path }}{% if s.line %}:{{ s.line }}{% endif %}</span></p>{% endfor %}
+          <p class="muted">First seen {{ j.first_seen | utc_stamp }}{% if j.changed %}, workflow changed {{ j.changed | utc_stamp }}{% endif %}.</p>
+        </details></td>
+      <td data-label="Says" title="{{ j.why }}">{{ j.label }}</td>
+      <td data-label="Starts">{{ j.trigger }}<br><span class="mono muted">{{ j.schedule }}</span></td>
+      <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif j.use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}</td>
+      <td data-label="Last run">{% if j.last_run %}<span class="mono">{{ j.last_run.at | utc_stamp }}</span>{% if j.last_run.status %}<br><span class="muted">{{ j.last_run.status }}{% if j.last_run.conclusion %} ({{ j.last_run.conclusion }}){% endif %}</span>{% endif %}{% else %}<span class="muted">not read</span>{% endif %}</td>
+      <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% if git_repositories %}
+<div class="section-head"><h2>Git server repositories</h2></div>
+<p class="muted">Repositories read from the git servers. A repository with no workflow stays a repository, not a job.</p>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Repository</th><th>Server</th><th>Workflows</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for r in git_repositories %}
+    <tr>
+      <td data-label="Repository"><strong>{{ r.repository }}</strong>{% if r.created_at %}<br><span class="muted">created {{ r.created_at | utc_stamp }}</span>{% endif %}</td>
+      <td data-label="Server">{{ r.server }}{% if r.ref %}<br><span class="muted">default branch {{ r.ref }}</span>{% endif %}</td>
+      <td data-label="Workflows">{% if r.workflows %}{{ r.workflows }} workflow{{ '' if r.workflows == 1 else 's' }}{% else %}<span class="muted">no workflow</span>{% endif %}</td>
+      <td data-label="Decision">{% if r.finding %}<a href="/findings/{{ r.finding.id }}">{% if r.finding.state == "open" %}needs an owner{% elif r.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if r.finding.reason %}<br><span class="muted">{{ r.finding.reason }}</span>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
 <div class="section-head"><h2>Where nobody is watching</h2></div>
 <ul>
   <li>{{ reporting | length }} machine{{ '' if reporting | length == 1 else 's' }} report{{ 's' if reporting | length == 1 else '' }} automations. {{ network }} address{{ '' if network == 1 else 'es' }} answered a scan in the last {{ days }} days. On a machine without a host sensor, jobs are not visible.</li>
@@ -70,6 +122,11 @@
   {% set gaps = {} %}
   {% for h in reporting %}{% for n in h.not_checked %}{% set _ = gaps.update({n.source: n.why}) %}{% endfor %}{% endfor %}
   {% for source, why in gaps.items() %}<li>{{ source | capitalize }}: {{ why }}.</li>{% endfor %}
+  {% if git.configured %}
+  <li>Git server: {% for s in git.servers %}<span class="mono">{{ s.server }}</span> ({{ s.owner }}){% if not loop.last %}, {% endif %}{% endfor %} read scheduled workflows, commit signs and bot accounts. Self-hosted runners, secrets in workflow files and accounts the token cannot see are not read.</li>
+  {% else %}
+  <li>No git server is configured. Workflows on GitHub or Forgejo are not read.</li>
+  {% endif %}
   <li>"No record" of an agent does not mean that a person wrote the code.</li>
 </ul>
 

@@ -121,6 +121,11 @@ RULES: dict[tuple[str, str], Rule] = {
         DECISION, "A person reads the changed files and closes it.", _NOBODY),
     ("host.exposure", "agent-project-new"): Rule(
         DECISION, "A person reads the agent files of the project and closes it.", _NOBODY),
+    ("git.exposure", "ai-automation"): Rule(
+        STATE, "The git server sync reads the workflow or repository again and it is gone, the schedule is "
+               "removed or it shows no model use, or a person claims the repository.", "the git server sync"),
+    ("git.exposure", "bot-account"): Rule(
+        DECISION, "A person confirms the bot or machine account is expected and closes it.", _NOBODY),
     **{("hub.tls", code): _CERT for code in (
         "hub-cert-expiring", "hub-cert-expired", "hub-cert-unreadable", "ingest-ca-missing", "ca-expiring",
         "ca-expired")},

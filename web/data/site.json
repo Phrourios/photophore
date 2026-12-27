@@ -13,7 +13,7 @@
     "hub_memory": "41 MB",
     "soak_memory": "130 to 143 MB",
     "seeded": "6 of 6",
-    "tests": "2200",
+    "tests": "2225",
     "telemetry": "none",
     "disk_target": "4 GB target"
   },
