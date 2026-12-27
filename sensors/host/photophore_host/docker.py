@@ -1,8 +1,9 @@
-"""Docker port bindings over the unix socket. No docker CLI, stdlib only."""
+"""Docker port bindings and container config over the unix socket. No docker CLI, stdlib only."""
 import http.client
 import ipaddress
 import json
 import os
+import re
 import socket
 import stat
 from pathlib import Path
@@ -34,24 +35,56 @@ def socket_usable(path: Path) -> bool:
 
 
 MAX_DOCKER_BYTES = 4 * 1024 * 1024
+MAX_INSPECT_BYTES = 1024 * 1024
+_CONTAINER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+
+
+def _read_bounded(response: http.client.HTTPResponse, limit: int) -> bytes:
+    """Read a response body of at most `limit` bytes, or refuse it."""
+    length = response.getheader("Content-Length")
+    if length is not None:
+        try:
+            declared = int(length)
+        except ValueError:
+            declared = None
+        if declared is not None and declared > limit:
+            raise ValueError("docker answer is too large")
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise ValueError("docker answer is too large")
+    return body
+
+
+def _get_json(socket_path: Path, path: str, timeout: float, limit: int):
+    conn = UnixConnection(socket_path, timeout)
+    try:
+        conn.request("GET", path, headers={"Host": "docker"})
+        response = conn.getresponse()
+        body = _read_bounded(response, limit)
+        if response.status != 200:
+            raise ValueError(f"docker answered {response.status}")
+        return json.loads(body or b"[]")
+    finally:
+        conn.close()
 
 
 def containers(socket_path: Path, timeout: float = 5.0) -> list[dict]:
     """Running containers from GET /containers/json. Raises OSError or
-    ValueError on a bad or unreadable answer."""
-    conn = UnixConnection(socket_path, timeout)
-    try:
-        conn.request("GET", "/containers/json?all=0", headers={"Host": "docker"})
-        response = conn.getresponse()
-        body = response.read(MAX_DOCKER_BYTES)
-        if response.status != 200:
-            raise ValueError(f"docker answered {response.status}")
-        data = json.loads(body or b"[]")
-        if not isinstance(data, list):
-            raise ValueError("docker answer is not a list")
-        return data
-    finally:
-        conn.close()
+    ValueError on a bad, oversized or unreadable answer."""
+    data = _get_json(socket_path, "/containers/json?all=0", timeout, MAX_DOCKER_BYTES)
+    if not isinstance(data, list):
+        raise ValueError("docker answer is not a list")
+    return data
+
+
+def inspect(socket_path: Path, container_id: str, timeout: float = 5.0) -> dict:
+    """One container from GET /containers/<id>/json, bounded."""
+    if not isinstance(container_id, str) or not _CONTAINER_ID.fullmatch(container_id):
+        raise ValueError("bad container id")
+    data = _get_json(socket_path, f"/containers/{container_id}/json", timeout, MAX_INSPECT_BYTES)
+    if not isinstance(data, dict):
+        raise ValueError("docker answer is not an object")
+    return data
 
 
 def _wildcard(address: str) -> bool:

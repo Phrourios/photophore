@@ -172,11 +172,13 @@ def _code(text: str, language: str) -> str:
 
 
 class Reader:
-    def __init__(self, home: Path | None, cwd: Path | None, root: Path = Path("/")):
+    def __init__(self, home: Path | None, cwd: Path | None, root: Path = Path("/"), follow_files: bool = True):
         self.home, self.root = home, root
         self.cwd = cwd or home or Path("/")
         self.out = Signs()
         self._seen: set[str] = set()
+        # False reads only the text of commands and config, never a file on disk.
+        self.follow_files = follow_files
 
     # ---- paths
 
@@ -253,6 +255,8 @@ class Reader:
                 self._module(tokens[i + 1], self.cwd, depth, where)
             elif re.fullmatch(r"[\w.]+:\w+", token):  # uvicorn app.main:app
                 self._module(token.split(":")[0], self.cwd, depth, where)
+        if not self.follow_files:
+            return
         known = False
         for i, token in enumerate(tokens[:12]):
             if token.startswith("-") or " " in token:
@@ -269,6 +273,8 @@ class Reader:
         stem = base / name.replace(".", "/")
         if name in _PY_SDK or name.split(".")[0] in ("vllm", "llama_cpp"):
             self.out.add("serves", name, "local", where, 0)
+        if not self.follow_files:
+            return
         for path in (stem.with_name(stem.name + ".py"), stem / "__main__.py", stem / "__init__.py"):
             if path.is_file():
                 self._file(path, depth)
@@ -276,6 +282,8 @@ class Reader:
     # ---- files
 
     def _file(self, path: Path, depth: int) -> bool:
+        if not self.follow_files:
+            return False
         real = os.path.realpath(path)
         if real in self._seen:
             return True
@@ -383,7 +391,7 @@ class Reader:
         if not rest or all(t.startswith("-") for t in rest) or "-c" in rest or rest[0] in ("-", "<<"):
             return  # a version check, or code in the script itself, which `_text` reads
         if name in _ELSEWHERE:
-            if name == "ssh" or rest[0] in ("run", "exec", "compose", "start"):
+            if self.follow_files and (name == "ssh" or rest[0] in ("run", "exec", "compose", "start")):
                 self.out.unread.append({"file": file[:256], "why": f"line {line} {_ELSEWHERE[name]}"})
             return
         before = len(self._seen), len(self.out.found)
@@ -393,11 +401,11 @@ class Reader:
                     self._module(rest[i + 1], folder, depth + 1, file)
                 elif re.fullmatch(r"[\w.]+:\w+", token):
                     self._module(token.split(":")[0], folder, depth + 1, file)
-                elif token.endswith(_SCRIPT_SUFFIXES) and (path := self._path(token, folder)):
+                elif self.follow_files and token.endswith(_SCRIPT_SUFFIXES) and (path := self._path(token, folder)):
                     if os.path.realpath(path) in self._seen:
                         return
                     self._file(path, depth + 1)
-        if before == (len(self._seen), len(self.out.found)):
+        if self.follow_files and before == (len(self._seen), len(self.out.found)):
             self.out.unread.append({"file": file[:256], "why": f"line {line} starts {name}; its code was not found"})
 
     def _shell(self, code: str, file: str, here: Path, depth: int, first: int) -> None:
@@ -413,6 +421,8 @@ class Reader:
             self.out.add("agent", COMMANDS[m.group(1)], "", file, first + code.count("\n", 0, m.start(1)))
         if m := _LOCAL_RUN.search(code):
             self.out.add("calls", m.group(1).split()[0], "local", file, first + code.count("\n", 0, m.start(1)))
+        if not self.follow_files:
+            return
         for m in _SCRIPT.finditer(code):
             path = next((p for f in folders if (p := self._path(m.group(0), f))), None)
             if path is not None:

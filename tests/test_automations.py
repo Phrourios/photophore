@@ -1,15 +1,18 @@
 """Jobs that start by themselves, and whether their code needs a model."""
 import json
 import os
+import socketserver
 import sys
+import threading
 import time
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sensors" / "host"))
 
-from photophore_host import aisigns, automations  # noqa: E402
+from photophore_host import aisigns, automations, docker  # noqa: E402
 from photophore_host.collect import collect  # noqa: E402
 from photophore_host.config import Config  # noqa: E402
 
@@ -240,6 +243,229 @@ def test_a_link_to_a_private_file_sends_no_hash_of_it(home, monkeypatch):
     found = signs(home, str(home / "job.py"))
     assert found.files == [str(home / "job.py")] and len(found.hashes) == 1
     assert found.use == "unknown" and found.unread[0]["why"] == "not readable or too large"
+
+
+# ---- containers
+
+@pytest.fixture
+def docker_server(tmp_path):
+    servers = []
+
+    def start(containers, inspects=None, oversize=None):
+        path = tmp_path / f"docker-{len(servers)}.sock"
+        inspects = inspects or {}
+        containers_body = json.dumps(containers).encode()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path.startswith("/containers/json"):
+                    if oversize == "list":
+                        self.send_response(200)
+                        self.send_header("Content-Length", str(docker.MAX_DOCKER_BYTES + 1))
+                        self.end_headers()
+                        return
+                    body = containers_body
+                elif self.path.startswith("/containers/") and self.path.endswith("/json"):
+                    if oversize == "inspect":
+                        self.send_response(200)
+                        self.send_header("Content-Length", str(docker.MAX_INSPECT_BYTES + 1))
+                        self.end_headers()
+                        return
+                    body = json.dumps(inspects.get(self.path.split("/")[2], {})).encode()
+                else:
+                    self.send_response(404)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = socketserver.UnixStreamServer(str(path), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        servers.append((server, thread))
+        return path
+
+    yield start
+    for server, thread in servers:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+SECRET_ENV = "sk-super-secret-env-value"
+SECRET_LABEL = "private-label-value"
+SECRET_ARG = "secret-arg-value"
+
+CONTAINER_LIST = [
+    {"Id": "worker01", "Names": ["/worker"], "Image": "python:3.12", "Ports": []},
+    {"Id": "api02", "Names": ["/api"], "Image": "python:3.12", "Ports": []},
+    {"Id": "plain03", "Names": ["/plain"], "Image": "nginx:latest", "Ports": []},
+]
+
+CONTAINER_INSPECT = {
+    "worker01": {
+        "Name": "/worker",
+        "Config": {
+            "Image": "python:3.12",
+            "Labels": {
+                "com.docker.compose.project": "team",
+                "ofelia.job-exec.nightly.schedule": "0 6 * * *",
+                "org.example.note": SECRET_LABEL,
+            },
+            "Env": [f"OPENAI_API_KEY={SECRET_ENV}", "PATH=/usr/bin"],
+            "Entrypoint": ["/bin/sh", "-c"],
+            "Cmd": [f"claude --dangerously-skip-permissions -p x --token {SECRET_ARG}"],
+        },
+        "Path": "/bin/sh",
+        "Args": ["-c", f"claude --dangerously-skip-permissions -p x --token {SECRET_ARG}"],
+        "Mounts": [
+            {"Source": "/srv/cron/nightly", "Destination": "/etc/crontab"},
+            {"Source": "/srv/app/run.sh", "Destination": "/app/run.sh"},
+            {"Source": "/srv/data", "Destination": "/data"},
+        ],
+    },
+    "api02": {
+        "Name": "/api",
+        "Config": {
+            "Image": "python:3.12",
+            "Labels": {"ofelia.job-exec.report.schedule": "0 3 * * *"},
+            "Env": [],
+            "Cmd": ["python3", "-c", "import openai"],
+        },
+        "Mounts": [],
+    },
+    "plain03": {
+        "Name": "/plain",
+        "Config": {"Image": "nginx:latest", "Labels": {}, "Env": ["PATH=/usr/bin"], "Cmd": ["nginx", "-g", "daemon off;"]},
+        "Mounts": [],
+    },
+}
+
+
+def container_config(home, tmp_path, socket_path):
+    return Config(sensor_name="host-1", hub_url="", key="", state_dir=tmp_path / "state",
+                  docker=True, docker_socket=socket_path, ufw=False, proc_root=tmp_path / "proc",
+                  automations=True, agent_homes=(str(home),), systemd_root=home.parents[1])
+
+
+def test_running_containers_record_signs_and_find_as_host_jobs(home, tmp_path, docker_server):
+    socket_path = docker_server(CONTAINER_LIST, CONTAINER_INSPECT)
+    result = automations.scan([home], home.parents[1], docker_socket=socket_path)
+    by_name = {r["name"]: r for r in result.records if r["trigger"] == "container"}
+    assert set(by_name) == {"worker", "api", "plain"}
+    assert "containers" in result.checked
+    assert {"source": "automation platforms", "why": "n8n and other automation platforms are not read"} in result.not_checked
+    assert not any(n["source"] == "containers" for n in result.not_checked)
+
+    worker = by_name["worker"]
+    assert worker["image"] == "python:3.12" and worker["compose_project"] == "team"
+    assert worker["schedule"] == "0 6 * * *"
+    assert "ofelia.job-exec.nightly.schedule" in worker["labels"] and SECRET_LABEL not in worker["labels"]
+    assert any("crontab mount: /srv/cron/nightly -> /etc/crontab" in fact for fact in worker["schedule_facts"])
+    assert any("script mount: /srv/app/run.sh -> /app/run.sh" in fact for fact in worker["schedule_facts"])
+    assert worker["ai_use"] == "agent" and worker["open_permissions"] is True
+    assert any(s["sign"] == "agent" and s["name"] == "Claude Code" for s in worker["signs"])
+    assert any(s["sign"] == "mentions" and s["name"] == "OPENAI_API_KEY" for s in worker["signs"])
+    assert worker["files_read"] == 0 and worker["unread"] == []
+
+    api = by_name["api"]
+    assert api["ai_use"] == "calls" and "openai" in api["routes"]
+    assert any(s["sign"] == "calls" and s["name"] == "openai" and s["file"] == "docker:api/cmd" for s in api["signs"])
+    assert api["schedule"] == "0 3 * * *"
+
+    plain = by_name["plain"]
+    assert plain["ai_use"] == "none" and plain["signs"] == [] and plain["schedule_facts"] == []
+    for secret in (SECRET_ENV, SECRET_LABEL, SECRET_ARG):
+        assert secret not in json.dumps(result.records)
+
+    cfg = container_config(home, tmp_path, socket_path)
+    events = collect(cfg)
+    autos = {e["data"]["name"]: e for e in events if e["kind"] == "host.automation"}
+    assert autos["worker"]["target"].startswith("container/worker/")
+    findings = [e for e in events if e["kind"] == "host.exposure" and e["data"].get("code") == "ai-automation"]
+    found = {e["target"]: e for e in findings}
+    assert found[autos["worker"]["target"]]["severity"] == "high"
+    assert found[autos["api"]["target"]]["severity"] == "medium"
+    assert autos["plain"]["target"] not in found
+    inventory = events[0]["data"]
+    assert "containers" in inventory["automations"]["checked"]
+    assert autos["worker"]["target"] in inventory["exposures"]["ai-automation"]
+    blob = json.dumps(events) + (Path(cfg.state_dir) / "automations.json").read_text()
+    for secret in (SECRET_ENV, SECRET_LABEL, SECRET_ARG):
+        assert secret not in blob
+
+
+def test_missing_or_unreadable_docker_socket_is_a_gap(home, tmp_path):
+    gap = {"source": "containers", "why": "schedules and code inside containers are not read"}
+    plain_file = tmp_path / "not-a-socket"
+    plain_file.write_text("not a socket")
+    for socket_path in (tmp_path / "missing.sock", plain_file):
+        result = automations.scan([home], home.parents[1], docker_socket=socket_path)
+        assert gap in result.not_checked and "containers" not in result.checked
+        assert not any(r["trigger"] == "container" for r in result.records)
+    # A unix socket file with no listener behind it is a gap too.
+    import socket
+    sock_path = tmp_path / "closed.sock"
+    probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    probe.bind(str(sock_path))
+    probe.close()
+    assert docker.socket_usable(sock_path)
+    result = automations.scan([home], home.parents[1], docker_socket=sock_path)
+    assert gap in result.not_checked and "containers" not in result.checked
+
+
+@pytest.mark.parametrize("which", ["list", "inspect"])
+def test_oversized_docker_answer_is_refused(home, tmp_path, docker_server, which):
+    socket_path = docker_server(CONTAINER_LIST, CONTAINER_INSPECT, oversize=which)
+    if which == "list":
+        with pytest.raises(ValueError):
+            docker.containers(socket_path)
+    else:
+        with pytest.raises(ValueError):
+            docker.inspect(socket_path, "worker01")
+    result = automations.scan([home], home.parents[1], docker_socket=socket_path)
+    assert {"source": "containers", "why": "schedules and code inside containers are not read"} in result.not_checked
+    assert "containers" not in result.checked
+    assert not any(r["trigger"] == "container" for r in result.records)
+
+
+def test_page_shows_the_container_group(admin_client, home, tmp_path, docker_server):
+    from app import db as dbmod, findings
+    from app import platform_store as store
+    from tests.test_platform_admin import add
+
+    conn = dbmod.get_conn()
+    store.register_sensor(conn, "host-1", "host", "", [], 900)
+    sensor = store.active_sensor(conn, "host-1")
+    socket_path = docker_server(CONTAINER_LIST, CONTAINER_INSPECT)
+    cfg = container_config(home, tmp_path, socket_path)
+    for event in collect(cfg):
+        add(conn, sensor, event["kind"], event["severity"], event["target"], event["summary"], event["data"])
+    findings.derive(conn)
+    page = admin_client.get("/automations")
+    assert page.status_code == 200
+    assert "Containers" in page.text and "worker" in page.text and "python:3.12" in page.text
+    assert "compose project team" in page.text and "No sign found" in page.text and "nginx:latest" in page.text
+    assert "n8n" in page.text
+    assert "schedules and code inside containers are not read" not in page.text
+    assert "needs an owner" in page.text
+    for secret in (SECRET_ENV, SECRET_LABEL, SECRET_ARG):
+        assert secret not in page.text
+    blob = "".join(str(r["data"]) for r in conn.execute("SELECT data FROM events").fetchall())
+    blob += "".join(str(r["title"]) + str(r["target"]) + str(r["resolved_reason"])
+                    for r in conn.execute("SELECT title, target, resolved_reason FROM findings").fetchall())
+    for table in ("ledger", "outbox", "audit_log"):
+        for row in conn.execute(f"SELECT * FROM {table}").fetchall():
+            blob += " ".join(str(value) for value in tuple(row))
+    for secret in (SECRET_ENV, SECRET_LABEL, SECRET_ARG):
+        assert secret not in blob
 
 
 # ---- the hub

@@ -59,7 +59,7 @@ journalctl -u photophore-host-sensor
 | Setting in `[host]` | Example value | Meaning |
 |---|---|---|
 | `interval_s` | `900` | Seconds between passes |
-| `docker` | `true` | Read running containers over the unix socket |
+| `docker` | `true` | Read running containers and their published ports over the unix socket; also lists running containers for Automations when `automations` is on |
 | `docker_socket` | `/var/run/docker.sock` | Path of that socket |
 | `ufw` | `true` | Read the UFW rules. Needs root |
 | `ai_ports` | 10 common AI ports | Ports that count as AI services |
@@ -68,7 +68,6 @@ journalctl -u photophore-host-sensor
 | `agent_watch_max` | `8000` | Stop after this many files |
 | `agent_projects` | `["clients/*/*"]` | More project folders, as globs under a home |
 | `agent_units` | `true` | Watch systemd units |
-| `automations` | `true` | List jobs that start by themselves, and whether their code needs a model |
 | `automations` | `true` | List jobs that start by themselves, and whether their code needs a model |
 | `agent_writer` | `"off"` | `"fanotify"` records who wrote a file. Needs the drop-in |
 | `max_outbox` | `20000` | Events kept while the hub is away |
@@ -80,7 +79,7 @@ journalctl -u photophore-host-sensor
 | `/proc/net/tcp`, `/proc/net/tcp6` | Listening TCP sockets, bind address and owning process |
 | Process list | AI processes (`ollama`, `llama-server`, `llama-swap`, `lms`, `vllm`, `open-webui`, `comfyui`, `jupyter`): uid, ports and arguments with secrets redacted |
 | Process environments | Variable names that contain `KEY`, `TOKEN`, `SECRET`, `PASSWORD` or `CREDENTIAL`. Never the values |
-| Docker socket | Running containers and their published ports |
+| Docker socket | Running containers, their published ports and container config for Automations: name, image, label names, compose project, entrypoint and command signs, environment variable names and mount paths. Never env values or file contents |
 | `ufw status` | If UFW is active, and which rules allow AI ports |
 | Agent files under each home and in `/etc` | A hash, a size and a modified time. Never the contents |
 | systemd unit files | A hash, the unit name and the path of the program. Never arguments |
@@ -205,6 +204,7 @@ pass to 85 MB in another test, so the limit for such a file is 4 MiB. The unit's
 | `host.exposure` | low to high | An agent file or unit was added, changed or removed. See [severity](#severity-of-a-change) |
 | `host.exposure` | medium | An agent file is too large to hash, or the watch reached `agent_watch_max` |
 | `host.exposure` | low | An agent file links to a private file of another owner |
+| `host.automation` | info | A job that starts by itself, its schedule and model signs, including a running container read over the Docker socket |
 
 A wildcard listener on another port, such as ssh, stays in `host.inventory` and
 opens no finding.
@@ -226,7 +226,6 @@ Each `host.exposure` event carries a plain-text `data.fix` and a `data.code`:
 | `agent-file-too-large` | Agent file over 2 MiB, or 4 MiB for a file with history |
 | `agent-link-not-followed` | Link to another owner's private file |
 | `agent-watch-capped` | Limit of files, 500 projects or 1,000 units reached |
-| `ai-automation` | Active job that starts an agent or can call a model |
 | `ai-automation` | Active job that starts an agent or can call a model |
 
 An agent file event also carries `sha256`, `previous_sha256`, `change`, `agent`,
@@ -267,6 +266,11 @@ hub.
   virtual environments and `models` folders.
 - It reads cron and the scripts of jobs for signs of a model only. It does not
   watch shell profiles.
+- It reads running containers over the Docker socket when `docker` and
+  `automations` are on: entrypoint, command, labels, environment variable names
+  and mount paths only. It does not read files inside a container image or
+  automation platforms such as n8n. A missing or unreadable socket stays on
+  the gaps list and closes no container finding.
 - It compares states between passes. A change that is undone within one
   `interval_s` leaves no event.
 - A finding about a changed file or unit closes by itself when the file has the

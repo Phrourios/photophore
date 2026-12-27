@@ -171,3 +171,60 @@ Forgejo origin.
 Still open from the plan: self-hosted runners, secrets in workflow files and
 jobs outside git stay on the gaps list; the Forgejo Actions runs endpoint is
 read when present and its last run is shown only when the token can read it.
+
+## Step 3: containers
+
+Dated plan and implementation note, 2026-12-27. The host sensor now reads
+running containers over the local Docker unix socket with the existing
+`docker.py` helper. It uses no Docker CLI, no network and no TCP endpoint, and
+it reuses the `host.automation` event kind and the `host.exposure`
+`ai-automation` finding code.
+
+### First slice
+
+- The host sensor already has the Docker socket setting (`docker` and
+  `docker_socket`). When both `automations` and `docker` are on, each pass
+  lists running containers from `GET /containers/json?all=0` and inspects each
+  one with `GET /containers/<id>/json`. Each answer is bounded; an oversized
+  or malformed answer is refused and the containers gap stays on the page.
+- One record per running container: container name, image, compose project,
+  label names only, entrypoint and command signs from `aisigns.py`, environment
+  variable names only, and schedule facts. A cron-like label keeps only its
+  cron expression. A mounted crontab, systemd unit or script is recorded by
+  path only. Command arguments and label values are scanned for signs and never
+  stored. No environment value, secret, file content, command line, prompt or
+  diff leaves the sensor.
+- A model sign in the entrypoint, command, label or environment key name is a
+  sign with its source and line, the same way host records carry file and line.
+  A container with no sign is "no sign found" for its config and command. The
+  sensor reads no file inside a container image.
+- A running container that starts an agent or can call a model opens a
+  `host.exposure` finding with code `ai-automation` and target
+  `container/<name>/<id>`. Severity follows the host rules: high when an agent
+  runs with permission prompts off, medium when a schedule fact is present,
+  low for an always-on container. The finding closes by state when the sensor
+  reads the containers again and the container is gone or shows no use of a
+  model. A missing or unreadable socket puts the existing containers gap on the
+  page and closes no container finding.
+
+### Tests
+
+Offline and deterministic, using a fake Docker unix socket: a container with a
+model sign records and opens a finding as on hosts; a container with no sign
+reports "no sign found"; environment values and secrets never appear in an
+event, finding, log or ledger; a missing socket is a gap, not clean; an
+oversized Docker answer is refused; the Automations page shows the container
+group; and a container finding stays open when the sensor did not read
+containers.
+
+### Gaps that stay
+
+- n8n and other automation platforms inside containers: their workflows and
+  webhook jobs are not read yet.
+- Files and code inside container images: only entrypoint, command, labels,
+  environment names and mount paths are read, so a model call inside an image
+  script is missed unless a config or command sign shows it.
+- Cloud agents, CI runners and self-hosted git runners, and the git server
+  gaps listed above.
+- Windows and macOS workstations, and container hosts without a readable
+  Docker socket.

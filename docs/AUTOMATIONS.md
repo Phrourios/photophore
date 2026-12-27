@@ -27,8 +27,9 @@ not mean that a person wrote the code.
 ## How it works
 
 Two reads feed this page. The [host sensor](sensors/host.md) reads schedules
-and code on each machine. The [git server integration](integrations/git-server.md)
-reads scheduled workflows on GitHub and Forgejo with a read-only token.
+and code on each machine, and running containers over the local Docker unix
+socket. The [git server integration](integrations/git-server.md) reads
+scheduled workflows on GitHub and Forgejo with a read-only token.
 
 The host sensor reads the schedules, not the traffic. A nightly job is silent
 all day, and its timer is still there.
@@ -39,9 +40,17 @@ all day, and its timer is still there.
    files.
 3. It sends names, paths, line numbers and one hash. It sends no code, command
    line, prompt or key.
+4. When Docker is enabled, it reads running containers over the unix socket:
+   container name, image, label names, compose project, entrypoint and command
+   signs, environment variable names only, and schedule labels or mounted
+   crontab, systemd and script paths only. A container with a model sign is
+   listed under **Containers**. It never stores env values, secrets or file
+   contents.
 
-It runs none of the code. When it cannot follow a step, such as a container, a
-compiled program or another machine, the answer is "could not tell".
+It runs none of the code. When it cannot follow a step, such as a file inside a
+container image, a compiled program or another machine, the answer is "could
+not tell". When the Docker socket is missing or unreadable, the containers gap
+stays on the page and the answer is not clean.
 
 The git server integration reads workflow YAML on the default branch and uses
 the same code signs. A scheduled workflow that starts an agent or calls a model
@@ -54,16 +63,17 @@ never a claim that AI wrote the code.
 ## Findings
 
 An active job that starts an agent or can call a model opens one finding. For
-a workflow, the finding is `ai-automation` on `owner/repo:workflow`. A new
-repository opens one `ai-automation` low finding until someone claims it. That
-finding closes when the repository is removed from the server or accepted with
-a decision.
+a host job or a running container, the finding is `ai-automation` on the job
+target. For a workflow, the finding is `ai-automation` on
+`owner/repo:workflow`. A new repository opens one `ai-automation` low finding
+until someone claims it. That finding closes when the repository is removed
+from the server or accepted with a decision.
 
 | Severity | When |
 |---|---|
 | High | It starts an agent with the permission prompts off |
 | Medium | It starts on a schedule or an event, with no person present |
-| Low | It is always on |
+| Low | It is always on, such as a running container with no schedule fact |
 
 Find the owner, then accept the finding with the owner as the reason. The page
 shows that reason beside the job. The finding closes by itself when the job is
@@ -84,11 +94,17 @@ automations = false
 
 ## Limits
 
-- It reads Linux hosts with systemd or cron. Windows and macOS are not read.
-- It does not read jobs in containers or cloud agents. The git server
-  integration reads scheduled workflows on GitHub and Forgejo when a read-only
-  token is configured; self-hosted runners, secrets in workflow files and
-  accounts the token cannot see stay on the gaps list.
+- It reads Linux hosts with systemd or cron, and running containers when the
+  Docker socket is readable. Windows and macOS are not read.
+- Inside a container it reads config and command signs only: entrypoint, command,
+  labels, environment names and mount paths. It does not read files or code
+  inside a container image, so a model call only in a script in the image is
+  missed.
+- n8n and other automation platforms inside containers are not read yet.
+- It does not read cloud agents. The git server integration reads scheduled
+  workflows on GitHub and Forgejo when a read-only token is configured;
+  self-hosted runners, secrets in workflow files and accounts the token cannot
+  see stay on the gaps list.
 - "Can call a model" describes the code. One job can hold code that it never
   uses. **Seen calling** means that the
   [AI activity sensor](sensors/ai-activity.md) saw a call in the last 7 days.
