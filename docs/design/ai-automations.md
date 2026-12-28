@@ -51,14 +51,15 @@ signs only, and calls the rest "no record".
 | Step | What it adds | State |
 |---|---|---|
 | 1. Hosts | Services, timers, cron, agent schedulers, the register and its findings | Built |
-| 2. Git server | Scheduled workflows that call a model, new repositories, agent commit signatures and bot accounts, from Forgejo and GitHub with a read-only token | Next |
-| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | Planned |
+| 2. Git server | Scheduled workflows that call a model, new repositories, agent commit signatures and bot accounts, from Forgejo and GitHub with a read-only token | Built (2026-12-27; gaps listed in the implementation note) |
+| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read |
 | 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Planned |
 | 5. Workstations | macOS launchd, Windows Task Scheduler, desktop agents | Planned |
-| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | Planned |
+| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; overdue review opens no finding yet |
 
-Step 2 is next because a workflow file on a git server is the usual way for a
-team to start a job that no machine of theirs shows.
+Step 2 came first because a workflow file on a git server is the usual way for a
+team to start a job that no machine of theirs shows. The order of the remaining
+slices is in `docs/ROADMAP.md` under "Planned work, 2026-12-28".
 
 ## First results
 
@@ -257,3 +258,12 @@ adds no event kind and no settings key.
 - Gap: an overdue review is shown on the page and in the CSV report only. No
   finding opens for it, because the hub has no event source for a date that
   passes and a new event kind is out of scope for this slice.
+
+## Next after this slice, 2026-12-28
+
+The review after PRs #118 to #122 put the next work in `docs/ROADMAP.md` under
+"Planned work, 2026-12-28". For this lane: an overdue-review finding with a
+closure rule, then a design note and offline fixture for reading n8n workflows,
+then a design note for runtime proof, then workstation parsers. Self-hosted
+runners, workflow secrets, accounts the token cannot see, files inside images
+and hosts without a readable Docker socket stay on the gaps list.

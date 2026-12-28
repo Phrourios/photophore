@@ -109,10 +109,11 @@ Start with one sensor on one machine and add the next when you need it. The hub 
 | **[ExploitGraph](https://github.com/Phrourios/ExploitGraph)** | Checks the versions on your network against published advisories. The Docker image includes it |
 | **[PhrourRepograph](https://github.com/Phrourios/phrour-repograph)** | Maps your code and infrastructure, so you can see which project a finding touches |
 | **Git server workflows** | Reads GitHub and Forgejo with a read-only token. See the [git server integration](docs/integrations/git-server.md) |
+| **AI automations** | Lists host jobs, timers, running containers and git workflows, and says which can call a model, with an owner, review date and CSV report. See [Automations](docs/AUTOMATIONS.md) |
 
 ## Tested, with the gaps listed
 
-- The full suite collects 2225 tests (2026-12-27). CI runs it on Python 3.12 and 3.13 with no network, and also checks dependencies and scans the full history for secrets.
+- The full suite collects 2267 tests (2026-12-28). CI runs it on Python 3.12 and 3.13 with no network, and also checks dependencies and scans the full history for secrets.
 - `0.4.0rc1` ran for 7 days on a test network and found 6 of 6 planted exposures each day, in 130 to 143 MB for hub and ingest. `0.4.1` has later changes and has not had that run.
 - On a real network it raised 3.2 alerts per day, measured after 3 days of learning. The goal is 1 or fewer. A new hub learns for 14 days before it sends most alerts.
 - GitHub Actions builds the image from the public tag and signs it. [Verify a release](docs/VERIFY.md) yourself.
