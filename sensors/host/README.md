@@ -84,6 +84,56 @@ journalctl -u photophore-host-sensor
 | Agent files under each home and in `/etc` | A hash, a size and a modified time. Never the contents |
 | systemd unit files | A hash, the unit name and the path of the program. Never arguments |
 
+## Model header readers
+
+The sensor includes bounded header readers for GGUF and safetensors files in
+`sensors/host/photophore_host/modelheaders.py`. The module uses only the
+standard library. It reads metadata and never loads tensor data into memory.
+A malformed, absurd or truncated file returns a result with a clear `error`
+value instead of raising.
+
+| Reader | Returns |
+|---|---|
+| `read_gguf` | Format version, tensor count, metadata key count, architecture, name, file type, quant type, parameter count when present, chat template SHA-256, tokenizer metadata SHA-256, config SHA-256, size and streamed whole-file SHA-256 |
+| `read_safetensors` | Header length, tensor count, dtype set, total tensor bytes, sorted `__metadata__` keys, declared quant type, chat template SHA-256 from `tokenizer_config.json` and config SHA-256 from `config.json` |
+
+The chat template bytes are hashed and the template text is never stored or
+returned. The safetensors reader reads only the 8-byte header length and the
+JSON header, with a 16 MiB header cap. The GGUF reader caps the header at
+32 MiB, strings at 4 MiB, metadata keys at 4096, array items at 1,000,000 and
+tensors at 100,000.
+
+The readers are not called by a sensor pass yet. They are the interface for
+the next Phase 2 work: the `model.artifact` event and `model_approvals`
+table, distinct findings, deployed mismatch, signature verification, ML-BOM
+export and static checks. See
+[AI integrity design](https://github.com/Phrourios/photophore/blob/master/docs/design/ai-integrity.md).
+
+## Model header readers
+
+The sensor includes bounded header readers for GGUF and safetensors files in
+`sensors/host/photophore_host/modelheaders.py`. The module uses only the
+standard library. It reads metadata and never loads tensor data into memory.
+A malformed, absurd or truncated file returns a result with a clear `error`
+value instead of raising.
+
+| Reader | Returns |
+|---|---|
+| `read_gguf` | Format version, tensor count, metadata key count, architecture, name, file type, quant type, parameter count when present, chat template SHA-256, tokenizer metadata SHA-256, config SHA-256, size and streamed whole-file SHA-256 |
+| `read_safetensors` | Header length, tensor count, dtype set, total tensor bytes, sorted `__metadata__` keys, declared quant type, chat template SHA-256 from `tokenizer_config.json` and config SHA-256 from `config.json` |
+
+The chat template bytes are hashed and the template text is never stored or
+returned. The safetensors reader reads only the 8-byte header length and the
+JSON header, with a 16 MiB header cap. The GGUF reader caps the header at
+32 MiB, strings at 4 MiB, metadata keys at 4096, array items at 1,000,000 and
+tensors at 100,000.
+
+The readers are not called by a sensor pass yet. They are the interface for
+the next Phase 2 work: the `model.artifact` event and `model_approvals`
+table, distinct findings, deployed mismatch, signature verification, ML-BOM
+export and static checks. See
+[AI integrity design](https://github.com/Phrourios/photophore/blob/master/docs/design/ai-integrity.md).
+
 ## Agent files
 
 The list is in [`agentpaths.py`](https://github.com/Phrourios/photophore/blob/master/sensors/host/photophore_host/agentpaths.py).

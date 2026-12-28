@@ -74,6 +74,7 @@ files = [
     "app/keystore.py",
     "app/signing.py",
     "app/egress.py",
+    "sensors/host/photophore_host/modelheaders.py",
 ]
 # Modules outside `files` are followed for their types but not reported.
 follow_imports = "silent"
