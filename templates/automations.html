@@ -6,7 +6,27 @@
     <h1>Automations</h1>
     <p class="sub">What starts by itself on your machines, running containers and git servers, and whether its code needs an AI model. The host sensor reads schedules and code on the machine and running containers over the Docker socket; the git server integration reads scheduled workflows. Both send names, paths and line numbers, never code, prompts, env values or secrets.</p>
   </div>
+  <a class="link-action" href="/automations/report.csv">Download CSV report</a>
 </div>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% macro ownership_cells(j, csrf) %}
+<td data-label="Owner">{% if j.assigned_owner %}{{ j.assigned_owner }}{% else %}<span class="muted">no owner</span>{% endif %}{% if j.budget %}<br><span class="muted">{{ j.budget }}</span>{% endif %}</td>
+<td data-label="Review">{% if j.review_at %}<span class="mono">{{ j.review_at }}</span>{% else %}<span class="muted">no date</span>{% endif %}
+  <br><span class="badge {% if j.review_state == 'overdue' %}error{% elif j.review_state == 'due soon' %}warn{% elif j.review_state == 'current' %}ok{% else %}skipped{% endif %}">{{ j.review_state }}</span>
+  <details class="tag-form"><summary class="ghost-btn">Set owner</summary>
+    <form method="post" action="/automations/ownership" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="target" value="{{ j.ownership_target }}">
+      <label>Owner <input type="text" name="owner" maxlength="80" value="{{ j.assigned_owner }}"></label>
+      <label>Review date <input type="date" name="review_at" value="{{ j.review_at }}"></label>
+      <label>Budget note <input type="text" name="budget" maxlength="200" value="{{ j.budget }}"></label>
+      <button class="small" type="submit">Save</button>
+      <button class="small" type="submit" name="action" value="clear">Clear</button>
+    </form>
+  </details>
+</td>
+{% endmacro %}
 
 {% set reporting = hosts | selectattr("reports") | list %}
 {% if not reporting %}
@@ -33,7 +53,7 @@
 <p class="muted">{{ text[1] }}</p>
 <div class="tablewrap mobile-list">
 <table class="mobile-table">
-  <thead><tr><th>Job</th><th>Starts</th><th>Model route</th><th>Built with</th><th>Decision</th></tr></thead>
+  <thead><tr><th>Job</th><th>Starts</th><th>Model route</th><th>Built with</th><th>Owner</th><th>Review</th><th>Decision</th></tr></thead>
   <tbody>
   {% for j in rows %}
     <tr>
@@ -51,6 +71,7 @@
       <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}
         {% if j.seen_calling %}<br><span class="badge warn">seen calling</span> <span class="mono">{{ j.seen_calling.model }}</span> <span class="muted">{{ j.seen_calling.ts | age_compact }}</span>{% endif %}</td>
       <td data-label="Built with">{% if j.built_with %}<span title="{{ j.built_with | join(', ') }}">AI agent files in its repository</span>{% else %}<span class="muted">no record</span>{% endif %}</td>
+      {{ ownership_cells(j, csrf) }}
       <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
     </tr>
   {% endfor %}
@@ -67,7 +88,7 @@
 <p class="muted">Running containers on the machines with a host sensor. The sensor reads the Docker socket for the name, image, labels, compose project, entrypoint and command signs, and schedule labels or mounted paths. It stores no env values, file contents or secrets.</p>
 <div class="tablewrap mobile-list">
 <table class="mobile-table">
-  <thead><tr><th>Container</th><th>Says</th><th>Starts</th><th>Model route</th><th>Decision</th></tr></thead>
+  <thead><tr><th>Container</th><th>Says</th><th>Starts</th><th>Model route</th><th>Owner</th><th>Review</th><th>Decision</th></tr></thead>
   <tbody>
   {% for j in container_jobs %}
     <tr>
@@ -85,6 +106,7 @@
       <td data-label="Says" title="{{ j.why }}">{{ j.label }}</td>
       <td data-label="Starts">{{ j.trigger }}{% if j.schedule %}<br><span class="mono muted">{{ j.schedule }}</span>{% endif %}</td>
       <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif j.use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}</td>
+      {{ ownership_cells(j, csrf) }}
       <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
     </tr>
   {% endfor %}
@@ -98,7 +120,7 @@
 <p class="muted">Scheduled workflows on the git servers you configured. The integration reads the workflow file on the default branch and shows the same code signs as the host sensor. It never clones a repository and stores no file content.</p>
 <div class="tablewrap mobile-list">
 <table class="mobile-table">
-  <thead><tr><th>Job</th><th>Says</th><th>Starts</th><th>Model route</th><th>Last run</th><th>Decision</th></tr></thead>
+  <thead><tr><th>Job</th><th>Says</th><th>Starts</th><th>Model route</th><th>Last run</th><th>Owner</th><th>Review</th><th>Decision</th></tr></thead>
   <tbody>
   {% for j in git_jobs %}
     <tr>
@@ -114,6 +136,7 @@
       <td data-label="Starts">{{ j.trigger }}<br><span class="mono muted">{{ j.schedule }}</span></td>
       <td data-label="Model route">{% if j.routes %}{{ j.routes | join(", ") }}{% elif j.use in ("agent", "calls", "serves") %}<span class="muted">route not named</span>{% endif %}</td>
       <td data-label="Last run">{% if j.last_run %}<span class="mono">{{ j.last_run.at | utc_stamp }}</span>{% if j.last_run.status %}<br><span class="muted">{{ j.last_run.status }}{% if j.last_run.conclusion %} ({{ j.last_run.conclusion }}){% endif %}</span>{% endif %}{% else %}<span class="muted">not read</span>{% endif %}</td>
+      {{ ownership_cells(j, csrf) }}
       <td data-label="Decision">{% if j.finding %}<a href="/findings/{{ j.finding.id }}">{% if j.finding.state == "open" %}needs an owner{% elif j.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if j.finding.reason %}<br><span class="muted">{{ j.finding.reason }}</span>{% endif %}{% endif %}</td>
     </tr>
   {% endfor %}
@@ -127,13 +150,14 @@
 <p class="muted">Repositories read from the git servers. A repository with no workflow stays a repository, not a job.</p>
 <div class="tablewrap mobile-list">
 <table class="mobile-table">
-  <thead><tr><th>Repository</th><th>Server</th><th>Workflows</th><th>Decision</th></tr></thead>
+  <thead><tr><th>Repository</th><th>Server</th><th>Workflows</th><th>Owner</th><th>Review</th><th>Decision</th></tr></thead>
   <tbody>
   {% for r in git_repositories %}
     <tr>
       <td data-label="Repository"><strong>{{ r.repository }}</strong>{% if r.created_at %}<br><span class="muted">created {{ r.created_at | utc_stamp }}</span>{% endif %}</td>
       <td data-label="Server">{{ r.server }}{% if r.ref %}<br><span class="muted">default branch {{ r.ref }}</span>{% endif %}</td>
       <td data-label="Workflows">{% if r.workflows %}{{ r.workflows }} workflow{{ '' if r.workflows == 1 else 's' }}{% else %}<span class="muted">no workflow</span>{% endif %}</td>
+      {{ ownership_cells(r, csrf) }}
       <td data-label="Decision">{% if r.finding %}<a href="/findings/{{ r.finding.id }}">{% if r.finding.state == "open" %}needs an owner{% elif r.finding.state == "suppressed" %}accepted{% else %}closed{% endif %}</a>{% if r.finding.reason %}<br><span class="muted">{{ r.finding.reason }}</span>{% endif %}{% endif %}</td>
     </tr>
   {% endfor %}

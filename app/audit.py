@@ -77,6 +77,7 @@ ACTIONS = (
     "auth.recovery_used",
     "auth.require_2fa_changed",
     "alert.acknowledged",
+    "automation.ownership_changed",
 )
 
 # Detail keys whose values get masked, so a caller who slips a secret into a

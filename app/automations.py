@@ -7,15 +7,32 @@ call, and which machines talk to a cloud AI provider. It adds no conclusion:
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
+import re
+from datetime import date, datetime, timedelta, timezone
 
+from . import audit
 from . import findings as findings_mod
+from . import learning
 from . import platform_store as store
 
 MAX_EVENTS = 50_000
 SEEN_DAYS = 7
 STALE_HOURS = 48
 CODE = "ai-automation"
+OWNER_MAX = 80
+BUDGET_MAX = 200
+DUE_SOON_DAYS = 30
+NO_OWNER = "no owner"
+OVERDUE = "overdue"
+DUE_SOON = "due soon"
+CURRENT = "current"
+REPORT_HEADERS = ("Group", "Name", "Host or server", "Schedule", "Model route", "Finding status",
+                  "Owner", "Review date", "Review state", "Budget note")
+_CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # What the sensor found, in the words of the page. The order is the order of
 # the list: what needs a person comes first.
 USES = {
@@ -54,6 +71,145 @@ def _names(value) -> list[str]:
 
 def _texts(value, limit: int = 20, size: int = 200) -> list[str]:
     return [v[:size] for v in value if isinstance(v, str)][:limit] if isinstance(value, list) else []
+
+
+def _field(value, label: str, limit: int) -> str:
+    clean = " ".join(_CTRL_RE.sub(" ", str(value or "")).split())
+    if len(clean) > limit:
+        raise ValueError(f"{label} must be at most {limit} characters")
+    return clean
+
+
+def _review_date(value) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if not _DATE_RE.fullmatch(text):
+        raise ValueError("the review date must be an ISO date, YYYY-MM-DD")
+    try:
+        date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError("the review date is not a real date") from exc
+    return text
+
+
+def _today() -> date:
+    return datetime.fromtimestamp(learning._now(), tz=timezone.utc).date()
+
+
+def review_state(owner: str, review_at: str, today: date | None = None) -> str:
+    """The review state of one row: no owner, overdue, due soon or current.
+
+    A row with no owner is "no owner" whatever its date. A row with an owner
+    and no review date is "overdue", because no review is scheduled.
+    """
+    if not owner:
+        return NO_OWNER
+    if not review_at:
+        return OVERDUE
+    try:
+        due = date.fromisoformat(review_at)
+    except ValueError:
+        return OVERDUE
+    day = today or _today()
+    if due < day:
+        return OVERDUE
+    if due <= day + timedelta(days=DUE_SOON_DAYS):
+        return DUE_SOON
+    return CURRENT
+
+
+def ownership_rows(conn) -> dict[str, dict]:
+    """{target: ownership row} for this site."""
+    rows = conn.execute(
+        "SELECT target, owner, review_at, budget, updated_by, updated_at "
+        "FROM automation_ownership WHERE site_id=? ORDER BY target", (store.SITE_ID,)).fetchall()
+    return {row["target"]: {
+        "target": row["target"], "owner": row["owner"], "review_at": row["review_at"],
+        "budget": row["budget"], "updated_by": row["updated_by"], "updated_at": row["updated_at"],
+    } for row in rows}
+
+
+def set_ownership(conn, target: str, owner: str, review_at: str, budget: str, author: str,
+                  ip: str = "") -> dict | None:
+    """Save or clear the owner, review date and budget note of one target.
+
+    Raises ValueError for a bad target or date. Empty fields on all three
+    remove the row. A change writes one audit row.
+    """
+    clean_target = _field(target, "target", store.MAX_TARGET)
+    if not clean_target:
+        raise ValueError("the target is missing")
+    clean_owner = _field(owner, "owner", OWNER_MAX)
+    clean_date = _review_date(review_at)
+    clean_budget = _field(budget, "budget note", BUDGET_MAX)
+    old = conn.execute(
+        "SELECT owner, review_at, budget FROM automation_ownership WHERE site_id=? AND target=?",
+        (store.SITE_ID, clean_target)).fetchone()
+    before = (old["owner"], old["review_at"], old["budget"]) if old else ("", "", "")
+    after = (clean_owner, clean_date, clean_budget)
+    if before == after:
+        return ownership_rows(conn).get(clean_target)
+    cleared = not any(after)
+    if cleared:
+        conn.execute("DELETE FROM automation_ownership WHERE site_id=? AND target=?",
+                     (store.SITE_ID, clean_target))
+        saved = None
+    else:
+        now = learning._iso(learning._now())
+        conn.execute(
+            "INSERT INTO automation_ownership (site_id, target, owner, review_at, budget, updated_by, "
+            "updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(site_id, target) DO UPDATE SET "
+            "owner=excluded.owner, review_at=excluded.review_at, budget=excluded.budget, "
+            "updated_by=excluded.updated_by, updated_at=excluded.updated_at",
+            (store.SITE_ID, clean_target, clean_owner, clean_date, clean_budget, author, now))
+        saved = {"target": clean_target, "owner": clean_owner, "review_at": clean_date,
+                 "budget": clean_budget, "updated_by": author, "updated_at": now}
+    audit.record(conn, author, "automation.ownership_changed", clean_target,
+                 {"owner": clean_owner, "review_at": clean_date, "budget": clean_budget,
+                  "cleared": cleared}, ip)
+    return saved
+
+
+def _finding_status(finding) -> str:
+    if not finding:
+        return "no finding"
+    state = str(finding.get("state") or "")
+    return {"open": "needs an owner", "suppressed": "accepted", "resolved": "closed"}.get(state, state)
+
+
+def report_rows(state: dict) -> list[list[str]]:
+    """One row per automation job or repository, in the order of the page."""
+    rows: list[list[str]] = []
+
+    def add(group: str, name: str, host: str, schedule: str, routes: list, row: dict) -> None:
+        values = [group, name, host, schedule, ", ".join(routes), _finding_status(row.get("finding")),
+                  row.get("assigned_owner", ""), row.get("review_at", ""),
+                  row.get("review_state", NO_OWNER), row.get("budget", "")]
+        rows.append([str(value or "") for value in values])
+
+    for job in state.get("jobs", []):
+        use = job.get("use") if job.get("use") in USES else "unknown"
+        add(USES[use][0], job.get("name", ""), job.get("host", ""), job.get("schedule", ""),
+            job.get("routes") or [], job)
+    for job in state.get("container_jobs", []):
+        add("Containers", job.get("name", ""), job.get("host", ""), job.get("schedule", ""),
+            job.get("routes") or [], job)
+    for job in state.get("git_jobs", []):
+        add("Git server workflows", job.get("name", ""), job.get("server", ""), job.get("schedule", ""),
+            job.get("routes") or [], job)
+    for repo in state.get("git_repositories", []):
+        add("Git server repositories", repo.get("repository", ""), repo.get("server", ""), "", [], repo)
+    return rows
+
+
+def report_csv(state: dict) -> str:
+    """The CSV report for a manager or auditor, with correct quoting."""
+    buf = io.StringIO(newline="")
+    writer = csv.writer(buf)
+    writer.writerow(REPORT_HEADERS)
+    writer.writerows(report_rows(state))
+    return buf.getvalue()
 
 
 def hosts(conn) -> list[dict]:
@@ -132,6 +288,7 @@ def register(conn) -> dict:
         unattended = trigger in UNATTENDED or (trigger == "container" and scheduled)
         jobs[key] = {
             "event": row["id"], "host": host["name"], "name": _text(data.get("name"), 128), "target": row["target"],
+            "ownership_target": findings_mod.scoped_target("host.exposure", host["name"], row["target"]),
             "trigger": TRIGGERS.get(trigger, "unknown"), "schedule": schedule,
             "unattended": unattended, "enabled": data.get("enabled") is True, "container": container,
             "use": use, "label": USES[use][0], "why": USES[use][1], "owner": _text(data.get("owner"), 64),
@@ -174,6 +331,7 @@ def register(conn) -> dict:
             "trigger": TRIGGERS["schedule"], "schedule": raw["schedule"], "unattended": True,
             "enabled": True, "use": use, "label": USES[use][0], "why": USES[use][1], "owner": "",
             "program": raw["program"], "source": raw["source"], "routes": raw["routes"],
+            "ownership_target": raw["target"],
             "signs": raw["signs"], "open_permissions": raw["open_permissions"], "built_with": [],
             "files_read": raw["files_read"], "unread": raw["unread"],
             "first_seen": raw["first_seen"], "last_seen": raw["last_seen"],
@@ -188,13 +346,13 @@ def register(conn) -> dict:
     for raw in raw_repos:
         git_repos.append({
             "event": raw["event"], "server": raw["server"], "repository": raw["repository"],
-            "target": raw["target"], "ref": raw["ref"], "created_at": raw["created_at"],
+            "target": raw["target"], "ownership_target": raw["target"], "ref": raw["ref"],
+            "created_at": raw["created_at"],
             "first_seen": raw["first_seen"], "last_seen": raw["last_seen"],
             "workflows": by_repo.get((raw["server"], raw["repository"]), 0), "finding": None,
         })
     git_jobs.sort(key=lambda j: (j["server"], j["repository"], j["workflow"]))
-    keys = {findings_mod.key_for("host.exposure", findings_mod.scoped_target(
-        "host.exposure", j["host"], j["target"]), CODE): j for j in listed}
+    keys = {findings_mod.key_for("host.exposure", j["ownership_target"], CODE): j for j in listed}
     for job in git_jobs:
         keys[findings_mod.key_for("git.exposure", job["target"], CODE)] = job
     for repo in git_repos:
@@ -207,6 +365,14 @@ def register(conn) -> dict:
             keys[finding["key"]]["finding"] = {"id": finding["id"], "state": finding["state"],
                                                "severity": finding["severity"],
                                                "reason": decision.get("reason") or ""}
+    owned = ownership_rows(conn)
+    today = _today()
+    for row in [*listed, *git_jobs, *git_repos]:
+        record = owned.get(row["ownership_target"])
+        row["assigned_owner"] = record["owner"] if record else ""
+        row["review_at"] = record["review_at"] if record else ""
+        row["budget"] = record["budget"] if record else ""
+        row["review_state"] = review_state(row["assigned_owner"], row["review_at"], today)
     order = list(USES)
     listed.sort(key=lambda j: (not j["enabled"], order.index(j["use"]), not j["unattended"], j["host"], j["name"]))
     active = [j for j in listed if j["enabled"]]
