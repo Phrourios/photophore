@@ -19,10 +19,10 @@ does not have the Automations page.
 | Could not tell | A part of the code could not be read. The page says which part |
 | No sign found | The files that were read show no use of a model |
 
-Each job shows its schedule, owner, code file, model route, and the file and
-line of each sign. **Built with** is a separate answer: it says if the
-repository of the code holds agent files, such as `CLAUDE.md`. "No record" does
-not mean that a person wrote the code.
+Each job shows its schedule, the account it runs as, code file, model route,
+and the file and line of each sign. **Built with** is a separate answer: it says
+if the repository of the code holds agent files, such as `CLAUDE.md`. "No
+record" does not mean that a person wrote the code.
 
 ## How it works
 
@@ -81,6 +81,40 @@ off, gone or shows no use of a model.
 
 A job that ran for months without a model and then gets one opens a finding at
 the next pass.
+
+## Ownership, review dates and the report
+
+Each row for a host job, running container, git workflow or git repository can
+carry three fields: an owner, a review date and a short budget note. Open
+**Set owner** on the row to save or clear them. The target of the row is the
+finding target, so the record matches the finding for the same job or
+repository.
+
+| Review state | Meaning |
+|---|---|
+| `no owner` | No owner is set for the row |
+| `overdue` | The review date is before today, or the row has an owner and no review date |
+| `due soon` | The review date is today or within 30 days |
+| `current` | The review date is more than 30 days away |
+
+Every save or clear writes one audit row with the action
+`automation.ownership_changed`. The fields are plain short text: the owner is
+at most 80 characters, the budget note at most 200 characters, and the review
+date must be an ISO date, `YYYY-MM-DD`. Do not put a password, token or other
+secret in any of the three fields.
+
+The finding decision flow is unchanged. Accept the finding with the owner as
+the reason, and the page shows that reason beside the job.
+
+A manager or auditor can download `/automations/report.csv`. The route needs a
+signed-in admin and sends a file named `automations-report.csv`. The columns
+are `Group`, `Name`, `Host or server`, `Schedule`, `Model route`,
+`Finding status`, `Owner`, `Review date`, `Review state` and `Budget note`.
+The CSV uses standard quoting, and it holds no sensor key, setting or other
+secret.
+
+An overdue review is shown on the page and in the report only. The hub does
+not open a finding for it yet. That stays on the gaps list.
 
 ## Turn it off
 

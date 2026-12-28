@@ -228,3 +228,32 @@ containers.
   gaps listed above.
 - Windows and macOS workstations, and container hosts without a readable
   Docker socket.
+
+
+## Step 6 first slice: ownership and the report
+
+Dated implementation note, 2026-12-28. This is the first slice of step 6. It
+adds no event kind and no settings key.
+
+- Schema migration `0009_automation_ownership.sql` adds `automation_ownership`,
+  keyed by site and target. The target is the finding target of the row on the
+  Automations page: the scoped host target for a host or container job, and the
+  workflow or repository target for a git row.
+- Each row holds an owner, an ISO review date, a short budget note,
+  `updated_by` and `updated_at`. An admin sets or clears them from the
+  Automations page through `POST /automations/ownership` with the existing
+  session and CSRF check. Every change writes one `automation.ownership_changed`
+  audit row. Empty fields on all three remove the row. Fields are capped plain
+  text, and the page says not to put a secret in them.
+- The review state is `no owner` when no owner is set, `overdue` when the date
+  is before today or no date is set with an owner, `due soon` when the date is
+  today or within 30 days, and `current` otherwise.
+- `GET /automations/report.csv` is an admin report for a manager or auditor. It
+  lists the group, name, host or server, schedule, model route, finding status,
+  owner, review date, review state and budget note of each row, with standard
+  CSV quoting and `Content-Disposition: attachment; filename="automations-report.csv"`.
+- The finding accept and decision flow is unchanged. Accept the finding with
+  the owner as the reason as before.
+- Gap: an overdue review is shown on the page and in the CSV report only. No
+  finding opens for it, because the hub has no event source for a date that
+  passes and a new event kind is out of scope for this slice.

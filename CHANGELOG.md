@@ -29,6 +29,13 @@ follow [Semantic Versioning](https://semver.org/).
   file content is stored. It runs from `photophore-integrations.timer`.
 - Event kinds `git.workflow`, `git.repo`, `git.commit` and `git.bot`, and two
   finding rules under `git.exposure`. See `docs/integrations/git-server.md`.
+- **Automation ownership and report.** Each row on the Automations page can
+  carry an owner, an ISO review date and a short budget note from the page.
+  The row shows a review state of no owner, overdue, due soon or current, and
+  every change writes an `automation.ownership_changed` audit row. Schema
+  migration 9 adds the `automation_ownership` table. An admin can download
+  `/automations/report.csv` for a manager or auditor. No finding opens for an
+  overdue review yet. See `docs/AUTOMATIONS.md`.
 
 ### Fixed
 

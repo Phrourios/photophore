@@ -134,7 +134,8 @@ def test_fresh_database_gets_every_migration(tmp_path):
                                                  "case_items", "case_notes", "alert_deliveries",
                                                  "api_tokens", "api_token_failures", "user_totp",
                                                  "user_recovery_codes", "login_challenges", "finding_members",
-                                                 "finding_decisions", "decision_reminders", "engagements"}
+                                                 "finding_decisions", "decision_reminders", "engagements",
+                                                 "automation_ownership"}
     triggers = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
     assert triggers == {"audit_log_no_update", "audit_log_no_delete"}
     # A second run applies nothing.
@@ -183,7 +184,7 @@ def test_v020_database_is_adopted_and_every_row_survives(tmp_path):
         "fleet_artifacts", "outbox", "assets", "cases", "case_items", "case_notes",
         "alert_deliveries", "api_tokens", "api_token_failures", "user_totp",
         "user_recovery_codes", "login_challenges", "finding_members", "fleet_join_tokens", "fleet_nodes",
-        "finding_decisions", "decision_reminders", "engagements",
+        "finding_decisions", "decision_reminders", "engagements", "automation_ownership",
     }
     assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
@@ -456,3 +457,25 @@ def test_database_made_by_v020_code_survives(tmp_path):
     assert result["adopted"] is True
     assert conn.execute("PRAGMA user_version").fetchone()[0] == schema.latest()
     assert _snapshot(conn, V020_TABLES) == before
+
+
+def test_version_8_upgrade_keeps_rows_and_adds_ownership(tmp_path):
+    conn = sqlite3.connect(tmp_path / "v8.db")
+    for mig in schema.load()[:-1]:
+        for stmt in schema._statements(mig.sql()):
+            conn.execute(stmt)
+    conn.execute("PRAGMA user_version = 8")
+    conn.execute("INSERT INTO sites (id, name, created_at) VALUES (1, 'home', '2026-12-28T00:00:00Z')")
+    conn.execute("INSERT INTO settings (key, value) VALUES ('kept', 'yes')")
+    conn.commit()
+    assert schema.latest() == 9
+    result = schema.migrate(conn)
+    assert result == {"from": 8, "to": 9, "applied": [9], "adopted": False}
+    assert conn.execute("SELECT value FROM settings WHERE key='kept'").fetchone()[0] == "yes"
+    assert "automation_ownership" in _tables(conn)
+    conn.execute(
+        "INSERT INTO automation_ownership (site_id, target, owner, review_at, budget, updated_by, updated_at) "
+        "VALUES (1, 'host-1 job', 'Dana', '2027-01-01', '', 'admin', '2026-12-28T00:00:00Z')")
+    conn.commit()
+    assert schema.migrate(conn)["applied"] == []
+    assert conn.execute("SELECT owner FROM automation_ownership WHERE target='host-1 job'").fetchone()[0] == "Dana"
