@@ -110,7 +110,7 @@ stage is the other four, in this order, each a slice that is useful by itself:
 | Step | Question it answers | State | Done when |
 |---|---|---|---|
 | 1. Caller of a model | What called this model, and what did it displace? | Built for llama-swap (`sensors/ai-activity/`) | It runs on a real model host for 7 days, at least 90% of loads name a caller, and no wrong name is found |
-| 2. Model integrity | Is this the model I approved? | Design in [ai-integrity.md](design/ai-integrity.md) | A changed chat template, adapter, quant and weight file each open their own finding |
+| 2. Model integrity | Is this the model I approved? | Header readers built (2026-12-28, tickets 7-8 in `sensors/host/photophore_host/modelheaders.py`); event, approvals and findings not built. Design in [ai-integrity.md](design/ai-integrity.md) | A changed chat template, adapter, quant and weight file each open their own finding |
 | 3. Tool calls | Which tools did an agent use, and was each allowed? | Schema and fixtures only | One view shows a seeded run from model to tool call to network |
 | 4. More runtimes | The same answers for Ollama, vLLM and llama.cpp | Not started | Each adapter passes a recorded stream and one real host |
 | 5. Export | Can another SIEM read this? | Mapping in the design | OCSF and OTel GenAI output validates against pinned schemas |
@@ -127,8 +127,10 @@ priority, because a 50 GB read is work an owner notices.
 
 **Added on 2026-12-23: AI automations.** The operator put this lane ahead of the
 scope guard. It lists what starts by itself and whether it needs a model. Step 1
-(hosts) is built. The git server is next. The plan is in
-[ai-automations.md](design/ai-automations.md).
+(hosts), step 2 (git server), the first container slice of step 3 and the first
+ownership slice of step 6 are built (2026-12-27 and 2026-12-28). Runtime proof
+(step 4), workstations (step 5) and the gaps in
+[ai-automations.md](design/ai-automations.md) remain. The plan is in that file.
 
 **Candidate, not scheduled: what-if on a case.** Compare actions before you take
 one, with the simulation in Watchpost and Photophore read-only. Its first part,
@@ -138,6 +140,49 @@ an asset match that survives an address change, is useful by itself. See
 **What stays out.** No prompt or answer capture, no blocking by default, no
 verdict from a language model, and no claim that an unchanged model is a safe
 one.
+
+## Planned work, 2026-12-28
+
+Dated review after PRs #118 to #122 (git server, containers, model header
+readers, automation ownership). Next slices in priority order. Each is useful
+alone and has offline tests; new event kinds still need the operator to lift
+the scope guard for that slice.
+
+1. **Ownership review-due finding (step 6 polish).** An overdue review shows on
+   the Automations page and in the CSV report only. Add one finding that opens
+   when a review date passes or an owned job has no date, with a closure rule
+   in `app/recheck.py`, a test that setting a future date closes it, and docs in
+   `docs/AUTOMATIONS.md`. Keep the decision flow unchanged.
+2. **Model integrity tickets 9 and 10.** Wire `modelheaders.py` into a host
+   sensor model directory walk, emit `model.artifact` (info while unapproved),
+   add the `model_approvals` migration and approval flow, and add distinct
+   findings `model.changed`, `model.template-changed`, `model.quant-changed`,
+   `model.config-changed` and `model.adapter-unapproved`. Exit tests are in
+   `docs/design/ai-integrity.md`: four seeded cases open four distinct codes and
+   suppressing one leaves the other three. This needs the operator to lift the
+   event-kind freeze for `model.artifact`.
+3. **Automation platform read (step 3 remainder), design note first.** Read n8n
+   workflows from a mounted data directory or its local API with an offline
+   fixture, without storing credentials, prompts or workflow bodies; then a
+   bounded read of entrypoint scripts in readable container mounts. Keep image
+   internals and hosts without a readable Docker socket on the gaps list.
+4. **Runtime proof design note (step 4).** Tie a cloud call to the job that made
+   it from host sockets and process evidence, with explicit `not_checked`
+   states; first slice alerts when a job calls a model for the first time or at
+   a new hour. No packet capture and no default blocking.
+5. **Workstation schedules (step 5).** Add macOS launchd and Windows Task
+   Scheduler parsers as host sensor modules with fixtures and docs, no host
+   needed for tests; keep them out of default collection until the host sensor
+   runs on those systems.
+6. **Phase 0 gates and release.** The alert-rate preview runs on 2026-12-29 or
+   later after 14 days of learning (last measurement 3.2 alerts/day against 1 or
+   fewer). Then book the external review, finish Windows and macOS signing,
+   record an LXC restore drill and soak the 0.5.0 build before tagging it.
+7. **Later phase work.** Next-stage steps 3 to 5 (tool calls view, Ollama, vLLM
+   and llama.cpp adapters, OCSF and OTel GenAI export) and Phase 2 tickets 11
+   to 14 (deployed mismatch, signatures, ML-BOM, static checks) stay planned.
+   Candidate not scheduled: what-if on a case, starting with an asset match
+   that survives an address change (`design/case-what-if.md`).
 
 ## Local AI activity origin, 2026-12-16
 
