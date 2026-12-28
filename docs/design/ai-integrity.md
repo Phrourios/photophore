@@ -215,3 +215,51 @@ complements the Phase 1 `agent.session`, `agent.tool_call` and
 agent claim or schedule called a model and what lifecycle change it
 caused. The Phase 1 workflow view joins both streams through `session_id`,
 `call_id`, `correlation.id` and `origin.key`. No code is built.
+
+## Dated addition, 2026-12-28: bounded model header readers (tickets 7 and 8)
+
+Tickets 7 and 8 of Phase 2 are built in
+`sensors/host/photophore_host/modelheaders.py`. The module uses only the
+standard library and reads headers with strict bounds. It adds no hub event
+kind, no settings key and no `model_approvals` table; those stay in ticket 9.
+
+- GGUF: `read_gguf(path)` checks magic `GGUF` and format version 2 or 3. It
+  returns the format version, tensor count, metadata key count,
+  `general.architecture`, `general.name`, `general.file_type`, quant type from
+  the llama.cpp file type table (for example `Q4_K_M`), `general.parameter_count`
+  when present, chat template SHA-256, tokenizer metadata SHA-256, config
+  SHA-256, file size and a streamed whole-file SHA-256. The chat template
+  bytes are hashed in chunks and the template text is never stored or returned.
+  Tensor info entries are parsed with bounds so a truncated header fails;
+  tensor data is never read. Caps are 32 MiB of header, 4096 metadata keys,
+  1024 bytes per key or tensor name, 4 MiB per string, 1,000,000 array items,
+  array depth 4, 100,000 tensors and tensor rank 8. The tokenizer hash covers
+  `tokenizer.*` entries except `tokenizer.chat_template`; the config hash
+  covers the other entries. Each entry is framed with key length, key bytes,
+  value type and value bytes.
+- Safetensors: `read_safetensors(path)` reads the 8-byte little-endian header
+  length and the JSON header bytes only. The header cap is 16 MiB. It checks
+  the JSON object strictly, rejects duplicate keys and non-finite JSON
+  constants, and validates tensor dtype, shape and data offsets against the
+  file size and each other. It returns tensor count, sorted unique dtype set,
+  total tensor bytes, sorted `__metadata__` keys, a short declared quant type,
+  and optional chat template and config hashes from sibling
+  `tokenizer_config.json` and `config.json`. Tensor bytes are never read.
+- Both readers return a dataclass with an `error` field. A malformed, absurd
+  or truncated file sets a clear error string and does not raise. The
+  streamed helper `stream_sha256(path)` returns size and digest in bounded
+  chunks. `template_sha256(value)` hashes a string as UTF-8 or a template list
+  as compact sorted JSON.
+- Tests are in `tests/test_model_headers.py` with synthetic files in
+  `tmp_path`. They cover a valid GGUF and safetensors file, the template text
+  never appearing in the result, only header bytes being read for
+  safetensors, and clean errors for bad magic, absurd lengths or counts, bad
+  JSON, truncated headers and malformed tensor entries.
+
+Remaining Phase 2 work: ticket 9 `model.artifact` event and the
+`model_approvals` table, ticket 10 distinct findings, ticket 11 deployed
+mismatch, ticket 12 signature verification with `model-signing`, ticket 13
+ML-BOM export, and ticket 14 static checks. Model directory walking, adapter
+and merge fields, provenance state and hub storage are not built. No host
+sensor CLI inspection command is added; the module functions are the
+interface for the ticket 9 collector.
