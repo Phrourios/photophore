@@ -187,8 +187,7 @@ def _sync(conn, endpoint, client, summary, not_checked):
                                            {"change": "guest-created", "guest": name,
                                             "type": info["type"]}))
             else:
-                old_nics = old.get("nics") if isinstance(old.get("nics"), list) else []
-                if old_nics != nics:
+                if common.nic_config(old.get("nics")) != common.nic_config(nics):
                     events.append(common.event("hv.change", "low", name, "Instance NIC changed on Incus",
                                                {"change": "nic-changed", "guest": name}))
         prev_instances[name] = info

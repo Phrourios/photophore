@@ -11,6 +11,9 @@ follow [Semantic Versioning](https://semver.org/).
 - A sensor batch refused only because its timestamp is outside the window (a
   host clock out of sync, as after sleep) is still refused and shown on the
   sensor, but it no longer raises a high "Sensor key failure or tamper" alert.
+- Hypervisor syncs compare guest NIC settings without the derived asset join.
+  A guest that starts or stops no longer raises "NIC or firewall setting
+  changed" when its address moves it to another asset.
 
 ### Added
 

@@ -406,6 +406,43 @@ def test_proxmox_changes_between_syncs(client, tmp_path):
     assert ("token-added", "bob@pve!new") in changes
 
 
+def test_proxmox_guest_start_stop_is_not_a_nic_change(client, tmp_path):
+    conn = dbmod.get_conn()
+    ep = hv.endpoints(str(pve_config(tmp_path)))[0][0]
+    # first sync: guest 100 runs and its agent returns an IP, so the guest and
+    # its NICs join the asset row for that address
+    out = hv.sync_endpoint(conn, ep, _uid(conn), client_factory=make_factory(PVE_PATHS, []),
+                           sleep=lambda _s: None, now=1765800000)
+    assert out["status"] == "ok"
+    assert not [r for r in all_events(conn) if r["kind"] == "hv.change"]
+    # guest stops: the NIC config is the same, only the derived asset id moves
+    stopped = fixture("pve_resources.json")
+    stopped["data"][0]["status"] = "stopped"
+    overrides = {"/api2/json/cluster/resources": stopped}
+    out = hv.sync_endpoint(conn, ep, _uid(conn), client_factory=make_factory(PVE_PATHS, [], overrides),
+                           sleep=lambda _s: None, now=1765800001)
+    assert out["status"] == "ok"
+    assert not [r for r in all_events(conn) if r["kind"] == "hv.change"], "a guest stop is not a NIC change"
+    # a real NIC edit still reports one nic-changed event
+    edited = fixture("pve_qemu_100_config.json")
+    edited["data"]["net0"] = edited["data"]["net0"].replace("tag=10", "tag=20")
+    overrides["/api2/json/nodes/pve1/qemu/100/config"] = edited
+    out = hv.sync_endpoint(conn, ep, _uid(conn), client_factory=make_factory(PVE_PATHS, [], overrides),
+                           sleep=lambda _s: None, now=1765800002)
+    assert out["status"] == "ok"
+    changes = [data_of(r) for r in all_events(conn) if r["kind"] == "hv.change"]
+    assert [(c["change"], c["guest"]) for c in changes] == [("nic-changed", "pve1/qemu/100")]
+
+
+def test_nic_config_ignores_derived_asset_id():
+    base = {"name": "net0", "model": "virtio", "mac": "aa:bb:cc:dd:ee:01",
+            "bridge": "vmbr0", "tag": "10", "firewall": False}
+    first = dict(base, asset_id="asset:1")
+    second = dict(base, asset_id="asset:2")
+    assert common.nic_config([first]) == common.nic_config([second])
+    assert common.nic_config([first]) != common.nic_config([dict(base, tag="20")])
+
+
 def test_proxmox_syslog_cursor_and_failed_tasks(client, tmp_path):
     conn = dbmod.get_conn()
     ep = hv.endpoints(str(pve_config(tmp_path, syslog=True)))[0][0]

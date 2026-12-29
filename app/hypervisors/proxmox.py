@@ -515,8 +515,7 @@ def _guest_changes(events, baseline, prev_guests, gkey, info):
                                    {"change": "guest-created", "guest": gkey,
                                     "name": info.get("name", "")}))
         return
-    old_nics = old.get("nics") if isinstance(old.get("nics"), list) else []
-    if old_nics != info.get("nics"):
+    if common.nic_config(old.get("nics")) != common.nic_config(info.get("nics")):
         events.append(common.event("hv.change", "low", gkey, "Guest NIC or firewall setting changed",
                                    {"change": "nic-changed", "guest": gkey}))
 
