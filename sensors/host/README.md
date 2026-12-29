@@ -110,7 +110,7 @@ tensors at 100,000.
 The host sensor calls the readers when `model_dirs` is set. It sends one
 `model.artifact` event per file with the header metadata and hashes, and never
 template text or tensor data. The hub compares the hashes with the approved
-row on the [Models page](../MODELS.md). Signature verification, deployed
+row on the [Models page](../../docs/MODELS.md). Signature verification, deployed
 mismatch, ML-BOM export and static checks remain later tickets in the
 [AI integrity design](https://github.com/Phrourios/photophore/blob/master/docs/design/ai-integrity.md).
 
