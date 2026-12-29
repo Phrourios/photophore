@@ -55,7 +55,7 @@ signs only, and calls the rest "no record".
 | 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read |
 | 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Planned |
 | 5. Workstations | macOS launchd, Windows Task Scheduler, desktop agents | Planned |
-| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; overdue review opens no finding yet |
+| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; review-due finding built (2026-12-29) |
 
 Step 2 came first because a workflow file on a git server is the usual way for a
 team to start a job that no machine of theirs shows. The order of the remaining
@@ -258,6 +258,9 @@ adds no event kind and no settings key.
 - Gap: an overdue review is shown on the page and in the CSV report only. No
   finding opens for it, because the hub has no event source for a date that
   passes and a new event kind is out of scope for this slice.
+- Follow-up, 2026-12-29: overdue rows now open one `automation.review` finding
+  with code `review-due`, with no event kind. It closes when a review date
+  today or later is set, or the row has no owner or is gone.
 
 ## Next after this slice, 2026-12-28
 

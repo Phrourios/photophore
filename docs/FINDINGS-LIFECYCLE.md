@@ -42,6 +42,7 @@ This table comes from `app/recheck.py`. A test compares the two.
 | `ai.model_event` | `swap-during-active` | decision | It happened once and there is nothing to check again. A person reviews it and closes it. | no sensor |
 | `ai.model_event` | `unattributed-load` | decision | It happened once and there is nothing to check again. A person reviews it and closes it. | no sensor |
 | `ai.request` | `origin-new` | decision | A person says whether the caller is known and closes it. | no sensor |
+| `automation.review` | `review-due` | state | A review date today or later is set on the row, or the row has no owner or is gone from the Automations page. | the hub |
 | `ext` | any | event | The connector that reported it sends a clear event for it. | the connector that reported it |
 | `git.exposure` | `ai-automation` | state | The git server sync reads the workflow or repository again and it is gone, the schedule is removed or it shows no model use, or a person claims the repository. | the git server sync |
 | `git.exposure` | `bot-account` | decision | A person confirms the bot or machine account is expected and closes it. | no sensor |

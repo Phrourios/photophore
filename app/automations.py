@@ -16,12 +16,18 @@ from datetime import date, datetime, timedelta, timezone
 from . import audit
 from . import findings as findings_mod
 from . import learning
+from . import outbox
 from . import platform_store as store
 
 MAX_EVENTS = 50_000
 SEEN_DAYS = 7
 STALE_HOURS = 48
 CODE = "ai-automation"
+REVIEW_KIND = "automation.review"
+REVIEW_CODE = "review-due"
+REVIEW_SEVERITY = "medium"
+REVIEW_FIX = ("Set a review date after today on the Automations page, or clear the owner. "
+              "Accept the finding with the owner and the review as the reason.")
 OWNER_MAX = 80
 BUDGET_MAX = 200
 DUE_SOON_DAYS = 30
@@ -165,9 +171,12 @@ def set_ownership(conn, target: str, owner: str, review_at: str, budget: str, au
             (store.SITE_ID, clean_target, clean_owner, clean_date, clean_budget, author, now))
         saved = {"target": clean_target, "owner": clean_owner, "review_at": clean_date,
                  "budget": clean_budget, "updated_by": author, "updated_at": now}
+    wrote = sync_review_findings(conn)
     audit.record(conn, author, "automation.ownership_changed", clean_target,
                  {"owner": clean_owner, "review_at": clean_date, "budget": clean_budget,
                   "cleared": cleared}, ip)
+    if wrote:
+        outbox.publish()
     return saved
 
 
@@ -253,7 +262,7 @@ def _observed(conn) -> dict[str, dict]:
     return out
 
 
-def register(conn) -> dict:
+def _collect(conn) -> dict:
     """{"jobs", "hosts", "counts"}: the current jobs of every host."""
     sensors = {h["pk"]: h for h in hosts(conn)}
     jobs: dict[tuple, dict] = {}
@@ -389,6 +398,74 @@ def register(conn) -> dict:
                 "unknown": sum(j["use"] == "unknown" for j in active + git_active),
                 "undecided": sum(bool(j["finding"]) and j["finding"]["state"] == "open" for j in needs),
             }}
+
+
+def _review_title(row: dict) -> str:
+    name = row.get("name") or row.get("repository") or row.get("ownership_target") or ""
+    name = " ".join(str(name).split())[:120]
+    owner = row.get("assigned_owner") or ""
+    review_at = row.get("review_at") or ""
+    if review_at:
+        return f"Review overdue for {name} (due {review_at}, owner {owner})"[:200]
+    return f"Review overdue for {name} (owner {owner}, no review date)"[:200]
+
+
+def sync_review_findings(conn, state: dict | None = None, notify: bool = True, emit: bool = True) -> bool:
+    """Open one review-due finding per overdue automation row and close the rest.
+
+    Covers host jobs, containers, git workflows and git repositories that the
+    register lists. A row with no owner is not overdue. Returns True when it
+    wrote a finding row.
+    """
+    owned = ownership_rows(conn)
+    existing = conn.execute(
+        "SELECT * FROM findings WHERE kind=?", (REVIEW_KIND,)).fetchall()
+    if state is None:
+        if not owned and not existing:
+            return False
+        state = _collect(conn)
+    rows = [*state["jobs"], *state["container_jobs"], *state["git_jobs"], *state["git_repositories"]]
+    by_target = {row["ownership_target"]: row for row in rows}
+    overdue = {target: row for target, row in by_target.items()
+               if row.get("review_state") == OVERDUE}
+    now = learning._iso(learning._now())
+    touched = False
+    existing_by_target = {row["target"]: row for row in existing}
+    for target, row in overdue.items():
+        current = existing_by_target.get(target)
+        quiet = current is not None and current["state"] != findings_mod.STATE_RESOLVED
+        findings_mod.upsert_state_finding(
+            conn, REVIEW_KIND, target, REVIEW_CODE, REVIEW_SEVERITY, _review_title(row), REVIEW_FIX, now,
+            notify=notify and not quiet, emit=emit and not quiet)
+        touched = True
+    overdue_keys = {findings_mod.key_for(REVIEW_KIND, target, REVIEW_CODE) for target in overdue}
+    for finding in existing:
+        if finding["key"] in overdue_keys or finding["state"] != findings_mod.STATE_OPEN:
+            continue
+        row = by_target.get(finding["target"])
+        if row is None:
+            if state["git"].get("errors"):
+                continue  # a git read failed, so a missing git row is not proof
+            reason = "The automation row is no longer on the Automations page."
+        elif not row.get("assigned_owner"):
+            reason = "The row has no owner."
+        else:
+            reason = "The row has a review date today or later."
+        findings_mod.resolve_state_finding(conn, finding["key"], now, reason, emit=emit)
+        touched = True
+    return touched
+
+
+def register(conn) -> dict:
+    """{"jobs", "hosts", "counts"}: the current jobs of every host.
+
+    Also opens or closes the review-due findings for the rows it lists.
+    """
+    state = _collect(conn)
+    if sync_review_findings(conn, state):
+        conn.commit()
+        outbox.publish()
+    return state
 
 
 def cloud_callers(conn) -> list[dict]:

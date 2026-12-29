@@ -37,8 +37,12 @@ follow [Semantic Versioning](https://semver.org/).
   The row shows a review state of no owner, overdue, due soon or current, and
   every change writes an `automation.ownership_changed` audit row. Schema
   migration 9 adds the `automation_ownership` table. An admin can download
-  `/automations/report.csv` for a manager or auditor. No finding opens for an
-  overdue review yet. See `docs/AUTOMATIONS.md`.
+  `/automations/report.csv` for a manager or auditor. See `docs/AUTOMATIONS.md`.
+- A review-due finding for each overdue automation row. Kind
+  `automation.review`, code `review-due`, on the row target for host jobs,
+  containers, git workflows and git repositories. A row with no owner opens
+  nothing. It closes when a review date today or later is set, the owner is
+  cleared, or the row is gone.
 
 ### Fixed
 

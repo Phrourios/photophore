@@ -46,6 +46,7 @@ _CONFIDENCE_BY_KIND = {
     "ai.model_event": "likely",
     "ext": "likely",
     "git.exposure": "confirmed",
+    "automation.review": "confirmed",
 }
 _COVERAGE_BY_KIND = {
     "ai.exposure": "direct",
@@ -62,6 +63,7 @@ _COVERAGE_BY_KIND = {
     "vuln.match": "derived",
     "ext": "unverified",
     "git.exposure": "direct",
+    "automation.review": "direct",
 }
 
 
@@ -151,6 +153,8 @@ FIXES = {
                                         "or remove the schedule or repository.",
     ("git.exposure", "bot-account"): "Confirm the bot or machine account needs access to the repository, and "
                                       "reduce its permissions if it does not.",
+    ("automation.review", "review-due"): "Set a review date after today on the Automations page, or clear the "
+                                         "owner. Accept the finding with the owner and the review as the reason.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -244,7 +248,8 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
             cur = conn.execute(
                 "INSERT INTO findings (key, kind, severity, target, title, fix, evidence_event_ids, "
                 "state, first_seen, last_seen, last_checked_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (key, kind, severity, target, title, fix, json.dumps([event_pk]),
+                (key, kind, severity, target, title, fix,
+                 json.dumps([] if event_pk is None else [event_pk]),
                  STATE_OPEN, ts, ts, checked),
             )
             finding_pk = int(cur.lastrowid or 0)
@@ -267,8 +272,8 @@ def _upsert(conn, kind, target, code, severity, title, fix, event_pk, ts, notify
     ids = _evidence(row["evidence_event_ids"])
     # suppress_once: the admin accepted what was seen so far, not the next
     # change. A rebuild replays old events, which must not reopen the row.
-    reopen = suppress_once and event_pk > max(ids, default=0)
-    if event_pk not in ids:
+    reopen = suppress_once and event_pk is not None and event_pk > max(ids, default=0)
+    if event_pk is not None and event_pk not in ids:
         ids.append(event_pk)
     ids = ids[-MAX_EVIDENCE:]
     # An open finding never loses severity to a later quieter event: five low
@@ -308,7 +313,7 @@ def _resolve_rows(conn, rows, event_pk, ts, reason, emit=True) -> bool:
         if row["state"] != STATE_OPEN:
             continue
         ids = _evidence(row["evidence_event_ids"])
-        if event_pk not in ids:
+        if event_pk is not None and event_pk not in ids:
             ids.append(event_pk)
         conn.execute(
             "UPDATE findings SET state=?, evidence_event_ids=?, last_seen=?, resolved_at=?, "
@@ -319,6 +324,18 @@ def _resolve_rows(conn, rows, event_pk, ts, reason, emit=True) -> bool:
         if emit:
             wrote = _emit(conn, row, "resolved", STATE_RESOLVED, ts) or wrote
     return wrote
+
+
+def upsert_state_finding(conn, kind, target, code, severity, title, fix, ts,
+                         notify=True, emit=True) -> bool:
+    """Open or refresh a finding the hub checks itself, with no event behind it."""
+    return _upsert(conn, kind, target, code, severity, title, fix, None, ts, notify=notify, emit=emit)
+
+
+def resolve_state_finding(conn, key: str, ts: str, reason: str, emit=True) -> bool:
+    """Close an open state finding the hub checks itself. No event is the proof."""
+    rows = conn.execute("SELECT * FROM findings WHERE key=?", (key,)).fetchall()
+    return _resolve_rows(conn, rows, None, ts, reason, emit=emit)
 
 
 def _resolve(conn, target, code, event_pk, ts, reason, kinds=("ai.exposure", "scan.diff"),
@@ -1129,6 +1146,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
             continue
     wrote_outbox = _flush_groups(conn, touched, decoys, notify, emit) or wrote_outbox
     board.flush()
+    from . import automations as automations_mod
+    if automations_mod.sync_review_findings(conn, notify=notify, emit=emit) and emit:
+        wrote_outbox = True
     ended = decisions.supersede(conn, decided)
     if newest:
         _set_watermark(conn, newest)

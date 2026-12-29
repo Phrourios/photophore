@@ -113,8 +113,21 @@ are `Group`, `Name`, `Host or server`, `Schedule`, `Model route`,
 The CSV uses standard quoting, and it holds no sensor key, setting or other
 secret.
 
-An overdue review is shown on the page and in the report only. The hub does
-not open a finding for it yet. That stays on the gaps list.
+An overdue review also opens one finding for the row. The next section says
+when it opens and closes.
+
+## Review-due findings, 2026-12-29
+
+Dated note. A row whose review state is `overdue` opens one finding. The
+finding has kind `automation.review` and code `review-due` on the row target.
+It covers host jobs, running containers, git workflows and git repositories
+that the Automations page lists. A row with no owner stays `no owner` and opens
+no finding. The finding is medium severity.
+
+The finding closes by itself when a review date today or later is set for the
+row, when the owner is cleared, or when the row is gone from the Automations
+page. The decision flow is unchanged: accept the finding with the owner and the
+review as the reason.
 
 ## Turn it off
 
