@@ -246,3 +246,42 @@ with 2 cores and a 2 GB limit, 3 sensors, 1 integration and 6 seeded exposures.
 - **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` and later have changes
   to findings, learning, the scanner and the host sensor, and have not been
   soaked.
+
+## Alert-rate preview on a real event log, 2026-12-29
+
+Dated note. `scripts/preview_production.py` replayed a read-only copy of the
+CT 117 hub database (31,195 events, 2026-12-15T15:19Z to 2026-12-29T16:15Z,
+default 70% learning split 2026-12-25T11:10Z, 4.21 production days).
+
+| Build | Production alerts | Other alerts per day | Gate 1.0 |
+|---|---:|---:|---|
+| `master` 1a35409 | 37 | 8.78 | fail |
+| branch `fix/alert-rate-noise-20261229` | 30 | 7.12 | fail |
+
+The branch removes 7 product-bug alerts:
+
+- one duplicate alert for a single agent config change (event alert plus
+  new-finding alert);
+- one `Version changed ... before to lighttpd` alert when the baseline had no
+  version for the port yet;
+- four `tcpwrapped` alerts: nmap's `tcpwrapped` is not a service;
+- one new-service alert for a new service label (`http-proxy`) on an
+  already-known port.
+
+The 37 alerts classify as 7 product bugs fixed above, 15 one-time host-sensor
+unit-walk rollout alerts (symlinked user units first watched on
+2026-12-26T23:12Z; the sensor scope now records the rule change and
+rebaselines such units on upgrade), and 15 real or one-time new events: new
+host 10.0.0.134, new services on 10.0.0.35 and 10.0.0.203, first embedding
+model calls with its llama-server process and listener, the lsw-apply
+automation finding and process, opendeck and padstack units plus the padstack
+AGENTS.md change, tailscaled 8768 listeners and rpc.statd listeners after a
+reboot.
+
+The gate stays open. 30 alerts over 4.21 days is 7.12 per day. Excluding the
+15 rollout units leaves 15 alerts (3.56 per day) from real new devices,
+services, model calls and listeners. A 14-day split matching the configured
+learning period puts the rollout in learning but leaves 0.04 production days
+(0 alerts), too short to measure. Run the preview again after a full 14-day
+learning baseline with several days of production events, or review and
+accept the real new events and the one-time rollout.

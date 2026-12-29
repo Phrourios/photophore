@@ -25,7 +25,7 @@ def inventory(conn, host, clock, listeners, processes=""):
 def file_change(conn, host, clock, path, text, removed=False):
     digest = sha(text)
     word = "removed" if removed else "changed"
-    data = {"code": f"agent-config-{word}-{digest[:12]}", "path": path}
+    data = {"change": word, "code": f"agent-config-{word}-{digest[:12]}", "path": path}
     data["previous_sha256" if removed else "sha256"] = digest
     add(conn, host, "host.exposure", "medium", path,
         f"Agent instruction or config file {word}: {path}", data, ts=iso(clock["now"]))
@@ -108,6 +108,8 @@ def test_an_agent_file_is_one_finding_and_alerts_once_a_day(admin_client, monkey
     assert len(rows) == 1 and rows[0]["state"] == "open"
     new = alert_rows(conn)[before:]
     assert len(new) == 1 and new[0]["finding_id"] == rows[0]["id"]
+    assert new[0]["title"].startswith("Agent instruction or config file changed")
+    assert "New finding:" not in new[0]["title"]
     file_change(conn, host, clock, "/home/u/CLAUDE.md", "next day")
     assert len(alert_rows(conn)) == before + 2
     clock["now"] += 2 * DAY
@@ -214,3 +216,71 @@ def test_a_known_device_at_a_new_address_is_not_a_new_host(admin_client, monkeyp
     assert [a["title"] for a in alert_rows(conn)[before:]] == [
         "New service on 192.168.1.40:4444: unknown",
         "New host 192.168.1.50 after learning", "New host 192.168.1.51 after learning"]
+
+
+def test_a_first_version_is_learned_and_a_later_change_alerts(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    scanner = []
+
+    def learn(_host, clock):
+        scanner.append(make_sensor(conn))
+        scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+                  ["8080\thttp\t\t"])
+
+    _host, clock, before = production(conn, monkeypatch, learn)
+    add(conn, scanner[0], "scan.diff", "info", "192.168.1.20:8080",
+        "service on port 8080/tcp changed",
+        {"change": "service-changed", "raw_before": "", "raw_after": "lighttpd"},
+        ts=iso(clock["now"]))
+    findings.derive(conn)
+    assert len(alert_rows(conn)) == before
+    clock["now"] += 60
+    add(conn, scanner[0], "scan.diff", "info", "192.168.1.20:8080",
+        "service on port 8080/tcp changed",
+        {"change": "service-changed", "raw_before": "lighttpd", "raw_after": "lighttpd 2"},
+        ts=iso(clock["now"]))
+    findings.derive(conn)
+    assert len(alert_rows(conn)) == before + 1
+    assert "Version changed on 192.168.1.20:8080" in alert_rows(conn)[-1]["title"]
+
+
+def test_a_new_label_on_a_known_port_is_not_a_new_service(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    scanner = []
+
+    def learn(_host, clock):
+        scanner.append(make_sensor(conn))
+        scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+                  ["8080\thttp\t\t"])
+
+    _host, clock, before = production(conn, monkeypatch, learn)
+    scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+              ["8080\thttp-proxy\t\t"])
+    assert len(alert_rows(conn)) == before
+    clock["now"] += 60
+    scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+              ["8080\thttp-proxy\t\t", "9091\txmltec-xmlmail\t\t"])
+    assert len(alert_rows(conn)) == before + 1
+    assert alert_rows(conn)[-1]["title"] == "New service on 192.168.1.20:9091: xmltec-xmlmail"
+
+
+def test_tcpwrapped_is_not_treated_as_a_new_service(admin_client, monkeypatch):
+    conn = dbmod.get_conn()
+    scanner = []
+
+    def learn(_host, clock):
+        scanner.append(make_sensor(conn))
+        scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+                  ["8080\thttp\t\t"])
+
+    _host, clock, before = production(conn, monkeypatch, learn)
+    assert learning._inventory_entries("192.168.1.20", {
+        "raw_services": "8888\ttcpwrapped\t\t", "ports": [8888]}) == []
+    scan_host(conn, scanner[0], clock, "192.168.1.20", "aa:bb:cc:00:00:09",
+              ["8080\thttp\t\t", "8888\ttcpwrapped\t\t"])
+    assert len(alert_rows(conn)) == before
+    add(conn, scanner[0], "scan.diff", "low", "192.168.1.20:9999", "port 9999/tcp opened",
+        {"change": "port-open", "service": "tcpwrapped", "raw_product": "", "raw_version": ""},
+        ts=iso(clock["now"]))
+    findings.derive(conn)
+    assert len(alert_rows(conn)) == before

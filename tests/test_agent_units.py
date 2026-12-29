@@ -7,7 +7,7 @@ import pytest
 from tests.test_agent_paths import _found, _one, _put
 from tests.test_agentcfg import _cfg, _home
 from tests.test_host_sensor import collectmod
-from photophore_host import agentunits
+from photophore_host import agentcfg, agentunits
 
 USER = ".config/systemd/user"
 
@@ -126,3 +126,25 @@ def test_the_cap_is_an_issue_and_not_a_removal(tmp_path, monkeypatch):
     collectmod.collect(cfg)
     monkeypatch.setattr(agentunits, "MAX_UNITS", 3)
     assert _one(collectmod.collect(cfg))["data"]["code"] == "agent-watch-capped"
+
+
+def test_the_unit_watch_change_is_in_the_sensor_scope(tmp_path, monkeypatch):
+    _, _, cfg = _setup(tmp_path)
+    current = agentcfg.scope(cfg)
+    monkeypatch.setattr(agentcfg, "SCOPE_VERSION", 1)
+    assert agentcfg.scope(cfg) != current
+
+
+def test_an_upgrade_that_watches_more_units_does_not_report_them_as_added(tmp_path):
+    home, _, cfg = _setup(tmp_path)
+    _put(home, f"{USER}/u.service", "[Service]\nExecStart=/usr/bin/tool\n")
+    collectmod.collect(cfg)
+    path = cfg.state_dir / agentcfg.STATE_FILE
+    state = json.loads(path.read_text())
+    state["scope"] = "scope-from-the-old-build"
+    state["units"] = {}
+    path.write_text(json.dumps(state))
+    events = collectmod.collect(cfg)
+    assert _found(events) == []
+    inventory = next(e for e in events if e["kind"] == "host.inventory")
+    assert inventory["data"]["agent_rebaselined"] >= 1
