@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 
-from . import agentcfg, agentwatch, automations, docker, net, procs, ufw
+from . import agentcfg, agentwatch, automations, docker, modelwatch, net, procs, ufw
 
 
 MAX_EXPOSURE_TARGETS = 200
@@ -97,6 +97,24 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
         except OSError as exc:  # the rest of the pass still counts
             jobs = {"error": type(exc).__name__}
 
+    # ---- model artifacts: header metadata and hashes only
+    model_events: list[dict] = []
+    model_summary: dict = {"watch": bool(cfg.model_watch), "files": 0, "errors": 0,
+                           "capped": False, "error": "", "not_checked": 0}
+    if cfg.model_watch:
+        try:
+            models = modelwatch.observe(
+                cfg, partial(make_event, cfg.sensor_name, "model.artifact"))
+            model_events = models.events
+            model_summary = {
+                "watch": True, "files": models.files, "errors": models.errors,
+                "capped": models.capped, "error": models.error,
+                "not_checked": len(models.not_checked),
+            }
+        except OSError as exc:  # the rest of the pass still counts
+            model_summary = {"watch": True, "files": 0, "errors": 0, "capped": False,
+                             "error": type(exc).__name__, "not_checked": 0}
+
     # ---- which targets each state check found. A check that could not run is
     # left out, so the hub never reads "not checked" as "fixed".
     exposures: dict[str, list[str]] = {}
@@ -146,10 +164,11 @@ def collect(cfg, proc_root: Path | None = None, euid: int | None = None,
             "agent_rebaselined": agents.rebaselined,
             "agent_writer": agents.writer,
             "automations": jobs,
+            "models": model_summary,
             "exposures": exposures,
         },
     )
-    events = [inventory] + agent_findings
+    events = [inventory] + agent_findings + model_events
 
     # ---- exposure: an AI listener on every interface. Other wildcard
     # listeners (ssh, rpc, ephemeral ports) stay in the inventory: flagging

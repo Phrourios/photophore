@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import ipaddress
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -70,6 +71,10 @@ EVENT_KINDS = EVENT_KINDS + AI_ACTIVITY_EVENT_KINDS
 # whether its code needs a model. See docs/AUTOMATIONS.md.
 AUTOMATION_EVENT_KINDS = ("host.automation",)
 EVENT_KINDS = EVENT_KINDS + AUTOMATION_EVENT_KINDS
+# Model integrity lane (additive, 2026-12-29): header metadata and hashes of
+# model artifacts from the core host sensor only. See docs/design/ai-integrity.md.
+MODEL_EVENT_KINDS = ("model.artifact",)
+EVENT_KINDS = EVENT_KINDS + MODEL_EVENT_KINDS
 AI_ACTIVITY_SENSOR_KIND = "ai-activity"
 # A key that would hold what a person or a model wrote. The sensor never sends
 # one; the hub refuses the event anyway, so a changed sensor cannot store it.
@@ -79,6 +84,15 @@ AI_CONTENT_KEYS = frozenset((
     "tool_results", "response", "embedding", "embeddings",
 ))
 AI_CONFIDENCE = ("exact", "strong", "probable", "inferred", "conflict", "unattributed")
+# Model artifacts carry hashes and metadata only. Any of these keys is refused.
+MODEL_FORMATS = ("gguf", "safetensors", "onnx", "diffusers")
+MODEL_HASH_FIELDS = ("sha256", "chat_template_sha256", "tokenizer_sha256", "config_sha256",
+                     "adapter_base_model_sha256")
+MODEL_FORBIDDEN_KEYS = frozenset((
+    "chat_template", "template", "template_text", "text", "completion", "response",
+    "tensor_data", "tensor_bytes", "weights", "safetensors_data",
+)) | AI_CONTENT_KEYS
+_MODEL_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
 # A node row is made by the join route, never by the Sensors form, so the
 # kind is not in SENSOR_KINDS.
 NODE_SENSOR_KIND = "node"
@@ -109,7 +123,7 @@ ARTIFACT_KEYS = {"v", "kind", "name", "sha256", "content"}
 KINDS_BY_SENSOR = {
     "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
-    "host": ("host.inventory", "host.exposure", "host.automation", "sensor.health"),
+    "host": ("host.inventory", "host.exposure", "host.automation", "model.artifact", "sensor.health"),
     "dns": ("sensor.health",),
     "ai-audit": ("ai.exposure", "sensor.health"),
     # An external plugin reports findings the hub cannot see by itself. A
@@ -415,6 +429,10 @@ def validate_event(ev, sensor_name: str, kinds=EVENT_KINDS):
         reason = _ai_activity(ev["kind"], data)
         if reason:
             return None, reason
+    if ev["kind"] == "model.artifact":
+        reason = _model_artifact(data)
+        if reason:
+            return None, reason
     if ev["kind"] == "scan.run":
         run, reason = _scan_run(data)
         if reason:
@@ -456,6 +474,128 @@ def _ai_activity(kind: str, data: dict) -> str | None:
         return "data.model is missing"
     if not isinstance(origin, dict) or origin.get("confidence") not in AI_CONFIDENCE:
         return "data.origin.confidence is missing or unknown"
+    return None
+
+
+def _forbidden_model_key(value) -> str:
+    """The first content-bearing key anywhere in model.artifact data, or empty."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            for key, child in item.items():
+                if str(key).lower() in MODEL_FORBIDDEN_KEYS:
+                    return str(key)[:40]
+                stack.append(child)
+        elif isinstance(item, list):
+            stack.extend(item)
+    return ""
+
+
+def _bounded_model_value(value, depth: int = 0) -> str | None:
+    """Bound nesting, item count and string length for one model.artifact payload."""
+    if depth > 4:
+        return "data is nested too deeply"
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and not math.isfinite(value):
+            return "data holds a non-finite number"
+        if abs(value) > 2 ** 63:
+            return "data holds a number that is too large"
+        return None
+    if isinstance(value, str):
+        return None if len(value) <= 1024 else "data holds text longer than 1024 characters"
+    if isinstance(value, dict):
+        if len(value) > 64:
+            return "data holds an object with more than 64 keys"
+        for key, child in value.items():
+            if not isinstance(key, str) or not key or len(key) > 64:
+                return "data holds an invalid key"
+            reason = _bounded_model_value(child, depth + 1)
+            if reason:
+                return reason
+        return None
+    if isinstance(value, list):
+        if len(value) > 128:
+            return "data holds a list with more than 128 items"
+        for child in value:
+            reason = _bounded_model_value(child, depth + 1)
+            if reason:
+                return reason
+        return None
+    return "data holds an unsupported value"
+
+
+def _model_artifact(data: dict) -> str | None:
+    """Why one model.artifact event is refused, or None."""
+    reason = _bounded_model_value(data)
+    if reason:
+        return reason
+    key = _forbidden_model_key(data)
+    if key:
+        return f"{key} is content; model.artifact carries hashes and metadata only"
+    if data.get("format") not in MODEL_FORMATS:
+        return "data.format must be gguf, safetensors, onnx or diffusers"
+    path = data.get("path")
+    if not isinstance(path, str) or not path or not _plain(path, MAX_TARGET):
+        return f"data.path must be text, at most {MAX_TARGET} characters, no control characters"
+    for field in MODEL_HASH_FIELDS:
+        if field not in data:
+            continue
+        value = data[field]
+        if not isinstance(value, str) or (value and not _MODEL_HASH_RE.fullmatch(value)):
+            return f"data.{field} must be a lowercase hex SHA-256 or empty"
+    error = data.get("error", "")
+    if not isinstance(error, str) or (error and not _plain(error, 300)):
+        return "data.error must be text, at most 300 characters, no control characters"
+    if not error and not data.get("sha256"):
+        return "data.sha256 or data.error is required"
+    adapters = data.get("adapter_hashes")
+    if adapters is not None:
+        if not isinstance(adapters, list) or len(adapters) > 32:
+            return "data.adapter_hashes must be a list of at most 32 hashes"
+        if any(not isinstance(item, str) or not _MODEL_HASH_RE.fullmatch(item) for item in adapters):
+            return "data.adapter_hashes entries must be lowercase hex SHA-256 digests"
+    for field, limit in (("model_id", 128), ("name", MAX_TARGET), ("family", MAX_TARGET),
+                         ("architecture", 128), ("revision", 128), ("source", MAX_TARGET),
+                         ("license", MAX_TARGET), ("quant", 64), ("general_type", 64),
+                         ("adapter_type", 64)):
+        if field in data:
+            value = data[field]
+            if not isinstance(value, str) or not _plain(value, limit):
+                return f"data.{field} must be text, at most {limit} characters, no control characters"
+    for field in ("size", "tensor_count", "metadata_key_count", "header_length",
+                  "total_tensor_bytes"):
+        if field in data:
+            value = data[field]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                return f"data.{field} must be a non-negative integer"
+    if "mtime" in data:
+        value = data["mtime"]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return "data.mtime must be a non-negative number"
+    for field in ("file_type", "parameter_count", "lora_rank"):
+        if field in data and data[field] is not None:
+            value = data[field]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                return f"data.{field} must be a non-negative integer or null"
+    for field in ("adapter", "merge"):
+        if field in data and not isinstance(data[field], bool):
+            return f"data.{field} must be true or false"
+    for field, limit, size in (("dtypes", 32, 32), ("metadata_keys", 128, 128)):
+        if field in data:
+            value = data[field]
+            if not isinstance(value, list) or len(value) > limit:
+                return f"data.{field} must be a list of at most {limit} strings"
+            if any(not isinstance(item, str) or not _plain(item, size) for item in value):
+                return f"data.{field} entries must be short text strings"
+    files = data.get("adapter_files")
+    if files is not None:
+        if not isinstance(files, list) or len(files) > 32:
+            return "data.adapter_files must be a list of at most 32 paths"
+        if any(not isinstance(item, str) or not _plain(item, MAX_TARGET) for item in files):
+            return f"data.adapter_files entries must be text of at most {MAX_TARGET} characters"
     return None
 
 

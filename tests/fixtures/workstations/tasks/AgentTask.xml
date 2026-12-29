@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Author>DANA\Analytics</Author>
+    <URI>\AgentNightly</URI>
+  </RegistrationInfo>
+  <Triggers>
+    <TimeTrigger>
+      <StartBoundary>2026-01-01T04:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>DANA\Analytics</UserId>
+      <LogonType>InteractiveToken</LogonType>
+    </Principal>
+  </Principals>
+  <Settings>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions>
+    <Exec>
+      <Command>C:\Users\dana\AppData\Local\Programs\claude\claude.exe</Command>
+      <Arguments>--dangerously-skip-permissions -p "PrivateAgentPromptValue"</Arguments>
+    </Exec>
+  </Actions>
+</Task>

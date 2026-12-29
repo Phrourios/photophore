@@ -12,7 +12,7 @@ output or a published measurement. Nothing on this page is a promise.
 | TOTP, TLS and sensor key protection | The hub holds the site map and every sensor key | Done (2026-12-16) | TLS is native since 0.2.0 (`app/tls.py`, `scripts/photophore_ca.py`) and sensor keys are wrapped under a KEK since 0.2.0 (`app/keystore.py`). Cert expiry and missing CA raise a `hub.tls` finding (`app/certcheck.py`, `tests/test_certcheck.py`). TOTP, recovery codes, `auth.require_2fa` and scoped API tokens are merged in `v0.4.0rc1` (`app/migrations/0006_admin_auth.sql`, `app/mfa.py`, `app/totp.py`, `app/api_tokens.py`, `tests/test_admin_auth.py`). Both installers generate a local CA and certificate, write `PHOTOPHORE_TLS_CERT`, `PHOTOPHORE_TLS_KEY` and `PHOTOPHORE_HTTPS=1`, and start the hub and ingest with TLS 1.3. `scripts/run_ingest.py` refuses plain HTTP on a non-loopback bind unless `PHOTOPHORE_INGEST_ALLOW_PLAINTEXT=1` is set. Sensors and the SDK refuse `http://` to a non-loopback hub (`tests/test_tls.py`, `tests/test_sdk.py`). A scratch TLS hub and ingest passed login with the `__Host-` secure cookie, 20 pages, signed event push and case creation on 2026-12-16. There is no OIDC. |
 | Backup and restore test | A backup that cannot be restored loses the evidence | Done (2026-12-15; release test and local drill 2026-12-16) | `tests/test_backup.py` and `tests/test_backup_enc.py` run in `ci.yml`; `scripts/restore.py` checks integrity before it renames the result. `tests/test_schema_migrations.py::test_release_backup_restore_and_upgrade_keeps_every_row` backs up and restores 0.2.0 and 0.3.0 databases through the CLI scripts and migrates them. Local encrypted drill 2026-12-16: 2 audit rows before and after restore, integrity `ok`, schema version 6, KEM X25519+ML-KEM-768. An LXC appliance drill is still to be recorded. |
 | Seven-day soak | A clean seven-day run is the v0.1 exit criterion | Done for 0.4.0rc1 (2026-12-22) | Passed 7 of 7 days. Numbers are in the 2026-12-22 note below. The soak ran `0.4.0rc1`, not a later build. |
-| Alert rate on a real network | People turn off a tool that alerts all day | Open | After learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal (decision 2026-12-15). `scripts/preview_production.py` on a real event log gave 3.2 per day on 2026-12-21, after 3 days of learning. The seeded soak cannot prove this gate. |
+| Alert rate on a real network | People turn off a tool that alerts all day | Open | After learning, a home LAN in production mode averages 1 or fewer alerts per day that are not never-normal (decision 2026-12-15). `scripts/preview_production.py` on the hub event log gave 8.78 per day on 2026-12-29 for master `1a35409` and 7.12 after the noise fixes; see the dated note below. The seeded soak cannot prove this gate. |
 | Signed releases | An unsigned image or binary can be replaced before install | Done (2026-12-23, from 0.4.0) | `.github/workflows/release.yml` builds the image from the tag, signs its digest with cosign through the workflow's identity, verifies the signature, attests the image and the release files, and starts the image once. [Verify a release](VERIFY.md) has the commands. Images up to 0.3.0 and the 0.4.0 release candidates are unsigned. |
 | Windows and macOS code signing | Unsigned agent binaries cannot be trusted to install | In progress (2026-12-16) | Microsoft is validating our organization identity for Azure Artifact Signing in the portal. The Artifact Signing account exists and has no certificate profiles yet. Apple Developer Program enrolment is next. Windows and macOS agents ship signed only. |
 | Upgrade and restore test from every release | An upgrade from the shipped release must keep every row | Done (2026-12-16) | `tests/test_schema_migrations.py` covers fixtures from 0.2.0 and 0.3.0, tag-built databases from both releases, and a backup/restore/upgrade pass through `scripts/backup.py` and `scripts/restore.py` for both. The 0.4.0rc1 schema is the latest migration set; the local restore drill is recorded above. |
@@ -246,3 +246,42 @@ with 2 cores and a 2 GB limit, 3 sensors, 1 integration and 6 seeded exposures.
 - **Which build:** the soak ran `0.4.0rc1`. `0.4.0rc2` and later have changes
   to findings, learning, the scanner and the host sensor, and have not been
   soaked.
+
+## Alert-rate preview on a real event log, 2026-12-29
+
+Dated note. `scripts/preview_production.py` replayed a read-only copy of the
+CT 117 hub database (31,195 events, 2026-12-15T15:19Z to 2026-12-29T16:15Z,
+default 70% learning split 2026-12-25T11:10Z, 4.21 production days).
+
+| Build | Production alerts | Other alerts per day | Gate 1.0 |
+|---|---:|---:|---|
+| `master` 1a35409 | 37 | 8.78 | fail |
+| branch `fix/alert-rate-noise-20261229` | 30 | 7.12 | fail |
+
+The branch removes 7 product-bug alerts:
+
+- one duplicate alert for a single agent config change (event alert plus
+  new-finding alert);
+- one `Version changed ... before to lighttpd` alert when the baseline had no
+  version for the port yet;
+- four `tcpwrapped` alerts: nmap's `tcpwrapped` is not a service;
+- one new-service alert for a new service label (`http-proxy`) on an
+  already-known port.
+
+The 37 alerts classify as 7 product bugs fixed above, 15 one-time host-sensor
+unit-walk rollout alerts (symlinked user units first watched on
+2026-12-26T23:12Z; the sensor scope now records the rule change and
+rebaselines such units on upgrade), and 15 real or one-time new events: new
+host 10.0.0.134, new services on 10.0.0.35 and 10.0.0.203, first embedding
+model calls with its llama-server process and listener, the lsw-apply
+automation finding and process, opendeck and padstack units plus the padstack
+AGENTS.md change, tailscaled 8768 listeners and rpc.statd listeners after a
+reboot.
+
+The gate stays open. 30 alerts over 4.21 days is 7.12 per day. Excluding the
+15 rollout units leaves 15 alerts (3.56 per day) from real new devices,
+services, model calls and listeners. A 14-day split matching the configured
+learning period puts the rollout in learning but leaves 0.04 production days
+(0 alerts), too short to measure. Run the preview again after a full 14-day
+learning baseline with several days of production events, or review and
+accept the real new events and the one-time rollout.

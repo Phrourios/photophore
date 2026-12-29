@@ -52,10 +52,10 @@ signs only, and calls the rest "no record".
 |---|---|---|
 | 1. Hosts | Services, timers, cron, agent schedulers, the register and its findings | Built |
 | 2. Git server | Scheduled workflows that call a model, new repositories, agent commit signatures and bot accounts, from Forgejo and GitHub with a read-only token | Built (2026-12-27; gaps listed in the implementation note) |
-| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read |
-| 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Planned |
-| 5. Workstations | macOS launchd, Windows Task Scheduler, desktop agents | Planned |
-| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; overdue review opens no finding yet |
+| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read. Design note written (2026-12-29): [automation-platforms.md](automation-platforms.md) |
+| 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Design note written (2026-12-29): [runtime-proof.md](runtime-proof.md) |
+| 5. Workstations | macOS launchd, Windows Task Scheduler, desktop agents | Parsers built (2026-12-29): launchd plists and Task Scheduler XML with fixtures; not in default collection yet. Desktop agents not read |
+| 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; review-due finding built (2026-12-29) |
 
 Step 2 came first because a workflow file on a git server is the usual way for a
 team to start a job that no machine of theirs shows. The order of the remaining
@@ -258,6 +258,9 @@ adds no event kind and no settings key.
 - Gap: an overdue review is shown on the page and in the CSV report only. No
   finding opens for it, because the hub has no event source for a date that
   passes and a new event kind is out of scope for this slice.
+- Follow-up, 2026-12-29: overdue rows now open one `automation.review` finding
+  with code `review-due`, with no event kind. It closes when a review date
+  today or later is set, or the row has no owner or is gone.
 
 ## Next after this slice, 2026-12-28
 
@@ -267,3 +270,56 @@ closure rule, then a design note and offline fixture for reading n8n workflows,
 then a design note for runtime proof, then workstation parsers. Self-hosted
 runners, workflow secrets, accounts the token cannot see, files inside images
 and hosts without a readable Docker socket stay on the gaps list.
+
+## Workstation parsers, 2026-12-29
+
+Dated implementation note. Two host sensor modules read workstation schedules
+offline:
+
+- `sensors/host/photophore_host/launchd.py` reads macOS launchd job plists
+  (XML and binary). It records the label or file name, plist path, `UserName`
+  or file owner, `StartCalendarInterval` and `StartInterval` facts, the
+  entrypoint or script path, agent and model signs from `aisigns.py`, and one
+  code hash.
+- `sensors/host/photophore_host/taskscheduler.py` reads Windows Task Scheduler
+  job XML. It records the task name, XML path, principal `UserId`, enabled
+  state, trigger facts for calendar, time, logon, boot, idle, event and session
+  triggers, the Exec command path, signs and one code hash.
+
+Both modules use `xmlbounded.py`, which enforces input bytes, XML depth,
+element count and text length while parsing. Plist depth, entry count, string
+length and total text are bounded too, and a binary plist is validated with the
+same limits. DOCTYPE internal subsets, entity declarations and external
+entities are refused. Malformed, oversized or out-of-range input raises
+`PlistError` or `TaskXmlError`; the scan helpers skip that file and keep the
+rest.
+
+They never store arguments, environment values, descriptions, prompts, script
+contents or file contents. Environment variable names from launchd are scanned
+as names only, as for containers. Tests and fixtures are in
+`tests/test_workstation_schedules.py` and `tests/fixtures/workstations/`, with
+no host or network needed.
+
+The parsers are not enabled in default collection. `automations.scan` sends no
+plist or task XML file on Linux, so existing Linux behavior is unchanged. They
+are exposed as `scan`, `read_plist` or `read_task`, and `default_paths`, behind
+a future macOS or Windows platform pass. Desktop agents are still not read,
+and a workstation job is not wired to findings yet until the host sensor runs
+on those systems.
+
+
+## Design notes, 2026-12-29
+
+Dated note. Two design notes cover the next automation steps:
+
+- [Automation platforms](automation-platforms.md) covers the rest of step 3:
+  bounded n8n SQLite or loopback API reads, dropping workflow bodies,
+  credentials, node names and parameters, and reading entrypoint scripts in
+  allowed container bind mounts. Image internals and hosts without a readable
+  Docker socket stay on the gaps list.
+- [Runtime proof](runtime-proof.md) covers step 4: `automation.call` events
+  from host sockets and process evidence, a gateway flow join, explicit
+  `not_checked` states, and first-call and new-hour findings. It needs the
+  operator to lift the event-kind freeze for `automation.call`.
+
+Neither note adds code, a setting or an event kind.

@@ -115,6 +115,10 @@
         <svg class="nav-icon" aria-hidden="true"><use href="#i-watch"></use></svg>
         <span>Automations</span>
       </a>
+      <a href="/models"{% if path.startswith('/models') %} class="active" aria-current="page"{% endif %}>
+        <svg class="nav-icon" aria-hidden="true"><use href="#i-findings"></use></svg>
+        <span>Models</span>
+      </a>
       <a href="/live"{% if path.startswith('/live') %} class="active" aria-current="page"{% endif %}>
         <svg class="nav-icon" aria-hidden="true"><use href="#i-live"></use></svg>
         <span>Live stream{% if path.startswith('/live') %} <span class="live-dot" aria-hidden="true"></span>{% endif %}</span>

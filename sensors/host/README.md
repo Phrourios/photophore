@@ -69,6 +69,10 @@ journalctl -u photophore-host-sensor
 | `agent_projects` | `["clients/*/*"]` | More project folders, as globs under a home |
 | `agent_units` | `true` | Watch systemd units |
 | `automations` | `true` | List jobs that start by themselves, and whether their code needs a model |
+| `model_watch` | `false` | Walk model directories. Turns on when `model_dirs` is set |
+| `model_dirs` | `[]` | Absolute model directories to walk, at most 16 |
+| `model_watch_max` | `500` | Stop after this many model files |
+| `model_max_bytes` | `274877906944` | Files larger than this are reported, not hashed |
 | `agent_writer` | `"off"` | `"fanotify"` records who wrote a file. Needs the drop-in |
 | `max_outbox` | `20000` | Events kept while the hub is away |
 
@@ -103,35 +107,11 @@ JSON header, with a 16 MiB header cap. The GGUF reader caps the header at
 32 MiB, strings at 4 MiB, metadata keys at 4096, array items at 1,000,000 and
 tensors at 100,000.
 
-The readers are not called by a sensor pass yet. They are the interface for
-the next Phase 2 work: the `model.artifact` event and `model_approvals`
-table, distinct findings, deployed mismatch, signature verification, ML-BOM
-export and static checks. See
-[AI integrity design](https://github.com/Phrourios/photophore/blob/master/docs/design/ai-integrity.md).
-
-## Model header readers
-
-The sensor includes bounded header readers for GGUF and safetensors files in
-`sensors/host/photophore_host/modelheaders.py`. The module uses only the
-standard library. It reads metadata and never loads tensor data into memory.
-A malformed, absurd or truncated file returns a result with a clear `error`
-value instead of raising.
-
-| Reader | Returns |
-|---|---|
-| `read_gguf` | Format version, tensor count, metadata key count, architecture, name, file type, quant type, parameter count when present, chat template SHA-256, tokenizer metadata SHA-256, config SHA-256, size and streamed whole-file SHA-256 |
-| `read_safetensors` | Header length, tensor count, dtype set, total tensor bytes, sorted `__metadata__` keys, declared quant type, chat template SHA-256 from `tokenizer_config.json` and config SHA-256 from `config.json` |
-
-The chat template bytes are hashed and the template text is never stored or
-returned. The safetensors reader reads only the 8-byte header length and the
-JSON header, with a 16 MiB header cap. The GGUF reader caps the header at
-32 MiB, strings at 4 MiB, metadata keys at 4096, array items at 1,000,000 and
-tensors at 100,000.
-
-The readers are not called by a sensor pass yet. They are the interface for
-the next Phase 2 work: the `model.artifact` event and `model_approvals`
-table, distinct findings, deployed mismatch, signature verification, ML-BOM
-export and static checks. See
+The host sensor calls the readers when `model_dirs` is set. It sends one
+`model.artifact` event per file with the header metadata and hashes, and never
+template text or tensor data. The hub compares the hashes with the approved
+row on the [Models page](../../docs/MODELS.md). Signature verification, deployed
+mismatch, ML-BOM export and static checks remain later tickets in the
 [AI integrity design](https://github.com/Phrourios/photophore/blob/master/docs/design/ai-integrity.md).
 
 ## Agent files
@@ -196,6 +176,16 @@ Package updates write to `/usr/lib`, so those are low. The sensor ignores a syst
 unit that starts no agent. It finds an agent in the command, or in a script of up
 to 64 KiB that the command names. Turning a user unit on or off is low.
 
+## Workstation schedule parsers
+
+`sensors/host/photophore_host/launchd.py` reads macOS launchd job plists and
+`taskscheduler.py` reads Windows Task Scheduler job XML with bounded parsers.
+Both produce the same automation records and code signs as the systemd and cron
+collectors, and never store arguments, environment values, prompts or file
+contents. They are not called by a sensor pass yet, so Linux collection is
+unchanged. Fixtures and tests are in `tests/fixtures/workstations/` and
+`tests/test_workstation_schedules.py`.
+
 ## Which program wrote the file
 
 The writer is `unknown` unless you turn this on. Linux tells a program who
@@ -255,6 +245,7 @@ pass to 85 MB in another test, so the limit for such a file is 4 MiB. The unit's
 | `host.exposure` | medium | An agent file is too large to hash, or the watch reached `agent_watch_max` |
 | `host.exposure` | low | An agent file links to a private file of another owner |
 | `host.automation` | info | A job that starts by itself, its schedule and model signs, including a running container read over the Docker socket |
+| `model.artifact` | info | A model artifact's header metadata and hashes. Medium on a malformed or oversized file; never template text or tensor data |
 
 A wildcard listener on another port, such as ssh, stays in `host.inventory` and
 opens no finding.

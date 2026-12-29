@@ -13,7 +13,7 @@ LEGACY_EVENT_KINDS = (
 LEGACY_KINDS_BY_SENSOR = {
     "scanner": ("scan.run", "scan.host", "scan.diff", "ai.exposure", "web.exposure", "sensor.health"),
     "honeypot": ("pot.hit", "pot.session", "pot.canary", "sensor.health"),
-    "host": ("host.inventory", "host.exposure", "host.automation", "sensor.health"),
+    "host": ("host.inventory", "host.exposure", "host.automation", "model.artifact", "sensor.health"),
     "dns": ("sensor.health",),
     "ai-audit": ("ai.exposure", "sensor.health"),
     "ext": ("ext.finding", "ext.clear", "sensor.health"),
@@ -34,7 +34,8 @@ def test_telemetry_kinds_are_additive_only():
                                       | set(store.FLEET_EVENT_KINDS) | set(store.WEB_EVENT_KINDS)
                                       | set(store.EXPOSURE_EVENT_KINDS)
                                       | set(store.AI_ACTIVITY_EVENT_KINDS)
-                                      | set(store.AUTOMATION_EVENT_KINDS))
+                                      | set(store.AUTOMATION_EVENT_KINDS)
+                                      | set(store.MODEL_EVENT_KINDS))
     assert set(store.SENSOR_KINDS) == (set(LEGACY_SENSOR_KINDS) | set(contract.TELEMETRY_SENSORS)
                                        | set(contract.AI_ACTIVITY_KINDS_BY_SENSOR))
 
@@ -80,3 +81,14 @@ def test_ai_activity_kinds_are_additive_and_only_for_their_sensor():
     for sensor, kinds in store.KINDS_BY_SENSOR.items():
         if sensor != "ai-activity":
             assert set(kinds).isdisjoint(store.AI_ACTIVITY_EVENT_KINDS)
+
+
+def test_model_artifact_kind_is_additive_and_only_for_the_host_sensor():
+    """Model integrity lane, 2026-12-29: one event kind from the core host sensor."""
+    assert store.MODEL_EVENT_KINDS == contract.MODEL_EVENTS == ("model.artifact",)
+    assert "model.artifact" in store.KINDS_BY_SENSOR["host"]
+    assert contract.MODEL_KINDS_BY_SENSOR == {"host": ("model.artifact",)}
+    for sensor, kinds in store.KINDS_BY_SENSOR.items():
+        if sensor != "host":
+            assert "model.artifact" not in kinds
+    assert "model.artifact" not in rollups.ROLLUP_KINDS

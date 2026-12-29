@@ -263,3 +263,38 @@ ML-BOM export, and ticket 14 static checks. Model directory walking, adapter
 and merge fields, provenance state and hub storage are not built. No host
 sensor CLI inspection command is added; the module functions are the
 interface for the ticket 9 collector.
+
+
+## Dated addition, 2026-12-29: tickets 9 and 10 built
+
+Tickets 9 and 10 are built. The operator lifted the event-kind freeze for
+`model.artifact` on 2026-12-29.
+
+- Host sensor: `sensors/host/photophore_host/modelwatch.py` walks the
+  directories in the `model_dirs` setting, with `model_watch`, `model_watch_max`
+  and `model_max_bytes` bounds. It reads GGUF and safetensors headers with
+  `modelheaders.py`, hashes the whole file in bounded chunks, and reports
+  drifters, ONNX files and directories with `model_index.json` as
+  `model.artifact` events. Template text, tensor bytes, prompts and file
+  contents never leave the sensor. Unchanged files reuse a stored digest and
+  send once a day.
+- Hub validation: `model.artifact` is a core host sensor kind. Content-bearing
+  keys, non-finite numbers, oversized strings and malformed hashes are refused.
+- Storage and approval: migration 10 adds `model_approvals` with hashes and
+  short metadata only. The Models page at `/models` lists current artifacts
+  and lets an admin approve or unapprove the current hashes. The baseline row
+  is signed with an HMAC derived from the hub server secret, verified on every
+  read, and every change writes a `model.approved` or `model.unapproved` audit
+  row.
+- Findings: `model.changed`, `model.template-changed`, `model.config-changed`,
+  `model.quant-changed` and `model.adapter-unapproved` under kind
+  `model.artifact`. A specific change opens its specific code without a
+  duplicate generic `model.changed`. Suppressing one code leaves the others.
+  Re-approving the current artifact closes its findings. In learning mode an
+  unapproved artifact opens no finding; in production it opens `model.changed`.
+- Tests: `tests/test_model_watch.py`, `tests/test_model_integrity.py` and the
+  existing header tests. Four seeded changes (file, template, adapter, quant)
+  open four distinct codes; suppressing one leaves the other three.
+
+Still open in Phase 2: ticket 11 deployed mismatch, ticket 12 signature
+verification, ticket 13 ML-BOM export and ticket 14 static checks.

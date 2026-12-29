@@ -54,6 +54,12 @@ PORTFORWARD_SCHEMA = "photophore.net.portforward/1"
 AI_ACTIVITY_EVENTS = ("ai.request", "ai.model_event", "ai.request.rollup")
 AI_ACTIVITY_KINDS_BY_SENSOR = {"ai-activity": AI_ACTIVITY_EVENTS + ("sensor.health",)}
 
+# Model integrity lane (additive, 2026-12-29). The core host sensor sends
+# hashes and header metadata only. The hub gate is MODEL_EVENT_KINDS and
+# KINDS_BY_SENSOR["host"] in app/platform_store.py.
+MODEL_EVENTS = ("model.artifact",)
+MODEL_KINDS_BY_SENSOR = {"host": MODEL_EVENTS}
+
 # Limits copied from app/platform_store.py. Tests assert parity.
 MAX_BODY_BYTES = 1024 * 1024
 MAX_BATCH = 500

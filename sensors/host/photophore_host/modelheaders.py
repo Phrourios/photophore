@@ -17,6 +17,7 @@ Caps (all lengths, counts and allocations are bounded):
 
 `GGUFHeader` fields: path, error, size, sha256, version, tensor_count,
 metadata_key_count, architecture, name, file_type, quant, parameter_count,
+license, source, revision, general_type, base_model, merge, lora_rank,
 chat_template_sha256, tokenizer_sha256, config_sha256. `error` is empty on
 success. `sha256` is the streamed whole-file SHA-256. `chat_template_sha256`
 hashes the template bytes and the template text is never stored or returned.
@@ -28,8 +29,9 @@ length, key bytes, 4-byte little-endian GGUF value type, then the value
 4-byte element type, 8-byte count then elements for an array).
 
 `SafetensorsHeader` fields: path, error, size, header_length, tensor_count,
-dtypes, total_tensor_bytes, metadata_keys, quant, chat_template_sha256,
-config_sha256. `dtypes` is the sorted unique set of tensor dtypes.
+dtypes, total_tensor_bytes, metadata_keys, quant, base_model, merge, lora_rank,
+adapter_type, chat_template_sha256, config_sha256. `dtypes` is the sorted unique
+set of tensor dtypes.
 `metadata_keys` is the sorted list of `__metadata__` keys; values are not
 returned, except a short declared quant type. `chat_template_sha256` and
 `config_sha256` come from sibling `tokenizer_config.json` and `config.json`
@@ -131,6 +133,13 @@ class GGUFHeader:
     file_type: int | None = None
     quant: str = ""
     parameter_count: int | None = None
+    license: str = ""
+    source: str = ""
+    revision: str = ""
+    general_type: str = ""
+    base_model: str = ""
+    merge: bool = False
+    lora_rank: int | None = None
     chat_template_sha256: str = ""
     tokenizer_sha256: str = ""
     config_sha256: str = ""
@@ -148,6 +157,10 @@ class SafetensorsHeader:
     total_tensor_bytes: int = 0
     metadata_keys: list[str] = field(default_factory=list)
     quant: str = ""
+    base_model: str = ""
+    merge: bool = False
+    lora_rank: int | None = None
+    adapter_type: str = ""
     chat_template_sha256: str = ""
     config_sha256: str = ""
 
@@ -315,6 +328,13 @@ def _parse_gguf(handle, out: GGUFHeader) -> None:
     name = ""
     file_type: int | None = None
     parameter_count: int | None = None
+    license_text = ""
+    source = ""
+    revision = ""
+    general_type = ""
+    base_model = ""
+    merge = False
+    lora_rank: int | None = None
 
     for _ in range(metadata_count):
         key_length = reader.u64("metadata key length")
@@ -348,11 +368,19 @@ def _parse_gguf(handle, out: GGUFHeader) -> None:
         capture: bytearray | None = None
         capture_limit = 0
         template_for_key = None
-        if key in ("general.architecture", "general.name"):
+        string_keys = ("general.architecture", "general.name", "general.license",
+                       "general.license.name", "general.source.url",
+                       "general.source.huggingface.repository", "general.url",
+                       "general.revision", "general.type", "general.base_model.0.name",
+                       "general.base_model.name", "general.base_model.0.url")
+        scalar_keys = ("general.file_type", "general.parameter_count", "llama.parameter_count",
+                       "general.merge", "general.is_merge", "general.adapter.lora_rank",
+                       "general.lora_rank", "general.adapter.rank")
+        if key in string_keys:
             if vtype == _GGUF_STRING:
                 capture, capture_limit = bytearray(), MAX_KEY_BYTES
-        elif key in ("general.file_type", "general.parameter_count", "llama.parameter_count"):
-            if vtype in _SCALAR_FORMAT:
+        elif key in scalar_keys:
+            if vtype in _SCALAR_FORMAT or vtype == _GGUF_BOOL:
                 capture, capture_limit = bytearray(), 8
         elif key == "tokenizer.chat_template":
             if vtype != _GGUF_STRING:
@@ -370,12 +398,39 @@ def _parse_gguf(handle, out: GGUFHeader) -> None:
                     architecture = architecture_text
                 else:
                     name = architecture_text
+            elif key in ("general.license", "general.license.name"):
+                text = _clean(capture.decode("utf-8", "replace"), 256)
+                if text and (key == "general.license.name" or not license_text):
+                    license_text = text
+            elif key == "general.source.huggingface.repository":
+                text = _clean(capture.decode("utf-8", "replace"), 256)
+                if text:
+                    source = "hf:" + text
+            elif key in ("general.source.url", "general.url"):
+                text = _clean(capture.decode("utf-8", "replace"), 256)
+                if text and not source:
+                    source = text
+            elif key == "general.revision":
+                revision = _clean(capture.decode("utf-8", "replace"), 128)
+            elif key == "general.type":
+                general_type = _clean(capture.decode("utf-8", "replace"), 64).lower()
+            elif key in ("general.base_model.0.name", "general.base_model.name"):
+                text = _clean(capture.decode("utf-8", "replace"), 256)
+                if text and not base_model:
+                    base_model = text
+            elif key in ("general.merge", "general.is_merge"):
+                found = capture[0] != 0 if vtype == _GGUF_BOOL and capture else _gguf_int(capture, vtype)
+                merge = bool(found)
             elif key == "general.file_type":
                 file_type = _gguf_int(capture, vtype)
-            elif key == "general.parameter_count" or (key == "llama.parameter_count" and parameter_count is None):
+            elif key in ("general.parameter_count", "llama.parameter_count"):
                 found = _gguf_int(capture, vtype)
-                if found is not None:
+                if found is not None and (key == "general.parameter_count" or parameter_count is None):
                     parameter_count = found
+            elif key in ("general.adapter.lora_rank", "general.lora_rank", "general.adapter.rank"):
+                found = _gguf_int(capture, vtype)
+                if found is not None and 0 <= found <= 1_000_000:
+                    lora_rank = found
 
     # Tensor info entries are part of the header. Read and discard them so a
     # truncated header fails; tensor data itself is left unread.
@@ -396,6 +451,13 @@ def _parse_gguf(handle, out: GGUFHeader) -> None:
     out.file_type = file_type
     out.quant = GGUF_FILE_TYPES.get(file_type, "") if file_type is not None else ""
     out.parameter_count = parameter_count
+    out.license = license_text
+    out.source = source
+    out.revision = revision
+    out.general_type = general_type
+    out.base_model = base_model
+    out.merge = merge
+    out.lora_rank = lora_rank
     out.chat_template_sha256 = template_digest.hexdigest() if template_found else ""
     out.tokenizer_sha256 = tokenizer_digest.hexdigest() if tokenizer_entries else ""
     out.config_sha256 = config_digest.hexdigest() if config_entries else ""
@@ -499,6 +561,10 @@ def _parse_safetensors(handle, size: int, out: SafetensorsHeader):
 
     metadata_keys: list[str] = []
     quant = ""
+    base_model = ""
+    merge = False
+    lora_rank: int | None = None
+    adapter_type = ""
     if "__metadata__" in header:
         metadata = header["__metadata__"]
         if not isinstance(metadata, dict):
@@ -513,8 +579,19 @@ def _parse_safetensors(handle, size: int, out: SafetensorsHeader):
             if len(value.encode("utf-8")) > MAX_STRING_BYTES:
                 raise _BadHeader("safetensors metadata value is too large")
             metadata_keys.append(key)
-            if not quant and key.lower() in _QUANT_KEYS:
+            lower = key.lower()
+            if not quant and lower in _QUANT_KEYS:
                 quant = _clean(value, 64)
+            elif lower in ("base_model", "base_model_name_or_path") and not base_model:
+                base_model = _clean(value, 256)
+            elif lower in ("merge", "merged"):
+                merge = value.strip().lower() in ("1", "true", "yes", "on")
+            elif lower in ("lora_rank", "lora.rank", "r") and lora_rank is None:
+                text = value.strip()
+                if text.isdigit() and int(text) <= 1_000_000:
+                    lora_rank = int(text)
+            elif lower in ("peft_type", "adapter_type", "general.type") and not adapter_type:
+                adapter_type = _clean(value, 64).lower()
         metadata_keys.sort()
 
     dtypes: set[str] = set()
@@ -567,6 +644,10 @@ def _parse_safetensors(handle, size: int, out: SafetensorsHeader):
     out.total_tensor_bytes = total
     out.metadata_keys = metadata_keys
     out.quant = quant
+    out.base_model = base_model
+    out.merge = merge
+    out.lora_rank = lora_rank
+    out.adapter_type = adapter_type
 
 
 def read_safetensors(path: str | Path, *, sidecars: bool = True) -> SafetensorsHeader:

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Models{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div class="pagehead-copy">
+    <h1>Models</h1>
+    <p class="sub">Model artifact hashes and header metadata from the host sensors, with the approved baseline for each path. The hub stores hashes and short metadata, never template text, tensor bytes, prompts or credentials. Approve an artifact after you compare its hash and changes with a source you trust.</p>
+  </div>
+</div>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+{% if not artifacts %}
+<div class="card">
+  <h2>No model artifacts reported</h2>
+  <p>Enable the model walk in the host sensor config: set <code>model_dirs</code> to the model directories to watch and allow the first pass to finish. The host sensor reports GGUF, safetensors, ONNX and diffusers artifacts.</p>
+  <p class="muted">Empty does not mean that no model exists.</p>
+</div>
+{% else %}
+<div class="card">
+<p class="muted">{{ artifacts | length }} artifact{{ '' if artifacts | length == 1 else 's' }}. Each approval is signed with the hub secret and recorded in the audit log.</p>
+<div class="tablewrap mobile-list">
+<table class="mobile-table">
+  <thead><tr><th>Host</th><th>Artifact</th><th>Hashes and metadata</th><th>Approval</th><th>Findings</th></tr></thead>
+  <tbody>
+  {% for a in artifacts %}
+  <tr>
+    <td data-label="Host"><span class="mono">{{ a.host }}</span><br><span class="muted">{{ a.ts | utc_stamp }}</span></td>
+    <td data-label="Artifact"><strong class="mono">{{ a.path }}</strong><br>
+      <span class="muted">{{ a.format }}{% if a.model_id %}, model {{ a.model_id }}{% endif %}{% if a.size %}, {{ a.size }} bytes{% endif %}{% if a.quant %}, {{ a.quant }}{% endif %}</span>
+      {% if a.adapters %}<br><span class="badge warn">{{ a.adapters }} adapter hash{{ '' if a.adapters == 1 else 'es' }}</span>{% endif %}
+      {% if a.error %}<br><span class="badge error">{{ a.error }}</span>{% endif %}
+    </td>
+    <td data-label="Hashes and metadata">
+      {% if a.sha256 %}<span class="mono" title="{{ a.sha256 }}">sha256 {{ a.sha256[:16] }}</span>{% else %}<span class="muted">no digest</span>{% endif %}
+      {% if a.data.chat_template_sha256 %}<br><span class="muted">template <span class="mono" title="{{ a.data.chat_template_sha256 }}">{{ a.data.chat_template_sha256[:12] }}</span></span>{% endif %}
+      {% if a.data.config_sha256 %}<br><span class="muted">config <span class="mono" title="{{ a.data.config_sha256 }}">{{ a.data.config_sha256[:12] }}</span></span>{% endif %}
+    </td>
+    <td data-label="Approval">
+      {% if a.approved %}
+        <span class="badge ok">approved</span><br><span class="muted">{{ a.approval.approved_by }}, {{ a.approval.approved_at }}</span>
+        <form method="post" action="/models/approve" style="margin-top:6px">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="host" value="{{ a.host }}">
+          <input type="hidden" name="path" value="{{ a.path }}">
+          <input type="hidden" name="model_id" value="{{ a.model_id }}">
+          <input type="hidden" name="action" value="unapprove">
+          <button class="small" type="submit">Unapprove</button>
+        </form>
+      {% else %}
+        <span class="badge warn">unapproved</span>
+        {% if not a.error and a.sha256 %}
+        <form method="post" action="/models/approve" style="margin-top:6px">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="host" value="{{ a.host }}">
+          <input type="hidden" name="path" value="{{ a.path }}">
+          <input type="hidden" name="model_id" value="{{ a.model_id }}">
+          <input type="hidden" name="action" value="approve">
+          <button class="small" type="submit">Approve current hashes</button>
+        </form>
+        {% else %}
+        <br><span class="muted">Fix the read error first.</span>
+        {% endif %}
+      {% endif %}
+    </td>
+    <td data-label="Findings">
+      {% for f in a.findings %}
+        <a href="/findings/{{ f.id }}">{{ f.title }}</a><br><span class="muted">{{ f.state }}</span>
+      {% else %}
+        <span class="muted">none</span>
+      {% endfor %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endif %}
+{% endblock %}

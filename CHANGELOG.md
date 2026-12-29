@@ -37,8 +37,26 @@ follow [Semantic Versioning](https://semver.org/).
   The row shows a review state of no owner, overdue, due soon or current, and
   every change writes an `automation.ownership_changed` audit row. Schema
   migration 9 adds the `automation_ownership` table. An admin can download
-  `/automations/report.csv` for a manager or auditor. No finding opens for an
-  overdue review yet. See `docs/AUTOMATIONS.md`.
+  `/automations/report.csv` for a manager or auditor. See `docs/AUTOMATIONS.md`.
+- A review-due finding for each overdue automation row. Kind
+  `automation.review`, code `review-due`, on the row target for host jobs,
+  containers, git workflows and git repositories. A row with no owner opens
+  nothing. It closes when a review date today or later is set, the owner is
+  cleared, or the row is gone.
+- **Model integrity approvals and findings.** The host sensor walks configured
+  model directories (`model_dirs`) and emits `model.artifact` with GGUF,
+  safetensors, ONNX and diffusers metadata and hashes, never template text or
+  tensor bytes. Schema migration 10 adds `model_approvals`; an admin approves
+  current hashes from the Models page with an HMAC-signed baseline and audit
+  rows. `model.changed`, `model.template-changed`, `model.config-changed`,
+  `model.quant-changed` and `model.adapter-unapproved` are distinct findings.
+  See `docs/MODELS.md`.
+- **Workstation schedule parsers.** Host sensor modules `launchd.py` and
+  `taskscheduler.py` read macOS launchd plist jobs and Windows Task Scheduler
+  job XML with strict bounds and the same automation record and code signs as
+  systemd and cron. They never store arguments, environment values or file
+  contents and are not enabled in default collection on Linux yet. See
+  `docs/AUTOMATIONS.md`.
 
 ### Fixed
 
@@ -48,8 +66,17 @@ follow [Semantic Versioning](https://semver.org/).
   finding title, such as "python3 needle.py".
 - The host sensor skipped a systemd unit that is a link into a project's own
   `systemd/` folder. It now watches that unit, so expect new findings for those.
+  The watch scope records that rule change, so an upgrade rebaselines the
+  units already on disk instead of reporting them as added.
 - The ExploitGraph integration records the RFC 8785 canonical SHA-256 of the
   SEF record in `record_sha256`, so record formatting does not change the hash.
+- One agent instruction or config file change raises one alert, not two. The
+  event alert and the new-finding alert both fired for the same change.
+- A service whose version was not known in the baseline no longer raises
+  "Version changed ... before to ..." when the scanner first reads a version.
+- Nmap's `tcpwrapped` pseudo-service is no longer stored as a service, and a
+  new service label on an already-known host and port no longer opens a
+  new-service alert.
 
 ## [0.4.1] - 2026-12-23
 

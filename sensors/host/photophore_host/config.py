@@ -58,6 +58,12 @@ class Config:
     systemd_root: Path = Path("/")
     # Jobs that start by themselves, and whether their code needs a model.
     automations: bool = False
+    # Model directories to walk. Direct construction leaves the walk off, so
+    # tests and callers opt in. load() turns it on when model_dirs is set.
+    model_watch: bool = False
+    model_dirs: tuple = ()
+    model_watch_max: int = 500
+    model_max_bytes: int = 256 * 1024 ** 3
     # "off", or "fanotify" together with the systemd drop-in.
     agent_writer: str = "off"
 
@@ -68,6 +74,19 @@ def _project_globs(value) -> tuple:
         if item.startswith("/") or ".." in item.split("/") or "**" in item or item.count("/") > 5 or not item:
             raise ValueError("agent_projects must be globs under a home, without .. or **, at most 6 levels")
     return globs
+
+
+def _model_dirs(value) -> tuple:
+    dirs = tuple(str(p) for p in value)
+    if len(dirs) > 16:
+        raise ValueError("model_dirs must have at most 16 directories")
+    for item in dirs:
+        if not item or "\0" in item or not item.startswith("/"):
+            raise ValueError("model_dirs must be absolute paths")
+        path = Path(item)
+        if ".." in path.parts or len(item) > 512:
+            raise ValueError("model_dirs must be plain absolute paths, without ..")
+    return dirs
 
 
 def load(path: str | Path) -> Config:
@@ -87,6 +106,14 @@ def load(path: str | Path) -> Config:
     watch_max = int(host.get("agent_watch_max", 8000))
     if not 1 <= watch_max <= 20_000:
         raise ValueError("agent_watch_max must be 1 to 20000")
+    model_dirs = _model_dirs(host.get("model_dirs", ()))
+    model_watch = bool(host.get("model_watch", bool(model_dirs)))
+    model_watch_max = int(host.get("model_watch_max", 500))
+    if not 1 <= model_watch_max <= 5000:
+        raise ValueError("model_watch_max must be 1 to 5000")
+    model_max_bytes = int(host.get("model_max_bytes", 256 * 1024 ** 3))
+    if not 1 <= model_max_bytes <= 2 ** 50:
+        raise ValueError("model_max_bytes must be 1 byte to 1 PiB")
     writer = str(host.get("agent_writer", "off"))
     if writer not in ("off", "fanotify"):
         raise ValueError('agent_writer must be "off" or "fanotify"')
@@ -120,5 +147,9 @@ def load(path: str | Path) -> Config:
         agent_etc=Path("/etc"),
         agent_units=bool(host.get("agent_units", True)),
         automations=bool(host.get("automations", True)),
+        model_watch=model_watch,
+        model_dirs=model_dirs,
+        model_watch_max=model_watch_max,
+        model_max_bytes=model_max_bytes,
         agent_writer=writer,
     )
