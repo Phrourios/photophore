@@ -216,3 +216,134 @@ def test_page_escapes_text_and_refuses_a_bad_date_or_csrf(admin_client, hub):
     assert conn.execute("SELECT owner FROM automation_ownership WHERE target='host-1 job-1'").fetchone()["owner"] == \
         "<script>alert(1)</script>"
     assert conn.execute("SELECT COUNT(*) FROM audit_log WHERE action='automation.ownership_changed'").fetchone()[0] == 1
+
+
+def review_findings(conn):
+    return {r["target"]: dict(r) for r in conn.execute(
+        "SELECT * FROM findings WHERE kind=?", (automations.REVIEW_KIND,))}
+
+
+def test_past_review_date_opens_one_finding_for_each_row_type(admin_client, hub):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    container_target = "container/worker/abc123"
+    add(conn, sensor, "host.automation", "info", container_target, "worker", {
+        "id": container_target, "name": "worker", "ai_use": "calls", "trigger": "container",
+        "image": "python:3.12", "compose_project": "team", "labels": [], "schedule_facts": [],
+        "scripts": [], "enabled": True, "routes": ["local"], "source": "container/worker", "program": "",
+    })
+    add(conn, sensor, "host.exposure", "medium", container_target, "worker can call a model",
+        {"code": "ai-automation"})
+    add(conn, sensor, "host.inventory", "info", "host-1", "host", {
+        "automations": {"ids": ["job-1", container_target], "checked": ["systemd", "containers"],
+                        "capped": False, "not_checked": []},
+        "exposures": {"ai-automation": ["job-1", container_target]},
+    })
+    store.record_integration_events(conn, "git", [
+        ("git.workflow", "info", "acme/nightly:nightly", "Scheduled workflow can call a model", {
+            "server": "github", "repository": "acme/nightly", "workflow": "nightly",
+            "file": ".github/workflows/nightly.yml", "ref": "main", "schedule": "0 3 * * *",
+            "ai_use": "calls", "signs": [], "routes": ["anthropic"], "open_permissions": False,
+            "removed": False}),
+        ("git.repo", "info", "acme/empty", "New repository acme/empty has no owner yet", {
+            "server": "forgejo", "repository": "acme/empty", "ref": "main",
+            "created_at": "2026-12-20T00:00:00Z", "removed": False}),
+    ])
+    findings.derive(conn)
+    targets = ["host-1 job-1", "host-1 container/worker/abc123", "acme/nightly:nightly", "acme/empty"]
+    for target in targets:
+        automations.set_ownership(conn, target, "Dana", "2026-12-27", "$20 a month", "admin")
+    rows = review_findings(conn)
+    assert set(rows) == set(targets)
+    for target in targets:
+        row = rows[target]
+        assert row["key"] == findings.key_for(automations.REVIEW_KIND, target, automations.REVIEW_CODE)
+        assert row["state"] == "open" and row["severity"] == "medium"
+        assert "Review overdue" in row["title"] and "2026-12-27" in row["title"]
+    state = automations.register(conn)
+    assert {j["ownership_target"] for j in state["jobs"]} == {"host-1 job-1"}
+    assert {j["ownership_target"] for j in state["container_jobs"]} == {
+        "host-1 container/worker/abc123"}
+    assert {j["ownership_target"] for j in state["git_jobs"]} == {"acme/nightly:nightly"}
+    assert {r["ownership_target"] for r in state["git_repositories"]} == {"acme/empty"}
+    assert all(j["review_state"] == "overdue" for j in
+               state["jobs"] + state["container_jobs"] + state["git_jobs"])
+    assert "overdue" in admin_client.get("/automations").text
+
+
+def test_owner_without_date_opens_and_future_date_closes(admin_client, hub):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "", "", "admin")
+    rows = review_findings(conn)
+    assert set(rows) == {"host-1 job-1"}
+    row = rows["host-1 job-1"]
+    assert row["state"] == "open" and row["severity"] == "medium"
+    assert "no review date" in row["title"]
+
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2027-01-10", "", "admin")
+    row = conn.execute("SELECT * FROM findings WHERE key=?", (
+        findings.key_for(automations.REVIEW_KIND, "host-1 job-1", automations.REVIEW_CODE),)).fetchone()
+    assert row["state"] == "resolved"
+    assert "review date today or later" in row["resolved_reason"] and row["resolved_at"]
+
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2026-12-27", "", "admin")
+    row = conn.execute("SELECT * FROM findings WHERE key=?", (
+        findings.key_for(automations.REVIEW_KIND, "host-1 job-1", automations.REVIEW_CODE),)).fetchone()
+    assert row["state"] == "open" and row["resolved_reason"] == ""
+
+
+def test_no_finding_for_a_row_with_no_owner(admin_client, hub):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    automations.set_ownership(conn, "host-1 job-1", "", "2026-12-01", "$20 a month", "admin")
+    automations.register(conn)
+    findings.derive(conn)
+    assert review_findings(conn) == {}
+
+
+def test_review_finding_follows_the_decision_flow(admin_client, hub):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2026-12-27", "", "admin")
+    row = review_findings(conn)["host-1 job-1"]
+    decisions.decide(conn, row["id"], "accepted", "Dana reviews this each month", "admin")
+    assert conn.execute("SELECT state FROM findings WHERE id=?", (row["id"],)).fetchone()[0] == "suppressed"
+    automations.register(conn)
+    findings.derive(conn)
+    rows = review_findings(conn)
+    assert set(rows) == {"host-1 job-1"}
+    assert rows["host-1 job-1"]["state"] == "suppressed"
+    assert rows["host-1 job-1"]["id"] == row["id"]
+
+
+def test_a_review_date_passing_opens_the_finding_on_the_next_check(admin_client, hub, monkeypatch):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2026-12-30", "", "admin")
+    assert review_findings(conn) == {}
+    monkeypatch.setattr(learning, "_CLOCK", lambda: datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc).timestamp())
+    findings.derive(conn)
+    row = review_findings(conn)["host-1 job-1"]
+    assert row["state"] == "open" and "2026-12-30" in row["title"]
+
+
+def test_clearing_or_removing_the_row_closes_the_review_finding(admin_client, hub):
+    conn, sensor = hub
+    push_jobs(conn, sensor, [("job-1", "nightly", "job-1", "calls")])
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2026-12-27", "", "admin")
+    key = findings.key_for(automations.REVIEW_KIND, "host-1 job-1", automations.REVIEW_CODE)
+    assert conn.execute("SELECT state FROM findings WHERE key=?", (key,)).fetchone()[0] == "open"
+
+    automations.set_ownership(conn, "host-1 job-1", "", "", "", "admin")
+    row = conn.execute("SELECT state, resolved_reason FROM findings WHERE key=?", (key,)).fetchone()
+    assert row["state"] == "resolved" and "no owner" in row["resolved_reason"]
+
+    automations.set_ownership(conn, "host-1 job-1", "Dana", "2026-12-27", "", "admin")
+    add(conn, sensor, "host.inventory", "info", "host-1", "host", {
+        "automations": {"ids": [], "checked": ["systemd"], "capped": False, "not_checked": []},
+        "exposures": {"ai-automation": []},
+    })
+    findings.derive(conn)
+    row = conn.execute("SELECT state, resolved_reason FROM findings WHERE key=?", (key,)).fetchone()
+    assert row["state"] == "resolved" and "no longer on the Automations page" in row["resolved_reason"]
