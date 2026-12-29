@@ -78,6 +78,8 @@ ACTIONS = (
     "auth.require_2fa_changed",
     "alert.acknowledged",
     "automation.ownership_changed",
+    "model.approved",
+    "model.unapproved",
 )
 
 # Detail keys whose values get masked, so a caller who slips a secret into a

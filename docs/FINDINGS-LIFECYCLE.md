@@ -80,6 +80,11 @@ This table comes from `app/recheck.py`. A test compares the two.
 | `hv.posture` | `token-privsep-off` | event | The hypervisor sync reads the setting again and reports it as cleared. | the hypervisor sync |
 | `hv.posture` | `user-no-tfa` | event | The hypervisor sync reads the setting again and reports it as cleared. | the hypervisor sync |
 | `hv.posture` | `verify-failed` | event | The hypervisor sync reads the setting again and reports it as cleared. | the hypervisor sync |
+| `model.artifact` | `model.adapter-unapproved` | state | The artifact matches its current approved baseline again, or a new approval is saved for the current hashes. | the hub |
+| `model.artifact` | `model.changed` | state | The artifact matches its current approved baseline again, or a new approval is saved for the current hashes. | the hub |
+| `model.artifact` | `model.config-changed` | state | The artifact matches its current approved baseline again, or a new approval is saved for the current hashes. | the hub |
+| `model.artifact` | `model.quant-changed` | state | The artifact matches its current approved baseline again, or a new approval is saved for the current hashes. | the hub |
+| `model.artifact` | `model.template-changed` | state | The artifact matches its current approved baseline again, or a new approval is saved for the current hashes. | the hub |
 | `pot.hit` | `pot-hit` | decision | A person reviews the captured request and closes it. The decoy has nothing to fix. | no sensor |
 | `scan.diff` | `ai-version` | decision | The scanner reports this for the record. A person closes it if it became a finding. | no sensor |
 | `scan.diff` | `auth-lost` | state | The service asks for authentication again, or its port is closed on a host that answered. | the network scanner, on each run |

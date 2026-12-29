@@ -43,6 +43,14 @@ follow [Semantic Versioning](https://semver.org/).
   containers, git workflows and git repositories. A row with no owner opens
   nothing. It closes when a review date today or later is set, the owner is
   cleared, or the row is gone.
+- **Model integrity approvals and findings.** The host sensor walks configured
+  model directories (`model_dirs`) and emits `model.artifact` with GGUF,
+  safetensors, ONNX and diffusers metadata and hashes, never template text or
+  tensor bytes. Schema migration 10 adds `model_approvals`; an admin approves
+  current hashes from the Models page with an HMAC-signed baseline and audit
+  rows. `model.changed`, `model.template-changed`, `model.config-changed`,
+  `model.quant-changed` and `model.adapter-unapproved` are distinct findings.
+  See `docs/MODELS.md`.
 
 ### Fixed
 

@@ -156,8 +156,8 @@ def create_app() -> FastAPI:
     TEMPLATES.env.globals["decision_queue"] = _decisions.queue
     from .routers import decisions as decision_routes
     from .routers import (activity, api_v1, cases as cases_routes, drop, fleet, integrations, ledger,
-                          learning as learning_routes, live, optout, pages, platform,
-                          sanitize, scorecard, security as security_routes, watch)
+                          learning as learning_routes, live, models as models_routes, optout, pages,
+                          platform, sanitize, scorecard, security as security_routes, watch)
 
     def case_choices(conn) -> list[dict]:
         from . import cases as cases_mod
@@ -180,6 +180,7 @@ def create_app() -> FastAPI:
     app.include_router(integrations.router)
     app.include_router(live.router)
     app.include_router(activity.router)
+    app.include_router(models_routes.router)
     app.include_router(security_routes.router)
     app.include_router(api_v1.router)
 

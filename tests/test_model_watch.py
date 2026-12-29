@@ -1,3 +1,4 @@
+# ruff: noqa: S101  # pytest test assertions are the checks
 """Model directory walk: bounded metadata and hashes only, cache, no secrets."""
 import hashlib
 import json
@@ -118,7 +119,7 @@ def test_walk_reports_gguf_and_safetensors_hashes_and_no_template_or_metadata(tm
 def test_adapter_config_and_sidecar_change_are_reported_as_adapter(tmp_path):
     models = tmp_path / "models"
     models.mkdir()
-    adapter = make_safetensors(models, "adapter_model.safetensors")
+    make_safetensors(models, "adapter_model.safetensors")
     (models / "adapter_config.json").write_text(json.dumps({
         "base_model_name_or_path": "meta-llama/Llama-3", "r": 16, "peft_type": "LORA",
         "merge": False, "secret": "SECRET_ADAPTER_CONFIG",

@@ -47,6 +47,7 @@ _CONFIDENCE_BY_KIND = {
     "ext": "likely",
     "git.exposure": "confirmed",
     "automation.review": "confirmed",
+    "model.artifact": "confirmed",
 }
 _COVERAGE_BY_KIND = {
     "ai.exposure": "direct",
@@ -64,6 +65,7 @@ _COVERAGE_BY_KIND = {
     "ext": "unverified",
     "git.exposure": "direct",
     "automation.review": "direct",
+    "model.artifact": "direct",
 }
 
 
@@ -155,6 +157,16 @@ FIXES = {
                                       "reduce its permissions if it does not.",
     ("automation.review", "review-due"): "Set a review date after today on the Automations page, or clear the "
                                          "owner. Accept the finding with the owner and the review as the reason.",
+    ("model.artifact", "model.changed"): "Compare the new hash with a trusted source and restore the approved copy, "
+                                         "or approve the new artifact on the Models page if the change is expected.",
+    ("model.artifact", "model.template-changed"): "Review the chat template change. Approve the artifact on the "
+                                                  "Models page if expected, or restore the approved copy.",
+    ("model.artifact", "model.config-changed"): "Review the model config change. Approve it on the Models page if "
+                                                "expected, or restore the approved config.",
+    ("model.artifact", "model.quant-changed"): "Confirm the quant and tensor count match the intended model. "
+                                               "Re-download or reconvert it if not, then approve on the Models page.",
+    ("model.artifact", "model.adapter-unapproved"): "Review the adapter or merge. Remove it and restore the "
+                                                    "approved copy, or approve the artifact on the Models page.",
 }
 SERVICE_FIXES = {
     "llama-swap": "Set apiKeys in llama-swap's config and keep the port on localhost.",
@@ -685,6 +697,7 @@ DERIVE_EVENT_KINDS = (
     "pot.hit", "host.exposure", "host.inventory", "ext.finding", "ext.clear", "hub.tls",
     "hv.posture", "ai.request", "ai.model_event", "scan.host",
     "git.workflow", "git.repo", "git.commit", "git.bot",
+    "model.artifact",
 )
 DERIVE_CHUNK = 5000  # events in memory at once: a rebuild reads the whole log
 # Kinds that rank above another kind at the same severity. A validated
@@ -1114,6 +1127,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
         if kind == "git.commit":
             continue
 
+        if kind == "model.artifact":
+            continue
+
         if kind == "ext.finding":
             code = _clean(data.get("code"))
             if not code:
@@ -1148,6 +1164,9 @@ def derive(conn: sqlite3.Connection, notify: bool = True, force: bool = False,
     board.flush()
     from . import automations as automations_mod
     if automations_mod.sync_review_findings(conn, notify=notify, emit=emit) and emit:
+        wrote_outbox = True
+    from . import model_integrity as model_integrity_mod
+    if model_integrity_mod.sync_findings(conn, notify=notify, emit=emit) and emit:
         wrote_outbox = True
     ended = decisions.supersede(conn, decided)
     if newest:

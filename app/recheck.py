@@ -142,6 +142,11 @@ RULES: dict[tuple[str, str], Rule] = {
     ("automation.review", "review-due"): Rule(
         STATE, "A review date today or later is set on the row, or the row has no owner or is gone from the "
                "Automations page.", _HUB),
+    **{("model.artifact", code): Rule(
+        STATE, "The artifact matches its current approved baseline again, or a new approval is saved for the "
+               "current hashes.", _HUB)
+       for code in ("model.changed", "model.template-changed", "model.config-changed",
+                    "model.quant-changed", "model.adapter-unapproved")},
     ("ext", "*"): Rule(
         EVENT, "The connector that reported it sends a clear event for it.", "the connector that reported it"),
 }

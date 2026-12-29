@@ -102,6 +102,7 @@ KIND_LABELS = {
     "hv.posture": "Hypervisor posture", "hub.tls": "Hub certificate", "hub.findings": "Hub state",
     "ext": "External finding", "hub.decisions": "Decision reminder", "git.exposure": "Git server",
     "automation.review": "Automation review",
+    "model.artifact": "Model artifact",
 }
 
 

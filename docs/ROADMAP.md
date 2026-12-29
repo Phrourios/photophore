@@ -110,7 +110,7 @@ stage is the other four, in this order, each a slice that is useful by itself:
 | Step | Question it answers | State | Done when |
 |---|---|---|---|
 | 1. Caller of a model | What called this model, and what did it displace? | Built for llama-swap (`sensors/ai-activity/`) | It runs on a real model host for 7 days, at least 90% of loads name a caller, and no wrong name is found |
-| 2. Model integrity | Is this the model I approved? | Header readers built (2026-12-28, tickets 7-8 in `sensors/host/photophore_host/modelheaders.py`); event, approvals and findings not built. Design in [ai-integrity.md](design/ai-integrity.md) | A changed chat template, adapter, quant and weight file each open their own finding |
+| 2. Model integrity | Is this the model I approved? | Tickets 7 to 10 built (2026-12-29): header readers, model directory walk, `model.artifact`, `model_approvals` and distinct findings. Model page in [MODELS.md](MODELS.md); design in [ai-integrity.md](design/ai-integrity.md) | A changed chat template, adapter, quant and weight file each open their own finding |
 | 3. Tool calls | Which tools did an agent use, and was each allowed? | Schema and fixtures only | One view shows a seeded run from model to tool call to network |
 | 4. More runtimes | The same answers for Ollama, vLLM and llama.cpp | Not started | Each adapter passes a recorded stream and one real host |
 | 5. Export | Can another SIEM read this? | Mapping in the design | OCSF and OTel GenAI output validates against pinned schemas |
@@ -153,14 +153,13 @@ the scope guard for that slice.
    when a review date passes or an owned job has no date, with a closure rule
    in `app/recheck.py`, a test that setting a future date closes it, and docs in
    `docs/AUTOMATIONS.md`. Keep the decision flow unchanged.
-2. **Model integrity tickets 9 and 10.** Wire `modelheaders.py` into a host
-   sensor model directory walk, emit `model.artifact` (info while unapproved),
-   add the `model_approvals` migration and approval flow, and add distinct
-   findings `model.changed`, `model.template-changed`, `model.quant-changed`,
-   `model.config-changed` and `model.adapter-unapproved`. Exit tests are in
-   `docs/design/ai-integrity.md`: four seeded cases open four distinct codes and
-   suppressing one leaves the other three. This needs the operator to lift the
-   event-kind freeze for `model.artifact`.
+2. **Model integrity tickets 9 and 10.** Built (2026-12-29): `modelwatch.py`
+   walks `model_dirs`, emits `model.artifact`, the hub stores approvals in
+   migration 10 and the Models page signs them. Codes `model.changed`,
+   `model.template-changed`, `model.quant-changed`, `model.config-changed` and
+   `model.adapter-unapproved` open from the approved baseline. Tests in
+   `tests/test_model_watch.py` and `tests/test_model_integrity.py`. Tickets 11
+   to 14 remain.
 3. **Automation platform read (step 3 remainder), design note first.** Read n8n
    workflows from a mounted data directory or its local API with an offline
    fixture, without storing credentials, prompts or workflow bodies; then a

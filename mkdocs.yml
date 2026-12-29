@@ -103,6 +103,7 @@ nav:
       - Use it:
           - How findings close: FINDINGS-LIFECYCLE.md
           - Automations: AUTOMATIONS.md
+          - Models: MODELS.md
           - Decisions: DECISIONS.md
           - Which vulnerability first: INTELLIGENCE.md
           - Detection rules: DETECTIONS.md
