@@ -128,9 +128,11 @@ priority, because a 50 GB read is work an owner notices.
 **Added on 2026-12-23: AI automations.** The operator put this lane ahead of the
 scope guard. It lists what starts by itself and whether it needs a model. Step 1
 (hosts), step 2 (git server), the first container slice of step 3 and the first
-ownership slice of step 6 are built (2026-12-27 and 2026-12-28). Runtime proof
-(step 4), workstations (step 5) and the gaps in
-[ai-automations.md](design/ai-automations.md) remain. The plan is in that file.
+ownership slice of step 6 are built (2026-12-27 and 2026-12-28). The workstation
+schedule parsers of step 5 are built (2026-12-29) with offline fixtures and are
+not in default collection yet. Runtime proof (step 4), workstation wiring
+(step 5) and the gaps in [ai-automations.md](design/ai-automations.md) remain.
+The plan is in that file.
 
 **Candidate, not scheduled: what-if on a case.** Compare actions before you take
 one, with the simulation in Watchpost and Photophore read-only. Its first part,
@@ -170,10 +172,12 @@ the scope guard for that slice.
    it from host sockets and process evidence, with explicit `not_checked`
    states; first slice alerts when a job calls a model for the first time or at
    a new hour. No packet capture and no default blocking.
-5. **Workstation schedules (step 5).** Add macOS launchd and Windows Task
-   Scheduler parsers as host sensor modules with fixtures and docs, no host
-   needed for tests; keep them out of default collection until the host sensor
-   runs on those systems.
+5. **Workstation schedules (step 5).** Parsers built (2026-12-29) in
+   `sensors/host/photophore_host/launchd.py` and `taskscheduler.py`, with
+   fixtures in `tests/fixtures/workstations/` and tests in
+   `tests/test_workstation_schedules.py`. They are not in default collection on
+   Linux yet. Remaining: wire them behind macOS and Windows platform detection,
+   then run them on those systems.
 6. **Phase 0 gates and release.** The alert-rate preview runs on 2026-12-29 or
    later after 14 days of learning (last measurement 3.2 alerts/day against 1 or
    fewer). Then book the external review, finish Windows and macOS signing,

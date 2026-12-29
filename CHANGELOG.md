@@ -39,6 +39,12 @@ follow [Semantic Versioning](https://semver.org/).
   migration 9 adds the `automation_ownership` table. An admin can download
   `/automations/report.csv` for a manager or auditor. No finding opens for an
   overdue review yet. See `docs/AUTOMATIONS.md`.
+- **Workstation schedule parsers.** Host sensor modules `launchd.py` and
+  `taskscheduler.py` read macOS launchd plist jobs and Windows Task Scheduler
+  job XML with strict bounds and the same automation record and code signs as
+  systemd and cron. They never store arguments, environment values or file
+  contents and are not enabled in default collection on Linux yet. See
+  `docs/AUTOMATIONS.md`.
 
 ### Fixed
 

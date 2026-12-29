@@ -196,6 +196,16 @@ Package updates write to `/usr/lib`, so those are low. The sensor ignores a syst
 unit that starts no agent. It finds an agent in the command, or in a script of up
 to 64 KiB that the command names. Turning a user unit on or off is low.
 
+## Workstation schedule parsers
+
+`sensors/host/photophore_host/launchd.py` reads macOS launchd job plists and
+`taskscheduler.py` reads Windows Task Scheduler job XML with bounded parsers.
+Both produce the same automation records and code signs as the systemd and cron
+collectors, and never store arguments, environment values, prompts or file
+contents. They are not called by a sensor pass yet, so Linux collection is
+unchanged. Fixtures and tests are in `tests/fixtures/workstations/` and
+`tests/test_workstation_schedules.py`.
+
 ## Which program wrote the file
 
 The writer is `unknown` unless you turn this on. Linux tells a program who

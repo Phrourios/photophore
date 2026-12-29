@@ -411,7 +411,7 @@ def scan(homes: list[Path], root: Path = Path("/"), docker_socket: Path | None =
 
 REFRESH_S = 86400  # each record again once a day, so the hub's copy outlives its retention
 _NEEDS = ("agent", "calls")
-_UNATTENDED = ("timer", "cron", "agent-schedule", "file-change")
+_UNATTENDED = ("timer", "cron", "agent-schedule", "file-change", "launchd", "task-scheduler")
 CODE = "ai-automation"
 
 

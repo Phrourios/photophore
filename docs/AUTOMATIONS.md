@@ -60,6 +60,12 @@ workflow stays a repository, not a job. It never clones a repository and stores
 no commit message or file content. Commit signs are recorded strings only, and
 never a claim that AI wrote the code.
 
+The host sensor includes bounded parsers for macOS launchd plists and Windows
+Task Scheduler XML in `sensors/host/photophore_host/launchd.py` and
+`taskscheduler.py`. They produce the same job records and code signs as the
+Linux collectors. They are not enabled in default collection on Linux until a
+host sensor runs on macOS or Windows.
+
 ## Findings
 
 An active job that starts an agent or can call a model opens one finding. For
@@ -129,7 +135,9 @@ automations = false
 ## Limits
 
 - It reads Linux hosts with systemd or cron, and running containers when the
-  Docker socket is readable. Windows and macOS are not read.
+  Docker socket is readable. macOS launchd and Windows Task Scheduler parsers
+  are built with offline fixtures but are not enabled in default collection
+  yet, so Windows and macOS are not read.
 - Inside a container it reads config and command signs only: entrypoint, command,
   labels, environment names and mount paths. It does not read files or code
   inside a container image, so a model call only in a script in the image is
