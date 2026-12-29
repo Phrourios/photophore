@@ -52,8 +52,8 @@ signs only, and calls the rest "no record".
 |---|---|---|
 | 1. Hosts | Services, timers, cron, agent schedulers, the register and its findings | Built |
 | 2. Git server | Scheduled workflows that call a model, new repositories, agent commit signatures and bot accounts, from Forgejo and GitHub with a read-only token | Built (2026-12-27; gaps listed in the implementation note) |
-| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read |
-| 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Planned |
+| 3. Containers | Jobs and model routes in running containers, and automation platforms such as n8n | First slice built (2026-12-27): running Docker container config signs; n8n and image files not read. Design note written (2026-12-29): [automation-platforms.md](automation-platforms.md) |
+| 4. Runtime proof | Tie a cloud call to the job that made it, from the sockets of the host. Alert when a job calls a model for the first time or at a new hour | Design note written (2026-12-29): [runtime-proof.md](runtime-proof.md) |
 | 5. Workstations | macOS launchd, Windows Task Scheduler, desktop agents | Parsers built (2026-12-29): launchd plists and Task Scheduler XML with fixtures; not in default collection yet. Desktop agents not read |
 | 6. Ownership | An owner and a review date for each job, a budget, and a report for a manager or an auditor | First slice built (2026-12-28): owner, review date, budget note and CSV report; review-due finding built (2026-12-29) |
 
@@ -306,3 +306,20 @@ are exposed as `scan`, `read_plist` or `read_task`, and `default_paths`, behind
 a future macOS or Windows platform pass. Desktop agents are still not read,
 and a workstation job is not wired to findings yet until the host sensor runs
 on those systems.
+
+
+## Design notes, 2026-12-29
+
+Dated note. Two design notes cover the next automation steps:
+
+- [Automation platforms](automation-platforms.md) covers the rest of step 3:
+  bounded n8n SQLite or loopback API reads, dropping workflow bodies,
+  credentials, node names and parameters, and reading entrypoint scripts in
+  allowed container bind mounts. Image internals and hosts without a readable
+  Docker socket stay on the gaps list.
+- [Runtime proof](runtime-proof.md) covers step 4: `automation.call` events
+  from host sockets and process evidence, a gateway flow join, explicit
+  `not_checked` states, and first-call and new-hour findings. It needs the
+  operator to lift the event-kind freeze for `automation.call`.
+
+Neither note adds code, a setting or an event kind.

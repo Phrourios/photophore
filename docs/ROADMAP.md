@@ -127,10 +127,13 @@ priority, because a 50 GB read is work an owner notices.
 
 **Added on 2026-12-23: AI automations.** The operator put this lane ahead of the
 scope guard. It lists what starts by itself and whether it needs a model. Step 1
-(hosts), step 2 (git server), the first container slice of step 3 and the first
-ownership slice of step 6 are built (2026-12-27 and 2026-12-28). The workstation
-schedule parsers of step 5 are built (2026-12-29) with offline fixtures and are
-not in default collection yet. Runtime proof (step 4), workstation wiring
+(hosts), step 2 (git server), the first container slice of step 3, the first
+ownership slice of step 6 and the review-due finding are built (2026-12-27 to
+2026-12-29). The workstation schedule parsers of step 5 are built (2026-12-29)
+with offline fixtures and are not in default collection yet. Design notes for
+the rest of step 3 and runtime proof (step 4) are written at
+[automation-platforms.md](design/automation-platforms.md) and
+[runtime-proof.md](design/runtime-proof.md). Implementation, workstation wiring
 (step 5) and the gaps in [ai-automations.md](design/ai-automations.md) remain.
 The plan is in that file.
 
@@ -150,11 +153,11 @@ readers, automation ownership). Next slices in priority order. Each is useful
 alone and has offline tests; new event kinds still need the operator to lift
 the scope guard for that slice.
 
-1. **Ownership review-due finding (step 6 polish).** An overdue review shows on
-   the Automations page and in the CSV report only. Add one finding that opens
-   when a review date passes or an owned job has no date, with a closure rule
-   in `app/recheck.py`, a test that setting a future date closes it, and docs in
-   `docs/AUTOMATIONS.md`. Keep the decision flow unchanged.
+1. **Ownership review-due finding (step 6 polish).** Built (2026-12-29):
+   `automation.review` with code `review-due` opens for overdue rows and closes
+   when a review date today or later is set, the owner is cleared or the row is
+   gone. Tests are in `tests/test_automation_ownership.py`; docs are in
+   `docs/AUTOMATIONS.md`. The decision flow is unchanged.
 2. **Model integrity tickets 9 and 10.** Built (2026-12-29): `modelwatch.py`
    walks `model_dirs`, emits `model.artifact`, the hub stores approvals in
    migration 10 and the Models page signs them. Codes `model.changed`,
@@ -162,24 +165,28 @@ the scope guard for that slice.
    `model.adapter-unapproved` open from the approved baseline. Tests in
    `tests/test_model_watch.py` and `tests/test_model_integrity.py`. Tickets 11
    to 14 remain.
-3. **Automation platform read (step 3 remainder), design note first.** Read n8n
-   workflows from a mounted data directory or its local API with an offline
-   fixture, without storing credentials, prompts or workflow bodies; then a
-   bounded read of entrypoint scripts in readable container mounts. Keep image
-   internals and hosts without a readable Docker socket on the gaps list.
-4. **Runtime proof design note (step 4).** Tie a cloud call to the job that made
-   it from host sockets and process evidence, with explicit `not_checked`
-   states; first slice alerts when a job calls a model for the first time or at
-   a new hour. No packet capture and no default blocking.
+3. **Automation platform read (step 3 remainder), design note first.** Design
+   note written 2026-12-29:
+   [automation-platforms.md](design/automation-platforms.md). It defines the
+   bounded n8n SQLite or loopback API read, the field projection that drops
+   workflow bodies, node names, credentials and parameters, and the readable
+   container bind-mount script read. The offline fixture and code remain.
+4. **Runtime proof design note (step 4).** Design note written 2026-12-29:
+   [runtime-proof.md](design/runtime-proof.md). It defines `automation.call`
+   (needs the operator to lift the event-kind freeze), host socket and process
+   evidence, gateway flow join, `not_checked` states and the first-call and
+   new-hour findings. No packet capture and no default blocking. Implementation
+   remains.
 5. **Workstation schedules (step 5).** Parsers built (2026-12-29) in
    `sensors/host/photophore_host/launchd.py` and `taskscheduler.py`, with
    fixtures in `tests/fixtures/workstations/` and tests in
    `tests/test_workstation_schedules.py`. They are not in default collection on
    Linux yet. Remaining: wire them behind macOS and Windows platform detection,
    then run them on those systems.
-6. **Phase 0 gates and release.** The alert-rate preview runs on 2026-12-29 or
-   later after 14 days of learning (last measurement 3.2 alerts/day against 1 or
-   fewer). Then book the external review, finish Windows and macOS signing,
+6. **Phase 0 gates and release.** The 2026-12-29 preview on the hub log
+   measured 8.78 alerts/day against 1 or fewer on master `1a35409`, and 7.12
+   after the noise fixes in `fix/alert-rate-noise-20261229`. The gate stays
+   open. Then book the external review, finish Windows and macOS signing,
    record an LXC restore drill and soak the 0.5.0 build before tagging it.
 7. **Later phase work.** Next-stage steps 3 to 5 (tool calls view, Ollama, vLLM
    and llama.cpp adapters, OCSF and OTel GenAI export) and Phase 2 tickets 11

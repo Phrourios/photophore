@@ -149,6 +149,8 @@ nav:
           - AI integrity: design/ai-integrity.md
           - Local AI activity: design/local-ai-activity.md
           - AI automations: design/ai-automations.md
+          - Automation platforms: design/automation-platforms.md
+          - Runtime proof: design/runtime-proof.md
           - What-if on a case: design/case-what-if.md
           - Endpoint AI activity: design/endpoint-ai-activity.md
           - Add-on catalog: design/addon-catalog.md
