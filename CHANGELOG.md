@@ -48,8 +48,17 @@ follow [Semantic Versioning](https://semver.org/).
   finding title, such as "python3 needle.py".
 - The host sensor skipped a systemd unit that is a link into a project's own
   `systemd/` folder. It now watches that unit, so expect new findings for those.
+  The watch scope records that rule change, so an upgrade rebaselines the
+  units already on disk instead of reporting them as added.
 - The ExploitGraph integration records the RFC 8785 canonical SHA-256 of the
   SEF record in `record_sha256`, so record formatting does not change the hash.
+- One agent instruction or config file change raises one alert, not two. The
+  event alert and the new-finding alert both fired for the same change.
+- A service whose version was not known in the baseline no longer raises
+  "Version changed ... before to ..." when the scanner first reads a version.
+- Nmap's `tcpwrapped` pseudo-service is no longer stored as a service, and a
+  new service label on an already-known host and port no longer opens a
+  new-service alert.
 
 ## [0.4.1] - 2026-12-23
 

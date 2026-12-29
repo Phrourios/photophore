@@ -441,23 +441,38 @@ def _service_key(host: str, port: str, service: str) -> str:
 
 
 def _inventory_entries(host: str, data: dict) -> list[tuple[str, str, str, str]]:
-    """(key, port, service, version) from a scan.host event's raw_services."""
+    """(key, port, service, version) from a scan.host event's raw_services.
+
+    Nmap writes "tcpwrapped" for a port that accepts a connection and closes
+    before any banner. That is not a service, so it stays out of the service
+    baseline and never looks like a new service.
+    """
     entries: list[tuple[str, str, str, str]] = []
-    for line in str(data.get("raw_services") or "").splitlines():
+    raw_services = str(data.get("raw_services") or "")
+    for line in raw_services.splitlines():
         parts = line.split("\t")
         if len(parts) != 4 or not parts[0].isdigit():
             continue
         port = parts[0]
-        service = (parts[1] or "unknown")[:80]
+        service = (parts[1] or "").strip()[:80]
+        if service.lower() == "tcpwrapped":
+            continue
+        service = service or "unknown"
         version = " ".join(x for x in (parts[2].strip(), parts[3].strip()) if x)[:160]
         entries.append((_service_key(host, port, service), port, service, version))
-    if not entries:
+    if not entries and not raw_services.strip():
         ports = data.get("ports")
         if isinstance(ports, list):
             for port in ports:
                 if str(port).isdigit():
                     entries.append((_service_key(host, str(port), "unknown"), str(port), "unknown", ""))
     return entries
+
+
+def _port_known(mem: dict, host: str, port: str) -> bool:
+    """True when the baseline already knows this host and port, under any label."""
+    prefix = f"{host}:{port}:"
+    return any(key.startswith(prefix) for key in mem["services"])
 
 
 def _lines(value: Any) -> list[str]:
@@ -1000,15 +1015,13 @@ def _version_change(conn, mem: dict, kind: str, target: str, before: str, after:
     changed = False
     for key in matched:
         old = str(mem["versions"].get(key) or "")
-        if after and old != after:
-            if old and old != before:
-                # The stored baseline already differs from both sides; treat the
-                # new value as the change so one event yields one alert.
-                pass
+        if after and old and old != after:
+            # The stored baseline already differs from both sides; treat the
+            # new value as the change so one event yields one alert.
             mem["versions"][key] = after
             changed = True
-        elif not old and after:
-            mem["versions"][key] = after
+        elif after and not old:
+            mem["versions"][key] = after  # a version first learned is not a change
     if not matched and after and before != after:
         changed = True
     handled.add(findings_mod.key_for(kind, target, "service-changed"))
@@ -1059,10 +1072,11 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
             return wrote
         for key, port, service, version in entries:
             if key not in mem["services"]:
+                known_port = _port_known(mem, host, port)
                 mem["services"].add(key)
                 if version:
                     mem["versions"][key] = version
-                if notify:
+                if notify and not known_port:
                     wrote = _alert(conn, kind, "medium", f"{host}:{port}",
                                    f"New service on {host}:{port}: {service}") or wrote
             else:
@@ -1093,28 +1107,30 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
             version = " ".join(
                 x for x in (str(data.get("raw_product") or "").strip(),
                             str(data.get("raw_version") or "").strip()) if x)[:160]
-            if host and host not in mem["hosts"]:
-                mem["hosts"].add(host)
-                mem["services"].add(key)
-                if version:
-                    mem["versions"][key] = version
-                if notify:
-                    wrote = _alert(conn, kind, "medium", host,
-                                   f"New host {host} after learning") or wrote
-            elif host and key not in mem["services"]:
-                mem["services"].add(key)
-                if version:
-                    mem["versions"][key] = version
-                if notify:
-                    wrote = _alert(conn, kind, "medium", f"{host}:{port}",
-                                   f"New service on {host}:{port}: {service}") or wrote
-            elif host and version:
-                old = str(mem["versions"].get(key) or "")
-                if old and old != version:
-                    mem["versions"][key] = version
+            if host and service.lower() != "tcpwrapped":
+                if host not in mem["hosts"]:
+                    mem["hosts"].add(host)
+                    mem["services"].add(key)
+                    if version:
+                        mem["versions"][key] = version
                     if notify:
+                        wrote = _alert(conn, kind, "medium", host,
+                                       f"New host {host} after learning") or wrote
+                elif key not in mem["services"]:
+                    known_port = _port_known(mem, host, port)
+                    mem["services"].add(key)
+                    if version:
+                        mem["versions"][key] = version
+                    if notify and not known_port:
                         wrote = _alert(conn, kind, "medium", f"{host}:{port}",
-                                       f"Version changed on {host}:{port}: {old} to {version}") or wrote
+                                       f"New service on {host}:{port}: {service}") or wrote
+                elif version:
+                    old = str(mem["versions"].get(key) or "")
+                    if old and old != version:
+                        mem["versions"][key] = version
+                        if notify:
+                            wrote = _alert(conn, kind, "medium", f"{host}:{port}",
+                                           f"Version changed on {host}:{port}: {old} to {version}") or wrote
             handled.add(findings_mod.key_for(kind, target, str(data.get("finding") or "port-open")))
         elif change == "service-changed":
             before = str(data.get("raw_before") or "").strip()[:160]
@@ -1190,7 +1206,8 @@ def _production_event(conn, mem: dict, row, handled: set[str], notify: bool) -> 
         files = mem["agent_files"]
         # This function owns the alert; the findings pass must not add one.
         target = findings_mod.scoped_target(kind, sensor, target)
-        finding_key = findings_mod.key_for(kind, target, findings_mod.stable_code(kind, code))
+        raw_code = str(data.get("code") or "")
+        finding_key = findings_mod.key_for(kind, target, findings_mod.stable_code(kind, raw_code))
         handled.add(finding_key)
         known = digest and digest in (files.get(f"{sensor}|{path}") or {}).get("hashes", [])
         entry = _note_agent_file(files, sensor, path, digest, str(row["ts"])[:10])

@@ -35,7 +35,10 @@ MAX_WALK_DIRS = 2000
 ROLES = ("settings", "instructions", "trees", "skills")
 STATE_FILE = "agent-files.json"
 # Raise it when `agentselect` or `agentunits` reads a file in another way.
-SCOPE_VERSION = 1
+# 2 (2026-12-29): agentunits keeps a link into a project's systemd folder as
+# the unit itself. The first pass after this change rebaselines those units
+# instead of reporting the ones already on disk as added.
+SCOPE_VERSION = 2
 
 
 def _hash(fd: int) -> str:
