@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.example.nightly</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/opt/workstation/jobs/nightly.py</string>
+        <string>--token</string>
+        <string>launchd-secret-arg</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/opt/workstation</string>
+    <key>UserName</key>
+    <string>dana</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>3</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>OPENAI_API_KEY</key>
+        <string>sk-launchd-secret-env</string>
+        <key>PRIVATE_SETTING</key>
+        <string>launchd-secret-setting</string>
+    </dict>
+    <key>Disabled</key>
+    <false/>
+</dict>
+</plist>

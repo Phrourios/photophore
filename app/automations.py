@@ -51,8 +51,9 @@ USES = {
 }
 TRIGGERS = {"timer": "timer", "cron": "cron", "agent-schedule": "agent's own schedule", "always-on": "always on",
             "file-change": "when a file changes", "connection": "on a connection",
-            "schedule": "workflow schedule", "container": "running container"}
-UNATTENDED = ("timer", "cron", "agent-schedule", "file-change")
+            "schedule": "workflow schedule", "container": "running container",
+            "launchd": "launchd", "task-scheduler": "Task Scheduler"}
+UNATTENDED = ("timer", "cron", "agent-schedule", "file-change", "launchd", "task-scheduler")
 
 
 def _data(raw) -> dict:

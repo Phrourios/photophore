@@ -51,6 +51,12 @@ follow [Semantic Versioning](https://semver.org/).
   rows. `model.changed`, `model.template-changed`, `model.config-changed`,
   `model.quant-changed` and `model.adapter-unapproved` are distinct findings.
   See `docs/MODELS.md`.
+- **Workstation schedule parsers.** Host sensor modules `launchd.py` and
+  `taskscheduler.py` read macOS launchd plist jobs and Windows Task Scheduler
+  job XML with strict bounds and the same automation record and code signs as
+  systemd and cron. They never store arguments, environment values or file
+  contents and are not enabled in default collection on Linux yet. See
+  `docs/AUTOMATIONS.md`.
 
 ### Fixed
 
