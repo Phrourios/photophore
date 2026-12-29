@@ -28,6 +28,13 @@ agent_units = true                # systemd units that start an agent, and all u
 # Services, timers, cron jobs and agent schedules, and whether their code needs
 # an AI model. The hub gets names, paths and line numbers, never code.
 automations = true
+# Model directories to watch for GGUF, safetensors and ONNX artifacts. Hashes
+# and header metadata only, never template text or file contents. Off until
+# directories are set. The walk is capped by model_watch_max and model_max_bytes.
+model_watch = false
+model_dirs = []                   # example: ["/srv/models", "/var/lib/ollama/.ollama/models"]
+model_watch_max = 500             # stop after this many model files
+model_max_bytes = 274877906944    # 256 GiB; larger files are reported, not hashed
 # "fanotify" records which program wrote an agent file. It also needs the
 # drop-in deploy/photophore-host-sensor.service.d/agent-writer.conf.
 agent_writer = "off"
