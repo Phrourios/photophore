@@ -171,7 +171,7 @@ def sync(conn, endpoint: hvconfig.Endpoint, user_id: int = 0, *,
                 if old is None:
                     events.append(common.event("hv.change", "medium", name, "Domain created on libvirt",
                                                {"change": "guest-created", "guest": name}))
-                elif old.get("nics") != nics:
+                elif common.nic_config(old.get("nics")) != common.nic_config(nics):
                     events.append(common.event("hv.change", "low", name, "Domain NIC changed on libvirt",
                                                {"change": "nic-changed", "guest": name}))
             prev_guests[name] = info

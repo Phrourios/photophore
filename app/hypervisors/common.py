@@ -222,6 +222,15 @@ def event(kind: str, severity: str, target: str, summary: str, data: dict | None
     return (kind, severity, clean_text(target, 256), clean_text(summary, 512), data or {})
 
 
+def nic_config(nics: list | None) -> list[dict]:
+    """NIC settings only. asset_id follows the runtime address, not the config."""
+    out = []
+    for nic in nics if isinstance(nics, list) else []:
+        if isinstance(nic, dict):
+            out.append({k: v for k, v in sorted(nic.items()) if k != "asset_id"})
+    return out
+
+
 def posture(code: str, severity: str, target: str, title: str, data: dict | None = None,
             fix: str = "", **extra) -> tuple:
     body = {"source": "hypervisor", "code": code}
